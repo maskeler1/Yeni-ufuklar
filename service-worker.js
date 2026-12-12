@@ -19,6 +19,7 @@ const APP_ASSETS = [
   "./src/core/history.js",
   "./src/core/achievements.js",
   "./src/core/shortcuts.js",
+  "./src/core/advisor.js",
   "./src/core/save-validation.js"
 ];
 

@@ -20,6 +20,7 @@
     <script src="src/core/history.js" defer></script>
     <script src="src/core/achievements.js" defer></script>
     <script src="src/core/shortcuts.js" defer></script>
+    <script src="src/core/advisor.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="game.js" defer></script>
     <script src="pwa.js" defer></script>
@@ -209,6 +210,14 @@
               </select>
               <small id="policy-description">Gelir ve istikrar arasında dengeli yaklaşım.</small>
             </div>
+          </section>
+
+          <section class="panel advisor-panel">
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow">STRATEJİ DANIŞMANI</p><h2>Günün önerisi</h2></div>
+              <span class="leader-icon" aria-hidden="true">🧠</span>
+            </div>
+            <div class="advisor-tip" id="advisor-tip" aria-live="polite"></div>
           </section>
 
           <section class="panel projects-panel">
