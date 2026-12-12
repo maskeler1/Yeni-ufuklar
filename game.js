@@ -88,7 +88,16 @@ let ticker = null;
 let toastTimer = null;
 let events = [];
 let currentEvent = null;
+let currentChoices = [];
 let saveWarningShown = false;
+
+// Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
+// seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).
+const eventFallbackChoice = {
+  title: "Beklemeyi seç",
+  detail: "Olayı izle; karar bir sonraki güne ertelenir.",
+  effect: {}
+};
 
 function countryById(id) {
   return countries.find((country) => country.id === id);
@@ -346,7 +355,9 @@ function triggerRandomEvent() {
   state.nextEventDay = state.day + 6 + Math.floor(Math.random() * 4);
   elements.eventTitle.textContent = event.title;
   elements.eventDescription.textContent = event.description;
-  elements.eventChoices.innerHTML = event.choices.map((choice, index) => `
+  const anyAffordable = event.choices.some((choice) => canAffordEffects(choice.effect));
+  currentChoices = anyAffordable ? event.choices : [...event.choices, eventFallbackChoice];
+  elements.eventChoices.innerHTML = currentChoices.map((choice, index) => `
     <button class="event-choice" type="button" data-choice="${index}" ${canAffordEffects(choice.effect) ? "" : "disabled"}>
       <strong>${escapeHtml(choice.title)}</strong><small>${escapeHtml(choice.detail)}</small>
     </button>
@@ -362,7 +373,7 @@ function canAffordEffects(effect) {
 
 function resolveEvent(choiceIndex) {
   if (!state || !currentEvent) return;
-  const choice = currentEvent.choices[choiceIndex];
+  const choice = currentChoices[choiceIndex];
   if (!choice) return;
   const effect = choice.effect;
   if (!canAffordEffects(effect)) return showToast("Bu karar için yeterli kaynak yok.", true);
@@ -817,6 +828,7 @@ function loadGame() {
   elements.difficulty.value = state.difficulty;
   selectedCountryId = state.countryId;
   currentEvent = null;
+  currentChoices = [];
   if (elements.eventDialog.open) elements.eventDialog.close();
   if (elements.setup.open) elements.setup.close();
   renderEvents();
