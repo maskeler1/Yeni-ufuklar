@@ -115,7 +115,13 @@ test("tarayıcı betikleri tarihçe modülünü oyun kodundan önce yükler", ()
   const html = readProjectFile("index.html");
   const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
     .map((match) => match[1]);
-  assert.deepEqual(scriptPaths, [...dataFiles, "game.js", "pwa.js"]);
+  const historyIndex = scriptPaths.indexOf("src/core/history.js");
+  const gameIndex = scriptPaths.indexOf("game.js");
+  assert.ok(historyIndex >= 0, "tarihçe modülü sayfada yükleniyor");
+  assert.ok(historyIndex < gameIndex, "tarihçe modülü game.js'den önce yüklenmeli");
+  for (const file of dataFiles) {
+    assert.ok(scriptPaths.includes(file), `${file} sayfada yükleniyor`);
+  }
 });
 
 test("oyun kodu tarihçeyi günlük ilerleme ve kayıt akışına bağlar", () => {

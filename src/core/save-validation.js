@@ -82,6 +82,14 @@
           !historyKeys.every((key) => boundedNumber(entry[key], 0, 1_000_000_000)) ||
           entry.stability > 100)) return false;
     }
+    if (state.achievements !== undefined) {
+      const definitions = Array.isArray(data.achievements) ? data.achievements : [];
+      if (!Array.isArray(state.achievements) ||
+          state.achievements.length > definitions.length ||
+          new Set(state.achievements).size !== state.achievements.length ||
+          state.achievements.some((id) => typeof id !== "string" ||
+            !definitions.some((achievement) => achievement && achievement.id === id))) return false;
+    }
     if (state.paused !== undefined && typeof state.paused !== "boolean") return false;
     if (state.ended !== undefined && typeof state.ended !== "boolean") return false;
     return true;

@@ -3,6 +3,8 @@
 const { DAY_LIMIT, WINNING_SCORE, TICK_DURATION, SAVE_KEY, difficultySettings } = globalThis.YeniUfuklarData.config;
 const { countries, projects, researchTopics, regions, randomEvents } = globalThis.YeniUfuklarData;
 const { createHistoryEntry, pushHistory, historySeries, sparklinePoints } = globalThis.YeniUfuklarData.history;
+const { achievements } = globalThis.YeniUfuklarData;
+const { evaluateAchievements, achievementById } = globalThis.YeniUfuklarData.achievementEngine;
 
 const elements = {
   day: document.querySelector("#day-count"),
@@ -53,6 +55,8 @@ const elements = {
   leaderboard: document.querySelector("#leaderboard-list"),
   historyList: document.querySelector("#history-list"),
   historyCount: document.querySelector("#history-count"),
+  achievementList: document.querySelector("#achievement-list"),
+  achievementCount: document.querySelector("#achievement-count"),
   eventList: document.querySelector("#event-list"),
   eventCount: document.querySelector("#event-count"),
   regionList: document.querySelector("#region-list"),
@@ -226,6 +230,7 @@ function startGame() {
     selectedRegion: "capital",
     researched: [],
     history: [],
+    achievements: [],
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -300,6 +305,7 @@ function advanceDay() {
     }
   }
   state.history = pushHistory(state.history, createHistoryEntry(state, scoreFor(state)));
+  syncAchievements();
 }
 
 function advanceRivals() {
@@ -365,6 +371,7 @@ function resolveEvent(choiceIndex) {
   currentEvent = null;
   elements.eventDialog.close();
   state.paused = state.eventWasPaused;
+  syncAchievements();
   render();
   persistGame(false);
   showToast("Kararın ulusal gündeme yansıdı.");
@@ -397,6 +404,7 @@ function invest(projectId) {
   if (region) region.buildings[projectId] += 1;
   state.stability = Math.min(100, state.stability + 1);
   addEvent(project.symbol, `${project.name} tamamlandı`, `${project.money} hazine ve ${project.energy} enerji kullanıldı.`);
+  syncAchievements();
   render();
   persistGame(false);
   showToast(`${project.name} yatırımı üretime başladı.`);
@@ -423,6 +431,7 @@ function research(topicId) {
   state.multipliers[topic.effect.replace("Multiplier", "")] *= topic.effect === "foodMultiplier" ? 1.25 : topic.effect === "scienceMultiplier" ? 1.3 : 1.2;
   state.tech += 1;
   addEvent(topic.icon, `Araştırma tamamlandı: ${topic.name}`, topic.description);
+  syncAchievements();
   render();
   persistGame(false);
   showToast(`${topic.name} teknolojisi araştırıldı.`);
@@ -460,6 +469,7 @@ function conductDiplomacy(countryId, action) {
     relation.relation = Math.min(100, relation.relation + 20);
   }
   addEvent("⇄", `${country.shortName} ile diplomasi`, action === "trade" ? "Ticaret anlaşması yürürlüğe girdi." : action === "pact" ? "Saldırmazlık paktı imzalandı." : "Bilim ortaklığı içeren ittifak kuruldu.");
+  syncAchievements();
   render();
   persistGame(false);
   showToast(`${country.shortName} ile diplomatik adım tamamlandı.`);
@@ -588,6 +598,32 @@ function renderHistory() {
   }).join("");
 }
 
+function syncAchievements() {
+  if (!state) return;
+  const fresh = evaluateAchievements(state, { score: scoreFor(state) });
+  if (!fresh.length) return;
+  state.achievements = [...(state.achievements ?? []), ...fresh];
+  fresh.forEach((id) => {
+    const achievement = achievementById(id);
+    if (achievement) addEvent(achievement.icon, `Başarım: ${achievement.title}`, achievement.description);
+  });
+  const latest = achievementById(fresh[fresh.length - 1]);
+  if (latest) showToast(`Yeni başarım açıldı: ${latest.icon} ${latest.title}`);
+  renderAchievements();
+}
+
+function renderAchievements() {
+  const unlocked = Array.isArray(state?.achievements) ? state.achievements : [];
+  elements.achievementCount.textContent = `${unlocked.length}/${achievements.length}`;
+  elements.achievementList.innerHTML = achievements.map((achievement) => {
+    const owned = unlocked.includes(achievement.id);
+    return `<div class="achievement-chip${owned ? " unlocked" : ""}" title="${escapeHtml(achievement.description)}">
+      <span class="achievement-icon" aria-hidden="true">${owned ? achievement.icon : "🔒"}</span>
+      <span class="achievement-copy"><strong>${escapeHtml(achievement.title)}</strong><small>${escapeHtml(achievement.description)}</small></span>
+    </div>`;
+  }).join("");
+}
+
 function setResource(id, value, rate, capacity = 1000) {
   const valueElement = elements[id];
   valueElement.textContent = formatNumber(value);
@@ -633,6 +669,7 @@ function render() {
     renderResearch();
     renderDiplomacy();
     renderHistory();
+    renderAchievements();
     return;
   }
   const country = countryById(state.countryId);
@@ -666,6 +703,7 @@ function render() {
   renderResearch();
   renderDiplomacy();
   renderHistory();
+  renderAchievements();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
@@ -750,6 +788,7 @@ function loadGame() {
 
   state = game;
   if (!Array.isArray(state.history)) state.history = [];
+  if (!Array.isArray(state.achievements)) state.achievements = [];
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = saved.events.filter((event) =>
@@ -862,6 +901,7 @@ elements.taxPolicy.addEventListener("change", () => {
   state.taxPolicy = fiscalPolicies[elements.taxPolicy.value] ? elements.taxPolicy.value : "balanced";
   elements.policyDescription.textContent = fiscalPolicies[state.taxPolicy].description;
   addEvent("¤", "Ekonomi politikası değişti", fiscalPolicies[state.taxPolicy].description);
+  syncAchievements();
   render();
   persistGame(false);
 });
