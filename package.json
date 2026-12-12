@@ -1,6 +1,6 @@
 {
   "name": "yeni-ufuklar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Yeni Ufuklar ülke yönetim strateji oyunu",
   "private": true,
   "main": "main.cjs",

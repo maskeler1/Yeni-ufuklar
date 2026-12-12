@@ -33,12 +33,21 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
 - Hız seçeneği 2× veya 4× olduğunda oyun zamanı aynı oranda hızlanır.
 
+## Yeni özellikler (0.3.0)
+
+- **Kaynak tariçesi:** Hazine, enerji, gıda ve bilimin gün gün değişimini gösteren canlı trend grafikleri (`src/core/history.js`). Son 60 günlük veri kayıt dosyalarında saklanır.
+- **Başarı sistemi:** Sekiz başarım (ilk beş gün, mimar, bilim ordusu, bilgelik, huzur ülkesi, zengin hazine, yolun yarısı, küresel lider) oyun içinde otomatik açılır ve panelde takip edilir (`src/data/achievements.js`, `src/core/achievements.js`).
+- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2`/`3` hız, `S` kaydet, `L` yükle (`src/core/shortcuts.js`). Metin girerken veya açık bir pencerede kısayollar devre dışıdır.
+- **Strateji danışmanı:** Gıda, enerji, istikrar, hazine, araştırma ve ticaret durumlarına göre önceliklendirilmiş günlük öneriler (`src/core/advisor.js`).
+
 ## Oynanış
 
 - Altı başlangıç ülkesi arasından seçim yap.
 - Kolay, normal veya zor rakip seviyesini belirle.
 - Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin.
 - **Kaydet** ve **Yükle** düğmeleriyle ilerlemeni aynı tarayıcı ve cihazda sakla.
+- Klavye kısayollarıyla hızlıca duraklat, hız değiştir, kaydet ve yükle.
+- Kaynak tariçesini takip et, başarımları aç ve danışman önerilerini uygula.
 - Hazine, enerji, gıda ve bilim her oyun gününde değişir.
 - Sanayi, enerji, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.
 - Araştırma ağacında teknolojilerin kilidini aç; ön koşulları ve kaynak maliyetlerini gözet.
