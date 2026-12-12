@@ -480,3 +480,32 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
 @media (max-width: 600px) {
   .achievement-list { grid-template-columns: 1fr; }
 }
+
+/* Klavye kısayol ipuçları */
+.shortcut-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 13px;
+  padding: 9px 13px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: .03em;
+}
+.shortcut-hint .eyebrow { color: var(--faint); }
+.shortcut-hint kbd {
+  display: inline-block;
+  min-width: 17px;
+  margin-right: 3px;
+  padding: 2px 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: 600 9px var(--display);
+  text-align: center;
+}

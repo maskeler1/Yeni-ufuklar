@@ -18,6 +18,7 @@ const dataFiles = [
   "src/core/rival-ai.js",
   "src/core/history.js",
   "src/core/achievements.js",
+  "src/core/shortcuts.js",
   "src/core/save-validation.js"
 ];
 
