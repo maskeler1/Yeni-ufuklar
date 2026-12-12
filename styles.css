@@ -423,3 +423,32 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
     padding-left: 10px;
   }
 }
+
+/* Kaynak tariçesi paneli */
+.history-panel { margin-top: 14px; }
+.history-list { display: grid; gap: 9px; margin-top: 13px; }
+.history-row { display: grid; grid-template-columns: 92px 1fr 74px; gap: 12px; align-items: center; }
+.history-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font: 600 9px var(--display);
+  letter-spacing: .1em;
+}
+.history-label i { font-style: normal; color: var(--mint); font-size: 12px; }
+.history-spark { width: 100%; height: 44px; overflow: visible; }
+.history-spark polyline {
+  fill: none;
+  stroke: var(--mint);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.history-spark.down polyline { stroke: var(--amber); }
+.history-value { text-align: right; font: 600 13px var(--display); color: var(--text); }
+
+@media (max-width: 600px) {
+  .history-row { grid-template-columns: 70px 1fr 58px; gap: 8px; }
+  .history-spark { height: 36px; }
+}
