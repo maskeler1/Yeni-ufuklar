@@ -14,9 +14,11 @@
     <script src="src/data/research.js" defer></script>
     <script src="src/data/regions.js" defer></script>
     <script src="src/data/random-events.js" defer></script>
+    <script src="src/data/achievements.js" defer></script>
     <script src="src/core/game-config.js" defer></script>
     <script src="src/core/rival-ai.js" defer></script>
     <script src="src/core/history.js" defer></script>
+    <script src="src/core/achievements.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="game.js" defer></script>
     <script src="pwa.js" defer></script>
@@ -253,6 +255,14 @@
             <div class="panel-heading compact-heading"><div><p class="eyebrow">DIŞ İLİŞKİLER</p><h2>Diplomasi masası</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
             <p class="panel-intro">Ticaret, güven ve bilim ortaklıkları kur.</p>
             <div class="diplomacy-list" id="diplomacy-list"></div>
+          </section>
+
+          <section class="panel achievements-panel">
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow">BAŞARIMLAR</p><h2>Ulusal karnesi</h2></div>
+              <span class="tech-badge" id="achievement-count">0/8</span>
+            </div>
+            <div class="achievement-list" id="achievement-list" aria-live="polite"></div>
           </section>
 
           <section class="panel leaderboard-panel">

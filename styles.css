@@ -452,3 +452,31 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   .history-row { grid-template-columns: 70px 1fr 58px; gap: 8px; }
   .history-spark { height: 36px; }
 }
+
+/* Başarımlar */
+.achievement-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+.achievement-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  opacity: .55;
+  filter: grayscale(.6);
+  transition: opacity .2s ease, border-color .2s ease, filter .2s ease;
+}
+.achievement-chip.unlocked {
+  opacity: 1;
+  filter: none;
+  border-color: rgba(185, 231, 128, .35);
+  background: rgba(185, 231, 128, .06);
+}
+.achievement-icon { font-size: 15px; line-height: 1; }
+.achievement-copy { display: grid; gap: 2px; min-width: 0; }
+.achievement-copy strong { font: 600 10px var(--display); letter-spacing: .02em; }
+.achievement-copy small { color: var(--muted); font-size: 8px; line-height: 1.3; }
+@media (max-width: 600px) {
+  .achievement-list { grid-template-columns: 1fr; }
+}
