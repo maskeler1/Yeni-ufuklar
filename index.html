@@ -16,6 +16,7 @@
     <script src="src/data/random-events.js" defer></script>
     <script src="src/core/game-config.js" defer></script>
     <script src="src/core/rival-ai.js" defer></script>
+    <script src="src/core/history.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="game.js" defer></script>
     <script src="pwa.js" defer></script>
@@ -151,6 +152,16 @@
             <div class="map-footer">
               <span><span class="live-dot"></span> Dünya saati akıyor</span>
               <span>Konumlar temsilidir <span class="footer-separator">·</span> Harita: Dünya</span>
+            </div>
+          </section>
+
+          <section class="panel history-panel">
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow">KAYNAK TARİÇESİ <span class="heading-dot">·</span> SON GÜNLER</p><h2>Ekonominin nabzı</h2></div>
+              <span class="tech-badge" id="history-count">00</span>
+            </div>
+            <div class="history-list" id="history-list" aria-live="polite">
+              <div class="leaderboard-empty">Tarihçe için oyuna başla.</div>
             </div>
           </section>
 

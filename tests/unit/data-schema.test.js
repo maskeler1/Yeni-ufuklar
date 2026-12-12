@@ -15,6 +15,7 @@ const dataFiles = [
   "src/data/random-events.js",
   "src/core/game-config.js",
   "src/core/rival-ai.js",
+  "src/core/history.js",
   "src/core/save-validation.js"
 ];
 

@@ -2,6 +2,7 @@
 
 const { DAY_LIMIT, WINNING_SCORE, TICK_DURATION, SAVE_KEY, difficultySettings } = globalThis.YeniUfuklarData.config;
 const { countries, projects, researchTopics, regions, randomEvents } = globalThis.YeniUfuklarData;
+const { createHistoryEntry, pushHistory, historySeries, sparklinePoints } = globalThis.YeniUfuklarData.history;
 
 const elements = {
   day: document.querySelector("#day-count"),
@@ -50,6 +51,8 @@ const elements = {
   score: document.querySelector("#player-score"),
   goalProgress: document.querySelector("#goal-progress-bar"),
   leaderboard: document.querySelector("#leaderboard-list"),
+  historyList: document.querySelector("#history-list"),
+  historyCount: document.querySelector("#history-count"),
   eventList: document.querySelector("#event-list"),
   eventCount: document.querySelector("#event-count"),
   regionList: document.querySelector("#region-list"),
@@ -222,6 +225,7 @@ function startGame() {
     })),
     selectedRegion: "capital",
     researched: [],
+    history: [],
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -229,6 +233,7 @@ function startGame() {
   };
   events = [];
   addEvent("✦", `${country.shortName} yönetimi başladı`, "Geleceğini şekillendirecek ilk gün.");
+  state.history = pushHistory(state.history, createHistoryEntry(state, scoreFor(state)));
   setDialog(false);
   render();
   persistGame(false);
@@ -294,6 +299,7 @@ function advanceDay() {
       showToast("Dönem tamamlandı. Yeni bir strateji deneyebilirsin.", true);
     }
   }
+  state.history = pushHistory(state.history, createHistoryEntry(state, scoreFor(state)));
 }
 
 function advanceRivals() {
@@ -554,6 +560,34 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function renderHistory() {
+  if (!state || !Array.isArray(state.history) || !state.history.length) {
+    elements.historyCount.textContent = "00";
+    elements.historyList.innerHTML = '<div class="leaderboard-empty">Tarihçe için oyuna başla.</div>';
+    return;
+  }
+  elements.historyCount.textContent = String(state.history.length).padStart(2, "0");
+  const resources = [
+    { key: "money", label: "HAZİNE", icon: "$" },
+    { key: "energy", label: "ENERJİ", icon: "ϟ" },
+    { key: "food", label: "GIDA", icon: "✳" },
+    { key: "science", label: "BİLİM", icon: "⌬" }
+  ];
+  elements.historyList.innerHTML = resources.map((resource) => {
+    const series = historySeries(state.history, resource.key);
+    const latest = series.length ? series[series.length - 1] : 0;
+    const rising = series.length < 2 || latest >= series[0];
+    const points = sparklinePoints(series, 220, 54);
+    return `<div class="history-row">
+      <span class="history-label"><i aria-hidden="true">${resource.icon}</i>${resource.label}</span>
+      <svg class="history-spark ${rising ? "up" : "down"}" viewBox="0 0 220 54" preserveAspectRatio="none" role="img" aria-label="${resource.label} eğilimi, ${series.length} günlük">
+        <polyline points="${points}" vector-effect="non-scaling-stroke"></polyline>
+      </svg>
+      <strong class="history-value">${formatNumber(latest)}</strong>
+    </div>`;
+  }).join("");
+}
+
 function setResource(id, value, rate, capacity = 1000) {
   const valueElement = elements[id];
   valueElement.textContent = formatNumber(value);
@@ -598,6 +632,7 @@ function render() {
     renderRegions();
     renderResearch();
     renderDiplomacy();
+    renderHistory();
     return;
   }
   const country = countryById(state.countryId);
@@ -630,6 +665,7 @@ function render() {
   renderRegions();
   renderResearch();
   renderDiplomacy();
+  renderHistory();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
@@ -713,6 +749,7 @@ function loadGame() {
   }
 
   state = game;
+  if (!Array.isArray(state.history)) state.history = [];
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = saved.events.filter((event) =>

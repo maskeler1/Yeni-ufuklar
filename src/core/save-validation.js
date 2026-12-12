@@ -72,6 +72,16 @@
         !shortText(event.detail, 500) || !Number.isInteger(event.day) ||
         event.day < 1 || event.day > state.day)) return false;
     if (saved.speed !== undefined && !["1", "2", "4"].includes(saved.speed)) return false;
+    if (state.history !== undefined) {
+      const historyKeys = data.history?.HISTORY_RESOURCE_KEYS ??
+        ["money", "energy", "food", "science", "stability", "score"];
+      const historyLimit = data.history?.HISTORY_LIMIT ?? data.config.DAY_LIMIT;
+      if (!Array.isArray(state.history) || state.history.length > historyLimit) return false;
+      if (state.history.some((entry) => !isRecord(entry) ||
+          !Number.isInteger(entry.day) || entry.day < 1 || entry.day > data.config.DAY_LIMIT ||
+          !historyKeys.every((key) => boundedNumber(entry[key], 0, 1_000_000_000)) ||
+          entry.stability > 100)) return false;
+    }
     if (state.paused !== undefined && typeof state.paused !== "boolean") return false;
     if (state.ended !== undefined && typeof state.ended !== "boolean") return false;
     return true;
