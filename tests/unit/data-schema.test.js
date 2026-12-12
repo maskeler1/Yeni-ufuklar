@@ -556,3 +556,18 @@ test("startGame state anahtarları ile sanitizeState izin listesi eşleşir", ()
     assert.ok(allowed.has(key), `STATE_KEYS'de gereksiz anahtar: ${key}`);
   }
 });
+
+test("Otomatik yuva ('auto') tüm katmanlarda tanınıyor", () => {
+  // 1) Electron main: auto slot izinli
+  const mainSrc = fs.readFileSync(path.join(root, "main.cjs"), "utf8");
+  assert.match(mainSrc, /\["1", "2", "3", "auto"\]/, "main.cjs slot listesinde auto yok");
+
+  // 2) Arayüz: yuva seçeneğinde Otomatik var
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /<option value="auto">Otomatik<\/option>/, "index.html'de auto seçeneği yok");
+
+  // 3) Oyun: her persistGame auto yuvasına güvenlik kopyası yazar
+  const game = readGameBundle();
+  assert.match(game, /writeSave\("auto", payload\)/, "persistGame auto kopyası yazmıyor");
+  assert.match(game, /elements\.saveSlot\.value !== "auto"/, "auto seçiliyken çift yazım koruması yok");
+});

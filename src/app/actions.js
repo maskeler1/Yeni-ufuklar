@@ -376,13 +376,16 @@ function persistGame(showNotice = true) {
   }
   try {
     globalThis.YeniUfuklarData.sanitizeState(state);
-    writeSave(elements.saveSlot.value, JSON.stringify({
+    const payload = JSON.stringify({
       version: 1,
       savedAt: new Date().toISOString(),
       state,
       events,
       speed: elements.speed.value
-    }));
+    });
+    writeSave(elements.saveSlot.value, payload);
+    // Güvenlik kopyası: her kayıtla birlikte otomatik yuva da güncellenir.
+    if (elements.saveSlot.value !== "auto") writeSave("auto", payload);
     saveWarningShown = false;
     elements.loadButton.disabled = false;
     elements.saveIndicator.textContent =

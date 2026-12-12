@@ -7,7 +7,7 @@ const { pathToFileURL } = require("node:url");
 
 const saveDirectory = () => path.join(app.getPath("userData"), "saves");
 function saveFile(slot) {
-  if (!["1", "2", "3"].includes(String(slot))) throw new Error("Invalid save slot");
+  if (!["1", "2", "3", "auto"].includes(String(slot))) throw new Error("Invalid save slot");
   return path.join(saveDirectory(), "slot-" + slot + ".json");
 }
 ipcMain.on("game-save", (event, slot, payload) => {

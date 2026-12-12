@@ -294,6 +294,38 @@ const { openGame, report } = require("./harness");
     stripped.garbage === false && stripped.rivalGarbage === false,
     JSON.stringify(stripped));
 
+  // ---- 14/16 Otomatik yuva ----
+  const autoSave = await page.evaluate(() => {
+    persistGame(false);
+    const raw = localStorage.getItem("yeni-ufuklar-save-v1-slot-auto");
+    if (!raw) return { exists: false };
+    const parsed = JSON.parse(raw);
+    return {
+      exists: true,
+      valid: globalThis.YeniUfuklarData.validateSave(parsed),
+      day: parsed.state.day,
+      countryId: parsed.state.countryId
+    };
+  });
+  add("Her kayıtla otomatik yuva da güncelleniyor (auto)",
+    autoSave.exists === true && autoSave.valid === true, JSON.stringify(autoSave));
+
+  const autoLoad = await page.evaluate(() => {
+    // Farklı bir durum üret → auto yuvasından yükle
+    // (day değiştirilmez: birikmiş olaylar event.day <= day şartını zorlar)
+    state.money = 777;
+    persistGame(false); // auto kopyası da güncellendi
+    state.money = 1;
+    document.querySelector("#save-slot").value = "auto";
+    loadGame();
+    const restored = { money: state.money, valid: globalThis.YeniUfuklarData.validateSave(
+      JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-auto"))) };
+    document.querySelector("#save-slot").value = "1"; // geri al
+    return restored;
+  });
+  add("Otomatik yuva seçilip yüklenebiliyor",
+    autoLoad.money === 777 && autoLoad.valid === true, JSON.stringify(autoLoad));
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);
