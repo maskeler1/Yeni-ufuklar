@@ -21,6 +21,7 @@
     <script src="src/core/achievements.js" defer></script>
     <script src="src/core/shortcuts.js" defer></script>
     <script src="src/core/advisor.js" defer></script>
+    <script src="src/core/sfx.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="game.js" defer></script>
     <script src="pwa.js" defer></script>
@@ -48,6 +49,10 @@
           </button>
           <button class="small-action" id="save-button" type="button">Kaydet</button>
           <button class="small-action" id="load-button" type="button">Yükle</button>
+          <span class="save-indicator" id="save-indicator" aria-live="polite" title="Son kayıt durumu">—</span>
+          <button class="icon-button" id="mute-button" type="button" aria-label="Sesi kapat" title="Sesi kapat">
+            <span id="mute-icon" aria-hidden="true">🔊</span>
+          </button>
           <label class="speed-control save-slot-control"><span class="eyebrow">KAYIT</span><select id="save-slot" aria-label="Kayıt yuvası"><option value="1">1. yuva</option><option value="2">2. yuva</option><option value="3">3. yuva</option></select></label>
           <button class="small-action" id="export-button" type="button">Dışa aktar</button>
           <button class="small-action" id="import-button" type="button">İçe aktar</button>
@@ -291,7 +296,7 @@
             <span><kbd>L</kbd> yükle</span>
           </div>
 
-          <div class="side-footer"><span>YENİ UFUKLAR <b>0.3.0</b></span><span>Stratejini kur. Geleceği şekillendir.</span></div>
+          <div class="side-footer"><span>YENİ UFUKLAR <b>0.4.0</b></span><span>Stratejini kur. Geleceği şekillendir.</span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -318,6 +323,18 @@
         <h2 id="event-title">Yeni bir gelişme</h2>
         <p id="event-description"></p>
         <div class="event-choices" id="event-choices"></div>
+      </div>
+    </dialog>
+    <dialog class="result-dialog" id="result-dialog" aria-labelledby="result-title">
+      <div class="result-shell">
+        <p class="eyebrow">DÖNEM SONU <span class="heading-dot">·</span> <span id="result-kicker">SONUÇ</span></p>
+        <h2 id="result-title">Dönem tamamlandı</h2>
+        <p id="result-summary"></p>
+        <div class="result-stats" id="result-stats"></div>
+        <div class="result-actions">
+          <button class="start-button" id="result-new-game" type="button">Yeni oyun <span aria-hidden="true">→</span></button>
+          <button class="small-action" id="result-close" type="button">Kapat</button>
+        </div>
       </div>
     </dialog>
   </body>

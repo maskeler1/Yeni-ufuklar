@@ -20,6 +20,7 @@ const dataFiles = [
   "src/core/achievements.js",
   "src/core/shortcuts.js",
   "src/core/advisor.js",
+  "src/core/sfx.js",
   "src/core/save-validation.js"
 ];
 

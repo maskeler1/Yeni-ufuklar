@@ -20,7 +20,10 @@ const APP_ASSETS = [
   "./src/core/achievements.js",
   "./src/core/shortcuts.js",
   "./src/core/advisor.js",
-  "./src/core/save-validation.js"
+  "./src/core/sfx.js",
+  "./src/core/save-validation.js",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {

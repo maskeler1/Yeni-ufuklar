@@ -33,7 +33,12 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
 - Hız seçeneği 2× veya 4× olduğunda oyun zamanı aynı oranda hızlanır.
 
-## Yeni özellikler (0.3.0)
+## Yeni özellikler (0.4.0)
+
+- **Dönem sonu ekranı:** Zafer/yenilgi durumunda sıralama, güç puanı, gün ve başarım istatistikleriyle sonuç ekranı; yeniden oynama ve kapatma seçenekleri.
+- **Ses efektleri:** WebAudio ile dosyasız SFX (başarım, olay, hata, kayıt); üst çubuktan sessize alma, tercih tarayıcıda saklanır.
+- **Kayıt göstergesi:** Üst çubukta son kaydedilen günü gösteren canlı "✓ GÜN xx" göstergesi.
+- **PWA ikonları:** 192/512 px üretilmiş PNG ikonlar; uygulama artık kurulabilir.
 
 - **Kaynak tariçesi:** Hazine, enerji, gıda ve bilimin gün gün değişimini gösteren canlı trend grafikleri (`src/core/history.js`). Son 60 günlük veri kayıt dosyalarında saklanır.
 - **Başarı sistemi:** Sekiz başarım (ilk beş gün, mimar, bilim ordusu, bilgelik, huzur ülkesi, zengin hazine, yolun yarısı, küresel lider) oyun içinde otomatik açılır ve panelde takip edilir (`src/data/achievements.js`, `src/core/achievements.js`).

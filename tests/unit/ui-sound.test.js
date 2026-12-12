@@ -1,0 +1,125 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "../..");
+const dataFiles = [
+  "src/data/countries.js",
+  "src/data/projects.js",
+  "src/data/research.js",
+  "src/data/regions.js",
+  "src/data/random-events.js",
+  "src/data/achievements.js",
+  "src/core/game-config.js",
+  "src/core/rival-ai.js",
+  "src/core/history.js",
+  "src/core/achievements.js",
+  "src/core/shortcuts.js",
+  "src/core/advisor.js",
+  "src/core/sfx.js",
+  "src/core/save-validation.js"
+];
+
+function readProjectFile(file) {
+  return fs.readFileSync(path.join(root, file), "utf8");
+}
+
+function loadData(extra = {}) {
+  const context = vm.createContext(extra);
+  for (const file of dataFiles) {
+    vm.runInContext(readProjectFile(file), context, { filename: file });
+  }
+  return context.YeniUfuklarData;
+}
+
+const data = loadData();
+
+test("ses modülü arayüzün beklediği API'yi sunar", () => {
+  assert.equal(typeof data.sfx.play, "function");
+  assert.equal(typeof data.sfx.isEnabled, "function");
+  assert.equal(typeof data.sfx.setEnabled, "function");
+  assert.equal(data.sfx.STORAGE_KEY, "yeni-ufuklar-sfx");
+  assert.equal(typeof data.sfx.isEnabled(), "boolean");
+});
+
+test("ses modülü AudioContext olmadan çökmez", () => {
+  assert.doesNotThrow(() => data.sfx.play("achievement"));
+  assert.doesNotThrow(() => data.sfx.play("bilinmeyen-cue"));
+  assert.doesNotThrow(() => data.sfx.play("error"));
+});
+
+test("sessize alma tercihi değişir ve geri alınabilir", () => {
+  const before = data.sfx.isEnabled();
+  assert.equal(data.sfx.setEnabled(false), false);
+  assert.equal(data.sfx.isEnabled(), false);
+  assert.doesNotThrow(() => data.sfx.play("click"));
+  assert.equal(data.sfx.setEnabled(before), before);
+});
+
+test("localStorage'sız ortamda ses tercihi hata vermez", () => {
+  const bare = loadData({});
+  assert.doesNotThrow(() => bare.sfx.setEnabled(true));
+  assert.equal(bare.sfx.isEnabled(), true);
+});
+
+test("arayüz ses düğmesi, kayıt göstergesi ve sonuç ekranını tanımlar", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /id="mute-button"/);
+  assert.match(html, /id="mute-icon"/);
+  assert.match(html, /id="save-indicator"/);
+  assert.match(html, /id="result-dialog"/);
+  assert.match(html, /id="result-new-game"/);
+  assert.match(html, /id="result-stats"/);
+});
+
+test("oyun kodu ses, gösterge ve sonuç ekranını akışa bağlar", () => {
+  const game = readProjectFile("game.js");
+  assert.match(game, /function showResultScreen\(\)/);
+  assert.match(game, /if \(state\.ended\) showResultScreen\(\);/);
+  assert.match(game, /function updateMuteUI\(\)/);
+  assert.match(game, /setSfxEnabled\(next\)/);
+  assert.match(game, /elements\.saveIndicator\.textContent = `✓ GÜN/);
+  assert.match(game, /playSfx\("achievement"\)/);
+  assert.match(game, /playSfx\("error"\)/);
+  assert.match(game, /playSfx\("event"\)/);
+  assert.match(game, /resultShown = false/);
+});
+
+test("PWA ikonları manifestte tanımlı ve dosyalar geçerli PNG", () => {
+  const manifest = JSON.parse(readProjectFile("manifest.webmanifest"));
+  assert.equal(Array.isArray(manifest.icons), true);
+  assert.equal(manifest.icons.length, 2);
+  for (const icon of manifest.icons) {
+    const file = path.join(root, icon.src);
+    assert.equal(fs.existsSync(file), true, `${icon.src} bulunamalı`);
+    const buffer = fs.readFileSync(file);
+    assert.deepEqual([...buffer.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], "PNG imzası");
+    const width = buffer.readUInt32BE(16);
+    const height = buffer.readUInt32BE(20);
+    assert.equal(`${width}x${height}`, icon.sizes, `${icon.src} boyutu manifestle eşleşmeli`);
+    assert.equal(icon.type, "image/png");
+  }
+});
+
+test("service worker ve Electron paketi yeni varlıkları kapsar", () => {
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /\.\/src\/core\/sfx\.js/);
+  assert.match(worker, /\.\/icons\/icon-192\.png/);
+  assert.match(worker, /\.\/icons\/icon-512\.png/);
+  const packageJson = JSON.parse(readProjectFile("package.json"));
+  assert.equal(packageJson.build.files.includes("icons/**/*"), true);
+});
+
+test("ses modülü sayfada game.js'den önce yüklenir", () => {
+  const html = readProjectFile("index.html");
+  const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
+    .map((match) => match[1]);
+  const sfxIndex = scriptPaths.indexOf("src/core/sfx.js");
+  const gameIndex = scriptPaths.indexOf("game.js");
+  assert.ok(sfxIndex >= 0, "sfx modülü sayfada yükleniyor");
+  assert.ok(sfxIndex < gameIndex, "sfx modülü game.js'den önce yüklenmeli");
+});

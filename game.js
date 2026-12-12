@@ -7,6 +7,7 @@ const { achievements } = globalThis.YeniUfuklarData;
 const { evaluateAchievements, achievementById } = globalThis.YeniUfuklarData.achievementEngine;
 const { resolveShortcut } = globalThis.YeniUfuklarData.shortcuts;
 const { getAdvisorTip } = globalThis.YeniUfuklarData.advisor;
+const { play: playSfx, isEnabled: sfxEnabled, setEnabled: setSfxEnabled } = globalThis.YeniUfuklarData.sfx;
 
 const elements = {
   day: document.querySelector("#day-count"),
@@ -15,6 +16,9 @@ const elements = {
   pauseIcon: document.querySelector("#pause-icon"),
   saveButton: document.querySelector("#save-button"),
   loadButton: document.querySelector("#load-button"),
+  saveIndicator: document.querySelector("#save-indicator"),
+  muteButton: document.querySelector("#mute-button"),
+  muteIcon: document.querySelector("#mute-icon"),
   saveSlot: document.querySelector("#save-slot"),
   exportButton: document.querySelector("#export-button"),
   importButton: document.querySelector("#import-button"),
@@ -76,6 +80,13 @@ const elements = {
   countryPicker: document.querySelector("#country-picker"),
   startButton: document.querySelector("#start-button"),
   dialogClose: document.querySelector("#dialog-close"),
+  resultDialog: document.querySelector("#result-dialog"),
+  resultKicker: document.querySelector("#result-kicker"),
+  resultTitle: document.querySelector("#result-title"),
+  resultSummary: document.querySelector("#result-summary"),
+  resultStats: document.querySelector("#result-stats"),
+  resultNewGame: document.querySelector("#result-new-game"),
+  resultClose: document.querySelector("#result-close"),
   mapCard: document.querySelector("#map-country-card"),
   mapCardFlag: document.querySelector("#map-card-flag"),
   mapCardName: document.querySelector("#map-card-name"),
@@ -90,6 +101,7 @@ let events = [];
 let currentEvent = null;
 let currentChoices = [];
 let saveWarningShown = false;
+let resultShown = false;
 
 // Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
 // seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).
@@ -249,6 +261,8 @@ function startGame() {
     ended: false
   };
   events = [];
+  resultShown = false;
+  if (elements.resultDialog.open) elements.resultDialog.close();
   addEvent("✦", `${country.shortName} yönetimi başladı`, "Geleceğini şekillendirecek ilk gün.");
   state.history = pushHistory(state.history, createHistoryEntry(state, scoreFor(state)));
   setDialog(false);
@@ -318,6 +332,7 @@ function advanceDay() {
   }
   state.history = pushHistory(state.history, createHistoryEntry(state, scoreFor(state)));
   syncAchievements();
+  if (state.ended) showResultScreen();
 }
 
 function advanceRivals() {
@@ -363,6 +378,7 @@ function triggerRandomEvent() {
     </button>
   `).join("");
   elements.eventDialog.showModal();
+  playSfx("event");
 }
 
 function canAffordEffects(effect) {
@@ -422,6 +438,7 @@ function invest(projectId) {
   render();
   persistGame(false);
   showToast(`${project.name} yatırımı üretime başladı.`);
+  playSfx("click");
 }
 
 function research(topicId) {
@@ -450,6 +467,7 @@ function research(topicId) {
   render();
   persistGame(false);
   showToast(`${topic.name} teknolojisi araştırıldı.`);
+  playSfx("click");
 }
 
 function conductDiplomacy(countryId, action) {
@@ -623,7 +641,10 @@ function syncAchievements() {
     if (achievement) addEvent(achievement.icon, `Başarım: ${achievement.title}`, achievement.description);
   });
   const latest = achievementById(fresh[fresh.length - 1]);
-  if (latest) showToast(`Yeni başarım açıldı: ${latest.icon} ${latest.title}`);
+  if (latest) {
+    showToast(`Yeni başarım açıldı: ${latest.icon} ${latest.title}`);
+    playSfx("achievement");
+  }
   renderAchievements();
 }
 
@@ -787,10 +808,15 @@ function persistGame(showNotice = true) {
     }));
     saveWarningShown = false;
     elements.loadButton.disabled = false;
-    if (showNotice) showToast("Oyunun bu cihazda kaydedildi.");
+    elements.saveIndicator.textContent = `✓ GÜN ${String(state.day).padStart(2, "0")}`;
+    if (showNotice) {
+      playSfx("success");
+      showToast("Oyunun bu cihazda kaydedildi.");
+    }
     return true;
   } catch (error) {
     console.error("Oyun kaydedilemedi.", error);
+    elements.saveIndicator.textContent = "Kayıt hatası";
     if (!saveWarningShown || showNotice) showToast("Kayıt başarısız. Tarayıcı depolama alanı kullanılamıyor.", true);
     saveWarningShown = true;
     return false;
@@ -830,12 +856,15 @@ function loadGame() {
   selectedCountryId = state.countryId;
   currentEvent = null;
   currentChoices = [];
+  resultShown = false;
   if (elements.eventDialog.open) elements.eventDialog.close();
+  if (elements.resultDialog.open) elements.resultDialog.close();
   if (elements.setup.open) elements.setup.close();
   renderEvents();
   render();
   startTicker();
   persistGame(false);
+  if (state.ended) showResultScreen();
   showToast("Kayıt yüklendi. Devam etmek için oynat düğmesine bas.");
 }
 
@@ -871,7 +900,30 @@ async function importGame(file) {
   }
 }
 
+function showResultScreen() {
+  if (!state || !state.ended || resultShown || elements.resultDialog.open) return;
+  resultShown = true;
+  const ranking = getRanking();
+  const playerRank = ranking.findIndex((entry) => entry.isPlayer) + 1;
+  const won = Boolean(ranking[0]?.isPlayer);
+  elements.resultKicker.textContent = won ? "ZAFER" : "DÖNEM BİTTİ";
+  elements.resultTitle.textContent = won ? "Dünya lideri sensin" : "Dönem tamamlandı";
+  elements.resultSummary.textContent = won
+    ? `${state.shortName} 60 günlük dönemde rakiplerini geride bıraktı.`
+    : `${ranking[0]?.name ?? "Bir rakip"} liderliği aldı. Yeni bir stratejiyle tekrar dene.`;
+  const unlocked = Array.isArray(state.achievements) ? state.achievements.length : 0;
+  elements.resultStats.innerHTML = `
+    <div><span>Sıralama</span><strong>${playerRank}. / ${ranking.length}</strong></div>
+    <div><span>Güç puanı</span><strong>${formatNumber(scoreFor(state))}</strong></div>
+    <div><span>Gün</span><strong>${state.day}</strong></div>
+    <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
+  `;
+  elements.resultDialog.showModal();
+  playSfx(won ? "achievement" : "event");
+}
+
 function showToast(message, isError = false) {
+  if (isError) playSfx("error");
   elements.toast.textContent = message;
   elements.toast.classList.toggle("error", isError);
   elements.toast.classList.add("show");
@@ -983,9 +1035,33 @@ function handleShortcut(event) {
 
 document.addEventListener("keydown", handleShortcut);
 
+function updateMuteUI() {
+  const on = sfxEnabled();
+  elements.muteIcon.textContent = on ? "🔊" : "🔇";
+  elements.muteButton.setAttribute("aria-label", on ? "Sesi kapat" : "Sesi aç");
+  elements.muteButton.title = on ? "Sesi kapat" : "Sesi aç";
+}
+
+elements.muteButton.addEventListener("click", () => {
+  const next = !sfxEnabled();
+  setSfxEnabled(next);
+  updateMuteUI();
+  if (next) playSfx("click");
+});
+
+elements.resultNewGame.addEventListener("click", () => {
+  if (elements.resultDialog.open) elements.resultDialog.close();
+  setDialog(true);
+});
+
+elements.resultClose.addEventListener("click", () => {
+  if (elements.resultDialog.open) elements.resultDialog.close();
+});
+
 renderCountryPicker();
 renderEvents();
 render();
+updateMuteUI();
 const savedGameAvailable = hasSavedGame();
 elements.loadButton.disabled = !savedGameAvailable;
 elements.saveButton.disabled = true;
