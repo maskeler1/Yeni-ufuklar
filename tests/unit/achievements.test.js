@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { readGameBundle, gameFiles } = require("../helpers/source");
+const { readGameBundle } = require("../helpers/source");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
