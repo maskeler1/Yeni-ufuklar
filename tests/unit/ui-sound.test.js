@@ -145,3 +145,30 @@ test("mobil görünümde yan kolon panelleri sekmeli gruplanır", () => {
   assert.match(game, /function setSideTab\(tab\)/);
   assert.match(game, /setSideTab\("yonetim"\);/);
 });
+
+test("müzik API'si, düğmesi ve tercihi tanımlıdır", () => {
+  assert.equal(typeof data.sfx.startMusic, "function");
+  assert.equal(typeof data.sfx.stopMusic, "function");
+  assert.equal(typeof data.sfx.isMusicEnabled, "function");
+  assert.equal(typeof data.sfx.setMusicEnabled, "function");
+  assert.equal(data.sfx.MUSIC_STORAGE_KEY, "yeni-ufuklar-music");
+  assert.equal(data.sfx.isMusicEnabled(), false, "müzik varsayılan kapalı");
+
+  // AudioContext'siz ortamda çökmemeli
+  assert.doesNotThrow(() => data.sfx.startMusic());
+  const before = data.sfx.isMusicEnabled();
+  assert.equal(data.sfx.setMusicEnabled(true), true);
+  assert.equal(data.sfx.isMusicEnabled(), true);
+  assert.doesNotThrow(() => data.sfx.stopMusic());
+  assert.equal(data.sfx.setMusicEnabled(before), before);
+
+  const html = readProjectFile("index.html");
+  assert.match(html, /id="music-button"/);
+  assert.match(html, /aria-pressed="false" aria-label="Müziği aç"/);
+  const game = readGameBundle();
+  assert.match(game, /function updateMusicUI\(\)/);
+  assert.match(game, /setMusicEnabled\(!isMusicEnabled\(\)\)/);
+  assert.match(game, /updateMusicUI\(\);/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /\.music-button\[aria-pressed="false"\]/);
+});

@@ -607,3 +607,7 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   .side-tabs { display: flex; }
   .side-column .panel[data-group]:not(.side-visible) { display: none; }
 }
+
+/* Müzik düğmesi */
+.music-button[aria-pressed="false"] { opacity: .45; }
+.music-button[aria-pressed="true"] { color: var(--mint); }

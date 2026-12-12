@@ -203,6 +203,30 @@ const { openGame, report } = require("./harness");
   add("Masaüstünde sekmeler gizli, tüm paneller açık",
     desktop.tabsHidden === true && desktop.panelsVisible === true, JSON.stringify(desktop));
 
+  // ---- 10/16 Müzik düğmesi ----
+  const music = await page.evaluate(() => {
+    const button = document.querySelector("#music-button");
+    const before = { pressed: button.getAttribute("aria-pressed"), label: button.getAttribute("aria-label") };
+    button.click();
+    const afterOn = {
+      pressed: button.getAttribute("aria-pressed"),
+      label: button.getAttribute("aria-label"),
+      pref: globalThis.YeniUfuklarData.sfx.isMusicEnabled()
+    };
+    button.click();
+    const afterOff = {
+      pressed: button.getAttribute("aria-pressed"),
+      pref: globalThis.YeniUfuklarData.sfx.isMusicEnabled()
+    };
+    return { before, afterOn, afterOff };
+  });
+  add("Müzik düğmesi varsayılan kapalı", music.before.pressed === "false", JSON.stringify(music.before));
+  add("Müzik açılıp kapanabiliyor",
+    music.afterOn.pressed === "true" && music.afterOn.pref === true &&
+    music.afterOn.label === "Müziği kapat" && music.afterOff.pressed === "false" &&
+    music.afterOff.pref === false,
+    JSON.stringify(music));
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);

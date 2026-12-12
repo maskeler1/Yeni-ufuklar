@@ -625,6 +625,24 @@ elements.muteButton.addEventListener("click", () => {
   if (next) playSfx("click");
 });
 
+function updateMusicUI() {
+  const on = isMusicEnabled();
+  elements.musicButton.setAttribute("aria-pressed", String(on));
+  elements.musicButton.setAttribute("aria-label", on ? "Müziği kapat" : "Müziği aç");
+  elements.musicButton.title = on ? "Müziği kapat" : "Müziği aç";
+}
+
+elements.musicButton.addEventListener("click", () => {
+  setMusicEnabled(!isMusicEnabled());
+  updateMusicUI();
+  if (isMusicEnabled()) playSfx("click");
+});
+
+// Müzik tercihi açıksa ilk etkileşimde başlar (tarayıcı otomatik oynatma kuralı)
+window.addEventListener("pointerdown", () => {
+  if (isMusicEnabled()) startMusic();
+}, { once: true });
+
 elements.resultNewGame.addEventListener("click", () => {
   if (elements.resultDialog.open) elements.resultDialog.close();
   setDialog(true);
@@ -653,6 +671,7 @@ renderCountryPicker();
 renderEvents();
 render();
 updateMuteUI();
+updateMusicUI();
 setSideTab("yonetim");
 const savedGameAvailable = hasSavedGame();
 elements.loadButton.disabled = !savedGameAvailable;

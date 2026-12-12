@@ -7,7 +7,8 @@ const { achievements } = globalThis.YeniUfuklarData;
 const { evaluateAchievements, achievementById } = globalThis.YeniUfuklarData.achievementEngine;
 const { resolveShortcut } = globalThis.YeniUfuklarData.shortcuts;
 const { getAdvisorTip } = globalThis.YeniUfuklarData.advisor;
-const { play: playSfx, isEnabled: sfxEnabled, setEnabled: setSfxEnabled } = globalThis.YeniUfuklarData.sfx;
+const { play: playSfx, isEnabled: sfxEnabled, setEnabled: setSfxEnabled,
+  startMusic, isMusicEnabled, setMusicEnabled } = globalThis.YeniUfuklarData.sfx;
 const war = globalThis.YeniUfuklarData.war;
 
 const elements = {
@@ -19,6 +20,7 @@ const elements = {
   loadButton: document.querySelector("#load-button"),
   saveIndicator: document.querySelector("#save-indicator"),
   muteButton: document.querySelector("#mute-button"),
+  musicButton: document.querySelector("#music-button"),
   muteIcon: document.querySelector("#mute-icon"),
   saveSlot: document.querySelector("#save-slot"),
   exportButton: document.querySelector("#export-button"),
