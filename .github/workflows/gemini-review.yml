@@ -5,7 +5,7 @@ on:
     branches:
       - 'refactor/**'
     paths:
-      - "game.js"
+      - "src/app/**"
       - "index.html"
       - "main.cjs"
       - "src/**/*.js"
@@ -40,7 +40,9 @@ jobs:
             'README.md',
             'index.html',
             'package.json',
-            'game.js',
+            'src/app/core.js',
+            'src/app/render.js',
+            'src/app/actions.js',
             'main.cjs',
             'src/core/game-config.js',
             'src/core/save-validation.js',

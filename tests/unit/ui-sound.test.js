@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readGameBundle, gameFiles } = require("../helpers/source");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
@@ -77,7 +78,7 @@ test("arayüz ses düğmesi, kayıt göstergesi ve sonuç ekranını tanımlar",
 });
 
 test("oyun kodu ses, gösterge ve sonuç ekranını akışa bağlar", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /function showResultScreen\(\)/);
   assert.match(game, /if \(state\.ended\) showResultScreen\(\);/);
   assert.match(game, /function updateMuteUI\(\)/);
@@ -119,7 +120,7 @@ test("ses modülü sayfada game.js'den önce yüklenir", () => {
   const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
     .map((match) => match[1]);
   const sfxIndex = scriptPaths.indexOf("src/core/sfx.js");
-  const gameIndex = scriptPaths.indexOf("game.js");
+  const gameIndex = scriptPaths.indexOf("src/app/core.js");
   assert.ok(sfxIndex >= 0, "sfx modülü sayfada yükleniyor");
   assert.ok(sfxIndex < gameIndex, "sfx modülü game.js'den önce yüklenmeli");
 });

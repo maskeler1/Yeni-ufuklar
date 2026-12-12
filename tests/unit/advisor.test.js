@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readGameBundle, gameFiles } = require("../helpers/source");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
@@ -114,7 +115,7 @@ test("arayüz danışman panelini tanımlar", () => {
 });
 
 test("oyun kodu danışmanı render akışına bağlar", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /function renderAdvisor\(\)/);
   assert.match(game, /getAdvisorTip\(state, \{ score:/);
   assert.match(game, /escapeHtml\(tip\.title\)/);

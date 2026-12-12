@@ -1,0 +1,182 @@
+"use strict";
+
+const { DAY_LIMIT, WINNING_SCORE, TICK_DURATION, SAVE_KEY, difficultySettings } = globalThis.YeniUfuklarData.config;
+const { countries, projects, researchTopics, regions, randomEvents } = globalThis.YeniUfuklarData;
+const { createHistoryEntry, pushHistory, historySeries, sparklinePoints } = globalThis.YeniUfuklarData.history;
+const { achievements } = globalThis.YeniUfuklarData;
+const { evaluateAchievements, achievementById } = globalThis.YeniUfuklarData.achievementEngine;
+const { resolveShortcut } = globalThis.YeniUfuklarData.shortcuts;
+const { getAdvisorTip } = globalThis.YeniUfuklarData.advisor;
+const { play: playSfx, isEnabled: sfxEnabled, setEnabled: setSfxEnabled } = globalThis.YeniUfuklarData.sfx;
+const war = globalThis.YeniUfuklarData.war;
+
+const elements = {
+  day: document.querySelector("#day-count"),
+  mapDate: document.querySelector("#map-date"),
+  pauseButton: document.querySelector("#pause-button"),
+  pauseIcon: document.querySelector("#pause-icon"),
+  saveButton: document.querySelector("#save-button"),
+  loadButton: document.querySelector("#load-button"),
+  saveIndicator: document.querySelector("#save-indicator"),
+  muteButton: document.querySelector("#mute-button"),
+  muteIcon: document.querySelector("#mute-icon"),
+  saveSlot: document.querySelector("#save-slot"),
+  exportButton: document.querySelector("#export-button"),
+  importButton: document.querySelector("#import-button"),
+  importFile: document.querySelector("#import-file"),
+  speed: document.querySelector("#speed-select"),
+  difficulty: document.querySelector("#difficulty-select"),
+  taxPolicy: document.querySelector("#tax-policy"),
+  policyDescription: document.querySelector("#policy-description"),
+  newGame: document.querySelector("#new-game-button"),
+  countryPill: document.querySelector("#country-pill"),
+  countryFlag: document.querySelector("#country-flag"),
+  countryName: document.querySelector("#country-name"),
+  countryCapital: document.querySelector("#country-capital"),
+  money: document.querySelector("#money-value"),
+  energy: document.querySelector("#energy-value"),
+  food: document.querySelector("#food-value"),
+  science: document.querySelector("#science-value"),
+  moneyRate: document.querySelector("#money-rate"),
+  energyRate: document.querySelector("#energy-rate"),
+  foodRate: document.querySelector("#food-rate"),
+  scienceRate: document.querySelector("#science-rate"),
+  moneyTrend: document.querySelector("#money-trend"),
+  energyTrend: document.querySelector("#energy-trend"),
+  foodTrend: document.querySelector("#food-trend"),
+  scienceTrend: document.querySelector("#science-trend"),
+  moneyMeter: document.querySelector("#money-meter"),
+  energyMeter: document.querySelector("#energy-meter"),
+  foodMeter: document.querySelector("#food-meter"),
+  scienceMeter: document.querySelector("#science-meter"),
+  profileFlag: document.querySelector("#profile-flag"),
+  profileCountry: document.querySelector("#profile-country"),
+  profileCapital: document.querySelector("#profile-capital"),
+  population: document.querySelector("#population-value"),
+  stability: document.querySelector("#stability-value"),
+  stabilityMeter: document.querySelector("#stability-meter"),
+  tech: document.querySelector("#tech-value"),
+  status: document.querySelector("#status-badge"),
+  score: document.querySelector("#player-score"),
+  goalProgress: document.querySelector("#goal-progress-bar"),
+  leaderboard: document.querySelector("#leaderboard-list"),
+  historyList: document.querySelector("#history-list"),
+  historyCount: document.querySelector("#history-count"),
+  achievementList: document.querySelector("#achievement-list"),
+  achievementCount: document.querySelector("#achievement-count"),
+  advisorTip: document.querySelector("#advisor-tip"),
+  eventList: document.querySelector("#event-list"),
+  eventCount: document.querySelector("#event-count"),
+  regionList: document.querySelector("#region-list"),
+  regionSelection: document.querySelector("#region-selection"),
+  researchLevel: document.querySelector("#research-level"),
+  researchList: document.querySelector("#research-list"),
+  diplomacyList: document.querySelector("#diplomacy-list"),
+  toast: document.querySelector("#toast"),
+  setup: document.querySelector("#setup-dialog"),
+  eventDialog: document.querySelector("#event-dialog"),
+  eventTitle: document.querySelector("#event-title"),
+  eventDescription: document.querySelector("#event-description"),
+  eventChoices: document.querySelector("#event-choices"),
+  countryPicker: document.querySelector("#country-picker"),
+  startButton: document.querySelector("#start-button"),
+  dialogClose: document.querySelector("#dialog-close"),
+  resultDialog: document.querySelector("#result-dialog"),
+  resultKicker: document.querySelector("#result-kicker"),
+  resultTitle: document.querySelector("#result-title"),
+  resultSummary: document.querySelector("#result-summary"),
+  resultStats: document.querySelector("#result-stats"),
+  resultNewGame: document.querySelector("#result-new-game"),
+  resultClose: document.querySelector("#result-close"),
+  mapCard: document.querySelector("#map-country-card"),
+  mapCardFlag: document.querySelector("#map-card-flag"),
+  mapCardName: document.querySelector("#map-card-name"),
+  mapCardDetail: document.querySelector("#map-card-detail")
+};
+
+let state = null;
+let selectedCountryId = null;
+let ticker = null;
+let toastTimer = null;
+let events = [];
+let currentEvent = null;
+let currentChoices = [];
+let saveWarningShown = false;
+let resultShown = false;
+
+// Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
+// seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).
+const eventFallbackChoice = {
+  title: "Beklemeyi seç",
+  detail: "Olayı izle; karar bir sonraki güne ertelenir.",
+  effect: {}
+};
+
+function countryById(id) {
+  return countries.find((country) => country.id === id);
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.floor(value));
+}
+
+const fiscalPolicies = {
+  balanced: { income: 1, stability: 0, description: "Gelir ve istikrar arasında dengeli yaklaşım; ek bonus veya ceza yok." },
+  growth: { income: 1.15, stability: -0.1, description: "Gelir %15 artar; büyümenin istikrar üzerindeki günlük baskısı hafiftir." },
+  austerity: { income: 0.95, stability: 0.15, description: "Gelir yalnızca %5 azalır; tasarruf istikrarı kademeli olarak güçlendirir." },
+  welfare: { income: 0.9, stability: 0.3, description: "Gelir %10 azalır; sosyal refah istikrarı daha güçlü biçimde artırır." }
+};
+
+function ratesFor(game) {
+  const treaties = game.diplomacy ?? [];
+  const incomeMultiplier = game.multipliers?.money ?? 1;
+  const energyMultiplier = game.multipliers?.energy ?? 1;
+  const foodMultiplier = game.multipliers?.food ?? 1;
+  const scienceMultiplier = game.multipliers?.science ?? 1;
+  return {
+    money: Math.floor((20 + game.industry * 13 + treaties.filter((entry) => entry.trade).length * 5) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1) * (fiscalPolicies[game.taxPolicy]?.income ?? 1)),
+    energy: Math.floor((game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier),
+    food: Math.floor((game.farms * 8 - 7) * foodMultiplier),
+    science: Math.floor((game.labs * 2 + game.tech + treaties.filter((entry) => entry.alliance).length * 3) * scienceMultiplier)
+  };
+}
+
+function scoreFor(game) {
+  return Math.floor(
+    game.industry * 10 +
+    game.power * 7 +
+    game.farms * 5 +
+    game.tech * 12 +
+    game.labs * 7 +
+    game.science * 0.3 +
+    game.money * 0.01 +
+    game.stability * 0.1
+  );
+}
+
+function createRivals(playerId, difficulty) {
+  return countries
+    .filter((country) => country.id !== playerId)
+    .map((country, index) => {
+      const rival = {
+      id: country.id,
+      name: country.shortName,
+      flag: country.flag,
+      money: country.money,
+      energy: country.energy,
+      food: country.food,
+      science: country.science,
+      industry: country.industry,
+      power: country.power,
+      farms: country.farms,
+      labs: country.labs,
+      tech: country.tech,
+      stability: country.stability,
+      growth: (0.85 + (index % 3) * 0.13) * difficultySettings[difficulty].rivalGrowth,
+      nextDecisionDay: 3 + (index % 3)
+      };
+      rival.score = scoreFor(rival);
+      return rival;
+    });
+}
+

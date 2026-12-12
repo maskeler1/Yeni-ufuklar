@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readGameBundle, gameFiles } = require("../helpers/source");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
@@ -102,7 +103,7 @@ test("her olay için en az bir her zaman karşılanabilir seçenek ya da yedek p
     ["money", "energy", "food", "science"].every((key) => (choice.effect[key] ?? 0) >= 0));
   const freeCount = data.randomEvents.filter(hasFreeChoice).length;
   assert.ok(freeCount >= 1, "en az bir olayda bedelsiz seçim bulunmalı");
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /eventFallbackChoice/, "yedek seçeneği kalmalı");
 });
 
@@ -117,7 +118,7 @@ test("başarım listesi 10 öğeli ve koşulları fonksiyon", () => {
 });
 
 test("oyun kodu araştırma faktörünü veriden okur", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /Number\.isFinite\(topic\.factor\) \? topic\.factor : 1\.2/);
   assert.doesNotMatch(game, /topic\.effect === "foodMultiplier" \? 1\.25 : topic\.effect === "scienceMultiplier" \? 1\.3 : 1\.2/);
 });

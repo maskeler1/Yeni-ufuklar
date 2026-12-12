@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readGameBundle, gameFiles } = require("../helpers/source");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
@@ -150,7 +151,7 @@ test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () =
   const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
     .map((match) => match[1]);
 
-  assert.deepEqual(scriptPaths, [...dataFiles, "game.js", "pwa.js"]);
+  assert.deepEqual(scriptPaths, [...dataFiles, ...gameFiles, "pwa.js"]);
   for (const file of scriptPaths) {
     assert.equal(fs.existsSync(path.join(root, file)), true, `${file} bulunamadı`);
   }
@@ -183,7 +184,7 @@ test("rakip yapay zekâsı uzun vadede sanayi ve araştırmayı da seçebilir", 
 });
 
 test("oyun ve veri betikleri JavaScript sözdizimi açısından geçerlidir", () => {
-  for (const file of [...dataFiles, "game.js"]) {
+  for (const file of [...dataFiles, ...gameFiles]) {
     assert.doesNotThrow(
       () => new vm.Script(readProjectFile(file), { filename: file }),
       `${file} sözdizimi hatası içeriyor`
@@ -201,7 +202,7 @@ test("Electron paket yapılandırması ayrıştırılmış veri dosyalarını i�
 });
 
 test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /data-region="\$\{escapeHtml\(region\.id\)\}"/);
   assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
   assert.match(game, /escapeHtml\(entry\.flag\)/);
@@ -313,7 +314,7 @@ test("kayıt içindeki ülke kimliği ve görünen bilgiler güvenilir veriyle e
 
 
 test("oyun yükleyici JSON ayrıştırmadan önce aşırı büyük kayıtları sınırlar", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /raw\.length > 256_000/);
   assert.ok(game.indexOf("raw.length > 256_000") < game.indexOf("saved = JSON.parse(raw)"));
 });
@@ -321,7 +322,7 @@ test("oyun yükleyici JSON ayrıştırmadan önce aşırı büyük kayıtları s
 
 test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
   const html = readProjectFile("index.html");
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(html, /id="save-slot"/);
   assert.match(html, /value="1">1\. yuva/);
   assert.match(html, /value="2">2\. yuva/);
@@ -339,7 +340,7 @@ test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
 
 
 test("ekonomi politikaları gelir ve istikrar üzerinde farklı etkiler tanımlar", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   const html = readProjectFile("index.html");
   assert.match(game, /balanced: \{ income: 1, stability: 0/);
   assert.match(game, /growth: \{ income: 1\.15, stability: -0\.1/);
@@ -362,7 +363,7 @@ test("PWA manifestı ve çevrimdışı önbellek temel oyun dosyalarını kapsar
   assert.equal(manifest.name, "Yeni Ufuklar");
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.display, "standalone");
-  for (const asset of ["./", "./index.html", "./styles.css", "./game.js", "./pwa.js"]) {
+  for (const asset of ["./", "./index.html", "./styles.css", "./src/app/core.js", "./src/app/render.js", "./src/app/actions.js", "./pwa.js"]) {
     assert.match(worker, new RegExp(asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
   assert.match(registration, /"serviceWorker" in navigator/);
@@ -390,7 +391,7 @@ test("mobil etkileşimli öğeler en az 44px dokunma yüksekliğine sahiptir", (
 
 
 test("başarılı kayıt, yükle düğmesini aynı anda etkinleştirir", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   const persist = game.slice(game.indexOf("function persistGame("), game.indexOf("function loadGame("));
   assert.match(persist, /writeSave\(elements\.saveSlot\.value/);
   assert.match(persist, /elements\.loadButton\.disabled = false/);
@@ -398,7 +399,7 @@ test("başarılı kayıt, yükle düğmesini aynı anda etkinleştirir", () => {
 
 
 test("uygulama açılışında kayıt varsa başlangıç penceresi yüklemeyi engellemez", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   const startup = game.slice(game.lastIndexOf("renderCountryPicker();"));
 
   assert.match(startup, /const savedGameAvailable = hasSavedGame\(\)/);

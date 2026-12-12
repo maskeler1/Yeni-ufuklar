@@ -9,7 +9,7 @@ on:
     paths:
       - "index.html"
       - "styles.css"
-      - "game.js"
+      - "src/app/**"
       - "pwa.js"
       - "service-worker.js"
       - "manifest.webmanifest"
@@ -26,7 +26,7 @@ on:
     paths:
       - "index.html"
       - "styles.css"
-      - "game.js"
+      - "src/app/**"
       - "src/**/*.js"
       - "tests/**/*.js"
       - "tests/fixtures/**/*.json"

@@ -14,7 +14,7 @@ Node.js 22 veya üstü ile otomatik veri ve yapılandırma testlerini çalışt�
 npm test
 ```
 
-Oyun verileri `src/data/`, temel zamanlama ve kayıt sabitleri `src/core/game-config.js` altında tutulur. Tarayıcıda doğrudan açma desteği için bu dosyalar `index.html` içinde `game.js` dosyasından önce yüklenir.
+Oyun verileri `src/data/`, temel zamanlama ve kayıt sabitleri `src/core/game-config.js` altında tutulur. Tarayıcıda doğrudan açma desteği için bu dosyalar `index.html` içinde oyun kodundan (`src/app/core.js`, `src/app/render.js`, `src/app/actions.js`) önce yüklenir.
 
 ## Windows uygulaması oluşturma
 

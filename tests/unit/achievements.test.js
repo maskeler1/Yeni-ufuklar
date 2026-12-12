@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readGameBundle, gameFiles } = require("../helpers/source");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
@@ -152,7 +153,7 @@ test("arayüz başarım panelini ve sayaçını tanımlar", () => {
 });
 
 test("oyun kodu başarımları değerlendirir, bildirir ve kaydeder", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /function syncAchievements\(\)/);
   assert.match(game, /function renderAchievements\(\)/);
   assert.match(game, /evaluateAchievements\(state, \{ score: scoreFor\(state\) \}\)/);

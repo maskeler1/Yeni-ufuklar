@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readGameBundle, gameFiles } = require("../helpers/source");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
@@ -116,7 +117,7 @@ test("tarayıcı betikleri tarihçe modülünü oyun kodundan önce yükler", ()
   const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
     .map((match) => match[1]);
   const historyIndex = scriptPaths.indexOf("src/core/history.js");
-  const gameIndex = scriptPaths.indexOf("game.js");
+  const gameIndex = scriptPaths.indexOf("src/app/core.js");
   assert.ok(historyIndex >= 0, "tarihçe modülü sayfada yükleniyor");
   assert.ok(historyIndex < gameIndex, "tarihçe modülü game.js'den önce yüklenmeli");
   for (const file of dataFiles) {
@@ -125,7 +126,7 @@ test("tarayıcı betikleri tarihçe modülünü oyun kodundan önce yükler", ()
 });
 
 test("oyun kodu tarihçeyi günlük ilerleme ve kayıt akışına bağlar", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /state\.history = pushHistory\(/);
   assert.match(game, /createHistoryEntry\(state, scoreFor\(state\)\)/);
   assert.match(game, /function renderHistory\(\)/);

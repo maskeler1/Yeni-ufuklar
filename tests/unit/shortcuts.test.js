@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readGameBundle, gameFiles } = require("../helpers/source");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
@@ -77,7 +78,7 @@ test("düzenleyici tuşlar ve bilinmeyen tuşlar yok sayılır", () => {
 });
 
 test("oyun kodu klavye olaylarını çözümleyiciye bağlar", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   assert.match(game, /function applyShortcut\(action\)/);
   assert.match(game, /function handleShortcut\(event\)/);
   assert.match(game, /document\.addEventListener\("keydown", handleShortcut\)/);
@@ -91,7 +92,7 @@ test("oyun kodu klavye olaylarını çözümleyiciye bağlar", () => {
 });
 
 test("girdi odaktayken kısayollar tetiklenmez", () => {
-  const game = readProjectFile("game.js");
+  const game = readGameBundle();
   const handler = game.slice(game.indexOf("function handleShortcut("), game.indexOf("document.addEventListener(\"keydown\""));
   assert.match(handler, /input, select, textarea, button/);
   assert.match(handler, /dialog\[open\]/);
@@ -113,7 +114,7 @@ test("kısayol modülü sayfada game.js'den önce yüklenir", () => {
   const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
     .map((match) => match[1]);
   const shortcutIndex = scriptPaths.indexOf("src/core/shortcuts.js");
-  const gameIndex = scriptPaths.indexOf("game.js");
+  const gameIndex = scriptPaths.indexOf("src/app/core.js");
   assert.ok(shortcutIndex >= 0, "kısayol modülü sayfada yükleniyor");
   assert.ok(shortcutIndex < gameIndex, "kısayol modülü game.js'den önce yüklenmeli");
 });

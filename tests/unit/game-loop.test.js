@@ -4,10 +4,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readGameBundle, gameFiles } = require("../helpers/source");
 
 const root = path.join(__dirname, "../..");
 const readProjectFile = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const game = readProjectFile("game.js");
+const game = readGameBundle();
 
 test("olay penceresi soft-lock önleyici yedek seçeneğe sahip", () => {
   assert.match(game, /const eventFallbackChoice = \{/);
