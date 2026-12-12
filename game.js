@@ -5,6 +5,7 @@ const { countries, projects, researchTopics, regions, randomEvents } = globalThi
 const { createHistoryEntry, pushHistory, historySeries, sparklinePoints } = globalThis.YeniUfuklarData.history;
 const { achievements } = globalThis.YeniUfuklarData;
 const { evaluateAchievements, achievementById } = globalThis.YeniUfuklarData.achievementEngine;
+const { resolveShortcut } = globalThis.YeniUfuklarData.shortcuts;
 
 const elements = {
   day: document.querySelector("#day-count"),
@@ -914,6 +915,44 @@ elements.pauseButton.addEventListener("click", () => {
   state.paused = !state.paused;
   render();
 });
+
+function applyShortcut(action) {
+  if (!action) return;
+  if (action === "toggle-pause") {
+    if (!state || state.ended) {
+      showToast("Önce yeni bir oyun başlatmalısın.", true);
+      return;
+    }
+    state.paused = !state.paused;
+    render();
+    return;
+  }
+  if (action.startsWith("speed-")) {
+    elements.speed.value = action.slice("speed-".length);
+    showToast(`Oyun hızı ${elements.speed.value}× olarak ayarlandı.`);
+    return;
+  }
+  if (action === "save") {
+    persistGame(true);
+    return;
+  }
+  if (action === "load") {
+    loadGame();
+  }
+}
+
+function handleShortcut(event) {
+  const target = event.target;
+  if (target && typeof target.matches === "function" &&
+      target.matches("input, select, textarea, button")) return;
+  if (document.querySelector("dialog[open]")) return;
+  const action = resolveShortcut(event);
+  if (!action) return;
+  event.preventDefault();
+  applyShortcut(action);
+}
+
+document.addEventListener("keydown", handleShortcut);
 
 renderCountryPicker();
 renderEvents();
