@@ -105,7 +105,7 @@ test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => 
 
 test("üç bölge ve rastgele olay seçenekleri eksiksizdir", () => {
   assert.equal(data.regions.length, 3);
-  assert.equal(data.randomEvents.length, 10);
+  assert.equal(data.randomEvents.length, 16);
 
   for (const event of data.randomEvents) {
     assert.equal(typeof event.title, "string");

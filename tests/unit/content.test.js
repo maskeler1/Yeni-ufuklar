@@ -40,8 +40,8 @@ const data = loadData();
 const ALLOWED_EFFECTS = ["moneyMultiplier", "energyMultiplier", "foodMultiplier", "scienceMultiplier"];
 const ALLOWED_EVENT_KEYS = ["money", "energy", "food", "science", "stability"];
 
-test("içerik hacmi genişletildi: 10 olay, 10 araştırma, 10 başarım", () => {
-  assert.equal(data.randomEvents.length, 10);
+test("içerik hacmi genişletildi: 16 olay, 10 araştırma, 10 başarım", () => {
+  assert.equal(data.randomEvents.length, 16);
   assert.equal(data.researchTopics.length, 10);
   assert.equal(data.achievements.length, 10);
 });

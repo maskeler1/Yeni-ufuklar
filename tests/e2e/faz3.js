@@ -23,10 +23,10 @@ const { openGame, report } = require("./harness");
     eventTitles: globalThis.YeniUfuklarData.randomEvents.map((e) => e.title),
     uniqueEventTitles: new Set(globalThis.YeniUfuklarData.randomEvents.map((e) => e.title)).size
   }));
-  add("10 rastgele olay yüklendi", content.events === 10, `=${content.events}`);
+  add("16 rastgele olay yüklendi", content.events === 16, `=${content.events}`);
   add("10 araştırma teknolojisi yüklendi", content.research === 10, `=${content.research}`);
   add("10 başarım yüklendi", content.achievements === 10, `=${content.achievements}`);
-  add("Olay başlıkları benzersiz", content.uniqueEventTitles === 10);
+  add("Olay başlıkları benzersiz", content.uniqueEventTitles === 16);
 
   // 2) Arayüz tüm kartları çiziyor mu
   const cards = await page.evaluate(() => ({

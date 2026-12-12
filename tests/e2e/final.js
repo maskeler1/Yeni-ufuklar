@@ -159,8 +159,8 @@ const { openGame, report } = require("./harness");
       JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-1"))
     )
   }));
-  add("İçerik sayıları tutarlı (6/10/10/10)",
-    integrity.countries === 6 && integrity.events === 10 &&
+  add("İçerik sayıları tutarlı (6/16/10/10)",
+    integrity.countries === 6 && integrity.events === 16 &&
     integrity.research === 10 && integrity.achievements === 10, JSON.stringify(integrity));
   add("Liderlik tablosu 6 ülke", integrity.leaderboardRows === 6, `=${integrity.leaderboardRows}`);
   add("Kayıt dosyası doğrulamadan geçiyor", integrity.saveValid === true);

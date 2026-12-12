@@ -82,8 +82,57 @@
       { title: "Büyük tanıtım kampanyası", detail: "60 hazine harca, istikrarı 5 artır.", effect: { money: -60, stability: 5 } },
       { title: "Sembolik katılım", detail: "40 hazine kazan; istikrar 2 azalır.", effect: { money: 40, stability: -2 } }
     ]
+  },
+  {
+    title: "Liman grevi",
+    description: "Ana limanda işçiler greve gitti; ihracat aksamaya başladı.",
+    choices: [
+      { title: "Maaşları yükselterek sonlandır", detail: "90 hazine harca, istikrarı 4 artır.", effect: { money: -90, stability: 4 } },
+      { title: "İşvereni destekle", detail: "50 hazine kazan; istikrar 5 azalır.", effect: { money: 50, stability: -5 } }
+    ]
+  },
+  {
+    title: "Küresel finansman teklifi",
+    description: "Uluslararası fonlar kalkınma programını finanse etmeye hazır.",
+    choices: [
+      { title: "Uzun vadeli fonu kabul et", detail: "110 hazine harca, 50 bilim kazan.", effect: { money: -110, science: 50 } },
+      { title: "Kısa vadeli borçlan", detail: "40 hazine kazan; istikrar 3 azalır.", effect: { money: 40, stability: -3 } }
+    ]
+  },
+  {
+    title: "Teknoloji sızıntısı",
+    description: "Yerli bir firma kritik teknolojiyi yurt dışına satmak üzere.",
+    choices: [
+      { title: "İhracatı sınırla", detail: "30 bilim harca, istikrarı 3 artır.", effect: { science: -30, stability: 3 } },
+      { title: "Patenti sat ve geliri al", detail: "10 bilim harca, 60 hazine kazan.", effect: { science: -10, money: 60 } }
+    ]
+  },
+  {
+    title: "Spor dünyasından zafer",
+    description: "Milli takım uluslararası turnuvayı kazandı; ülke coşkulu.",
+    choices: [
+      { title: "Zaferi kutla", detail: "İstikrarı 6 artır.", effect: { stability: 6 } },
+      { title: "Altyapıya yatırım çağrısı yap", detail: "50 hazine harca, istikrarı 8 artır.", effect: { money: -50, stability: 8 } }
+    ]
+  },
+  {
+    title: "Madencilik keşfi",
+    description: "Kuzey bölgelerinde değerli mineral yatakları bulundu.",
+    choices: [
+      { title: "Hızlı ruhsat ver", detail: "120 hazine kazan; istikrar 4 azalır.", effect: { money: 120, stability: -4 } },
+      { title: "Sürdürülebilir işlet", detail: "30 enerji harca, 70 hazine kazan.", effect: { energy: -30, money: 70 } }
+    ]
+  },
+  {
+    title: "Siber saldırı",
+    description: "Kamu sistemlerine yönelik koordineli siber saldırı tespit edildi.",
+    choices: [
+      { title: "Savunmayı hızla güçlendir", detail: "90 hazine harca, istikrarı 3 artır.", effect: { money: -90, stability: 3 } },
+      { title: "İzleme aracını sat", detail: "25 bilim harca, 30 hazine kazan.", effect: { science: -25, money: 30 } }
+    ]
   }
 ];
+
 
 data.randomEvents = randomEvents;
 })(globalThis);
