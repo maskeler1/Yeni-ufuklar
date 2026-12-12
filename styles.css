@@ -582,3 +582,28 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   font-size: 10px;
   cursor: help;
 }
+
+/* Mobil panel sekmeleri */
+.side-tabs { display: none; gap: 6px; margin-bottom: 10px; }
+.side-tab {
+  flex: 1;
+  min-height: 44px;
+  padding: 9px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--muted);
+  font: 600 10px var(--display);
+  letter-spacing: .04em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.side-tab.active {
+  border-color: rgba(185, 231, 128, .5);
+  background: rgba(185, 231, 128, .08);
+  color: var(--text);
+}
+@media (max-width: 600px) {
+  .side-tabs { display: flex; }
+  .side-column .panel[data-group]:not(.side-visible) { display: none; }
+}

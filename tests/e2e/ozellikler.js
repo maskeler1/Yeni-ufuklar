@@ -161,6 +161,48 @@ const { openGame, report } = require("./harness");
     personalities.badges === 5 && personalities.sampleTitle.length > 0,
     `rozet=${personalities.badges}, örnek=${personalities.sampleTitle}`);
 
+  // ---- 8/16 Mobil sekmeli görünüm ----
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(150);
+  const mobile = await page.evaluate(() => {
+    const tabsVisible = [...document.querySelectorAll(".side-tab")]
+      .every((tab) => tab.offsetParent !== null);
+    const visiblePanels = () => [...document.querySelectorAll(".side-column .panel[data-group]")]
+      .filter((panel) => panel.offsetParent !== null)
+      .map((panel) => panel.dataset.group);
+    const yonetim = visiblePanels();
+    document.querySelector('.side-tab[data-tab="dunya"]').click();
+    const dunya = visiblePanels();
+    document.querySelector('.side-tab[data-tab="gelism"]').click();
+    const gelism = visiblePanels();
+    document.querySelector('.side-tab[data-tab="yonetim"]').click();
+    const back = visiblePanels();
+    return { tabsVisible, yonetim, dunya, gelism, back };
+  });
+  add("Mobilde sekme çubuğu görünür", mobile.tabsVisible === true, JSON.stringify(mobile));
+  add("Yönetim sekmesi yalnızca yönetim panellerini gösterir",
+    mobile.yonetim.length > 0 && mobile.yonetim.every((g) => g === "yonetim"),
+    JSON.stringify(mobile.yonetim));
+  add("Dünya sekmesi diplomasi/liderliğe geçiyor",
+    mobile.dunya.length >= 2 && mobile.dunya.every((g) => g === "dunya"),
+    JSON.stringify(mobile.dunya));
+  add("Gelişim sekmesi araştırma/başarıma geçiyor",
+    mobile.gelism.length >= 2 && mobile.gelism.every((g) => g === "gelism"),
+    JSON.stringify(mobile.gelism));
+  add("Sekme dönüşü panelleri geri getiriyor",
+    mobile.back.length > 0 && mobile.back.every((g) => g === "yonetim"),
+    JSON.stringify(mobile.back));
+
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.waitForTimeout(100);
+  const desktop = await page.evaluate(() => ({
+    tabsHidden: [...document.querySelectorAll(".side-tab")].every((tab) => tab.offsetParent === null),
+    panelsVisible: [...document.querySelectorAll(".side-column .panel[data-group]")]
+      .every((panel) => panel.offsetParent !== null)
+  }));
+  add("Masaüstünde sekmeler gizli, tüm paneller açık",
+    desktop.tabsHidden === true && desktop.panelsVisible === true, JSON.stringify(desktop));
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);

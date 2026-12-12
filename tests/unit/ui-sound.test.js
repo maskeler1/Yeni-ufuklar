@@ -124,3 +124,24 @@ test("ses modülü sayfada game.js'den önce yüklenir", () => {
   assert.ok(sfxIndex >= 0, "sfx modülü sayfada yükleniyor");
   assert.ok(sfxIndex < gameIndex, "sfx modülü game.js'den önce yüklenmeli");
 });
+
+test("mobil görünümde yan kolon panelleri sekmeli gruplanır", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /class="side-tabs" role="tablist"/);
+  assert.match(html, /data-tab="yonetim"/);
+  assert.match(html, /data-tab="gelism"/);
+  assert.match(html, /data-tab="dunya"/);
+  for (const group of ["yonetim", "gelism", "dunya"]) {
+    assert.equal(
+      (html.match(new RegExp(`data-group="${group}"`, "g")) || []).length >= 2,
+      true,
+      `${group} grubunda en az 2 panel olmalı`
+    );
+  }
+  const css = readProjectFile("styles.css");
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.side-tabs \{ display: flex; \}/);
+  assert.match(css, /\.side-column \.panel\[data-group\]:not\(\.side-visible\) \{ display: none; \}/);
+  const game = readGameBundle();
+  assert.match(game, /function setSideTab\(tab\)/);
+  assert.match(game, /setSideTab\("yonetim"\);/);
+});

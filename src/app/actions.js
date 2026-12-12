@@ -633,10 +633,26 @@ elements.resultClose.addEventListener("click", () => {
   if (elements.resultDialog.open) elements.resultDialog.close();
 });
 
+function setSideTab(tab) {
+  document.querySelectorAll(".side-tab").forEach((button) => {
+    const active = button.dataset.tab === tab;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll(".side-column .panel[data-group]").forEach((panel) => {
+    panel.classList.toggle("side-visible", panel.dataset.group === tab);
+  });
+}
+
+document.querySelectorAll(".side-tab").forEach((button) => {
+  button.addEventListener("click", () => setSideTab(button.dataset.tab));
+});
+
 renderCountryPicker();
 renderEvents();
 render();
 updateMuteUI();
+setSideTab("yonetim");
 const savedGameAvailable = hasSavedGame();
 elements.loadButton.disabled = !savedGameAvailable;
 elements.saveButton.disabled = true;
