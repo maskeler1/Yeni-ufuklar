@@ -46,6 +46,12 @@ test("rakipler her gün kaynak üretir ve yatırım kararı alır", () => {
   assert.match(game, /rival\.score = scoreFor\(rival\)/);
 });
 
+test("her rakibe bir kişilik atanır ve liderlik tablosunda gösterilir", () => {
+  assert.match(game, /personality: globalThis\.YeniUfuklarData\.rivalAI\.personalityFor\(index\)/);
+  assert.match(game, /leader-personality/);
+  assert.match(game, /personalityLabels\[personality\]/);
+});
+
 test("rakipler altı günde bir birbirleriyle etkileşir", () => {
   assert.match(game, /function advanceRivalRelations\(\)/);
   assert.match(game, /state\.day % 6 !== 0/);

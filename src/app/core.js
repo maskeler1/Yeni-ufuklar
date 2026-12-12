@@ -172,8 +172,9 @@ function createRivals(playerId, difficulty) {
       labs: country.labs,
       tech: country.tech,
       stability: country.stability,
-      growth: (0.85 + (index % 3) * 0.13) * difficultySettings[difficulty].rivalGrowth,
-      nextDecisionDay: 3 + (index % 3)
+        growth: (0.85 + (index % 3) * 0.13) * difficultySettings[difficulty].rivalGrowth,
+        nextDecisionDay: 3 + (index % 3),
+        personality: globalThis.YeniUfuklarData.rivalAI.personalityFor(index)
       };
       rival.score = scoreFor(rival);
       return rival;

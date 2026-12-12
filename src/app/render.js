@@ -239,14 +239,22 @@ function renderMap(country) {
 
 function renderLeaderboard() {
   const ranking = getRanking();
-  elements.leaderboard.innerHTML = ranking.map((entry, index) => `
+  elements.leaderboard.innerHTML = ranking.map((entry, index) => {
+    const rivalIndex = state.rivals.findIndex((rival) => rival.id === entry.id);
+    const personality = entry.isPlayer ? null :
+      (entry.personality ?? globalThis.YeniUfuklarData.rivalAI.personalityFor(rivalIndex));
+    const icon = personality ? globalThis.YeniUfuklarData.rivalAI.personalityIcons[personality] : "";
+    const label = personality ? globalThis.YeniUfuklarData.rivalAI.personalityLabels[personality] : "";
+    return `
     <div class="leader-row${entry.isPlayer ? " is-player" : ""}">
       <span class="leader-rank">${String(index + 1).padStart(2, "0")}</span>
       <span class="leader-flag" aria-hidden="true">${escapeHtml(entry.flag)}</span>
       <span class="leader-country">${escapeHtml(entry.name)}${entry.isPlayer ? " · SEN" : ""}</span>
+      ${personality ? `<span class="leader-personality" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${icon}</span>` : ""}
       <strong class="leader-score">${formatNumber(entry.score)}</strong>
     </div>
-  `).join("");
+  `;
+  }).join("");
 }
 
 function render() {

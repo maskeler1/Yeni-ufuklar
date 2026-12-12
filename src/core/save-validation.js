@@ -48,6 +48,8 @@
         !["money", "energy", "food", "science", "industry", "power", "farms", "labs", "tech", "stability", "score", "growth", "nextDecisionDay"]
           .every((key) => boundedNumber(rival[key])) ||
         rival.stability > 100 || rival.growth > 10 ||
+        (rival.personality !== undefined &&
+          !(Array.isArray(data.rivalAI?.personalities) && data.rivalAI.personalities.includes(rival.personality))) ||
         !Number.isInteger(rival.nextDecisionDay))) return false;
 
     if (!hasUniqueIds(state.diplomacy, "countryId") || state.diplomacy.some((relation) => !isRecord(relation) ||

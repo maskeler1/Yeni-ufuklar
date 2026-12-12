@@ -575,3 +575,10 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   color: var(--red);
 }
 .diplomacy-actions .attack-button:disabled { opacity: .45; }
+
+/* Rakip kişilik rozeti */
+.leader-personality {
+  color: var(--faint);
+  font-size: 10px;
+  cursor: help;
+}

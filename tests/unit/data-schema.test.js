@@ -174,6 +174,36 @@ test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa gör
   assert.equal(data.rivalAI.chooseProject(limited, "normal"), null);
 });
 
+test("rakip kişilikleri tanımlı, döngüsel ve yanlısı vardır", () => {
+  assert.deepEqual([...data.rivalAI.personalities], ["aggressive", "diplomatic", "tech"]);
+  assert.equal(data.rivalAI.personalityFor(0), "aggressive");
+  assert.equal(data.rivalAI.personalityFor(1), "diplomatic");
+  assert.equal(data.rivalAI.personalityFor(2), "tech");
+  assert.equal(data.rivalAI.personalityFor(3), "aggressive");
+
+  // Bilim dolu ama laboratuvarsız bir rakip: varsayılan sanayiyi seçer
+  const base = { energy: 200, food: 200, power: 1, farms: 3, industry: 0, labs: 0, science: 90, tech: 6, money: 1000 };
+  assert.equal(data.rivalAI.chooseProject({ ...base }, "normal").id, "industry");
+  assert.equal(data.rivalAI.chooseProject({ ...base, personality: "tech" }, "normal").id, "lab",
+    "teknoloji kişiliği laboratuvarı birincil yapar");
+  assert.equal(data.rivalAI.chooseProject({ ...base, personality: "aggressive" }, "normal").id, "industry",
+    "saldırgan kişilik sanayide kalır");
+  assert.equal(data.rivalAI.applyPersonalityBias({ personality: "aggressive" }, [{ id: "power", priority: 12 }])[0].priority, 30);
+  assert.equal(typeof data.rivalAI.personalityLabels.aggressive, "string");
+  assert.equal(typeof data.rivalAI.personalityIcons.tech, "string");
+});
+
+test("kayıt doğrulaması geçersiz rakip kişiliğini reddeder", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  const valid = structuredClone(saved);
+  valid.state.rivals[0].personality = "aggressive";
+  assert.equal(data.validateSave(valid), true);
+
+  const invalid = structuredClone(saved);
+  invalid.state.rivals[0].personality = "anarşist";
+  assert.equal(data.validateSave(invalid), false);
+});
+
 test("rakip yapay zekâsı uzun vadede sanayi ve araştırmayı da seçebilir", () => {
   const rival = { energy: 200, food: 200, power: 4, farms: 4, industry: 1, labs: 3, science: 80, tech: 2, money: 1000 };
   assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "industry");

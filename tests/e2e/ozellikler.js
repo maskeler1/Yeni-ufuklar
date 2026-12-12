@@ -146,6 +146,21 @@ const { openGame, report } = require("./harness");
   add("Kurulum ekranı 220 puan hedefini gösteriyor",
     tutorial.setupHint.includes("220 güç puanı"), tutorial.setupHint);
 
+  // ---- 6/16 Rakip kişilikleri ----
+  const personalities = await page.evaluate(() => ({
+    rivals: state.rivals.map((r) => r.personality),
+    allowed: globalThis.YeniUfuklarData.rivalAI.personalities,
+    badges: document.querySelectorAll(".leader-personality").length,
+    sampleTitle: document.querySelector(".leader-personality")?.getAttribute("title") || ""
+  }));
+  add("Tüm rakiplerde kişilik tanımlı",
+    personalities.rivals.length === 5 &&
+    personalities.rivals.every((p) => personalities.allowed.includes(p)),
+    JSON.stringify(personalities));
+  add("Liderlik tablosunda kişilik rozeti var",
+    personalities.badges === 5 && personalities.sampleTitle.length > 0,
+    `rozet=${personalities.badges}, örnek=${personalities.sampleTitle}`);
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);
