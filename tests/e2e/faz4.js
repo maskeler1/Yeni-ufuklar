@@ -27,7 +27,7 @@ const { openGame, report } = require("./harness");
   add("Ses düğmesi varsayılan açık", initial.muteIcon === "🔊" && initial.sfxEnabled === true,
     JSON.stringify(initial));
   add("Oyun başlayınca otomatik kayıt göstergesi güncelleniyor",
-    /^✓ GÜN \d{2}$/.test(initial.saveIndicator), initial.saveIndicator);
+    /^✓ Y\d · GÜN \d{2}$/.test(initial.saveIndicator), initial.saveIndicator);
 
   // 2) Sessize alma / geri açma
   const mute1 = await page.evaluate(() => {
@@ -64,7 +64,7 @@ const { openGame, report } = require("./harness");
     indicator: document.querySelector("#save-indicator").textContent,
     hasSave: Boolean(window.localStorage.getItem("yeni-ufuklar-save-v1-slot-1"))
   }));
-  add("Kaydetme göstergesi güncelleniyor", /^✓ GÜN \d{2}$/.test(saved.indicator), saved.indicator);
+  add("Kaydetme göstergesi güncelleniyor", /^✓ Y\d · GÜN \d{2}$/.test(saved.indicator), saved.indicator);
   add("Kayıt depoya yazıldı", saved.hasSave === true);
 
   // 5) Zafer ekranı

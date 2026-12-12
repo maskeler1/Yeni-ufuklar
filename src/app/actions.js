@@ -383,7 +383,8 @@ function persistGame(showNotice = true) {
     }));
     saveWarningShown = false;
     elements.loadButton.disabled = false;
-    elements.saveIndicator.textContent = `✓ GÜN ${String(state.day).padStart(2, "0")}`;
+    elements.saveIndicator.textContent =
+      `✓ Y${elements.saveSlot.value} · GÜN ${String(state.day).padStart(2, "0")}`;
     if (showNotice) {
       playSfx("success");
       showToast("Oyunun bu cihazda kaydedildi.");
