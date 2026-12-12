@@ -1,0 +1,34 @@
+"use strict";
+
+process.env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH || "/opt/playwright/browsers";
+
+const { chromium } = require("playwright");
+
+const BASE_URL = process.env.GAME_URL || "http://localhost:8080/index.html";
+
+async function openGame(url = BASE_URL) {
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  const errors = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+  });
+  page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+  page.on("requestfailed", (req) => {
+    errors.push(`requestfailed: ${req.url()} (${(req.failure() || {}).errorText})`);
+  });
+  await page.goto(url, { waitUntil: "load" });
+  await page.waitForTimeout(250);
+  return { browser, page, errors };
+}
+
+function report(results) {
+  const failed = results.filter((r) => !r.ok);
+  for (const r of results) {
+    console.log(`${r.ok ? "PASS" : "FAIL"} — ${r.name}${r.detail ? ` :: ${r.detail}` : ""}`);
+  }
+  console.log(`\nSonuç: ${results.length - failed.length}/${results.length} kontrol geçti`);
+  return failed.length === 0;
+}
+
+module.exports = { openGame, report, BASE_URL };
