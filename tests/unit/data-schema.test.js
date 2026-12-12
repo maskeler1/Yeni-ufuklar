@@ -21,6 +21,7 @@ const dataFiles = [
   "src/core/shortcuts.js",
   "src/core/advisor.js",
   "src/core/sfx.js",
+  "src/core/war.js",
   "src/core/save-validation.js"
 ];
 

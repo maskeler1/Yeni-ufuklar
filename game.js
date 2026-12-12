@@ -8,6 +8,7 @@ const { evaluateAchievements, achievementById } = globalThis.YeniUfuklarData.ach
 const { resolveShortcut } = globalThis.YeniUfuklarData.shortcuts;
 const { getAdvisorTip } = globalThis.YeniUfuklarData.advisor;
 const { play: playSfx, isEnabled: sfxEnabled, setEnabled: setSfxEnabled } = globalThis.YeniUfuklarData.sfx;
+const war = globalThis.YeniUfuklarData.war;
 
 const elements = {
   day: document.querySelector("#day-count"),
@@ -500,6 +501,30 @@ function conductDiplomacy(countryId, action) {
     state.science -= 20;
     relation.alliance = true;
     relation.relation = Math.min(100, relation.relation + 20);
+  } else if (action === "attack") {
+    const rival = state.rivals.find((entry) => entry.id === countryId);
+    if (!rival) return;
+    if (!war.canAttack(state, relation, state.day)) {
+      const remaining = war.cooldownRemaining(relation, state.day);
+      const reason = state.money < war.ATTACK_COST.money ? "hazine" :
+        state.energy < war.ATTACK_COST.energy ? "enerji" :
+        remaining > 0 ? `hazırlık (${remaining} gün)` : "hazırlık";
+      return showToast(`Saldırı için yeterli ${reason} yok.`, true);
+    }
+    const outcome = war.resolveAttack(state, rival, relation, state.day);
+    if (!outcome) return;
+    if (outcome.success) {
+      addEvent("⚔", `${country.shortName} üzerine saldırı`, `Harekât başarılı; ${outcome.gain} hazine ganimet olarak alındı.`);
+      playSfx("success");
+      showToast(`Zafer! ${outcome.gain} hazine ganimet alındı.`);
+    } else {
+      addEvent("✕", `${country.shortName} üzerine saldırı`, "Harekât başarısız oldu; birlikler geri çekildi.");
+      showToast("Saldırı başarısız oldu.", true);
+    }
+    syncAchievements();
+    render();
+    persistGame(false);
+    return;
   }
   addEvent("⇄", `${country.shortName} ile diplomasi`, action === "trade" ? "Ticaret anlaşması yürürlüğe girdi." : action === "pact" ? "Saldırmazlık paktı imzalandı." : "Bilim ortaklığı içeren ittifak kuruldu.");
   syncAchievements();
@@ -567,6 +592,7 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (¤150 · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
       </div>
     </article>`;
   }).join("");

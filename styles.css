@@ -567,3 +567,11 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
 }
 .result-stats strong { font: 600 17px var(--display); color: var(--green); }
 .result-actions { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+
+/* Savaş düğmesi */
+.diplomacy-actions { flex-wrap: wrap; }
+.diplomacy-actions .attack-button {
+  border-color: rgba(228, 126, 115, .4);
+  color: var(--red);
+}
+.diplomacy-actions .attack-button:disabled { opacity: .45; }

@@ -53,6 +53,9 @@
     if (!hasUniqueIds(state.diplomacy, "countryId") || state.diplomacy.some((relation) => !isRecord(relation) ||
         !countryIds.has(relation.countryId) || relation.countryId === state.countryId ||
         !boundedNumber(relation.relation, 0, 100) ||
+        (relation.lastAttackDay !== undefined &&
+          (!Number.isInteger(relation.lastAttackDay) || relation.lastAttackDay < 1 ||
+            relation.lastAttackDay > data.config.DAY_LIMIT)) ||
         !["trade", "pact", "alliance"].every((key) => typeof relation[key] === "boolean"))) return false;
 
     const regionIds = new Set(data.regions.map((region) => region.id));
