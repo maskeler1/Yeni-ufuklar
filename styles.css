@@ -509,3 +509,19 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   font: 600 9px var(--display);
   text-align: center;
 }
+
+/* Strateji danışmanı */
+.advisor-tip { margin-top: 12px; }
+.advisor-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid rgba(114, 198, 170, .28);
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(114, 198, 170, .09), rgba(114, 198, 170, .02));
+}
+.advisor-icon { font-size: 17px; line-height: 1.2; }
+.advisor-copy { display: grid; gap: 4px; min-width: 0; }
+.advisor-copy strong { font: 600 11px var(--display); letter-spacing: .02em; }
+.advisor-copy small { color: var(--muted); font-size: 9px; line-height: 1.5; }

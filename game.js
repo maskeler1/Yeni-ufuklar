@@ -6,6 +6,7 @@ const { createHistoryEntry, pushHistory, historySeries, sparklinePoints } = glob
 const { achievements } = globalThis.YeniUfuklarData;
 const { evaluateAchievements, achievementById } = globalThis.YeniUfuklarData.achievementEngine;
 const { resolveShortcut } = globalThis.YeniUfuklarData.shortcuts;
+const { getAdvisorTip } = globalThis.YeniUfuklarData.advisor;
 
 const elements = {
   day: document.querySelector("#day-count"),
@@ -58,6 +59,7 @@ const elements = {
   historyCount: document.querySelector("#history-count"),
   achievementList: document.querySelector("#achievement-list"),
   achievementCount: document.querySelector("#achievement-count"),
+  advisorTip: document.querySelector("#advisor-tip"),
   eventList: document.querySelector("#event-list"),
   eventCount: document.querySelector("#event-count"),
   regionList: document.querySelector("#region-list"),
@@ -625,6 +627,18 @@ function renderAchievements() {
   }).join("");
 }
 
+function renderAdvisor() {
+  const tip = state ? getAdvisorTip(state, { score: scoreFor(state) }) : null;
+  if (!tip) {
+    elements.advisorTip.innerHTML = '<div class="leaderboard-empty">Danışman önerileri için oyuna başla.</div>';
+    return;
+  }
+  elements.advisorTip.innerHTML = `<div class="advisor-card">
+    <span class="advisor-icon" aria-hidden="true">${tip.icon}</span>
+    <span class="advisor-copy"><strong>${escapeHtml(tip.title)}</strong><small>${escapeHtml(tip.detail)}</small></span>
+  </div>`;
+}
+
 function setResource(id, value, rate, capacity = 1000) {
   const valueElement = elements[id];
   valueElement.textContent = formatNumber(value);
@@ -671,6 +685,7 @@ function render() {
     renderDiplomacy();
     renderHistory();
     renderAchievements();
+    renderAdvisor();
     return;
   }
   const country = countryById(state.countryId);
@@ -705,6 +720,7 @@ function render() {
   renderDiplomacy();
   renderHistory();
   renderAchievements();
+  renderAdvisor();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
