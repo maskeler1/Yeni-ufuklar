@@ -121,6 +121,31 @@ const { openGame, report } = require("./harness");
   add("Etkileşimler kaynak transferi üretiyor (ticaret/bilim)",
     rivalTrade.length >= 1, JSON.stringify(rivalTrade));
 
+  // ---- 5/16 Yeni oyuncu rehberi ----
+  const tutorial = await page.evaluate(() => {
+    state.ended = false;
+    state.day = 1;
+    render();
+    const day1 = document.querySelector("#advisor-tip").textContent;
+    state.day = 2;
+    render();
+    const day2 = document.querySelector("#advisor-tip").textContent;
+    state.day = 3;
+    render();
+    const day3 = document.querySelector("#advisor-tip").textContent;
+    state.day = 4;
+    render();
+    return { day1, day2, day3, setupHint: document.querySelector(".setup-hint")?.textContent ?? "" };
+  });
+  add("1. gün danışmanı yatırımı anlatıyor",
+    /İlk gün: yatırımla başla/.test(tutorial.day1), tutorial.day1.slice(0, 60));
+  add("2. gün danışmanı araştırmayı anlatıyor",
+    /İkinci gün: bilime yatır/.test(tutorial.day2), tutorial.day2.slice(0, 60));
+  add("3. gün danışmanı diplomasiyi anlatıyor",
+    /Üçüncü gün: dünyaya açılı/.test(tutorial.day3), tutorial.day3.slice(0, 60));
+  add("Kurulum ekranı 220 puan hedefini gösteriyor",
+    tutorial.setupHint.includes("220 güç puanı"), tutorial.setupHint);
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);

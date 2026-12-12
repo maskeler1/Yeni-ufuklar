@@ -67,6 +67,21 @@ test("kritik gıda önerisi diğer tüm önerileri önceliklendirir", () => {
   assert.ok(tip.detail.length > 20);
 });
 
+test("ilk üç gün yeni oyuncuya adım adım rehberlik verir", () => {
+  assert.equal(data.advisor.getAdvisorTip(healthyState({ day: 1 })).id, "rookie-1");
+  assert.equal(data.advisor.getAdvisorTip(healthyState({ day: 2 })).id, "rookie-2");
+  assert.equal(data.advisor.getAdvisorTip(healthyState({ day: 3 })).id, "rookie-3");
+  const day1Tip = data.advisor.getAdvisorTip(healthyState({ day: 1 }));
+  assert.ok(day1Tip.detail.includes("yatırım"), "1. gün ipucu yatırımı anlatmalı");
+  // Kritik durumlar rehberlikten önce gelir
+  assert.equal(data.advisor.getAdvisorTip(healthyState({ day: 1, food: 5 })).id, "kritik-gida");
+});
+
+test("kurulum ekranı hedefi açıklar", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /Hedef: 220 güç puanı/);
+});
+
 test("kritik enerji ve düşük istikrar sırayla devreye girer", () => {
   const energyTip = data.advisor.getAdvisorTip(healthyState({ food: 150, energy: 10 }));
   assert.equal(energyTip.id, "kritik-enerji");

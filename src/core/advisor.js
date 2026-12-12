@@ -32,6 +32,33 @@
       }
     },
     {
+      id: "rookie-1",
+      match: (state) => Number.isInteger(state.day) && state.day === 1,
+      tip: {
+        icon: "🎓",
+        title: "İlk gün: yatırımla başla",
+        detail: "Sağdaki Kararlar panelinden sanayi veya tarım yatırımı yap; her yatırım her gün kaynak üretir."
+      }
+    },
+    {
+      id: "rookie-2",
+      match: (state) => Number.isInteger(state.day) && state.day === 2,
+      tip: {
+        icon: "🔬",
+        title: "İkinci gün: bilime yatır",
+        detail: "Bilim birikince Araştırma ağacından ilk teknolojini aç; çarpanlar kalıcı olarak artar."
+      }
+    },
+    {
+      id: "rookie-3",
+      match: (state) => Number.isInteger(state.day) && state.day === 3,
+      tip: {
+        icon: "⇄",
+        title: "Üçüncü gün: dünyaya açılı",
+        detail: "Diplomasiden ticaret anlaşması yap, kaynak tariçesini izle ve 60 günlük hedefe odaklan."
+      }
+    },
+    {
       id: "dusuk-istikrar",
       match: (state) => Number.isFinite(state.stability) && state.stability <= 40,
       tip: {
