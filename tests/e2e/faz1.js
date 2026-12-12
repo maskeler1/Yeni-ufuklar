@@ -79,11 +79,11 @@ const { openGame, report } = require("./harness");
     score: document.querySelector("#player-score").textContent
   }));
   add("Bölgeler render edildi", panels.regions === 3, `=${panels.regions}`);
-  add("Araştırma kartları render edildi", panels.research === 4, `=${panels.research}`);
+  add("Araştırma kartları render edildi", panels.research === 10, `=${panels.research}`);
   add("Diplomasi kartları render edildi", panels.diplomacy === 5, `=${panels.diplomacy}`);
   add("Liderlik tablosu render edildi", panels.leaderboard === 6, `=${panels.leaderboard}`);
   add("Kaynak tariçesi render edildi", panels.history === 4, `=${panels.history}`);
-  add("Başarımlar render edildi", panels.achievements === 8, `=${panels.achievements}`);
+  add("Başarımlar render edildi", panels.achievements === 10, `=${panels.achievements}`);
   add("Danışman kartı render edildi", panels.advisor >= 1, `=${panels.advisor}`);
   add("Günlük gündem render edildi", panels.events >= 1, `=${panels.events}`);
   add("Skor HUD'da görünüyor", /^\d+$/.test(panels.score.replace(/\./g, "")), panels.score);

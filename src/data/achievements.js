@@ -70,6 +70,22 @@
       description: "Kazanma puanına (220) ulaş.",
       check: (state, ctx) => (ctx && Number.isFinite(ctx.score) ? ctx.score : 0) >=
         (data.config?.WINNING_SCORE ?? Infinity)
+    },
+    {
+      id: "ticaret-ustasi",
+      icon: "🤝",
+      title: "Ticaret Ustası",
+      description: "3 ticaret anlaşması yap.",
+      check: (state) => Array.isArray(state.diplomacy) &&
+        state.diplomacy.filter((entry) => entry && entry.trade).length >= 3
+    },
+    {
+      id: "ittifak-ustasi",
+      icon: "🌐",
+      title: "Küresel İttifak",
+      description: "Rakiplerden biriyle ittifak kur.",
+      check: (state) => Array.isArray(state.diplomacy) &&
+        state.diplomacy.some((entry) => entry && entry.alliance)
     }
   ];
 

@@ -86,7 +86,7 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
 });
 
 test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => {
-  assert.equal(data.researchTopics.length, 4);
+  assert.equal(data.researchTopics.length, 10);
   const ids = new Set(data.researchTopics.map((topic) => topic.id));
   assert.equal(ids.size, data.researchTopics.length);
 
@@ -102,7 +102,7 @@ test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => 
 
 test("üç bölge ve rastgele olay seçenekleri eksiksizdir", () => {
   assert.equal(data.regions.length, 3);
-  assert.equal(data.randomEvents.length, 4);
+  assert.equal(data.randomEvents.length, 10);
 
   for (const event of data.randomEvents) {
     assert.equal(typeof event.title, "string");

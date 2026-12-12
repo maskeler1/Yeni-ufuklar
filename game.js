@@ -442,7 +442,8 @@ function research(topicId) {
   state.science -= topic.cost;
   state.money -= topic.money;
   state.researched.push(topicId);
-  state.multipliers[topic.effect.replace("Multiplier", "")] *= topic.effect === "foodMultiplier" ? 1.25 : topic.effect === "scienceMultiplier" ? 1.3 : 1.2;
+  const multiplierKey = topic.effect.replace("Multiplier", "");
+  state.multipliers[multiplierKey] *= Number.isFinite(topic.factor) ? topic.factor : 1.2;
   state.tech += 1;
   addEvent(topic.icon, `Araştırma tamamlandı: ${topic.name}`, topic.description);
   syncAchievements();

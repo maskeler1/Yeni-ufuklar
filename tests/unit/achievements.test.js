@@ -55,7 +55,7 @@ function baseState(overrides = {}) {
 }
 
 test("başarım tanımları eksiksiz ve benzersizdir", () => {
-  assert.equal(data.achievements.length, 8);
+  assert.equal(data.achievements.length, 10);
   const ids = data.achievements.map((achievement) => achievement.id);
   assert.equal(new Set(ids).size, ids.length);
 
