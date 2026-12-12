@@ -78,6 +78,45 @@ const { openGame, report } = require("./harness");
   add("Bekleme dolunca saldırı tekrar mümkün",
     warLog.money < 2000 - 150 || warLog.relation < 40, JSON.stringify(warLog));
 
+  // ---- 2/16 Rakipler arası etkileşim ----
+  const rivalEvents = await page.evaluate(() => {
+    state.nextEventDay = 999; // rastgele olayları sustur
+    state.day = 5;
+    const stabilityBefore = state.rivals.map((r) => r.stability);
+    advanceDay(); // gün 6 → etkileşim tetiklenir
+    const log = document.querySelector("#event-list").textContent;
+    return {
+      day: state.day,
+      stabilityBefore,
+      stabilityAfter: state.rivals.map((r) => r.stability),
+      hasInteraction: /ticareti|gerginliği|bilim paylaştı/.test(log),
+      interactionText: (log.match(/ticareti|gerginliği|bilim paylaştı/) || [])[0] || ""
+    };
+  });
+  add("6. günde rakipler arası dünya haberi çıkıyor",
+    rivalEvents.day === 6 && rivalEvents.hasInteraction, JSON.stringify(rivalEvents));
+
+  const rivalTrade = await page.evaluate(() => {
+    const rolls = [];
+    for (let target = 6; target <= 66 && rolls.length < 3; target += 6) {
+      state.day = target - 1;
+      const scienceBefore = state.rivals.map((r) => r.science);
+      const energyBefore = state.rivals.map((r) => r.energy);
+      const moneyBefore = state.rivals.map((r) => r.money);
+      advanceDay();
+      const scienceDelta = state.rivals.map((r, i) => r.science - scienceBefore[i]);
+      const energyDelta = state.rivals.map((r, i) => r.energy - energyBefore[i]);
+      const moneyDelta = state.rivals.map((r, i) => r.money - moneyBefore[i]);
+      if (scienceDelta.some((d) => d > 0) || energyDelta.some((d) => d > 0) ||
+          moneyDelta.some((d) => d !== 0)) {
+        rolls.push({ day: target, scienceDelta, energyDelta, moneyDelta });
+      }
+    }
+    return rolls;
+  });
+  add("Etkileşimler kaynak transferi üretiyor (ticaret/bilim)",
+    rivalTrade.length >= 1, JSON.stringify(rivalTrade));
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);

@@ -45,6 +45,21 @@ test("rakipler her gün kaynak üretir ve yatırım kararı alır", () => {
   assert.match(game, /rival\.score = scoreFor\(rival\)/);
 });
 
+test("rakipler altı günde bir birbirleriyle etkileşir", () => {
+  assert.match(game, /function advanceRivalRelations\(\)/);
+  assert.match(game, /state\.day % 6 !== 0/);
+  assert.match(game, /advanceRivalRelations\(\);/);
+  const relations = game.slice(
+    game.indexOf("function advanceRivalRelations("),
+    game.indexOf("function triggerRandomEvent(")
+  );
+  assert.match(relations, /ticareti/);
+  assert.match(relations, /gerginliği/);
+  assert.match(relations, /bilim paylaştı/);
+  assert.match(relations, /first\.money -= amount/);
+  assert.match(relations, /second\.stability = Math\.max\(20, second\.stability - 2\)/);
+});
+
 test("olay akışı duraklatmayı korur ve sıradaki olayı planlar", () => {
   const trigger = game.slice(game.indexOf("function triggerRandomEvent("), game.indexOf("function canAffordEffects("));
   assert.match(trigger, /state\.eventWasPaused = state\.paused/);

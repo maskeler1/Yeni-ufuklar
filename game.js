@@ -293,6 +293,7 @@ function advanceDay() {
   state.food = Math.max(0, Math.min(999, state.food + rates.food));
   state.science = Math.max(0, Math.min(999, state.science + rates.science));
   advanceRivals();
+  advanceRivalRelations();
   state.stability = Math.max(20, Math.min(100, state.stability + (fiscalPolicies[state.taxPolicy]?.stability ?? 0)));
 
   if (state.science >= 100) {
@@ -363,6 +364,34 @@ function advanceRivals() {
     rival.score = scoreFor(rival);
   });
 }
+// Rakipler kendi aralarında ticaret, gerilim ve bilim paylaşır: dünya canlı hissedilsin.
+function advanceRivalRelations() {
+  if (state.day % 6 !== 0) return;
+  const rivals = state.rivals;
+  const count = rivals.length;
+  if (count < 2) return;
+  const first = rivals[state.day % count];
+  const second = rivals[(state.day * 7 + 3) % count];
+  if (!first || !second || first.id === second.id) return;
+  const roll = (state.day * 13) % 100;
+  if (roll < 50 && first.money >= 40) {
+    const amount = 40 + (state.day % 5) * 10;
+    first.money -= amount;
+    second.money += amount;
+    second.energy = Math.min(999, second.energy + 15);
+    addEvent("⇄", `${first.name}–${second.name} ticareti`,
+      `İki rakip ülke ${amount} hazinelik ticaret anlaşması imzaladı.`);
+  } else if (roll < 80) {
+    first.stability = Math.max(20, first.stability - 2);
+    second.stability = Math.max(20, second.stability - 2);
+    addEvent("⚠", `${first.name}–${second.name} gerginliği`,
+      "Sınır anlaşmazlığı iki ülkenin istikrarını zayıflattı.");
+  } else {
+    second.science = Math.min(999, second.science + 20);
+    addEvent("⌬", `${first.name} bilim paylaştı`, `${second.name} laboratuvarları 20 bilim kazandı.`);
+  }
+}
+
 function triggerRandomEvent() {
   const event = randomEvents[Math.floor(Math.random() * randomEvents.length)];
   currentEvent = event;
