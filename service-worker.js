@@ -25,6 +25,7 @@ const APP_ASSETS = [
   "./src/core/sfx.js",
   "./src/core/war.js",
   "./src/core/save-validation.js",
+  "./src/core/i18n.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];

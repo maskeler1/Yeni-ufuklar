@@ -620,7 +620,8 @@ document.addEventListener("keydown", handleShortcut);
 function updateMuteUI() {
   const on = sfxEnabled();
   elements.muteIcon.textContent = on ? "🔊" : "🔇";
-  elements.muteButton.setAttribute("aria-label", on ? "Sesi kapat" : "Sesi aç");
+  const muteText = globalThis.YeniUfuklarData.i18n;
+  elements.muteButton.setAttribute("aria-label", on ? muteText.t("mute.on") : muteText.t("mute.off"));
   elements.muteButton.title = on ? "Sesi kapat" : "Sesi aç";
 }
 
@@ -634,7 +635,8 @@ elements.muteButton.addEventListener("click", () => {
 function updateMusicUI() {
   const on = isMusicEnabled();
   elements.musicButton.setAttribute("aria-pressed", String(on));
-  elements.musicButton.setAttribute("aria-label", on ? "Müziği kapat" : "Müziği aç");
+  const musicText = globalThis.YeniUfuklarData.i18n;
+  elements.musicButton.setAttribute("aria-label", on ? musicText.t("music.on") : musicText.t("music.off"));
   elements.musicButton.title = on ? "Müziği kapat" : "Müziği aç";
 }
 

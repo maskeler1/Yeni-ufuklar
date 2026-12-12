@@ -20,7 +20,8 @@ function chooseCountry(id) {
     button.setAttribute("aria-pressed", String(selected));
   });
   elements.startButton.disabled = false;
-  elements.startButton.innerHTML = `${escapeHtml(country.shortName)} ile başla <span aria-hidden="true">→</span>`;
+  const startTemplate = globalThis.YeniUfuklarData.i18n?.t("action.startWith") ?? "%s ile ba\u015fla";
+  elements.startButton.innerHTML = `${escapeHtml(startTemplate.replace("%s", country.shortName))} <span aria-hidden="true">→</span>`;
   document.querySelectorAll(".map-marker").forEach((marker) => {
     marker.classList.toggle("selected", marker.dataset.country === id);
   });

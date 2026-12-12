@@ -23,7 +23,8 @@ const dataFiles = [
   "src/core/advisor.js",
   "src/core/sfx.js",
   "src/core/war.js",
-  "src/core/save-validation.js"
+  "src/core/save-validation.js",
+  "src/core/i18n.js"
 ];
 
 function readProjectFile(file) {
@@ -354,9 +355,9 @@ test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
   const html = readProjectFile("index.html");
   const game = readGameBundle();
   assert.match(html, /id="save-slot"/);
-  assert.match(html, /value="1">1\. yuva/);
-  assert.match(html, /value="2">2\. yuva/);
-  assert.match(html, /value="3">3\. yuva/);
+  assert.match(html, /value="1"[^>]*>1\. yuva/);
+  assert.match(html, /value="2"[^>]*>2\. yuva/);
+  assert.match(html, /value="3"[^>]*>3\. yuva/);
   assert.match(html, /id="export-button"/);
   assert.match(html, /id="import-button"/);
   assert.match(html, /id="import-file"/);
@@ -564,7 +565,7 @@ test("Otomatik yuva ('auto') tüm katmanlarda tanınıyor", () => {
 
   // 2) Arayüz: yuva seçeneğinde Otomatik var
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(html, /<option value="auto">Otomatik<\/option>/, "index.html'de auto seçeneği yok");
+  assert.match(html, /<option value="auto"[^>]*>Otomatik<\/option>/, "index.html'de auto seçeneği yok");
 
   // 3) Oyun: her persistGame auto yuvasına güvenlik kopyası yazar
   const game = readGameBundle();

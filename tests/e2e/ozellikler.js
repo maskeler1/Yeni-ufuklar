@@ -326,6 +326,34 @@ const { openGame, report } = require("./harness");
   add("Otomatik yuva seçilip yüklenebiliyor",
     autoLoad.money === 777 && autoLoad.valid === true, JSON.stringify(autoLoad));
 
+  // ---- 15/16 i18n (kabuk dili) ----
+  const i18n = await page.evaluate(() => {
+    const read = () => ({
+      title: document.querySelector("#page-title").textContent,
+      save: document.querySelector("#save-button").textContent,
+      tab: document.querySelector('[data-tab="yonetim"]').textContent,
+      lang: document.documentElement.lang,
+      stored: localStorage.getItem("yeni-ufuklar-lang"),
+      button: document.querySelector("#lang-button").textContent
+    });
+    const before = read();
+    document.querySelector("#lang-button").click();
+    const after = read();
+    document.querySelector("#lang-button").click();
+    const back = read();
+    return { before, after, back };
+  });
+  add("Dil düğmesi kabuğu İngilizceye çeviriyor",
+    i18n.before.lang === "tr" && i18n.after.lang === "en" &&
+    i18n.after.save === "Save" && i18n.after.tab === "Governance" &&
+    i18n.after.stored === "en" && i18n.after.button === "TR",
+    JSON.stringify(i18n.after));
+  add("Dil tercihi geri alınıp kaydediliyor",
+    i18n.back.lang === "tr" && i18n.back.save === "Kaydet" &&
+    i18n.back.tab === "Yönetim" && i18n.back.stored === "tr" &&
+    i18n.back.title === i18n.before.title,
+    JSON.stringify(i18n.back));
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);
