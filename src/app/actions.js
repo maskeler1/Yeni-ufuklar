@@ -61,6 +61,7 @@ function startTicker() {
 
 function advanceDay() {
   if (!state || state.ended) return;
+  globalThis.YeniUfuklarData.sanitizeState(state);
   state.day += 1;
   const rates = ratesFor(state);
   state.money = Math.max(0, state.money + rates.money);
@@ -374,6 +375,7 @@ function persistGame(showNotice = true) {
     return false;
   }
   try {
+    globalThis.YeniUfuklarData.sanitizeState(state);
     writeSave(elements.saveSlot.value, JSON.stringify({
       version: 1,
       savedAt: new Date().toISOString(),
@@ -418,6 +420,7 @@ function loadGame() {
   }
 
   state = game;
+  globalThis.YeniUfuklarData.sanitizeState(state);
   if (!Array.isArray(state.history)) state.history = [];
   if (!Array.isArray(state.achievements)) state.achievements = [];
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";

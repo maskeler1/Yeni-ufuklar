@@ -437,3 +437,54 @@ test("uygulama açılışında kayıt varsa başlangıç penceresi yüklemeyi en
   assert.match(startup, /setDialog\(!savedGameAvailable\)/);
   assert.doesNotMatch(startup, /setDialog\(true\)/);
 });
+
+test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {
+  assert.equal(typeof data.sanitizeState, "function");
+
+  const state = {
+    day: 999,
+    money: 999999999,
+    energy: -50,
+    food: NaN,
+    science: 1e12,
+    stability: 500,
+    industry: -3,
+    power: 1.7,
+    farms: Infinity,
+    labs: 0,
+    tech: -1,
+    rivals: [{ money: NaN, energy: 99999, stability: -10, score: -5, industry: 2.2, power: 1, farms: 1, labs: 1, tech: 1, food: 50, science: 50 }],
+    multipliers: { money: -4, energy: 5000, food: 1, science: NaN },
+    history: [{ day: 1, money: 1, energy: 1, food: 1, science: 1, stability: 1, score: 1 }, { day: "x" }, null],
+    achievements: ["mimar", "olmayan", "mimar"]
+  };
+  data.sanitizeState(state);
+
+  assert.equal(state.day, 60);
+  assert.equal(state.money, data.SANITIZE.MONEY_CAP);
+  assert.equal(state.energy, 0);
+  assert.equal(state.food, 0);
+  assert.equal(state.science, 999);
+  assert.equal(state.stability, 100);
+  assert.equal(state.industry, 0);
+  assert.equal(state.power, 2);
+  assert.equal(state.farms, 0);
+  assert.equal(state.tech, 0);
+  assert.equal(state.rivals[0].money, 0);
+  assert.equal(state.rivals[0].energy, 999);
+  assert.equal(state.rivals[0].stability, 0);
+  assert.equal(state.rivals[0].score, 0);
+  assert.equal(state.rivals[0].industry, 2);
+  assert.equal(state.multipliers.money, 0.01);
+  assert.equal(state.multipliers.energy, 1000);
+  assert.equal(state.multipliers.science, 1);
+  assert.equal(state.history.length, 1);
+  assert.deepEqual([...state.achievements], ["mimar"]);
+});
+
+test("oyun akışı ve kayıt yazımı sanitizeState çağırır", () => {
+  const game = readGameBundle();
+  assert.match(game, /globalThis\.YeniUfuklarData\.sanitizeState\(state\)/);
+  const advanceCount = (game.match(/sanitizeState\(state\)/g) || []).length;
+  assert.ok(advanceCount >= 3, `en az 3 çağrı bekleniyordu, ${advanceCount} bulundu`);
+});

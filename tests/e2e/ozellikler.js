@@ -227,6 +227,38 @@ const { openGame, report } = require("./harness");
     music.afterOff.pref === false,
     JSON.stringify(music));
 
+  // ---- 12/16 Hile önlemi (imkânsız değer yaptırımı) ----
+  const sanitize = await page.evaluate(() => {
+    state.money = 999999999;
+    state.stability = 400;
+    state.rivals[0].money = -5000;
+    advanceDay(); // sanitizeState gün başında çalışır
+    return {
+      money: state.money,
+      stability: state.stability,
+      rivalMoney: state.rivals[0].money,
+      cap: globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP
+    };
+  });
+  add("Konsoldan şişirilen hazine kapağa zorlanıyor",
+    sanitize.money >= sanitize.cap && sanitize.money < sanitize.cap + 5000 &&
+    sanitize.money < 999999999,
+    JSON.stringify(sanitize));
+  add("İstikrar ve rakip parası da sınırlandırılıyor",
+    sanitize.stability <= 100 && sanitize.rivalMoney >= 0 && sanitize.rivalMoney < 1000,
+    JSON.stringify(sanitize));
+
+  const persistSanitized = await page.evaluate(() => {
+    state.money = 123456789;
+    persistGame(false);
+    const saved = JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-1"));
+    const rawMoney = saved.state.money;
+    state.money = 500; // geri al
+    return { rawMoney, cap: globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP };
+  });
+  add("Kayıt dosyasına da sınırlandırılmış değer yazılıyor",
+    persistSanitized.rawMoney === persistSanitized.cap, JSON.stringify(persistSanitized));
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);

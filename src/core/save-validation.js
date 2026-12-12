@@ -102,3 +102,71 @@
 
   data.validateSave = validateSave;
 })(globalThis);
+
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+  const MONEY_CAP = 10_000_000;
+  const BUILDING_CAP = 10_000;
+
+  function clampNumber(value, min, max, fallback = min) {
+    if (!Number.isFinite(value)) return fallback;
+    return Math.min(max, Math.max(min, value));
+  }
+
+  // Konsoldan veya bozuk kaynaktan gelen imkânsız değerleri oyun akışında zorlar.
+  function sanitizeState(state) {
+    if (!state || typeof state !== "object" || Array.isArray(state)) return state;
+    const dayLimit = data.config?.DAY_LIMIT ?? 60;
+
+    state.money = clampNumber(state.money, 0, MONEY_CAP);
+    state.energy = clampNumber(state.energy, 0, 999);
+    state.food = clampNumber(state.food, 0, 999);
+    state.science = clampNumber(state.science, 0, 999);
+    state.stability = clampNumber(state.stability, 0, 100, 50);
+    state.day = Math.round(clampNumber(state.day, 1, dayLimit, 1));
+    for (const key of ["industry", "power", "farms", "labs", "tech"]) {
+      state[key] = Math.round(clampNumber(state[key], 0, BUILDING_CAP));
+    }
+
+    if (Array.isArray(state.rivals)) {
+      for (const rival of state.rivals) {
+        if (!rival || typeof rival !== "object") continue;
+        rival.money = clampNumber(rival.money, 0, MONEY_CAP);
+        rival.energy = clampNumber(rival.energy, 0, 999);
+        rival.food = clampNumber(rival.food, 0, 999);
+        rival.science = clampNumber(rival.science, 0, 999);
+        rival.stability = clampNumber(rival.stability, 0, 100, 50);
+        rival.score = clampNumber(rival.score, 0, MONEY_CAP);
+        for (const key of ["industry", "power", "farms", "labs", "tech"]) {
+          rival[key] = Math.round(clampNumber(rival[key], 0, BUILDING_CAP));
+        }
+      }
+    }
+
+    if (state.multipliers && typeof state.multipliers === "object") {
+      for (const key of ["money", "energy", "food", "science"]) {
+        if (key in state.multipliers) {
+          state.multipliers[key] = clampNumber(state.multipliers[key], 0.01, 1000, 1);
+        }
+      }
+    }
+
+    if (Array.isArray(state.history)) {
+      const limit = data.history?.HISTORY_LIMIT ?? dayLimit;
+      state.history = state.history
+        .filter((entry) => entry && typeof entry === "object" &&
+          Number.isInteger(entry.day) && entry.day >= 1 && entry.day <= dayLimit)
+        .slice(-limit);
+    }
+
+    if (Array.isArray(state.achievements)) {
+      const known = new Set((data.achievements ?? []).map((achievement) => achievement.id));
+      state.achievements = [...new Set(state.achievements.filter((id) => known.has(id)))];
+    }
+
+    return state;
+  }
+
+  data.sanitizeState = sanitizeState;
+  data.SANITIZE = { MONEY_CAP, BUILDING_CAP };
+})(globalThis);
