@@ -41,9 +41,13 @@ const { openGame, report } = require("./harness");
     };
   });
   add("Savaş düğmesi diplomasi kartında görünüyor", war.buttonVisible === true, JSON.stringify(war));
-  add("Saldırı maliyeti uygulanıyor (¤150 · ⚡40)",
-    war.after.money === war.before.money - 150 && war.after.energy === war.before.energy - 40,
-    JSON.stringify(war.after));
+  const moneyDelta = war.after.money - war.before.money;
+  add("Saldırı maliyeti uygulanıyor (¤150 · ⚡40, ganimet varsa geri gelir)",
+    war.after.energy === war.before.energy - 40 &&
+    moneyDelta >= -150 && moneyDelta <= 150 &&
+    war.after.rivalMoney <= war.before.rivalMoney &&
+    war.after.rivalMoney >= war.before.rivalMoney - 300,
+    JSON.stringify({ ...war.after, moneyDelta }));
   add("Saldırı ilişki ve günlük kaydı etkiliyor",
     war.after.lastAttackDay === war.day && war.after.relation < war.before.relation,
     JSON.stringify(war.after));

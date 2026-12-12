@@ -1,0 +1,65 @@
+name: E2E browser tests
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'refactor/**'
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "src/**"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/e2e.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "src/**"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/e2e.yml"
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start game server
+        run: |
+          python3 -m http.server 8080 &
+          sleep 2
+          curl -sf http://localhost:8080/index.html > /dev/null
+
+      - name: Browser tests (all phases + final control)
+        run: |
+          node tests/e2e/faz1.js
+          node tests/e2e/faz2.js
+          node tests/e2e/faz3.js
+          node tests/e2e/faz4.js
+          node tests/e2e/ozellikler.js
+          node tests/e2e/final.js

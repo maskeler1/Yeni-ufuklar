@@ -1,6 +1,11 @@
 "use strict";
 
-process.env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH || "/opt/playwright/browsers";
+const fs = require("node:fs");
+
+// Bu ortamda tarayıcılar /opt altında; normal kurulumlarda varsayılan yol kullanılır.
+if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync("/opt/playwright/browsers")) {
+  process.env.PLAYWRIGHT_BROWSERS_PATH = "/opt/playwright/browsers";
+}
 
 const { chromium } = require("playwright");
 
