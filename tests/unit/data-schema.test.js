@@ -488,3 +488,71 @@ test("oyun akışı ve kayıt yazımı sanitizeState çağırır", () => {
   const advanceCount = (game.match(/sanitizeState\(state\)/g) || []).length;
   assert.ok(advanceCount >= 3, `en az 3 çağrı bekleniyordu, ${advanceCount} bulundu`);
 });
+
+test("sanitizeState bilinmeyen anahtarları ve çöp veriyi ayıklar", () => {
+  const state = {
+    countryId: "turkiye",
+    day: 3,
+    money: 100, energy: 1, food: 1, science: 1, stability: 60,
+    taxPolicy: "balanced",
+    industry: 1, power: 0, farms: 0, labs: 0, tech: 0,
+    multipliers: { money: 1, energy: 1, food: 1, science: 1 },
+    researchQueue: [], diplomacy: [], rivals: [],
+    history: [], achievements: [], paused: false, difficulty: "normal",
+    ended: false, endMessage: null,
+    hilePara: 999, __proto__x: 1, anotherGarbage: { a: 1 }
+  };
+  data.sanitizeState(state);
+  assert.equal(state.hilePara, undefined);
+  assert.equal(state.anotherGarbage, undefined);
+  assert.equal(state.taxPolicy, "balanced");
+  assert.equal(state.paused, false);
+  assert.equal(state.difficulty, "normal");
+  assert.equal(state.countryId, "turkiye");
+
+  const rival = { id: "r1", name: "Rakip", flag: "🏳", relations: 0, stance: "neutral",
+    personality: "diplomatic", money: 1, energy: 1, food: 1, science: 1, stability: 60,
+    tech: 0, industry: 0, power: 0, farms: 0, labs: 0, score: 0, hileGuc: 5000 };
+  state.rivals = [rival];
+  data.sanitizeState(state);
+  assert.equal(rival.hileGuc, undefined);
+  assert.equal(rival.personality, "diplomatic");
+  assert.equal(rival.score, 0);
+});
+
+test("startGame state anahtarları ile sanitizeState izin listesi eşleşir", () => {
+  // STATE_KEYS save-validation.js'te, state literal actions.js'te: ikisi birlikte
+  const game = ["src/app/actions.js", "src/core/save-validation.js"]
+    .map((file) => fs.readFileSync(path.join(root, file), "utf8"))
+    .join("\n");
+  const block = game.slice(
+    game.indexOf("function startGame"),
+    game.indexOf("function startTicker")
+  );
+  assert.ok(block.length > 100, "startGame bloğu okunamadı");
+  const stateLiteral = block.slice(block.indexOf("state = {"), block.indexOf("createRival("));
+  const keys = [...stateLiteral.matchAll(/^\s{4}([a-zA-Z][a-zA-Z0-9]*):/gm)].map((m) => m[1]);
+  assert.ok(keys.length >= 18, `state anahtarları okunamadı (${keys.length}): ${keys.join(",")}`);
+
+  const stateKeysBlock = game.slice(
+    game.indexOf("const STATE_KEYS"),
+    game.indexOf("const RIVAL_KEYS")
+  );
+  const listed = [...stateKeysBlock.matchAll(/"([a-zA-Z][a-zA-Z0-9]*)"/g)].map((m) => m[1]);
+
+  // Ülke spread'i (...country) hangi anahtarları katıyor?
+  const countriesSrc = fs.readFileSync(path.join(root, "src/data/countries.js"), "utf8");
+  const firstCountry = countriesSrc.slice(countriesSrc.indexOf("{ id:"), countriesSrc.indexOf("},"));
+  const spreadKeys = [...firstCountry.matchAll(/([a-zA-Z][a-zA-Z0-9]*):/g)].map((m) => m[1]);
+  const runtimeKeys = ["eventWasPaused"];
+  const allowed = new Set([...keys, ...spreadKeys, ...runtimeKeys]);
+
+  // 1) Literal anahtarları izin listesinde olmalı (silinme riski)
+  for (const key of keys) {
+    assert.ok(listed.includes(key), `STATE_KEYS eksik: ${key}`);
+  }
+  // 2) İzinsiz fazladan anahtar olmamalı (yanlışlıkla silme riski)
+  for (const key of listed) {
+    assert.ok(allowed.has(key), `STATE_KEYS'de gereksiz anahtar: ${key}`);
+  }
+});

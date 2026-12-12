@@ -108,6 +108,21 @@
   const MONEY_CAP = 10_000_000;
   const BUILDING_CAP = 10_000;
 
+  // startGame state literal'ı + ülke spread'i (...country) + çalışma zamanı alanları
+  const STATE_KEYS = new Set([
+    "id", "name", "shortName", "flag", "capital", "population", "x", "y",
+    "countryId", "day", "money", "energy", "food", "science", "stability",
+    "taxPolicy", "industry", "power", "farms", "labs", "tech", "multipliers",
+    "diplomacy", "rivals", "regions", "selectedRegion", "researched",
+    "history", "achievements", "nextEventDay", "paused", "difficulty",
+    "ended", "eventWasPaused"
+  ]);
+  const RIVAL_KEYS = new Set([
+    "id", "name", "flag", "relations", "stance", "personality", "money",
+    "energy", "food", "science", "stability", "tech", "industry", "power",
+    "farms", "labs", "score", "growth", "nextDecisionDay"
+  ]);
+
   function clampNumber(value, min, max, fallback = min) {
     if (!Number.isFinite(value)) return fallback;
     return Math.min(max, Math.max(min, value));
@@ -143,6 +158,16 @@
       }
     }
 
+    if (Array.isArray(state.regions)) {
+      for (const region of state.regions) {
+        const buildings = region?.buildings;
+        if (!buildings || typeof buildings !== "object") continue;
+        for (const key of ["industry", "power", "farm", "lab"]) {
+          buildings[key] = Math.round(clampNumber(buildings[key], 0, BUILDING_CAP));
+        }
+      }
+    }
+
     if (state.multipliers && typeof state.multipliers === "object") {
       for (const key of ["money", "energy", "food", "science"]) {
         if (key in state.multipliers) {
@@ -162,6 +187,19 @@
     if (Array.isArray(state.achievements)) {
       const known = new Set((data.achievements ?? []).map((achievement) => achievement.id));
       state.achievements = [...new Set(state.achievements.filter((id) => known.has(id)))];
+    }
+
+    // Bilinmeyen anahtarlar çöp olarak atılır.
+    for (const key of Object.keys(state)) {
+      if (!STATE_KEYS.has(key)) delete state[key];
+    }
+    if (Array.isArray(state.rivals)) {
+      for (const rival of state.rivals) {
+        if (!rival || typeof rival !== "object") continue;
+        for (const key of Object.keys(rival)) {
+          if (!RIVAL_KEYS.has(key)) delete rival[key];
+        }
+      }
     }
 
     return state;

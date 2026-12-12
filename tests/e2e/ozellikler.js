@@ -259,6 +259,41 @@ const { openGame, report } = require("./harness");
   add("Kayıt dosyasına da sınırlandırılmış değer yazılıyor",
     persistSanitized.rawMoney === persistSanitized.cap, JSON.stringify(persistSanitized));
 
+  // ---- 13/16 Çöp veri temizliği ----
+  const garbage = await page.evaluate(() => {
+    state.ended = false; // test ortamında dönem bitişi erken dönmesin
+    state.hileAlanı = { para: 999 };
+    state.regions[0].buildings.industry = -7;
+    state.rivals[0].gizliGuc = 5000;
+    advanceDay();
+    return {
+      stateGarbage: "hileAlanı" in state,
+      building: state.regions[0].buildings.industry,
+      rivalGarbage: "gizliGuc" in state.rivals[0],
+      pausedFlag: typeof state.paused === "boolean",
+      regionCount: state.regions.length,
+      day: state.day
+    };
+  });
+  add("Bilinmeyen state anahtarları tıklamada siliniyor",
+    garbage.stateGarbage === false && garbage.rivalGarbage === false,
+    JSON.stringify(garbage));
+  add("Bölge binaları ve oyun alanları korunur",
+    garbage.building >= 0 && garbage.pausedFlag === true && garbage.regionCount > 0,
+    JSON.stringify(garbage));
+
+  const stripped = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-1"));
+    saved.state.çöpAnahtarı = "sil";
+    saved.state.rivals[0].çöp = 1;
+    localStorage.setItem("yeni-ufuklar-save-v1-slot-1", JSON.stringify(saved));
+    loadGame();
+    return { garbage: "çöpAnahtarı" in state, rivalGarbage: "çöp" in state.rivals[0] };
+  });
+  add("Kayıttaki çöp anahtarlar yüklenirken ayıklanıyor",
+    stripped.garbage === false && stripped.rivalGarbage === false,
+    JSON.stringify(stripped));
+
   add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
 
   const ok = report(results);
