@@ -14,6 +14,7 @@
     "arastirma",
     "ekonomi",
     "casusluk",
+    "hizip",
     "sistem",
   ];
 

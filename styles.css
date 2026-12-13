@@ -817,3 +817,64 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   font-size: 12px;
   color: var(--faint);
 }
+
+
+/* ——— FAZ4 · Hizipler ——— */
+.factions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.faction-row {
+  display: grid;
+  grid-template-columns: minmax(96px, auto) 1fr auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+}
+.faction-name {
+  color: var(--text);
+}
+.faction-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.faction-bar i {
+  display: block;
+  height: 100%;
+  background: var(--green-deep);
+}
+.faction-bar i.faction-bar--bonus {
+  background: var(--green);
+}
+.faction-bar i.faction-bar--risk {
+  background: var(--red);
+}
+.faction-value {
+  color: var(--muted);
+  font-size: 11px;
+}
+.minister-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.minister-row select {
+  padding: 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+}
+.minister-note {
+  font-size: 11px;
+  color: var(--faint);
+}

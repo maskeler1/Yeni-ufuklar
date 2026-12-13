@@ -26,6 +26,7 @@ const dataFiles = [
   "src/core/chronicle.js",
   "src/core/alerts.js",
   "src/core/espionage.js",
+  "src/core/factions.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/i18n.js",
@@ -1326,4 +1327,130 @@ test("FAZ3 — arayüz sözleşmeleri: casusluk paneli, i18n, SW, günlük çöz
   assert.match(game, /espionage\.normalizeState/);
   const chronicle = readProjectFile("src/core/chronicle.js");
   assert.match(chronicle, /"casusluk",/);
+});
+
+test("FAZ4 — Hizipler: yatırım etkileri, bonuslar, krizler, bakan atama", () => {
+  const data = loadData();
+  const fac = data.factions;
+  const seq = (values) => {
+    let index = 0;
+    return () => values[index++];
+  };
+  const makeState = () => ({
+    day: 1,
+    ended: false,
+    stability: 80,
+    money: 1000,
+    factions: {
+      sanayiciler: 50,
+      ciftciler: 50,
+      ordu: 50,
+      aydinlar: 50,
+    },
+    ministerDay: 0,
+  });
+
+  const state = makeState();
+  // Yatırım etkileri
+  assert.equal(fac.applyInvestment(state, "farm"), true);
+  assert.equal(state.factions.ciftciler, 58, "çiftçi yatırımı +8");
+  assert.equal(state.factions.sanayiciler, 49, "sanayiciler -1");
+  fac.applyInvestment(state, "lab");
+  assert.equal(state.factions.aydinlar, 57, "lab → aydınlar +7");
+  assert.equal(fac.applyInvestment(state, "bogus"), false);
+
+  // Araştırma etkisi
+  fac.applyResearch(state);
+  assert.equal(state.factions.aydinlar, 62);
+
+  // Bonus eşikleri
+  const rich = makeState();
+  rich.factions.sanayiciler = 70;
+  rich.factions.ciftciler = 70;
+  rich.factions.aydinlar = 70;
+  const bonus = fac.incomeBonus(rich);
+  assert.equal(bonus.money, 1.1);
+  assert.equal(bonus.food, 1.15);
+  assert.equal(bonus.science, 1.15);
+  assert.equal(fac.costFactor(rich), 0.9);
+  assert.equal(fac.costFactor(makeState()), 1);
+  assert.equal(fac.incomeBonus(makeState()).money, 1);
+
+  // Savunma bonusu kriz hasarını azaltır
+  const guarded = makeState();
+  guarded.factions.ordu = 70;
+  const base = fac.advance(makeState(), () => 0.5); // 50 → risk yok
+  assert.equal(base.length, 0, "50 memnuniyette kriz yok");
+
+  // Kriz: hizip (drift sonrası50'ye kayar →5 kullanılır) → darbe
+  const crisisState = makeState();
+  crisisState.factions.ciftciler = 5;
+  const [crisis] = fac.advance(crisisState, seq([0.1]));
+  assert.equal(crisis.kind, "darbe");
+  assert.equal(crisis.stabilityDelta, -18);
+  const guardedCrisis = makeState();
+  guardedCrisis.factions.ciftciler = 5;
+  guardedCrisis.factions.ordu = 70;
+  const [guardedOutcome] = fac.advance(guardedCrisis, seq([0.1]));
+  assert.equal(guardedOutcome.stabilityDelta, -14, "ordu bonusu %20 indirim");
+
+  // Grev eşiği30 (drift sonrası da eşik altında kalmalı)
+  const strikeState = makeState();
+  strikeState.factions.aydinlar = 29;
+  const [strike] = fac.advance(strikeState, seq([0.05]));
+  assert.equal(strike.kind, "grev");
+
+  // Rejim kayması50'ye
+  const drift = makeState();
+  drift.factions.ordu = 40;
+  fac.advance(drift, () => 0.99);
+  assert.equal(drift.factions.ordu, 40.5, "düşük memnuniyet yavaşça artar");
+
+  // Bakan atama:30 gün kuralı + etkileri
+  const appointState = makeState();
+  assert.equal(
+    fac.canAppoint(appointState),
+    false,
+    "gün1'de ilk atama henüz yok (ministerDay0 → gün30)",
+  );
+  appointState.day = 30;
+  assert.equal(fac.canAppoint(appointState), true, "gün30'da ilk atama");
+  const bad = fac.appoint(appointState, "yok");
+  assert.equal(bad.ok, false);
+  const ok = fac.appoint(appointState, "ordu");
+  assert.equal(ok.ok, true);
+  assert.equal(appointState.ministerDay, 30);
+  assert.equal(appointState.factions.ordu, 65, "+15");
+  assert.equal(appointState.factions.sanayiciler, 47, "diğerleri -3");
+  appointState.day = 40;
+  assert.equal(fac.canAppoint(appointState), false, "30 gün dolmadı");
+  assert.equal(fac.appoint(appointState, "ordu").ok, false);
+  appointState.day = 60;
+  assert.equal(fac.canAppoint(appointState), true);
+
+  // normalizeState onarımı
+  const broken = fac.normalizeState({ day: 3, factions: "bozuk" });
+  assert.equal(broken.factions.sanayiciler, 50);
+  assert.equal(broken.ministerDay, 0);
+});
+
+test("FAZ4 — arayüz sözleşmeleri: hizip paneli, i18n, SW, oranlar", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /id="factions-list"/);
+  assert.match(html, /id="fac-appoint"/);
+  assert.match(html, /src="src\/core\/factions\.js"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /factions\.js/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"fac\.title": "Hizipler"/);
+  assert.match(i18n, /"fac\.title": "Factions"/);
+  assert.match(i18n, /"kronik\.type\.hizip": "İç siyaset"/);
+  const game = readGameBundle();
+  assert.match(game, /factions\.applyInvestment/);
+  assert.match(game, /factions\.advance\(state\)/);
+  assert.match(game, /factionBonus\.money/);
+  assert.match(game, /ministerDay: 0/);
+  assert.match(game, /function renderFactions\(\)/);
+  const chronicle = readProjectFile("src/core/chronicle.js");
+  assert.match(chronicle, /"hizip",/);
 });

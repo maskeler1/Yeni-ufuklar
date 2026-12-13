@@ -45,6 +45,13 @@ function startGame() {
     spyOps: [],
     intel: {},
     counterIntel: 0,
+    factions: {
+      sanayiciler: 50,
+      ciftciler: 50,
+      ordu: 50,
+      aydinlar: 50,
+    },
+    ministerDay: 0,
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -239,6 +246,15 @@ function advanceDay() {
     }
   }
 
+  if (!state.ended) {
+    for (const crisis of globalThis.YeniUfuklarData.factions.advance(state)) {
+      state.stability = clampStability(state.stability + crisis.stabilityDelta);
+      state.money = Math.max(0, state.money + crisis.moneyDelta);
+      addEvent("⚠", crisis.title, crisis.detail, "hizip");
+      showToast(crisis.toast, true);
+      renderFactions();
+    }
+  }
   if (!state.ended) {
     for (const outcome of globalThis.YeniUfuklarData.espionage.resolveDue(
       state,
@@ -498,14 +514,18 @@ function invest(projectId) {
   }
   const project = projects[projectId];
   if (!project) return;
-  if (state.money < project.money || state.energy < project.energy) {
-    const missing = state.money < project.money ? "hazine" : "enerji";
+  const cost = Math.floor(
+    project.money * globalThis.YeniUfuklarData.factions.costFactor(state),
+  );
+  if (state.money < cost || state.energy < project.energy) {
+    const missing = state.money < cost ? "hazine" : "enerji";
     showToast(`Bu yatırım için yeterli ${missing} yok.`, true);
     return;
   }
-  state.money -= project.money;
+  state.money -= cost;
   state.energy -= project.energy;
   project.apply(state);
+  globalThis.YeniUfuklarData.factions.applyInvestment(state, projectId);
   const region = state.regions.find(
     (entry) => entry.id === state.selectedRegion,
   );
@@ -514,7 +534,7 @@ function invest(projectId) {
   addEvent(
     project.symbol,
     `${project.name} tamamlandı`,
-    `${project.money} hazine ve ${project.energy} enerji kullanıldı.`,
+    `${cost} hazine ve ${project.energy} enerji kullanıldı.`,
     "ekonomi",
   );
   syncAchievements();
@@ -547,6 +567,7 @@ function research(topicId) {
     ? topic.factor
     : 1.2;
   state.tech += 1;
+  globalThis.YeniUfuklarData.factions.applyResearch(state);
   addEvent(
     topic.icon,
     `Araştırma tamamlandı: ${topic.name}`,
@@ -793,6 +814,7 @@ function applyLoadedGame(saved) {
     state.day,
   );
   globalThis.YeniUfuklarData.espionage.normalizeState(state);
+  globalThis.YeniUfuklarData.factions.normalizeState(state);
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(
@@ -1248,6 +1270,15 @@ elements.alertsClear.addEventListener("click", () => {
 
 elements.spyCounterBuy.addEventListener("click", () => {
   const outcome = globalThis.YeniUfuklarData.espionage.buyCounter(state);
+  showToast(outcome.toast ?? outcome.error, !outcome.ok);
+  if (outcome.ok) render();
+});
+
+elements.facAppoint.addEventListener("click", () => {
+  const outcome = globalThis.YeniUfuklarData.factions.appoint(
+    state,
+    elements.facMinister.value,
+  );
   showToast(outcome.toast ?? outcome.error, !outcome.ok);
   if (outcome.ok) render();
 });

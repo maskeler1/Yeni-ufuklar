@@ -77,6 +77,10 @@ const elements = {
   spyCounterLevel: document.querySelector("#spy-counter-level"),
   spyCounterBuy: document.querySelector("#spy-counter-buy"),
   spyPending: document.querySelector("#spy-pending"),
+  factionsList: document.querySelector("#factions-list"),
+  facMinister: document.querySelector("#fac-minister"),
+  facAppoint: document.querySelector("#fac-appoint"),
+  facAppointNote: document.querySelector("#fac-appoint-note"),
   policyDescription: document.querySelector("#policy-description"),
   newGame: document.querySelector("#new-game-button"),
   countryPill: document.querySelector("#country-pill"),
@@ -215,6 +219,11 @@ function ratesFor(game) {
   // hiçbir stratejiyle ulaşılamaz (simülasyonla doğrulandı).
   const daySpeed =
     1 + (Number.isFinite(game.day) ? game.day : 1) / RIVAL_SPEED_DAY_FACTOR;
+  // FAZ4: memnun hizip bonusları (sanayiciler gelir, çiftçiler gıda,
+  // aydınlar bilim).
+  const factionBonus = globalThis.YeniUfuklarData.factions?.incomeBonus
+    ? globalThis.YeniUfuklarData.factions.incomeBonus(game)
+    : { money: 1, food: 1, science: 1 };
   return {
     money: Math.floor(
       (20 +
@@ -222,19 +231,21 @@ function ratesFor(game) {
         treaties.filter((entry) => entry.trade).length * 5) *
         incomeMultiplier *
         daySpeed *
+        factionBonus.money *
         (difficultySettings[game.difficulty]?.playerIncome ?? 1) *
         (fiscalPolicies[game.taxPolicy]?.income ?? 1),
     ),
     energy: Math.floor(
       (game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier,
     ),
-    food: Math.floor((game.farms * 8 - 7) * foodMultiplier),
+    food: Math.floor((game.farms * 8 - 7) * foodMultiplier * factionBonus.food),
     science: Math.floor(
       (game.labs * 2 +
         game.tech +
         treaties.filter((entry) => entry.alliance).length * 3) *
         scienceMultiplier *
-        daySpeed,
+        daySpeed *
+        factionBonus.science,
     ),
   };
 }

@@ -34,6 +34,7 @@ const APP_ASSETS = [
   "./src/core/chronicle.js",
   "./src/core/alerts.js",
   "./src/core/espionage.js",
+  "./src/core/factions.js",
   "./src/core/i18n.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

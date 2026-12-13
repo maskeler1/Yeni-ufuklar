@@ -335,6 +335,74 @@ function renderChronicle() {
   elements.kronikList.hidden = isEmpty;
 }
 
+function renderFactions() {
+  if (!state || !elements.factionsList) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  data.factions.normalizeState(state);
+  const signature = `${data.factions.FACTIONS.map(
+    (faction) => `${faction.id}:${state.factions[faction.id]}`,
+  ).join("|")}|${i18n.t("fac.title")}`;
+  if (elements.factionsList.dataset.signature !== signature) {
+    elements.factionsList.dataset.signature = signature;
+    elements.factionsList.replaceChildren(
+      ...data.factions.FACTIONS.map((faction) => {
+        const value = Math.round(state.factions[faction.id]);
+        const row = document.createElement("div");
+        row.className = "faction-row";
+        row.dataset.faction = faction.id;
+        const label = document.createElement("span");
+        label.className = "faction-name";
+        label.textContent = `${faction.icon} ${i18n.t(`fac.${faction.id}`)}`;
+        const bar = document.createElement("div");
+        bar.className = "faction-bar";
+        bar.setAttribute("role", "img");
+        bar.setAttribute(
+          "aria-label",
+          `${i18n.t(`fac.${faction.id}`)} ${value}%`,
+        );
+        const fill = document.createElement("i");
+        fill.style.width = `${value}%`;
+        if (value >= data.factions.BONUS_THRESHOLD)
+          fill.className = "faction-bar--bonus";
+        else if (value <= data.factions.STRIKE_THRESHOLD)
+          fill.className = "faction-bar--risk";
+        bar.append(fill);
+        const num = document.createElement("strong");
+        num.className = "faction-value";
+        num.textContent = `${value}%`;
+        row.append(label, bar, num);
+        return row;
+      }),
+    );
+  }
+  const selector = elements.facMinister;
+  if (selector) {
+    const options = [...selector.options];
+    if (options.length !== data.factions.FACTIONS.length) {
+      selector.replaceChildren(
+        ...data.factions.FACTIONS.map(
+          (faction) => new Option(i18n.t(`fac.${faction.id}`), faction.id),
+        ),
+      );
+    } else {
+      options.forEach((option, index) => {
+        option.textContent = i18n.t(`fac.${data.factions.FACTIONS[index].id}`);
+      });
+    }
+  }
+  const can = data.factions.canAppoint(state);
+  elements.facAppoint.disabled = !can;
+  elements.facAppointNote.textContent = can
+    ? i18n.t("fac.appointReady")
+    : i18n
+        .t("fac.appointNext")
+        .replace(
+          "{n}",
+          String(state.ministerDay + data.factions.MINISTER_INTERVAL),
+        );
+}
+
 function renderAlerts() {
   if (activeSideTab !== "kronik" || !elements.alertsList) return;
   const data = globalThis.YeniUfuklarData;
@@ -562,6 +630,7 @@ function render() {
     renderHistory();
     renderAchievements();
     renderAdvisor();
+    renderFactions();
     renderChronicle();
     renderAlerts();
     return;
@@ -619,6 +688,7 @@ function render() {
   renderHistory();
   renderAchievements();
   renderAdvisor();
+  renderFactions();
   renderChronicle();
   renderAlerts();
   elements.saveButton.disabled = false;

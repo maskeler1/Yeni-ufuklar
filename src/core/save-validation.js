@@ -337,6 +337,8 @@
     "spyOps",
     "intel",
     "counterIntel",
+    "factions",
+    "ministerDay",
     "nextEventDay",
     "paused",
     "difficulty",
