@@ -986,3 +986,26 @@ test("kayıt imzası: tur, bozulma, eski kayıt ve validate kuralları", () => {
   delete stripped.checksum;
   assert.equal(data.validateSave(stripped), false);
 });
+
+test("performans: tarihçe çizim throttling ve ölçüm sayaçları", () => {
+  const game = readGameBundle();
+  assert.match(game, /const perfStats = \{/);
+  assert.match(game, /YeniUfuklarData\.perf = perfStats/);
+  assert.match(game, /historySignature/);
+  assert.match(
+    game,
+    /Number\(elements\.speed\.value\) === 4 && state\.day >= 200/,
+  );
+  assert.match(game, /now - historyDrawAt < 2000/);
+  assert.match(
+    game,
+    /perfStats\.lastHistoryMs = performance\.now\(\) - historyStartedAt/,
+  );
+  assert.match(
+    game,
+    /perfStats\.lastRenderMs = performance\.now\(\) - renderStartedAt/,
+  );
+  assert.match(game, /perfStats\.historyDraws \+= 1/);
+  // Tarihçe halkası120 gün (FAZ3 teyidi)
+  assert.equal(data.history.HISTORY_LIMIT, 120);
+});

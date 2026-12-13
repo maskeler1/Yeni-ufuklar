@@ -79,6 +79,13 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
 - Hız seçeneği 2× veya 4× olduğunda oyun zamanı aynı oranda hızlanır.
 
+## Performans
+
+- Gün akışı gerçek zamanlıdır; ticker her gerçek dakikada hız seçimi kadar (1×/2×/4×) gün ilerletir.
+- Tarihçe halkası son **120 gün**le sınırlıdır; kayıt dosyaları bu yüzden sabit boyutludur.
+- Grafik (sparkline) çizimi içerik değişmedikçe tekrarlanmaz; **4× hızda ve 200+ gün**de yeniden çizim **2 saniyede bire** kısıtlanır.
+- Ölçüm: oyun açıkken konsolda `YeniUfuklarData.perf` — `lastRenderMs` (son tam çizim), `lastHistoryMs` (son grafik çizimi), `renders` / `historyDraws` sayaçları. Elle kontrol: 200+ güne atla,4× hızı aç ve tıklayarak menüleri gez; `historyDraws` `renders`'tan belirgin şekilde yavaş artmalı, `lastRenderMs` tek haneli milisaniyelerde kalmalı.
+
 ## Oyun modları
 
 - **Sonsuz (varsayılan):** Gün sınırsız akar; zafer yok. Anlık hedef liderlik tablosunda 1. sıraya yükselmektir ve hedef panelinde canlı gösterilir. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda krallık istatistikleri (rekorlar) ekranı açılır.

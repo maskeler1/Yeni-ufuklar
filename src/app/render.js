@@ -1,5 +1,18 @@
 "use strict";
 
+// Performans ölçümü (FAZ 8): render/tarihçe süreleri ve sayaçlar.
+// Konsolda: YeniUfuklarData.perf
+const perfStats = {
+  renders: 0,
+  lastRenderMs: 0,
+  lastHistoryMs: 0,
+  historyDraws: 0,
+};
+globalThis.YeniUfuklarData.perf = perfStats;
+// Tarihçe sparkline imzası: içerik değişmedikçe yeniden çizilmez.
+let historySignature = null;
+let historyDrawAt = 0;
+
 function renderCountryPicker() {
   elements.countryPicker.innerHTML = countries
     .map(
@@ -190,8 +203,20 @@ function renderHistory() {
     elements.historyCount.textContent = "00";
     elements.historyList.innerHTML =
       '<div class="leaderboard-empty">Tarihçe için oyuna başla.</div>';
+    historySignature = null; // yeni oyun/boş durum → sıradaki çizim zorunlu
     return;
   }
+  // İçerik aynıysa çizim atlanır (etkileşim başına tekrar yok).
+  const lastEntry = state.history[state.history.length - 1];
+  const signature = `${state.history.length}:${lastEntry?.day}:${lastEntry?.money}:${lastEntry?.score}`;
+  if (signature === historySignature) return;
+  // Ağır rejim: 4× hız ve 200+ gün boyunca grafik çizimi2 sn'de bire kısıtlanır.
+  const heavyRegime = Number(elements.speed.value) === 4 && state.day >= 200;
+  const now = Date.now();
+  if (heavyRegime && now - historyDrawAt < 2000) return;
+  historyDrawAt = now;
+  historySignature = signature;
+  const historyStartedAt = performance.now();
   elements.historyCount.textContent = String(state.history.length).padStart(
     2,
     "0",
@@ -217,6 +242,8 @@ function renderHistory() {
     </div>`;
     })
     .join("");
+  perfStats.lastHistoryMs = performance.now() - historyStartedAt;
+  perfStats.historyDraws += 1;
 }
 
 function syncAchievements() {
@@ -328,6 +355,7 @@ function renderLeaderboard() {
 }
 
 function render() {
+  const renderStartedAt = performance.now();
   if (!state) {
     renderRegions();
     renderResearch();
@@ -399,4 +427,6 @@ function render() {
       state.money < project.money ||
       state.energy < project.energy;
   });
+  perfStats.renders += 1;
+  perfStats.lastRenderMs = performance.now() - renderStartedAt;
 }
