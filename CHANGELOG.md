@@ -9,6 +9,7 @@
 - **Dönüm noktaları:** 30/60/100/150/200. gün ödülleri (hazine/istikrar/bilim + olay).
 - **Artan zorluk:** Rakip AI geliri ve karar sıklığı `1 + gün/300` ile, olay şiddeti `1 + gün/400` ile ölçeklenir; olay detay metni ölçeklenmiş sayılarla senkron üretilir.
 - **Tarihçe:** Halka tampon son 120 gün (önceki 60 günden genişletildi).
+- **Denetim P2 (ucuz grup):** `pagehide` ile kapatırken son dakika kaydı; liderlik tablosu sıra/skor değişmedikçe yeniden çizilmez; dönüm noktası ödülünde başarım sesi.
 - **Hız kısayolu düzeltmesi:** `3` tuşu artık4× kademesini seçer (`speed-4`); geçersiz kademe `select.value`'yı boşaltıp ticker'ı durduruyordu (oyun sessizce donuyordu). `applyShortcut` yalnızca `1/2/4` yazar, ticker en az1 adım atar.
 - **Performans:** Tarihçe sparkline'ları içerik değişmedikçe yeniden çizilmez; 4× hız + 200+ gün rejiminde grafik çizimi 2 sn'de bire kısıtlanır. `YeniUfuklarData.perf` ile render/grafik süresi ve sayaç ölçümü; README'de performans notu.
 - **Electron duman testi:** `npm run test:electron` açılış/mod/kaydet/yükle/auto akışını GUI üzerinde koşar; başlatılamayan ortamlarda sessizce atlar ve README elle adımlarına düşer. Ana süreç kayıt doğrulaması `electron/save-bridge.cjs`'e taşındı (v1+v2, GUI'siz birim testi).

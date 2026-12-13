@@ -12,6 +12,8 @@ globalThis.YeniUfuklarData.perf = perfStats;
 // Tarihçe sparkline imzası: içerik değişmedikçe yeniden çizilmez.
 let historySignature = null;
 let historyDrawAt = 0;
+// Liderlik tablosu imzası: sıra/skor değişmedikçe yeniden çizilmez.
+let leaderboardSignature = null;
 
 // Kurulum ipucu seçili moda göre dinamiktir (ARIA describedby hedefi).
 function updateSetupHint() {
@@ -336,6 +338,11 @@ function renderMap(country) {
 
 function renderLeaderboard() {
   const ranking = getRanking();
+  const lbSignature = `${state.countryId}:${state.day}:${ranking
+    .map((entry) => `${entry.id}:${Math.round(entry.score)}`)
+    .join(",")}`;
+  if (lbSignature === leaderboardSignature) return;
+  leaderboardSignature = lbSignature;
   elements.leaderboard.innerHTML = ranking
     .map((entry, index) => {
       const rivalIndex = state.rivals.findIndex(

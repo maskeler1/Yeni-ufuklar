@@ -104,6 +104,7 @@ function advanceDay() {
       state.science = Math.min(999, state.science + milestone.science);
     addEvent("◆", `${state.day}. gün dönüm noktası`, milestone.message);
     showToast(`${state.day}. gün: ${milestone.message}`);
+    playSfx("achievement");
   }
   const rates = ratesFor(state);
   state.money = Math.max(0, state.money + rates.money);
@@ -1010,6 +1011,11 @@ function handleShortcut(event) {
 }
 
 document.addEventListener("keydown", handleShortcut);
+
+// Sayfa kapanırken/tazelenirken son dakika kaydı (en fazla60 sn kayıp).
+window.addEventListener("pagehide", () => {
+  if (state) persistGame(false);
+});
 
 function updateMuteUI() {
   const on = sfxEnabled();
