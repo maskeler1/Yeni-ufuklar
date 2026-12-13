@@ -218,6 +218,28 @@ const { openGame, report } = require("./harness");
     JSON.stringify(invest),
   );
 
+  // 9) Hız kısayolları:1/2/3 kademe seçer (3 → 4×); odak düğmedeyken
+  // kısayol tetiklenmez, blur sonrası4× gelir ve oyun donmaz.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("3");
+  const speedAfter3 = await page.evaluate(
+    () => document.querySelector("#speed-select").value,
+  );
+  await page.keyboard.press("1");
+  const speedAfter1 = await page.evaluate(
+    () => document.querySelector("#speed-select").value,
+  );
+  add(
+    "Hız kısayolu 3 → 4× seçiyor (oyun donmuyor)",
+    speedAfter3 === "4",
+    `=${JSON.stringify(speedAfter3)}`,
+  );
+  add(
+    "Hız kısayolu 1 → 1× seçiyor",
+    speedAfter1 === "1",
+    `=${JSON.stringify(speedAfter1)}`,
+  );
+
   add(
     "Etkileşim sonrası konsol hatası yok",
     errors.length === 0,

@@ -8,7 +8,7 @@
     Spacebar: "toggle-pause",
     1: "speed-1",
     2: "speed-2",
-    3: "speed-3",
+    3: "speed-4", // 3. kademe4× (seçenekler1/2/4 — "3" select.value'ı "" yapıyordu)
     s: "save",
     S: "save",
     l: "load",

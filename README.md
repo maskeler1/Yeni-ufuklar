@@ -108,7 +108,7 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - Kolay, normal veya zor rakip seviyesini belirle.
 - Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin.
 - **Kaydet** ve **Yükle** düğmeleriyle ilerlemeni aynı tarayıcı ve cihazda sakla.
-- Klavye kısayollarıyla hızlıca duraklat, hız değiştir, kaydet ve yükle.
+- Klavye kısayollarıyla hızlıca duraklat, hız değiştir (`1`/`2`/`3` → 1×/2×/4×), kaydet ve yükle.
 - Kaynak tarihçesini takip et, başarımları aç ve danışman önerilerini uygula.
 - Hazine, enerji, gıda ve bilim her oyun gününde değişir.
 - Sanayi, enerji, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.

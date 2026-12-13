@@ -76,7 +76,7 @@ function startTicker() {
   if (ticker) window.clearInterval(ticker);
   ticker = window.setInterval(() => {
     if (!state || state.paused || state.ended) return;
-    const speed = Number(elements.speed.value);
+    const speed = Math.max(1, Number(elements.speed.value) || 1);
     for (let step = 0; step < speed && !state.paused && !state.ended; step += 1)
       advanceDay();
     render();
@@ -975,7 +975,11 @@ function applyShortcut(action) {
     return;
   }
   if (action.startsWith("speed-")) {
-    elements.speed.value = action.slice("speed-".length);
+    const nextSpeed = action.slice("speed-".length);
+    // Yalnızca select'te var olan kademe yazılır (geçersiz değer
+    // select.value'ı "" yapar ve ticker'ı durdururdu).
+    if (!["1", "2", "4"].includes(nextSpeed)) return;
+    elements.speed.value = nextSpeed;
     showToast(`Oyun hızı ${elements.speed.value}× olarak ayarlandı.`);
     return;
   }
