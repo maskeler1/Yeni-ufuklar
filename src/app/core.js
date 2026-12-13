@@ -195,12 +195,18 @@ function ratesFor(game) {
   const energyMultiplier = game.multipliers?.energy ?? 1;
   const foodMultiplier = game.multipliers?.food ?? 1;
   const scienceMultiplier = game.multipliers?.science ?? 1;
+  // Denge (sonsuz mod): oyuncu geliri ve bilimi de rakiplerle aynı gün
+  // hızlanmasıyla büyür (1 + gün/300); yoksa ileri oyunda liderlik
+  // hiçbir stratejiyle ulaşılamaz (simülasyonla doğrulandı).
+  const daySpeed =
+    1 + (Number.isFinite(game.day) ? game.day : 1) / RIVAL_SPEED_DAY_FACTOR;
   return {
     money: Math.floor(
       (20 +
         game.industry * 13 +
         treaties.filter((entry) => entry.trade).length * 5) *
         incomeMultiplier *
+        daySpeed *
         (difficultySettings[game.difficulty]?.playerIncome ?? 1) *
         (fiscalPolicies[game.taxPolicy]?.income ?? 1),
     ),
@@ -212,7 +218,8 @@ function ratesFor(game) {
       (game.labs * 2 +
         game.tech +
         treaties.filter((entry) => entry.alliance).length * 3) *
-        scienceMultiplier,
+        scienceMultiplier *
+        daySpeed,
     ),
   };
 }

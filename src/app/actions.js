@@ -90,8 +90,17 @@ function advanceDay() {
   const moneyAtStart = state.money;
   state.day += 1;
 
-  // Dönüm noktası ödülleri (30/60/100/150/200 — tüm modlar)
-  const milestone = DAY_MILESTONES[state.day];
+  // Dönüm noktası ödülleri (30/60/100/150/200 — tüm modlar);
+  // 200. günden sonra her50 günde bir tekrarlayan mini-dönüm (denge P2).
+  const milestone =
+    DAY_MILESTONES[state.day] ??
+    (state.day > 200 && state.day % 50 === 0
+      ? {
+          money: 3000,
+          science: 25,
+          message: "Çağ atladı: +3000 hazine, +25 bilim",
+        }
+      : null);
   if (milestone) {
     if (typeof milestone.money === "number")
       state.money = Math.min(
@@ -110,16 +119,22 @@ function advanceDay() {
   state.money = Math.max(0, state.money + rates.money);
   state.energy = Math.max(0, Math.min(999, state.energy + rates.energy));
   state.food = Math.max(0, Math.min(999, state.food + rates.food));
-  state.science = Math.max(0, Math.min(999, state.science + rates.science));
+  // Denge: bilim tavanı yok (rakiplerde de yok) — 999 tavanı toplu
+  // teknoloji dönüşümünü her gün 999'a sıkıştırıp yarışı kırıyordu.
+  state.science += rates.science;
   advanceRivals();
   advanceRivalRelations();
   state.stability = clampStability(
     state.stability + (fiscalPolicies[state.taxPolicy]?.stability ?? 0),
   );
 
+  // Denge: oyuncu da rakipler gibi aynı gün BÜTÜN fazla bilimi
+  // tek adımda teknolojiye çevirir (günde+1 tech ile yarış
+  // hiçbir stratejiyle kazanılamıyordu — simülasyonla doğrulandı).
   if (state.science >= 100) {
-    state.science -= 100;
-    state.tech += 1;
+    const techGain = Math.floor(state.science / 100);
+    state.science -= techGain * 100;
+    state.tech += techGain;
     addEvent(
       "⌬",
       "Teknolojik atılım",

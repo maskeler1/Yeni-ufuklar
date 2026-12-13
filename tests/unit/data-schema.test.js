@@ -1012,6 +1012,19 @@ test("performans: tarihçe çizim throttling ve ölçüm sayaçları", () => {
   assert.match(game, /perfStats\.historyDraws \+= 1/);
   // Tarihçe halkası120 gün (FAZ3 teyidi)
   assert.equal(data.history.HISTORY_LIMIT, 120);
+  // Denge P2: oyuncu money+science gününe daySpeed;200+ mini-dönüm
+  assert.match(
+    game,
+    /daySpeed =\s*1 \+ \(Number\.isFinite\(game\.day\) \? game\.day : 1\) \/ RIVAL_SPEED_DAY_FACTOR/,
+  );
+  assert.match(game, /state\.day > 200 && state\.day % 50 === 0/);
+  // Denge: oyuncu bilim→teknoloji dönüşümü toplu (rakip while ile simetrik)
+  assert.match(
+    game,
+    /const techGain = Math\.floor\(state\.science \/ 100\);\s*state\.science -= techGain \* 100;\s*state\.tech \+= techGain;/,
+  );
+  // Denge: oyuncu bilim birikimi sınırsız (rakip gibi) — 999 tavanı yok
+  assert.match(game, /state\.science \+= rates\.science;/);
 });
 
 test("kısayollar form alanlarını ve contenteditable'ı kapsar", () => {
