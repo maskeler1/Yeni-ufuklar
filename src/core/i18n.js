@@ -48,7 +48,7 @@
       "map.title": "Dünya haritası",
       "map.artAria":
         "Ülkelerin yaklaşık konumlarını gösteren stilize dünya haritası",
-      "hist.label": "KAYNAK TARİÇESİ",
+      "hist.label": "KAYNAK TARİHÇESİ",
       "hist.sub": "SON GÜNLER",
       "hist.title": "Ekonominin nabzı",
       "goal.label": "ULUSAL HEDEF",

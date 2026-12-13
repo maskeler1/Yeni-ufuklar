@@ -1,0 +1,30 @@
+# Değişiklik günlüğü
+
+Önemli değişiklikler bu dosyada listelenir; sürümler aşağıdan yukarıya sıralanır.
+
+## Dağıtılmamış (main)
+
+- **Oyun modları:** Varsayılan sonsuz mod; challenge (eski 60 gün / 220 puan zaferi) ve sandbox (yenilgi yok) modları. Mod seçimi kurulum menüsünde yapılır, tercih tarayıcıda ve kayıt dosyasında saklanır.
+- **Zafer/yenilgi yeniden tanımı:** Sonsuz modda zafer yok — anlık hedef liderlik tablosunda 1. sıraya yükselmektir. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması). Sonuç ekranı "REKORLAR" (krallık istatistikleri): en yüksek güç puanı, en uzun liderlik, başarım ve gün.
+- **Dönüm noktaları:** 30/60/100/150/200. gün ödülleri (hazine/istikrar/bilim + olay).
+- **Artan zorluk:** Rakip AI geliri ve karar sıklığı `1 + gün/300` ile, olay şiddeti `1 + gün/400` ile ölçeklenir; olay detay metni ölçeklenmiş sayılarla senkron üretilir.
+- **Tarihçe:** Halka tampon son 120 gün (önceki 60 günden genişletildi).
+- **Kayıt hijyeni:** Gelecek günlü olaylar kayıt/yükleme sırasında ayıklanır; zafer/yenilgi e2e kontrolleri challenge moduna bağlandı.
+
+## 0.4.0
+
+- **Savaş sistemi:** Diplomasi kartından rakibe saldır (¤150 · ⚡40), 5 gün bekleme, %25 ganimet (`src/core/war.js`).
+- **Rakip kişilikleri:** Agresif/diplomatik/teknoloji liderleri yatırım tercihini etkiler; profilde rozet olarak görünür (`src/core/rival-ai.js`).
+- **16 ulusal olay:** Liman grevi, küresel finansman, teknoloji sızıntısı, spor zaferi, madencilik keşfi, siber saldırı dâhil 16 rastgele gelişmeler (`src/data/random-events.js`).
+- **Mobil sekmeler:** 600 px altında yan paneller Yönetim/Gelişim/Dünya sekmelerine bölünür.
+- **Otomatik yuva:** Her kayıtla `auto` yuvasına güvenlik kopyası yazılır; yuva listesinden yüklenebilir (Electron dâhil).
+- **Hile önlemi:** Konsol veya bozuk kaynaktan gelen imkânsız değerler (hane, istikrar, bina, gün) her tikte ve kayıt/yüklemede sınırlandırılır; bilinmeyen anahtarlar ayıklanır. İstemci tarafı sınır — ayrıntı README'de.
+- **Çift dilli kabuk:** Üst çubuk, paneller ve diyaloglar TR/EN (`data-i18n`); dil düğmesi tercihi tarayıcıda saklar. Oyun içeriği Türkçe kalır.
+- **Dönem sonu ekranı:** Zafer/yenilgi durumunda sıralama, güç puanı, gün ve başarım istatistikleriyle sonuç ekranı; yeniden oynama ve kapatma seçenekleri.
+- **Ses efektleri ve müzik:** WebAudio ile dosyasız SFX ve kapatılabilir ortam müziği; üst çubuktan sessize alma, tercihler tarayıcıda saklanır.
+- **Kayıt göstergesi:** Üst çubukta "✓ Y1 · GÜN xx" biçiminde son kaydedilen yuva/gün göstergesi.
+- **PWA ikonları:** 192/512 px üretilmiş PNG ikonlar; uygulama artık kurulabilir.
+- **Kaynak tarihçesi:** Hazine, enerji, gıda ve bilimin gün gün değişimini gösteren canlı trend grafikleri (`src/core/history.js`). Son 60 günlük veri kayıt dosyalarında saklanır (0.4.0 sınırı; main'de 120 güne çıktı).
+- **Başarı sistemi:** On başarım oyun içinde otomatik açılır ve panelde takip edilir (`src/data/achievements.js`, `src/core/achievements.js`).
+- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2`/`3` hız, `S` kaydet, `L` yükle (`src/core/shortcuts.js`). Metin girerken veya açık bir pencerede kısayollar devre dışıdır.
+- **Strateji danışmanı:** Gıda, enerji, istikrar, hazine, araştırma ve ticaret durumlarına göre önceliklendirilmiş günlük öneriler (`src/core/advisor.js`).

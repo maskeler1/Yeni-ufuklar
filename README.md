@@ -18,7 +18,7 @@ Node.js 22 veya üstü ile otomatik veri, yapılandırma, kayıt şeması, i18n 
 npm test
 ```
 
-Şu an **10 dosyada 105 test** koşar (`tests/unit/*.test.js`). Kapsadıkları: veri şeması (ülke/olay/başarım/research sayıları ve sınırları), kayıt doğrulama ve sanitize, i18n sözlük/HTML anahtarı eşleşmesi, klavye kısayolları, danışman, savaş matematiği, rekabetçi AI ve WebAudio ses motoru.
+`tests/unit/*.test.js` altındaki tüm birim testleri koşar: veri şeması (ülke/olay/başarım/research sayıları ve sınırları), kayıt doğrulama ve sanitize, i18n sözlük/HTML anahtarı eşleşmesi, mod altyapısı, klavye kısayolları, danışman, savaş matematiği, rekabetçi AI ve WebAudio ses motoru. **Güncel test sayısı CI çıktısında raporlanır.**
 
 ### 2) Statik kod denetimi
 
@@ -34,17 +34,15 @@ npm run format:check # Prettier biçim denetimi (formatla için: npm run format)
 Sunucu açıkken (ayrı bir terminalde `python3 -m http.server 8080`) Playwright ile tarayıcıda koşar:
 
 ```sh
-node tests/e2e/faz1.js       # 24 kontrol — kurulum, temel akış, danışman, kayıt
-node tests/e2e/faz2.js       # 13 kontrol — araştırma, diplomasi, olaylar
-node tests/e2e/faz3.js       # 16 kontrol — veri bütünlüğü, başarımlar, tarihçe, rakip AI
-node tests/e2e/faz4.js       # 17 kontrol — ses, kayıt göstergesi, sonuç ekranı, PWA
-node tests/e2e/final.js      # 18 kontrol — tam oyun akışı ve kayıt bozulmaları
-node tests/e2e/ozellikler.js # 33 kontrol — 16 maddelik özellik listesi (savaş, rakip
-                             #   kişilikleri, +6 olay, mobil sekmeler, otomatik yuva,
-                             #   hile önlemi, çöp veri temizliği, i18n ...)
+node tests/e2e/faz1.js       # kurulum, mod seçimi, temel akış, danışman, kayıt
+node tests/e2e/faz2.js       # zafer/yenilgi koşulları, araştırma, diplomasi, olaylar
+node tests/e2e/faz3.js       # veri bütünlüğü, başarımlar, dönüm noktaları, rakip AI
+node tests/e2e/faz4.js       # ses, kayıt göstergesi, sonuç ekranı, PWA
+node tests/e2e/final.js      # tam oyun akışı ve kayıt bozulmaları
+node tests/e2e/ozellikler.js # "Madde N/16" özellik listesi (savaş, mobil, i18n ...)
 ```
 
-Toplam **121 e2e kontrolü**. `ozellikler.js` her yeni özellik için "Madde N/16" bloğu ile büyür.
+Her dosya kendi kontrol sayısını raporlar; **güncel toplam ve ayrıntılar CI çıktısında görünür**. `ozellikler.js` her yeni özellik için "Madde N/16" bloğu ile büyür.
 
 ### CI
 
@@ -69,41 +67,19 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
 - Hız seçeneği 2× veya 4× olduğunda oyun zamanı aynı oranda hızlanır.
 
-## Yeni özellikler (0.4.0)
+## Oyun modları
 
-- **Savaş sistemi:** Diplomasi kartından rakibe saldır (¤150 · ⚡40), 5 gün bekleme, %25 ganimet (`src/core/war.js`).
-- **Rakip kişilikleri:** Agresif/diplomatik/teknoloji liderleri yatırım tercihini etkiler; profilde rozet olarak görünür (`src/core/rival-ai.js`).
-- **16 ulusal olay:** Liman grevi, küresel finansman, teknoloji sızıntısı, spor zaferi, madencilik keşfi, siber saldırı dâhil 16 rastgele gelişmeler (`src/data/random-events.js`).
-- **Mobil sekmeler:** 600 px altında yan paneller Yönetim/Gelişim/Dünya sekmelerine bölünür.
-- **Otomatik yuva:** Her kayıtla `auto` yuvasına güvenlik kopyası yazılır; yuva listesinden yüklenebilir (Electron dâhil).
-- **Hile önlemi:** Konsol veya bozuk kaynaktan gelen imkânsız değerler (hane, istikrar, bina, gün) her tikte ve kayıt/yüklemede sınırlandırılır; bilinmeyen anahtarlar ayıklanır.
-- **Çift dilli kabuk:** Üst çubuk, paneller ve diyaloglar TR/EN (`data-i18n`); dil düğmesi tercihi tarayıcıda saklar. Oyun içeriği Türkçe kalır.
-- **Dönem sonu ekranı:** Zafer/yenilgi durumunda sıralama, güç puanı, gün ve başarım istatistikleriyle sonuç ekranı; yeniden oynama ve kapatma seçenekleri.
-- **Ses efektleri ve müzik:** WebAudio ile dosyasız SFX ve kapatılabilir ortam müziği; üst çubuktan sessize alma, tercihler tarayıcıda saklanır.
-- **Kayıt göstergesi:** Üst çubukta "✓ Y1 · GÜN xx" biçiminde son kaydedilen yuva/gün göstergesi.
-- **PWA ikonları:** 192/512 px üretilmiş PNG ikonlar; uygulama artık kurulabilir.
-- **Kaynak tariçesi:** Hazine, enerji, gıda ve bilimin gün gün değişimini gösteren canlı trend grafikleri (`src/core/history.js`). Son 60 günlük veri kayıt dosyalarında saklanır.
-- **Başarı sistemi:** On başarım oyun içinde otomatik açılır ve panelde takip edilir (`src/data/achievements.js`, `src/core/achievements.js`).
-- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2`/`3` hız, `S` kaydet, `L` yükle (`src/core/shortcuts.js`). Metin girerken veya açık bir pencerede kısayollar devre dışıdır.
-- **Strateji danışmanı:** Gıda, enerji, istikrar, hazine, araştırma ve ticaret durumlarına göre önceliklendirilmiş günlük öneriler (`src/core/advisor.js`).
+- **Sonsuz (varsayılan):** Gün sınırsız akar; zafer yok. Anlık hedef liderlik tablosunda 1. sıraya yükselmektir ve hedef panelinde canlı gösterilir. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda krallık istatistikleri (rekorlar) ekranı açılır.
+- **Challenge:** Eski 60 günlük dönem — 60 gün içinde 220 güç puanı ve 1. sıra ile zafer; yenilgi yok.
+- **Sandbox:** Sonsuz ve yenilgisiz serbest oyun.
+- Tüm modlarda 30/60/100/150/200. gün dönüm noktaları ödül verir; gün ilerledikçe rakip AI hızı ve olay şiddeti artar.
 
-## Oynanış zamanı
+## Yeni özellikler (0.4.0 özeti)
 
-- Varsayılan hızda 1 oyun günü 1 gerçek dakikadır.
-- 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
-- Hız seçeneği 2× veya 4× olduğunda oyun zamanı aynı oranda hızlanır.
+- **Oyun modları, yenilgi/rekorlar ekranı, dönüm noktaları, artan zorluk ve 120 günlük tarihçe** main dalında geliştirildi.
+- **Savaş sistemi, rakip kişilikleri, 16 ulusal olay, mobil sekmeler, otomatik yuva, hile önlemi, çift dilli kabuk, sonuç ekranı, ses/müzik, PWA ikonları, klavye kısayolları, strateji danışmanı ve 10 başarım** korunur.
 
-## Yeni özellikler (0.4.0)
-
-- **Dönem sonu ekranı:** Zafer/yenilgi durumunda sıralama, güç puanı, gün ve başarım istatistikleriyle sonuç ekranı; yeniden oynama ve kapatma seçenekleri.
-- **Ses efektleri:** WebAudio ile dosyasız SFX (başarım, olay, hata, kayıt); üst çubuktan sessize alma, tercih tarayıcıda saklanır.
-- **Kayıt göstergesi:** Üst çubukta son kaydedilen günü gösteren canlı "✓ GÜN xx" göstergesi.
-- **PWA ikonları:** 192/512 px üretilmiş PNG ikonlar; uygulama artık kurulabilir.
-
-- **Kaynak tariçesi:** Hazine, enerji, gıda ve bilimin gün gün değişimini gösteren canlı trend grafikleri (`src/core/history.js`). Son 60 günlük veri kayıt dosyalarında saklanır.
-- **Başarı sistemi:** Sekiz başarım (ilk beş gün, mimar, bilim ordusu, bilgelik, huzur ülkesi, zengin hazine, yolun yarısı, küresel lider) oyun içinde otomatik açılır ve panelde takip edilir (`src/data/achievements.js`, `src/core/achievements.js`).
-- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2`/`3` hız, `S` kaydet, `L` yükle (`src/core/shortcuts.js`). Metin girerken veya açık bir pencerede kısayollar devre dışıdır.
-- **Strateji danışmanı:** Gıda, enerji, istikrar, hazine, araştırma ve ticaret durumlarına göre önceliklendirilmiş günlük öneriler (`src/core/advisor.js`).
+Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Oynanış
 
@@ -112,7 +88,7 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 - Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin.
 - **Kaydet** ve **Yükle** düğmeleriyle ilerlemeni aynı tarayıcı ve cihazda sakla.
 - Klavye kısayollarıyla hızlıca duraklat, hız değiştir, kaydet ve yükle.
-- Kaynak tariçesini takip et, başarımları aç ve danışman önerilerini uygula.
+- Kaynak tarihçesini takip et, başarımları aç ve danışman önerilerini uygula.
 - Hazine, enerji, gıda ve bilim her oyun gününde değişir.
 - Sanayi, enerji, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.
 - Araştırma ağacında teknolojilerin kilidini aç; ön koşulları ve kaynak maliyetlerini gözet.
@@ -120,6 +96,6 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 - Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.
 - Bilgisayar rakipleri kaynaklarına göre yatırım yapar ve zorluk seviyesine göre farklı hızda gelişir.
 - Liderlik tablosunda rakiplerinin güç endeksini takip et.
-- 60 gün içinde 220 güç puanına ulaşıp ilk sıraya çık veya dönem sonunda lider ol.
+- Challenge modunda 60 gün içinde 220 güç puanına ulaşarak zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.
 
 Haritadaki kıta biçimleri ve ülke konumları temsili bir görselleştirmedir; ülke istatistikleri de oynanış dengesi için sadeleştirilmiştir.

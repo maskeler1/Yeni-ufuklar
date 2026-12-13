@@ -176,7 +176,7 @@ const { openGame, report } = require("./harness");
     `=${panels.leaderboard}`,
   );
   add(
-    "Kaynak tariçesi render edildi",
+    "Kaynak tarihçesi render edildi",
     panels.history === 4,
     `=${panels.history}`,
   );

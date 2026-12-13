@@ -61,7 +61,7 @@
         icon: "⇄",
         title: "Üçüncü gün: dünyaya açılı",
         detail:
-          "Diplomasiden ticaret anlaşması yap, kaynak tariçesini izle ve 60 günlük hedefe odaklan.",
+          "Diplomasiden ticaret anlaşması yap, kaynak tarihçesini izle ve hedeflerine odaklan.",
       },
     },
     {
