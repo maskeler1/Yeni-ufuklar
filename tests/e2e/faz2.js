@@ -199,6 +199,7 @@ const { openGame, report } = require("./harness");
 
   // 7) Kazanma koşulu: yüksek puan + 1. sıra → dönem biter
   const win = await page.evaluate(() => {
+    state.mode = "challenge"; // zafer koşulu challenge moduna bağlı
     state.money = 90000;
     state.industry = 12;
     state.power = 10;
@@ -237,6 +238,7 @@ const { openGame, report } = require("./harness");
     document.querySelector("#new-game-button").click();
     document.querySelector('.country-option[data-country="japonya"]').click();
     document.querySelector("#start-button").click();
+    state.mode = "challenge"; // dönem sonu challenge modunda
     state.day = 59;
     state.money = 10;
     state.nextEventDay = 999;

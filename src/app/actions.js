@@ -538,7 +538,7 @@ function persistGame(showNotice = true) {
       version: 1,
       savedAt: new Date().toISOString(),
       state,
-      events,
+      events: globalThis.YeniUfuklarData.sanitizeEventList(events, state.day),
       speed: elements.speed.value,
     });
     writeSave(elements.saveSlot.value, payload);
@@ -590,16 +590,10 @@ function loadGame() {
   if (!Array.isArray(state.achievements)) state.achievements = [];
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
-  events = saved.events
-    .filter(
-      (event) =>
-        event &&
-        typeof event.symbol === "string" &&
-        typeof event.title === "string" &&
-        typeof event.detail === "string" &&
-        Number.isFinite(event.day),
-    )
-    .slice(0, 4);
+  events = globalThis.YeniUfuklarData.sanitizeEventList(
+    saved.events,
+    state.day,
+  );
   elements.speed.value = ["1", "2", "4"].includes(saved.speed)
     ? saved.speed
     : "1";

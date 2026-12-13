@@ -98,6 +98,7 @@ const { openGame, report } = require("./harness");
 
   // 5) Zafer ekranı
   const win = await page.evaluate(() => {
+    state.mode = "challenge"; // eski zafer davranışı yalnızca challenge modunda
     state.money = 90000;
     state.industry = 12;
     state.power = 10;
@@ -179,6 +180,7 @@ const { openGame, report } = require("./harness");
 
   // 8) Yenilgi ekranı
   const lose = await page.evaluate(() => {
+    state.mode = "challenge"; // dönem sonu testi challenge modunda
     state.day = 59;
     state.money = 10;
     state.nextEventDay = 999;

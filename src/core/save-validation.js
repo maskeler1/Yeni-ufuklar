@@ -245,7 +245,27 @@
     return true;
   }
 
+  // Kayda girecek olay listesi: yalnızca şekil + gün tutarlı kayıtlar (max 4).
+  // Oyun gününün geriye sarıldığı durumlarda "gelecek günlü" olaylar elenir.
+  function sanitizeEventList(list, day) {
+    if (!Array.isArray(list)) return [];
+    const maxDay = Number.isInteger(day) ? day : Number.POSITIVE_INFINITY;
+    return list
+      .filter(
+        (event) =>
+          isRecord(event) &&
+          shortText(event.symbol, 16) &&
+          shortText(event.title, 160) &&
+          shortText(event.detail, 500) &&
+          Number.isInteger(event.day) &&
+          event.day >= 1 &&
+          event.day <= maxDay,
+      )
+      .slice(0, 4);
+  }
+
   data.validateSave = validateSave;
+  data.sanitizeEventList = sanitizeEventList;
 })(globalThis);
 
 (function (global) {
