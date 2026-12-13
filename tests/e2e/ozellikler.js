@@ -8,7 +8,8 @@ const { openGame, report } = require("./harness");
 (async () => {
   const { browser, page, errors } = await openGame();
   const results = [];
-  const add = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
+  const add = (name, ok, detail) =>
+    results.push({ name, ok: Boolean(ok), detail });
 
   await page.click('.country-option[data-country="turkiye"]');
   await page.click("#start-button");
@@ -21,9 +22,16 @@ const { openGame, report } = require("./harness");
     state.money = 2000;
     state.energy = 200;
     render();
-    const button = document.querySelector('[data-diplomacy="abd"][data-action="attack"]');
+    const button = document.querySelector(
+      '[data-diplomacy="abd"][data-action="attack"]',
+    );
     const buttonVisible = Boolean(button);
-    const before = { money: state.money, energy: state.energy, relation: relation.relation, rivalMoney: rival.money };
+    const before = {
+      money: state.money,
+      energy: state.energy,
+      relation: relation.relation,
+      rivalMoney: rival.money,
+    };
     conductDiplomacy("abd", "attack");
     return {
       buttonVisible,
@@ -34,41 +42,65 @@ const { openGame, report } = require("./harness");
         energy: state.energy,
         relation: relation.relation,
         rivalMoney: rival.money,
-        lastAttackDay: relation.lastAttackDay
+        lastAttackDay: relation.lastAttackDay,
       },
       day: state.day,
-      log: document.querySelector("#event-list").textContent.includes("saldırı")
+      log: document
+        .querySelector("#event-list")
+        .textContent.includes("saldırı"),
     };
   });
-  add("Savaş düğmesi diplomasi kartında görünüyor", war.buttonVisible === true, JSON.stringify(war));
+  add(
+    "Savaş düğmesi diplomasi kartında görünüyor",
+    war.buttonVisible === true,
+    JSON.stringify(war),
+  );
   const moneyDelta = war.after.money - war.before.money;
-  add("Saldırı maliyeti uygulanıyor (¤150 · ⚡40, ganimet varsa geri gelir)",
+  add(
+    "Saldırı maliyeti uygulanıyor (¤150 · ⚡40, ganimet varsa geri gelir)",
     war.after.energy === war.before.energy - 40 &&
-    moneyDelta >= -150 && moneyDelta <= 150 &&
-    war.after.rivalMoney <= war.before.rivalMoney &&
-    war.after.rivalMoney >= war.before.rivalMoney - 300,
-    JSON.stringify({ ...war.after, moneyDelta }));
-  add("Saldırı ilişki ve günlük kaydı etkiliyor",
-    war.after.lastAttackDay === war.day && war.after.relation < war.before.relation,
-    JSON.stringify(war.after));
+      moneyDelta >= -150 &&
+      moneyDelta <= 150 &&
+      war.after.rivalMoney <= war.before.rivalMoney &&
+      war.after.rivalMoney >= war.before.rivalMoney - 300,
+    JSON.stringify({ ...war.after, moneyDelta }),
+  );
+  add(
+    "Saldırı ilişki ve günlük kaydı etkiliyor",
+    war.after.lastAttackDay === war.day &&
+      war.after.relation < war.before.relation,
+    JSON.stringify(war.after),
+  );
 
   const cooldown = await page.evaluate(() => {
     const relation = state.diplomacy.find((entry) => entry.countryId === "abd");
     const moneyBefore = state.money;
     conductDiplomacy("abd", "attack");
-    const button = document.querySelector('[data-diplomacy="abd"][data-action="attack"]');
+    const button = document.querySelector(
+      '[data-diplomacy="abd"][data-action="attack"]',
+    );
     return {
       blocked: state.money === moneyBefore,
       buttonDisabled: button.disabled,
       buttonText: button.textContent.trim(),
-      cooldown: globalThis.YeniUfuklarData.war.cooldownRemaining(relation, state.day)
+      cooldown: globalThis.YeniUfuklarData.war.cooldownRemaining(
+        relation,
+        state.day,
+      ),
     };
   });
-  add("Bekleme süresi ikinci saldırıyı engelliyor",
-    cooldown.blocked === true && cooldown.buttonDisabled === true && cooldown.cooldown > 0,
-    JSON.stringify(cooldown));
-  add("Bekleme düğmesinde gün sayacı gösteriyor",
-    /Bekle \d/.test(cooldown.buttonText), cooldown.buttonText);
+  add(
+    "Bekleme süresi ikinci saldırıyı engelliyor",
+    cooldown.blocked === true &&
+      cooldown.buttonDisabled === true &&
+      cooldown.cooldown > 0,
+    JSON.stringify(cooldown),
+  );
+  add(
+    "Bekleme düğmesinde gün sayacı gösteriyor",
+    /Bekle \d/.test(cooldown.buttonText),
+    cooldown.buttonText,
+  );
 
   const warLog = await page.evaluate(() => {
     state.day += 5; // bekleme süresini atla
@@ -76,11 +108,14 @@ const { openGame, report } = require("./harness");
     conductDiplomacy("abd", "attack");
     return {
       relation: state.diplomacy.find((e) => e.countryId === "abd").relation,
-      money: state.money
+      money: state.money,
     };
   });
-  add("Bekleme dolunca saldırı tekrar mümkün",
-    warLog.money < 2000 - 150 || warLog.relation < 40, JSON.stringify(warLog));
+  add(
+    "Bekleme dolunca saldırı tekrar mümkün",
+    warLog.money < 2000 - 150 || warLog.relation < 40,
+    JSON.stringify(warLog),
+  );
 
   // ---- 2/16 Rakipler arası etkileşim ----
   const rivalEvents = await page.evaluate(() => {
@@ -94,11 +129,15 @@ const { openGame, report } = require("./harness");
       stabilityBefore,
       stabilityAfter: state.rivals.map((r) => r.stability),
       hasInteraction: /ticareti|gerginliği|bilim paylaştı/.test(log),
-      interactionText: (log.match(/ticareti|gerginliği|bilim paylaştı/) || [])[0] || ""
+      interactionText:
+        (log.match(/ticareti|gerginliği|bilim paylaştı/) || [])[0] || "",
     };
   });
-  add("6. günde rakipler arası dünya haberi çıkıyor",
-    rivalEvents.day === 6 && rivalEvents.hasInteraction, JSON.stringify(rivalEvents));
+  add(
+    "6. günde rakipler arası dünya haberi çıkıyor",
+    rivalEvents.day === 6 && rivalEvents.hasInteraction,
+    JSON.stringify(rivalEvents),
+  );
 
   const rivalTrade = await page.evaluate(() => {
     const rolls = [];
@@ -108,18 +147,28 @@ const { openGame, report } = require("./harness");
       const energyBefore = state.rivals.map((r) => r.energy);
       const moneyBefore = state.rivals.map((r) => r.money);
       advanceDay();
-      const scienceDelta = state.rivals.map((r, i) => r.science - scienceBefore[i]);
-      const energyDelta = state.rivals.map((r, i) => r.energy - energyBefore[i]);
+      const scienceDelta = state.rivals.map(
+        (r, i) => r.science - scienceBefore[i],
+      );
+      const energyDelta = state.rivals.map(
+        (r, i) => r.energy - energyBefore[i],
+      );
       const moneyDelta = state.rivals.map((r, i) => r.money - moneyBefore[i]);
-      if (scienceDelta.some((d) => d > 0) || energyDelta.some((d) => d > 0) ||
-          moneyDelta.some((d) => d !== 0)) {
+      if (
+        scienceDelta.some((d) => d > 0) ||
+        energyDelta.some((d) => d > 0) ||
+        moneyDelta.some((d) => d !== 0)
+      ) {
         rolls.push({ day: target, scienceDelta, energyDelta, moneyDelta });
       }
     }
     return rolls;
   });
-  add("Etkileşimler kaynak transferi üretiyor (ticaret/bilim)",
-    rivalTrade.length >= 1, JSON.stringify(rivalTrade));
+  add(
+    "Etkileşimler kaynak transferi üretiyor (ticaret/bilim)",
+    rivalTrade.length >= 1,
+    JSON.stringify(rivalTrade),
+  );
 
   // ---- 5/16 Yeni oyuncu rehberi ----
   const tutorial = await page.evaluate(() => {
@@ -135,41 +184,66 @@ const { openGame, report } = require("./harness");
     const day3 = document.querySelector("#advisor-tip").textContent;
     state.day = 4;
     render();
-    return { day1, day2, day3, setupHint: document.querySelector(".setup-hint")?.textContent ?? "" };
+    return {
+      day1,
+      day2,
+      day3,
+      setupHint: document.querySelector(".setup-hint")?.textContent ?? "",
+    };
   });
-  add("1. gün danışmanı yatırımı anlatıyor",
-    /İlk gün: yatırımla başla/.test(tutorial.day1), tutorial.day1.slice(0, 60));
-  add("2. gün danışmanı araştırmayı anlatıyor",
-    /İkinci gün: bilime yatır/.test(tutorial.day2), tutorial.day2.slice(0, 60));
-  add("3. gün danışmanı diplomasiyi anlatıyor",
-    /Üçüncü gün: dünyaya açılı/.test(tutorial.day3), tutorial.day3.slice(0, 60));
-  add("Kurulum ekranı 220 puan hedefini gösteriyor",
-    tutorial.setupHint.includes("220 güç puanı"), tutorial.setupHint);
+  add(
+    "1. gün danışmanı yatırımı anlatıyor",
+    /İlk gün: yatırımla başla/.test(tutorial.day1),
+    tutorial.day1.slice(0, 60),
+  );
+  add(
+    "2. gün danışmanı araştırmayı anlatıyor",
+    /İkinci gün: bilime yatır/.test(tutorial.day2),
+    tutorial.day2.slice(0, 60),
+  );
+  add(
+    "3. gün danışmanı diplomasiyi anlatıyor",
+    /Üçüncü gün: dünyaya açılı/.test(tutorial.day3),
+    tutorial.day3.slice(0, 60),
+  );
+  add(
+    "Kurulum ekranı 220 puan hedefini gösteriyor",
+    tutorial.setupHint.includes("220 güç puanı"),
+    tutorial.setupHint,
+  );
 
   // ---- 6/16 Rakip kişilikleri ----
   const personalities = await page.evaluate(() => ({
     rivals: state.rivals.map((r) => r.personality),
     allowed: globalThis.YeniUfuklarData.rivalAI.personalities,
     badges: document.querySelectorAll(".leader-personality").length,
-    sampleTitle: document.querySelector(".leader-personality")?.getAttribute("title") || ""
+    sampleTitle:
+      document.querySelector(".leader-personality")?.getAttribute("title") ||
+      "",
   }));
-  add("Tüm rakiplerde kişilik tanımlı",
+  add(
+    "Tüm rakiplerde kişilik tanımlı",
     personalities.rivals.length === 5 &&
-    personalities.rivals.every((p) => personalities.allowed.includes(p)),
-    JSON.stringify(personalities));
-  add("Liderlik tablosunda kişilik rozeti var",
+      personalities.rivals.every((p) => personalities.allowed.includes(p)),
+    JSON.stringify(personalities),
+  );
+  add(
+    "Liderlik tablosunda kişilik rozeti var",
     personalities.badges === 5 && personalities.sampleTitle.length > 0,
-    `rozet=${personalities.badges}, örnek=${personalities.sampleTitle}`);
+    `rozet=${personalities.badges}, örnek=${personalities.sampleTitle}`,
+  );
 
   // ---- 8/16 Mobil sekmeli görünüm ----
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(150);
   const mobile = await page.evaluate(() => {
-    const tabsVisible = [...document.querySelectorAll(".side-tab")]
-      .every((tab) => tab.offsetParent !== null);
-    const visiblePanels = () => [...document.querySelectorAll(".side-column .panel[data-group]")]
-      .filter((panel) => panel.offsetParent !== null)
-      .map((panel) => panel.dataset.group);
+    const tabsVisible = [...document.querySelectorAll(".side-tab")].every(
+      (tab) => tab.offsetParent !== null,
+    );
+    const visiblePanels = () =>
+      [...document.querySelectorAll(".side-column .panel[data-group]")]
+        .filter((panel) => panel.offsetParent !== null)
+        .map((panel) => panel.dataset.group);
     const yonetim = visiblePanels();
     document.querySelector('.side-tab[data-tab="dunya"]').click();
     const dunya = visiblePanels();
@@ -179,53 +253,82 @@ const { openGame, report } = require("./harness");
     const back = visiblePanels();
     return { tabsVisible, yonetim, dunya, gelism, back };
   });
-  add("Mobilde sekme çubuğu görünür", mobile.tabsVisible === true, JSON.stringify(mobile));
-  add("Yönetim sekmesi yalnızca yönetim panellerini gösterir",
+  add(
+    "Mobilde sekme çubuğu görünür",
+    mobile.tabsVisible === true,
+    JSON.stringify(mobile),
+  );
+  add(
+    "Yönetim sekmesi yalnızca yönetim panellerini gösterir",
     mobile.yonetim.length > 0 && mobile.yonetim.every((g) => g === "yonetim"),
-    JSON.stringify(mobile.yonetim));
-  add("Dünya sekmesi diplomasi/liderliğe geçiyor",
+    JSON.stringify(mobile.yonetim),
+  );
+  add(
+    "Dünya sekmesi diplomasi/liderliğe geçiyor",
     mobile.dunya.length >= 2 && mobile.dunya.every((g) => g === "dunya"),
-    JSON.stringify(mobile.dunya));
-  add("Gelişim sekmesi araştırma/başarıma geçiyor",
+    JSON.stringify(mobile.dunya),
+  );
+  add(
+    "Gelişim sekmesi araştırma/başarıma geçiyor",
     mobile.gelism.length >= 2 && mobile.gelism.every((g) => g === "gelism"),
-    JSON.stringify(mobile.gelism));
-  add("Sekme dönüşü panelleri geri getiriyor",
+    JSON.stringify(mobile.gelism),
+  );
+  add(
+    "Sekme dönüşü panelleri geri getiriyor",
     mobile.back.length > 0 && mobile.back.every((g) => g === "yonetim"),
-    JSON.stringify(mobile.back));
+    JSON.stringify(mobile.back),
+  );
 
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.waitForTimeout(100);
   const desktop = await page.evaluate(() => ({
-    tabsHidden: [...document.querySelectorAll(".side-tab")].every((tab) => tab.offsetParent === null),
-    panelsVisible: [...document.querySelectorAll(".side-column .panel[data-group]")]
-      .every((panel) => panel.offsetParent !== null)
+    tabsHidden: [...document.querySelectorAll(".side-tab")].every(
+      (tab) => tab.offsetParent === null,
+    ),
+    panelsVisible: [
+      ...document.querySelectorAll(".side-column .panel[data-group]"),
+    ].every((panel) => panel.offsetParent !== null),
   }));
-  add("Masaüstünde sekmeler gizli, tüm paneller açık",
-    desktop.tabsHidden === true && desktop.panelsVisible === true, JSON.stringify(desktop));
+  add(
+    "Masaüstünde sekmeler gizli, tüm paneller açık",
+    desktop.tabsHidden === true && desktop.panelsVisible === true,
+    JSON.stringify(desktop),
+  );
 
   // ---- 10/16 Müzik düğmesi ----
   const music = await page.evaluate(() => {
     const button = document.querySelector("#music-button");
-    const before = { pressed: button.getAttribute("aria-pressed"), label: button.getAttribute("aria-label") };
+    const before = {
+      pressed: button.getAttribute("aria-pressed"),
+      label: button.getAttribute("aria-label"),
+    };
     button.click();
     const afterOn = {
       pressed: button.getAttribute("aria-pressed"),
       label: button.getAttribute("aria-label"),
-      pref: globalThis.YeniUfuklarData.sfx.isMusicEnabled()
+      pref: globalThis.YeniUfuklarData.sfx.isMusicEnabled(),
     };
     button.click();
     const afterOff = {
       pressed: button.getAttribute("aria-pressed"),
-      pref: globalThis.YeniUfuklarData.sfx.isMusicEnabled()
+      pref: globalThis.YeniUfuklarData.sfx.isMusicEnabled(),
     };
     return { before, afterOn, afterOff };
   });
-  add("Müzik düğmesi varsayılan kapalı", music.before.pressed === "false", JSON.stringify(music.before));
-  add("Müzik açılıp kapanabiliyor",
-    music.afterOn.pressed === "true" && music.afterOn.pref === true &&
-    music.afterOn.label === "Müziği kapat" && music.afterOff.pressed === "false" &&
-    music.afterOff.pref === false,
-    JSON.stringify(music));
+  add(
+    "Müzik düğmesi varsayılan kapalı",
+    music.before.pressed === "false",
+    JSON.stringify(music.before),
+  );
+  add(
+    "Müzik açılıp kapanabiliyor",
+    music.afterOn.pressed === "true" &&
+      music.afterOn.pref === true &&
+      music.afterOn.label === "Müziği kapat" &&
+      music.afterOff.pressed === "false" &&
+      music.afterOff.pref === false,
+    JSON.stringify(music),
+  );
 
   // ---- 12/16 Hile önlemi (imkânsız değer yaptırımı) ----
   const sanitize = await page.evaluate(() => {
@@ -237,27 +340,39 @@ const { openGame, report } = require("./harness");
       money: state.money,
       stability: state.stability,
       rivalMoney: state.rivals[0].money,
-      cap: globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP
+      cap: globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP,
     };
   });
-  add("Konsoldan şişirilen hazine kapağa zorlanıyor",
-    sanitize.money >= sanitize.cap && sanitize.money < sanitize.cap + 5000 &&
-    sanitize.money < 999999999,
-    JSON.stringify(sanitize));
-  add("İstikrar ve rakip parası da sınırlandırılıyor",
-    sanitize.stability <= 100 && sanitize.rivalMoney >= 0 && sanitize.rivalMoney < 1000,
-    JSON.stringify(sanitize));
+  add(
+    "Konsoldan şişirilen hazine kapağa zorlanıyor",
+    sanitize.money >= sanitize.cap &&
+      sanitize.money < sanitize.cap + 5000 &&
+      sanitize.money < 999999999,
+    JSON.stringify(sanitize),
+  );
+  add(
+    "İstikrar ve rakip parası da sınırlandırılıyor",
+    sanitize.stability <= 100 &&
+      sanitize.rivalMoney >= 0 &&
+      sanitize.rivalMoney < 1000,
+    JSON.stringify(sanitize),
+  );
 
   const persistSanitized = await page.evaluate(() => {
     state.money = 123456789;
     persistGame(false);
-    const saved = JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-1"));
+    const saved = JSON.parse(
+      localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
+    );
     const rawMoney = saved.state.money;
     state.money = 500; // geri al
     return { rawMoney, cap: globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP };
   });
-  add("Kayıt dosyasına da sınırlandırılmış değer yazılıyor",
-    persistSanitized.rawMoney === persistSanitized.cap, JSON.stringify(persistSanitized));
+  add(
+    "Kayıt dosyasına da sınırlandırılmış değer yazılıyor",
+    persistSanitized.rawMoney === persistSanitized.cap,
+    JSON.stringify(persistSanitized),
+  );
 
   // ---- 13/16 Çöp veri temizliği ----
   const garbage = await page.evaluate(() => {
@@ -272,27 +387,40 @@ const { openGame, report } = require("./harness");
       rivalGarbage: "gizliGuc" in state.rivals[0],
       pausedFlag: typeof state.paused === "boolean",
       regionCount: state.regions.length,
-      day: state.day
+      day: state.day,
     };
   });
-  add("Bilinmeyen state anahtarları tıklamada siliniyor",
+  add(
+    "Bilinmeyen state anahtarları tıklamada siliniyor",
     garbage.stateGarbage === false && garbage.rivalGarbage === false,
-    JSON.stringify(garbage));
-  add("Bölge binaları ve oyun alanları korunur",
-    garbage.building >= 0 && garbage.pausedFlag === true && garbage.regionCount > 0,
-    JSON.stringify(garbage));
+    JSON.stringify(garbage),
+  );
+  add(
+    "Bölge binaları ve oyun alanları korunur",
+    garbage.building >= 0 &&
+      garbage.pausedFlag === true &&
+      garbage.regionCount > 0,
+    JSON.stringify(garbage),
+  );
 
   const stripped = await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-1"));
+    const saved = JSON.parse(
+      localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
+    );
     saved.state.çöpAnahtarı = "sil";
     saved.state.rivals[0].çöp = 1;
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", JSON.stringify(saved));
     loadGame();
-    return { garbage: "çöpAnahtarı" in state, rivalGarbage: "çöp" in state.rivals[0] };
+    return {
+      garbage: "çöpAnahtarı" in state,
+      rivalGarbage: "çöp" in state.rivals[0],
+    };
   });
-  add("Kayıttaki çöp anahtarlar yüklenirken ayıklanıyor",
+  add(
+    "Kayıttaki çöp anahtarlar yüklenirken ayıklanıyor",
     stripped.garbage === false && stripped.rivalGarbage === false,
-    JSON.stringify(stripped));
+    JSON.stringify(stripped),
+  );
 
   // ---- 14/16 Otomatik yuva ----
   const autoSave = await page.evaluate(() => {
@@ -304,11 +432,14 @@ const { openGame, report } = require("./harness");
       exists: true,
       valid: globalThis.YeniUfuklarData.validateSave(parsed),
       day: parsed.state.day,
-      countryId: parsed.state.countryId
+      countryId: parsed.state.countryId,
     };
   });
-  add("Her kayıtla otomatik yuva da güncelleniyor (auto)",
-    autoSave.exists === true && autoSave.valid === true, JSON.stringify(autoSave));
+  add(
+    "Her kayıtla otomatik yuva da güncelleniyor (auto)",
+    autoSave.exists === true && autoSave.valid === true,
+    JSON.stringify(autoSave),
+  );
 
   const autoLoad = await page.evaluate(() => {
     // Farklı bir durum üret → auto yuvasından yükle
@@ -318,13 +449,20 @@ const { openGame, report } = require("./harness");
     state.money = 1;
     document.querySelector("#save-slot").value = "auto";
     loadGame();
-    const restored = { money: state.money, valid: globalThis.YeniUfuklarData.validateSave(
-      JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-auto"))) };
+    const restored = {
+      money: state.money,
+      valid: globalThis.YeniUfuklarData.validateSave(
+        JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-auto")),
+      ),
+    };
     document.querySelector("#save-slot").value = "1"; // geri al
     return restored;
   });
-  add("Otomatik yuva seçilip yüklenebiliyor",
-    autoLoad.money === 777 && autoLoad.valid === true, JSON.stringify(autoLoad));
+  add(
+    "Otomatik yuva seçilip yüklenebiliyor",
+    autoLoad.money === 777 && autoLoad.valid === true,
+    JSON.stringify(autoLoad),
+  );
 
   // ---- 15/16 i18n (kabuk dili) ----
   const i18n = await page.evaluate(() => {
@@ -334,7 +472,7 @@ const { openGame, report } = require("./harness");
       tab: document.querySelector('[data-tab="yonetim"]').textContent,
       lang: document.documentElement.lang,
       stored: localStorage.getItem("yeni-ufuklar-lang"),
-      button: document.querySelector("#lang-button").textContent
+      button: document.querySelector("#lang-button").textContent,
     });
     const before = read();
     document.querySelector("#lang-button").click();
@@ -343,18 +481,31 @@ const { openGame, report } = require("./harness");
     const back = read();
     return { before, after, back };
   });
-  add("Dil düğmesi kabuğu İngilizceye çeviriyor",
-    i18n.before.lang === "tr" && i18n.after.lang === "en" &&
-    i18n.after.save === "Save" && i18n.after.tab === "Governance" &&
-    i18n.after.stored === "en" && i18n.after.button === "TR",
-    JSON.stringify(i18n.after));
-  add("Dil tercihi geri alınıp kaydediliyor",
-    i18n.back.lang === "tr" && i18n.back.save === "Kaydet" &&
-    i18n.back.tab === "Yönetim" && i18n.back.stored === "tr" &&
-    i18n.back.title === i18n.before.title,
-    JSON.stringify(i18n.back));
+  add(
+    "Dil düğmesi kabuğu İngilizceye çeviriyor",
+    i18n.before.lang === "tr" &&
+      i18n.after.lang === "en" &&
+      i18n.after.save === "Save" &&
+      i18n.after.tab === "Governance" &&
+      i18n.after.stored === "en" &&
+      i18n.after.button === "TR",
+    JSON.stringify(i18n.after),
+  );
+  add(
+    "Dil tercihi geri alınıp kaydediliyor",
+    i18n.back.lang === "tr" &&
+      i18n.back.save === "Kaydet" &&
+      i18n.back.tab === "Yönetim" &&
+      i18n.back.stored === "tr" &&
+      i18n.back.title === i18n.before.title,
+    JSON.stringify(i18n.back),
+  );
 
-  add("Savaş sırasında konsol hatası yok", errors.length === 0, errors.join(" | "));
+  add(
+    "Savaş sırasında konsol hatası yok",
+    errors.length === 0,
+    errors.join(" | "),
+  );
 
   const ok = report(results);
   await browser.close();

@@ -19,7 +19,7 @@ const dataFiles = [
   "src/core/rival-ai.js",
   "src/core/history.js",
   "src/core/achievements.js",
-  "src/core/save-validation.js"
+  "src/core/save-validation.js",
 ];
 
 function readProjectFile(file) {
@@ -49,9 +49,9 @@ function baseState(overrides = {}) {
     regions: [
       { id: "capital", buildings: { industry: 0, power: 0, farm: 0, lab: 1 } },
       { id: "north", buildings: { industry: 0, power: 0, farm: 0, lab: 0 } },
-      { id: "south", buildings: { industry: 0, power: 0, farm: 0, lab: 0 } }
+      { id: "south", buildings: { industry: 0, power: 0, farm: 0, lab: 0 } },
     ],
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -70,28 +70,55 @@ test("başarım tanımları eksiksiz ve benzersizdir", () => {
 });
 
 test("değerlendirme motoru yeni açılan başarımları döndürür", () => {
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(baseState(), { score: 100 })], []);
+  assert.deepEqual(
+    [
+      ...data.achievementEngine.evaluateAchievements(baseState(), {
+        score: 100,
+      }),
+    ],
+    [],
+  );
 
   const early = baseState({ day: 5 });
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(early, { score: 100 })], ["ilk-gunler"]);
+  assert.deepEqual(
+    [...data.achievementEngine.evaluateAchievements(early, { score: 100 })],
+    ["ilk-gunler"],
+  );
 
   const rich = baseState({ money: 1600, day: 5 });
   assert.deepEqual(
-    [...data.achievementEngine.evaluateAchievements(rich, { score: 100 })].sort(),
-    ["ilk-gunler", "zengin-hazine"]
+    [
+      ...data.achievementEngine.evaluateAchievements(rich, { score: 100 }),
+    ].sort(),
+    ["ilk-gunler", "zengin-hazine"],
   );
 });
 
 test("zaten açılmış başarımlar tekrar değerlendirilmez", () => {
-  const state = baseState({ day: 40, achievements: ["ilk-gunler", "yol-yarisi"] });
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(state, { score: 100 })], []);
+  const state = baseState({
+    day: 40,
+    achievements: ["ilk-gunler", "yol-yarisi"],
+  });
+  assert.deepEqual(
+    [...data.achievementEngine.evaluateAchievements(state, { score: 100 })],
+    [],
+  );
 });
 
 test("küresel lider başarımı puan bağlamına göre açılır", () => {
   const state = baseState();
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(state, { score: 219 })], []);
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(state, { score: 220 })], ["kuresel-lider"]);
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(state, {})], []);
+  assert.deepEqual(
+    [...data.achievementEngine.evaluateAchievements(state, { score: 219 })],
+    [],
+  );
+  assert.deepEqual(
+    [...data.achievementEngine.evaluateAchievements(state, { score: 220 })],
+    ["kuresel-lider"],
+  );
+  assert.deepEqual(
+    [...data.achievementEngine.evaluateAchievements(state, {})],
+    [],
+  );
 });
 
 test("bina sayımı bölgelerdeki yapıları toplar", () => {
@@ -99,25 +126,48 @@ test("bina sayımı bölgelerdeki yapıları toplar", () => {
     regions: [
       { id: "capital", buildings: { industry: 3, power: 2, farm: 1, lab: 0 } },
       { id: "north", buildings: { industry: 0, power: 0, farm: 0, lab: 0 } },
-      { id: "south", buildings: { industry: 0, power: 0, farm: 0, lab: 0 } }
-    ]
+      { id: "south", buildings: { industry: 0, power: 0, farm: 0, lab: 0 } },
+    ],
   });
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(state, { score: 10 })], ["mimar"]);
+  assert.deepEqual(
+    [...data.achievementEngine.evaluateAchievements(state, { score: 10 })],
+    ["mimar"],
+  );
 });
 
 test("bozuk durum ve bozuk başarım koşulları çökmez", () => {
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(null, {})], []);
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements("bozuk", {})], []);
+  assert.deepEqual(
+    [...data.achievementEngine.evaluateAchievements(null, {})],
+    [],
+  );
+  assert.deepEqual(
+    [...data.achievementEngine.evaluateAchievements("bozuk", {})],
+    [],
+  );
 
   const original = data.achievements[0].check;
-  data.achievements[0].check = () => { throw new Error("patladı"); };
-  assert.deepEqual([...data.achievementEngine.evaluateAchievements(baseState({ day: 10 }), {})], []);
+  data.achievements[0].check = () => {
+    throw new Error("patladı");
+  };
+  assert.deepEqual(
+    [
+      ...data.achievementEngine.evaluateAchievements(
+        baseState({ day: 10 }),
+        {},
+      ),
+    ],
+    [],
+  );
   data.achievements[0].check = original;
 });
 
 test("kayıt doğrulaması başarım alanını güvenli biçimde doğrular", () => {
   const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
-  assert.equal(data.validateSave(saved), true, "başarımısız eski kayıt kabul edilmeli");
+  assert.equal(
+    data.validateSave(saved),
+    true,
+    "başarımısız eski kayıt kabul edilmeli",
+  );
 
   const valid = structuredClone(saved);
   valid.state.achievements = ["ilk-gunler", "mimar"];
@@ -136,7 +186,9 @@ test("kayıt doğrulaması başarım alanını güvenli biçimde doğrular", () 
   assert.equal(data.validateSave(notArray), false);
 
   const tooMany = structuredClone(saved);
-  tooMany.state.achievements = data.achievements.map((achievement) => achievement.id).concat(["fazla"]);
+  tooMany.state.achievements = data.achievements
+    .map((achievement) => achievement.id)
+    .concat(["fazla"]);
   assert.equal(data.validateSave(tooMany), false);
 
   const notString = structuredClone(saved);
@@ -156,9 +208,18 @@ test("oyun kodu başarımları değerlendirir, bildirir ve kaydeder", () => {
   const game = readGameBundle();
   assert.match(game, /function syncAchievements\(\)/);
   assert.match(game, /function renderAchievements\(\)/);
-  assert.match(game, /evaluateAchievements\(state, \{ score: scoreFor\(state\) \}\)/);
-  assert.match(game, /state\.achievements = \[\.\.\.\(state\.achievements \?\? \[\]\), \.\.\.fresh\]/);
-  assert.match(game, /if \(!Array\.isArray\(state\.achievements\)\) state\.achievements = \[\];/);
+  assert.match(
+    game,
+    /evaluateAchievements\(state, \{ score: scoreFor\(state\) \}\)/,
+  );
+  assert.match(
+    game,
+    /state\.achievements = \[\.\.\.\(state\.achievements \?\? \[\]\), \.\.\.fresh\]/,
+  );
+  assert.match(
+    game,
+    /if \(!Array\.isArray\(state\.achievements\)\) state\.achievements = \[\];/,
+  );
   const syncIndex = game.indexOf("function syncAchievements(");
   assert.ok(syncIndex > 0, "syncAchievements tanımlı olmalı");
 });

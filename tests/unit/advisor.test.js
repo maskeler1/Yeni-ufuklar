@@ -21,7 +21,7 @@ const dataFiles = [
   "src/core/achievements.js",
   "src/core/shortcuts.js",
   "src/core/advisor.js",
-  "src/core/save-validation.js"
+  "src/core/save-validation.js",
 ];
 
 function readProjectFile(file) {
@@ -48,8 +48,16 @@ function healthyState(overrides = {}) {
     stability: 75,
     labs: 1,
     ended: false,
-    diplomacy: [{ countryId: "abd", relation: 10, trade: false, pact: false, alliance: false }],
-    ...overrides
+    diplomacy: [
+      {
+        countryId: "abd",
+        relation: 10,
+        trade: false,
+        pact: false,
+        alliance: false,
+      },
+    ],
+    ...overrides,
   };
 }
 
@@ -60,7 +68,9 @@ test("danışman durum olmadan öneri döndürmez", () => {
 });
 
 test("kritik gıda önerisi diğer tüm önerileri önceliklendirir", () => {
-  const tip = data.advisor.getAdvisorTip(healthyState({ food: 5, money: 50, stability: 30 }));
+  const tip = data.advisor.getAdvisorTip(
+    healthyState({ food: 5, money: 50, stability: 30 }),
+  );
   assert.equal(tip.id, "kritik-gida");
   assert.equal(tip.icon, "✳");
   assert.ok(tip.title.length > 0);
@@ -68,13 +78,28 @@ test("kritik gıda önerisi diğer tüm önerileri önceliklendirir", () => {
 });
 
 test("ilk üç gün yeni oyuncuya adım adım rehberlik verir", () => {
-  assert.equal(data.advisor.getAdvisorTip(healthyState({ day: 1 })).id, "rookie-1");
-  assert.equal(data.advisor.getAdvisorTip(healthyState({ day: 2 })).id, "rookie-2");
-  assert.equal(data.advisor.getAdvisorTip(healthyState({ day: 3 })).id, "rookie-3");
+  assert.equal(
+    data.advisor.getAdvisorTip(healthyState({ day: 1 })).id,
+    "rookie-1",
+  );
+  assert.equal(
+    data.advisor.getAdvisorTip(healthyState({ day: 2 })).id,
+    "rookie-2",
+  );
+  assert.equal(
+    data.advisor.getAdvisorTip(healthyState({ day: 3 })).id,
+    "rookie-3",
+  );
   const day1Tip = data.advisor.getAdvisorTip(healthyState({ day: 1 }));
-  assert.ok(day1Tip.detail.includes("yatırım"), "1. gün ipucu yatırımı anlatmalı");
+  assert.ok(
+    day1Tip.detail.includes("yatırım"),
+    "1. gün ipucu yatırımı anlatmalı",
+  );
   // Kritik durumlar rehberlikten önce gelir
-  assert.equal(data.advisor.getAdvisorTip(healthyState({ day: 1, food: 5 })).id, "kritik-gida");
+  assert.equal(
+    data.advisor.getAdvisorTip(healthyState({ day: 1, food: 5 })).id,
+    "kritik-gida",
+  );
 });
 
 test("kurulum ekranı hedefi açıklar", () => {
@@ -83,20 +108,37 @@ test("kurulum ekranı hedefi açıklar", () => {
 });
 
 test("kritik enerji ve düşük istikrar sırayla devreye girer", () => {
-  const energyTip = data.advisor.getAdvisorTip(healthyState({ food: 150, energy: 10 }));
+  const energyTip = data.advisor.getAdvisorTip(
+    healthyState({ food: 150, energy: 10 }),
+  );
   assert.equal(energyTip.id, "kritik-enerji");
 
-  const stabilityTip = data.advisor.getAdvisorTip(healthyState({ food: 150, energy: 120, stability: 35 }));
+  const stabilityTip = data.advisor.getAdvisorTip(
+    healthyState({ food: 150, energy: 120, stability: 35 }),
+  );
   assert.equal(stabilityTip.id, "dusuk-istikrar");
 });
 
 test("biten dönem için kapanış önerisi verilir", () => {
-  const tip = data.advisor.getAdvisorTip(healthyState({ ended: true, food: 5 }));
+  const tip = data.advisor.getAdvisorTip(
+    healthyState({ ended: true, food: 5 }),
+  );
   assert.equal(tip.id, "donem-bitti");
 });
 
 test("dengeli durumda sıradaki en iyi öneri verilir", () => {
-  const withTrade = { ...healthyState(), diplomacy: [{ countryId: "abd", relation: 10, trade: true, pact: false, alliance: false }] };
+  const withTrade = {
+    ...healthyState(),
+    diplomacy: [
+      {
+        countryId: "abd",
+        relation: 10,
+        trade: true,
+        pact: false,
+        alliance: false,
+      },
+    ],
+  };
 
   const tradeTip = data.advisor.getAdvisorTip(healthyState());
   assert.equal(tradeTip.id, "ticaret-firsati");
@@ -104,19 +146,35 @@ test("dengeli durumda sıradaki en iyi öneri verilir", () => {
   const labTip = data.advisor.getAdvisorTip(withTrade);
   assert.equal(labTip.id, "arastirma-merkezi");
 
-  const industryTip = data.advisor.getAdvisorTip({ ...withTrade, money: 900, energy: 200, labs: 4 });
+  const industryTip = data.advisor.getAdvisorTip({
+    ...withTrade,
+    money: 900,
+    energy: 200,
+    labs: 4,
+  });
   assert.equal(industryTip.id, "sanayi-yatirimi");
 
   const calm = data.advisor.getAdvisorTip({
-    ...withTrade, money: 150, energy: 50, labs: 4, science: 20, stability: 90
+    ...withTrade,
+    money: 150,
+    energy: 50,
+    labs: 4,
+    science: 20,
+    stability: 90,
   });
   assert.equal(calm.id, "rotada");
 });
 
 test("eksik veya bozuk durum alanları danışmanı çökertmez", () => {
   assert.doesNotThrow(() => data.advisor.getAdvisorTip({}));
-  assert.doesNotThrow(() => data.advisor.getAdvisorTip({ food: "bozuk", diplomacy: null }));
-  const tip = data.advisor.getAdvisorTip({ food: 300, energy: 300, stability: 300 });
+  assert.doesNotThrow(() =>
+    data.advisor.getAdvisorTip({ food: "bozuk", diplomacy: null }),
+  );
+  const tip = data.advisor.getAdvisorTip({
+    food: 300,
+    energy: 300,
+    stability: 300,
+  });
   assert.equal(typeof tip, "object");
   assert.notEqual(tip, null);
 });

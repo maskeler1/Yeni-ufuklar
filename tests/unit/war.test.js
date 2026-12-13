@@ -22,7 +22,7 @@ const dataFiles = [
   "src/core/advisor.js",
   "src/core/sfx.js",
   "src/core/war.js",
-  "src/core/save-validation.js"
+  "src/core/save-validation.js",
 ];
 
 function readProjectFile(file) {
@@ -39,15 +39,43 @@ function loadData() {
 
 const data = loadData();
 
-const player = () => ({ money: 1000, energy: 100, stability: 80, power: 4, tech: 5, industry: 4 });
-const rival = () => ({ money: 600, stability: 75, power: 2, tech: 2, industry: 2 });
-const relation = () => ({ countryId: "abd", relation: 40, trade: false, pact: false, alliance: false });
+const player = () => ({
+  money: 1000,
+  energy: 100,
+  stability: 80,
+  power: 4,
+  tech: 5,
+  industry: 4,
+});
+const rival = () => ({
+  money: 600,
+  stability: 75,
+  power: 2,
+  tech: 2,
+  industry: 2,
+});
+const relation = () => ({
+  countryId: "abd",
+  relation: 40,
+  trade: false,
+  pact: false,
+  alliance: false,
+});
 
 test("askeri güç bileşenlerinden hesaplanır", () => {
-  assert.equal(data.war.militaryStrength({ power: 4, tech: 5, industry: 4 }), 40 + 25 + 12);
-  assert.equal(data.war.militaryStrength({ power: 0, tech: 0, industry: 0 }), 0);
+  assert.equal(
+    data.war.militaryStrength({ power: 4, tech: 5, industry: 4 }),
+    40 + 25 + 12,
+  );
+  assert.equal(
+    data.war.militaryStrength({ power: 0, tech: 0, industry: 0 }),
+    0,
+  );
   assert.equal(data.war.militaryStrength(null), 0);
-  assert.equal(data.war.militaryStrength({ power: "x", tech: NaN, industry: 2 }), 6);
+  assert.equal(
+    data.war.militaryStrength({ power: "x", tech: NaN, industry: 2 }),
+    6,
+  );
 });
 
 test("saldırı olasılığı %15-%85 aralığında kalır", () => {
@@ -118,10 +146,22 @@ test("bekleme süresi dolmadan ikinci saldırı engellenir", () => {
   const p = player();
   const r = rival();
   const rel = relation();
-  assert.notEqual(data.war.resolveAttack(p, r, rel, 10, () => 0), null);
-  assert.equal(data.war.resolveAttack(p, r, rel, 11, () => 0), null);
-  assert.equal(data.war.resolveAttack(p, r, rel, 14, () => 0), null);
-  assert.notEqual(data.war.resolveAttack(p, r, rel, 15, () => 0), null);
+  assert.notEqual(
+    data.war.resolveAttack(p, r, rel, 10, () => 0),
+    null,
+  );
+  assert.equal(
+    data.war.resolveAttack(p, r, rel, 11, () => 0),
+    null,
+  );
+  assert.equal(
+    data.war.resolveAttack(p, r, rel, 14, () => 0),
+    null,
+  );
+  assert.notEqual(
+    data.war.resolveAttack(p, r, rel, 15, () => 0),
+    null,
+  );
 });
 
 test("saldırı sonucu kayıt doğrulamasının sınırlarını bozmaz", () => {

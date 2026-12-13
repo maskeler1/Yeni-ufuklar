@@ -17,7 +17,7 @@ const dataFiles = [
   "src/core/game-config.js",
   "src/core/rival-ai.js",
   "src/core/history.js",
-  "src/core/save-validation.js"
+  "src/core/save-validation.js",
 ];
 
 function readProjectFile(file) {
@@ -36,10 +36,12 @@ const data = loadData();
 
 test("tarihçe araçları yapılandırmasını tanımlar", () => {
   assert.equal(data.history.HISTORY_LIMIT, data.config.DAY_LIMIT);
-  assert.deepEqual(
-    [...data.history.HISTORY_RESOURCE_KEYS].slice(0, 4),
-    ["money", "energy", "food", "science"]
-  );
+  assert.deepEqual([...data.history.HISTORY_RESOURCE_KEYS].slice(0, 4), [
+    "money",
+    "energy",
+    "food",
+    "science",
+  ]);
   assert.equal(typeof data.history.createHistoryEntry, "function");
   assert.equal(typeof data.history.pushHistory, "function");
   assert.equal(typeof data.history.historySeries, "function");
@@ -53,25 +55,34 @@ test("tarihçe girdisi oyun durumundan doğru alanları türetir", () => {
     energy: 120,
     food: 150,
     science: 45,
-    stability: 82
+    stability: 82,
   };
   const entry = data.history.createHistoryEntry(state, 133);
-  assert.deepEqual({ ...entry }, {
-    day: 7,
-    money: 940,
-    energy: 120,
-    food: 150,
-    science: 45,
-    stability: 82,
-    score: 133
-  });
+  assert.deepEqual(
+    { ...entry },
+    {
+      day: 7,
+      money: 940,
+      energy: 120,
+      food: 150,
+      science: 45,
+      stability: 82,
+      score: 133,
+    },
+  );
 });
 
 test("tarihçe sınırı aşıldığında en eski kayıt düşer", () => {
   const limit = data.history.HISTORY_LIMIT;
   const history = [];
   for (let day = 1; day <= limit + 5; day += 1) {
-    data.history.pushHistory(history, data.history.createHistoryEntry({ day, money: day, energy: 0, food: 0, science: 0, stability: 50 }, day));
+    data.history.pushHistory(
+      history,
+      data.history.createHistoryEntry(
+        { day, money: day, energy: 0, food: 0, science: 0, stability: 50 },
+        day,
+      ),
+    );
   }
   assert.equal(history.length, limit);
   assert.equal(history[0].day, 6);
@@ -80,11 +91,38 @@ test("tarihçe sınırı aşıldığında en eski kayıt düşer", () => {
 
 test("tarihçe serisi yalnızca istenen anahtarın geçerli sayılarını döndürür", () => {
   const history = [
-    { day: 1, money: 100, energy: "bozuk", food: 20, science: 5, stability: 70, score: 40 },
-    { day: 2, money: 120, energy: null, food: 22, science: 6, stability: 71, score: 44 },
-    { day: 3, money: 140, energy: 90, food: 24, science: 7, stability: 72, score: 48 }
+    {
+      day: 1,
+      money: 100,
+      energy: "bozuk",
+      food: 20,
+      science: 5,
+      stability: 70,
+      score: 40,
+    },
+    {
+      day: 2,
+      money: 120,
+      energy: null,
+      food: 22,
+      science: 6,
+      stability: 71,
+      score: 44,
+    },
+    {
+      day: 3,
+      money: 140,
+      energy: 90,
+      food: 24,
+      science: 7,
+      stability: 72,
+      score: 48,
+    },
   ];
-  assert.deepEqual(data.history.historySeries(history, "money"), [100, 120, 140]);
+  assert.deepEqual(
+    data.history.historySeries(history, "money"),
+    [100, 120, 140],
+  );
   assert.deepEqual(data.history.historySeries(history, "energy"), [90]);
   assert.deepEqual([...data.history.historySeries(history, "bilinmeyen")], []);
   assert.deepEqual([...data.history.historySeries(null, "money")], []);
@@ -114,12 +152,16 @@ test("düz seri sparkline yatay çizgi üretir", () => {
 
 test("tarayıcı betikleri tarihçe modülünü oyun kodundan önce yükler", () => {
   const html = readProjectFile("index.html");
-  const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
-    .map((match) => match[1]);
+  const scriptPaths = [
+    ...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g),
+  ].map((match) => match[1]);
   const historyIndex = scriptPaths.indexOf("src/core/history.js");
   const gameIndex = scriptPaths.indexOf("src/app/core.js");
   assert.ok(historyIndex >= 0, "tarihçe modülü sayfada yükleniyor");
-  assert.ok(historyIndex < gameIndex, "tarihçe modülü game.js'den önce yüklenmeli");
+  assert.ok(
+    historyIndex < gameIndex,
+    "tarihçe modülü game.js'den önce yüklenmeli",
+  );
   for (const file of dataFiles) {
     assert.ok(scriptPaths.includes(file), `${file} sayfada yükleniyor`);
   }
@@ -132,7 +174,10 @@ test("oyun kodu tarihçeyi günlük ilerleme ve kayıt akışına bağlar", () =
   assert.match(game, /function renderHistory\(\)/);
   assert.match(game, /historySeries\(state\.history/);
   assert.match(game, /sparklinePoints\(series, 220, 54\)/);
-  assert.match(game, /if \(!Array\.isArray\(state\.history\)\) state\.history = \[\];/);
+  assert.match(
+    game,
+    /if \(!Array\.isArray\(state\.history\)\) state\.history = \[\];/,
+  );
 });
 
 test("geçmiş kayıtları içeren arayüz paneli vardır", () => {
@@ -147,9 +192,21 @@ test("geçmiş kayıtları içeren arayüz paneli vardır", () => {
 test("kayıt doğrulaması bozuk tarihçe alanlarını reddeder", () => {
   const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
 
-  assert.equal(data.validateSave(saved), true, "tarihçesiz eski kayıt kabul edilmeli");
+  assert.equal(
+    data.validateSave(saved),
+    true,
+    "tarihçesiz eski kayıt kabul edilmeli",
+  );
 
-  const goodEntry = { day: 3, money: 100, energy: 10, food: 10, science: 5, stability: 70, score: 40 };
+  const goodEntry = {
+    day: 3,
+    money: 100,
+    energy: 10,
+    food: 10,
+    science: 5,
+    stability: 70,
+    score: 40,
+  };
   const withHistory = structuredClone(saved);
   withHistory.state.history = [goodEntry];
   assert.equal(data.validateSave(withHistory), true);
@@ -163,7 +220,10 @@ test("kayıt doğrulaması bozuk tarihçe alanlarını reddeder", () => {
   assert.equal(data.validateSave(badDay), false);
 
   const oversized = structuredClone(saved);
-  oversized.state.history = Array.from({ length: data.history.HISTORY_LIMIT + 1 }, (_, index) => ({ ...goodEntry, day: index + 1 }));
+  oversized.state.history = Array.from(
+    { length: data.history.HISTORY_LIMIT + 1 },
+    (_, index) => ({ ...goodEntry, day: index + 1 }),
+  );
   assert.equal(data.validateSave(oversized), false);
 
   const notArray = structuredClone(saved);

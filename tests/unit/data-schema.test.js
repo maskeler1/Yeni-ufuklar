@@ -24,7 +24,7 @@ const dataFiles = [
   "src/core/sfx.js",
   "src/core/war.js",
   "src/core/save-validation.js",
-  "src/core/i18n.js"
+  "src/core/i18n.js",
 ];
 
 function readProjectFile(file) {
@@ -48,10 +48,11 @@ test("oyun yapılandırması mevcut değerleri korur", () => {
   assert.equal(data.config.TICK_DURATION * data.config.DAY_LIMIT, 60 * 60_000);
   assert.equal(data.config.TICK_DURATION * 30, 30 * 60_000);
   assert.equal(data.config.SAVE_KEY, "yeni-ufuklar-save-v1");
-  assert.deepEqual(
-    Object.keys(data.config.difficultySettings).sort(),
-    ["easy", "hard", "normal"]
-  );
+  assert.deepEqual(Object.keys(data.config.difficultySettings).sort(), [
+    "easy",
+    "hard",
+    "normal",
+  ]);
 });
 
 test("altı ülkenin kimlikleri benzersiz ve kaynakları sayısaldır", () => {
@@ -60,23 +61,33 @@ test("altı ülkenin kimlikleri benzersiz ve kaynakları sayısaldır", () => {
 
   for (const country of data.countries) {
     for (const key of [
-      "money", "energy", "food", "science", "industry",
-      "power", "farms", "labs", "stability", "tech"
+      "money",
+      "energy",
+      "food",
+      "science",
+      "industry",
+      "power",
+      "farms",
+      "labs",
+      "stability",
+      "tech",
     ]) {
       assert.equal(
         Number.isFinite(country[key]),
         true,
-        `${country.id}.${key} sayısal olmalı`
+        `${country.id}.${key} sayısal olmalı`,
       );
     }
   }
 });
 
 test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
-  assert.deepEqual(
-    Object.keys(data.projects).sort(),
-    ["farm", "industry", "lab", "power"]
-  );
+  assert.deepEqual(Object.keys(data.projects).sort(), [
+    "farm",
+    "industry",
+    "lab",
+    "power",
+  ]);
 
   for (const project of Object.values(data.projects)) {
     assert.equal(Number.isFinite(project.money), true);
@@ -99,7 +110,7 @@ test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => 
     assert.equal(Number.isFinite(topic.money), true);
     assert.equal(
       topic.prerequisite === null || ids.has(topic.prerequisite),
-      true
+      true,
     );
   }
 });
@@ -125,10 +136,24 @@ test("v1 kayıt örneği mevcut yükleyici doğrulamasını karşılar", () => {
   const state = saved.state;
 
   assert.equal(saved.version, 1);
-  assert.equal(data.countries.some((country) => country.id === state.countryId), true);
+  assert.equal(
+    data.countries.some((country) => country.id === state.countryId),
+    true,
+  );
 
-  for (const key of ["money", "energy", "food", "science", "day", "stability"]) {
-    assert.equal(Number.isFinite(state[key]), true, `state.${key} geçerli olmalı`);
+  for (const key of [
+    "money",
+    "energy",
+    "food",
+    "science",
+    "day",
+    "stability",
+  ]) {
+    assert.equal(
+      Number.isFinite(state[key]),
+      true,
+      `state.${key} geçerli olmalı`,
+    );
   }
 
   assert.equal(Boolean(data.config.difficultySettings[state.difficulty]), true);
@@ -149,17 +174,32 @@ test("v1 kayıt örneği mevcut yükleyici doğrulamasını karşılar", () => {
 
 test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () => {
   const html = readProjectFile("index.html");
-  const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
-    .map((match) => match[1]);
+  const scriptPaths = [
+    ...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g),
+  ].map((match) => match[1]);
 
   assert.deepEqual(scriptPaths, [...dataFiles, ...gameFiles, "pwa.js"]);
   for (const file of scriptPaths) {
-    assert.equal(fs.existsSync(path.join(root, file)), true, `${file} bulunamadı`);
+    assert.equal(
+      fs.existsSync(path.join(root, file)),
+      true,
+      `${file} bulunamadı`,
+    );
   }
 });
 
 test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa göre karar verir", () => {
-  const rival = { energy: 20, food: 100, power: 2, farms: 3, industry: 3, labs: 2, science: 50, tech: 2, money: 1000 };
+  const rival = {
+    energy: 20,
+    food: 100,
+    power: 2,
+    farms: 3,
+    industry: 3,
+    labs: 2,
+    science: 50,
+    tech: 2,
+    money: 1000,
+  };
   assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "power");
   rival.energy = 120;
   rival.food = 20;
@@ -167,29 +207,70 @@ test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa gör
   assert.equal(data.rivalAI.profiles.easy.decisionInterval, 5);
   assert.equal(data.rivalAI.profiles.normal.decisionInterval, 3);
   assert.equal(data.rivalAI.profiles.hard.decisionInterval, 2);
-  assert.equal(data.rivalAI.profiles.hard.reserve > data.rivalAI.profiles.easy.reserve, true);
+  assert.equal(
+    data.rivalAI.profiles.hard.reserve > data.rivalAI.profiles.easy.reserve,
+    true,
+  );
 
-  const limited = { energy: 20, food: 20, power: 2, farms: 3, industry: 3, labs: 2, science: 50, tech: 2, money: 170 };
+  const limited = {
+    energy: 20,
+    food: 20,
+    power: 2,
+    farms: 3,
+    industry: 3,
+    labs: 2,
+    science: 50,
+    tech: 2,
+    money: 170,
+  };
   assert.equal(data.rivalAI.chooseProject(limited, "normal").id, "farm");
   limited.money = 100;
   assert.equal(data.rivalAI.chooseProject(limited, "normal"), null);
 });
 
 test("rakip kişilikleri tanımlı, döngüsel ve yanlısı vardır", () => {
-  assert.deepEqual([...data.rivalAI.personalities], ["aggressive", "diplomatic", "tech"]);
+  assert.deepEqual(
+    [...data.rivalAI.personalities],
+    ["aggressive", "diplomatic", "tech"],
+  );
   assert.equal(data.rivalAI.personalityFor(0), "aggressive");
   assert.equal(data.rivalAI.personalityFor(1), "diplomatic");
   assert.equal(data.rivalAI.personalityFor(2), "tech");
   assert.equal(data.rivalAI.personalityFor(3), "aggressive");
 
   // Bilim dolu ama laboratuvarsız bir rakip: varsayılan sanayiyi seçer
-  const base = { energy: 200, food: 200, power: 1, farms: 3, industry: 0, labs: 0, science: 90, tech: 6, money: 1000 };
-  assert.equal(data.rivalAI.chooseProject({ ...base }, "normal").id, "industry");
-  assert.equal(data.rivalAI.chooseProject({ ...base, personality: "tech" }, "normal").id, "lab",
-    "teknoloji kişiliği laboratuvarı birincil yapar");
-  assert.equal(data.rivalAI.chooseProject({ ...base, personality: "aggressive" }, "normal").id, "industry",
-    "saldırgan kişilik sanayide kalır");
-  assert.equal(data.rivalAI.applyPersonalityBias({ personality: "aggressive" }, [{ id: "power", priority: 12 }])[0].priority, 30);
+  const base = {
+    energy: 200,
+    food: 200,
+    power: 1,
+    farms: 3,
+    industry: 0,
+    labs: 0,
+    science: 90,
+    tech: 6,
+    money: 1000,
+  };
+  assert.equal(
+    data.rivalAI.chooseProject({ ...base }, "normal").id,
+    "industry",
+  );
+  assert.equal(
+    data.rivalAI.chooseProject({ ...base, personality: "tech" }, "normal").id,
+    "lab",
+    "teknoloji kişiliği laboratuvarı birincil yapar",
+  );
+  assert.equal(
+    data.rivalAI.chooseProject({ ...base, personality: "aggressive" }, "normal")
+      .id,
+    "industry",
+    "saldırgan kişilik sanayide kalır",
+  );
+  assert.equal(
+    data.rivalAI.applyPersonalityBias({ personality: "aggressive" }, [
+      { id: "power", priority: 12 },
+    ])[0].priority,
+    30,
+  );
   assert.equal(typeof data.rivalAI.personalityLabels.aggressive, "string");
   assert.equal(typeof data.rivalAI.personalityIcons.tech, "string");
 });
@@ -206,7 +287,17 @@ test("kayıt doğrulaması geçersiz rakip kişiliğini reddeder", () => {
 });
 
 test("rakip yapay zekâsı uzun vadede sanayi ve araştırmayı da seçebilir", () => {
-  const rival = { energy: 200, food: 200, power: 4, farms: 4, industry: 1, labs: 3, science: 80, tech: 2, money: 1000 };
+  const rival = {
+    energy: 200,
+    food: 200,
+    power: 4,
+    farms: 4,
+    industry: 1,
+    labs: 3,
+    science: 80,
+    tech: 2,
+    money: 1000,
+  };
   assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "industry");
   rival.industry = 8;
   rival.labs = 0;
@@ -218,7 +309,7 @@ test("oyun ve veri betikleri JavaScript sözdizimi açısından geçerlidir", ()
   for (const file of [...dataFiles, ...gameFiles]) {
     assert.doesNotThrow(
       () => new vm.Script(readProjectFile(file), { filename: file }),
-      `${file} sözdizimi hatası içeriyor`
+      `${file} sözdizimi hatası içeriyor`,
     );
   }
 });
@@ -266,23 +357,31 @@ test("kayıt doğrulaması geçerli v1 kayıtlarını kabul eder ve bozuk iç i�
 });
 
 test("v1 kayıt örneği oyun arayüzünün ihtiyaç duyduğu alanları içerir", () => {
-  const state = JSON.parse(readProjectFile("tests/fixtures/save-v1.json")).state;
+  const state = JSON.parse(
+    readProjectFile("tests/fixtures/save-v1.json"),
+  ).state;
   for (const key of ["industry", "power", "farms", "labs", "tech"]) {
     assert.equal(Number.isFinite(state[key]), true);
   }
-  assert.equal(state.regions.some((region) => region.id === state.selectedRegion), true);
-  assert.deepEqual(
-    Object.keys(state.regions[0].buildings).sort(),
-    ["farm", "industry", "lab", "power"]
+  assert.equal(
+    state.regions.some((region) => region.id === state.selectedRegion),
+    true,
   );
+  assert.deepEqual(Object.keys(state.regions[0].buildings).sort(), [
+    "farm",
+    "industry",
+    "lab",
+    "power",
+  ]);
 });
-
 
 test("kayıt doğrulaması aşırı büyük, yinelenen ve bozuk girdileri reddeder", () => {
   const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
 
   const duplicateRival = structuredClone(saved);
-  duplicateRival.state.rivals.push(structuredClone(duplicateRival.state.rivals[0]));
+  duplicateRival.state.rivals.push(
+    structuredClone(duplicateRival.state.rivals[0]),
+  );
   assert.equal(data.validateSave(duplicateRival), false);
 
   const malformedRival = structuredClone(saved);
@@ -302,10 +401,11 @@ test("kayıt doğrulaması aşırı büyük, yinelenen ve bozuk girdileri redded
   assert.equal(data.validateSave(futureEvent), false);
 
   const tooManyEvents = structuredClone(saved);
-  tooManyEvents.events = Array.from({ length: 5 }, () => structuredClone(saved.events[0]));
+  tooManyEvents.events = Array.from({ length: 5 }, () =>
+    structuredClone(saved.events[0]),
+  );
   assert.equal(data.validateSave(tooManyEvents), false);
 });
-
 
 test("Electron ve tarayıcı katmanı temel güvenlik politikalarını uygular", () => {
   const html = readProjectFile("index.html");
@@ -325,7 +425,6 @@ test("Electron ve tarayıcı katmanı temel güvenlik politikalarını uygular",
   assert.match(electron, /will-attach-webview/);
 });
 
-
 test("kayıt içindeki ülke kimliği ve görünen bilgiler güvenilir veriyle eşleşir", () => {
   const fixture = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
   assert.equal(data.validateSave(fixture), true);
@@ -335,21 +434,26 @@ test("kayıt içindeki ülke kimliği ve görünen bilgiler güvenilir veriyle e
     ["shortName", "Sahte ülke"],
     ["flag", "çok uzun bayrak metni"],
     ["capital", "Sahte başkent"],
-    ["population", "999 katrilyon"]
+    ["population", "999 katrilyon"],
   ]) {
     const tampered = structuredClone(fixture);
     tampered.state[key] = value;
-    assert.equal(data.validateSave(tampered), false, `state.${key} değiştirilmesi reddedilmeli`);
+    assert.equal(
+      data.validateSave(tampered),
+      false,
+      `state.${key} değiştirilmesi reddedilmeli`,
+    );
   }
 });
-
 
 test("oyun yükleyici JSON ayrıştırmadan önce aşırı büyük kayıtları sınırlar", () => {
   const game = readGameBundle();
   assert.match(game, /raw\.length > 256_000/);
-  assert.ok(game.indexOf("raw.length > 256_000") < game.indexOf("saved = JSON.parse(raw)"));
+  assert.ok(
+    game.indexOf("raw.length > 256_000") <
+      game.indexOf("saved = JSON.parse(raw)"),
+  );
 });
-
 
 test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
   const html = readProjectFile("index.html");
@@ -369,14 +473,13 @@ test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
   assert.match(game, /getItem\(SAVE_KEY\)/);
 });
 
-
 test("ekonomi politikaları gelir ve istikrar üzerinde farklı etkiler tanımlar", () => {
   const game = readGameBundle();
   const html = readProjectFile("index.html");
-  assert.match(game, /balanced: \{ income: 1, stability: 0/);
-  assert.match(game, /growth: \{ income: 1\.15, stability: -0\.1/);
-  assert.match(game, /austerity: \{ income: 0\.95, stability: 0\.15/);
-  assert.match(game, /welfare: \{ income: 0\.9, stability: 0\.3/);
+  assert.match(game, /balanced:\s*\{\s*income: 1,\s*stability: 0,?/);
+  assert.match(game, /growth:\s*\{\s*income: 1\.15,\s*stability: -0\.1,?/);
+  assert.match(game, /austerity:\s*\{\s*income: 0\.95,\s*stability: 0\.15,?/);
+  assert.match(game, /welfare:\s*\{\s*income: 0\.9,\s*stability: 0\.3,?/);
   assert.match(game, /fiscalPolicies\[game\.taxPolicy\]/);
   assert.match(game, /state\.taxPolicy = "balanced"/);
   assert.match(html, /id="tax-policy"/);
@@ -384,7 +487,6 @@ test("ekonomi politikaları gelir ve istikrar üzerinde farklı etkiler tanımla
   assert.match(html, /value="austerity"/);
   assert.match(html, /value="welfare"/);
 });
-
 
 test("PWA manifestı ve çevrimdışı önbellek temel oyun dosyalarını kapsar", () => {
   const manifest = JSON.parse(readProjectFile("manifest.webmanifest"));
@@ -394,40 +496,59 @@ test("PWA manifestı ve çevrimdışı önbellek temel oyun dosyalarını kapsar
   assert.equal(manifest.name, "Yeni Ufuklar");
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.display, "standalone");
-  for (const asset of ["./", "./index.html", "./styles.css", "./src/app/core.js", "./src/app/render.js", "./src/app/actions.js", "./pwa.js"]) {
-    assert.match(worker, new RegExp(asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const asset of [
+    "./",
+    "./index.html",
+    "./styles.css",
+    "./src/app/core.js",
+    "./src/app/render.js",
+    "./src/app/actions.js",
+    "./pwa.js",
+  ]) {
+    assert.match(
+      worker,
+      new RegExp(asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    );
   }
   assert.match(registration, /"serviceWorker" in navigator/);
   assert.match(registration, /register\(["']\.\/service-worker\.js["']/);
 });
-
 
 test("klavye erişilebilirliği için atlama bağlantısı ve görünür odak stilleri vardır", () => {
   const html = readProjectFile("index.html");
   const css = readProjectFile("styles.css");
 
   assert.match(html, /class="skip-link" href="#main-content"/);
-  assert.match(html, /<main class="dashboard" id="main-content" tabindex="-1">/);
-  assert.match(css, /:where\(a, button, input, select, textarea, \[tabindex\]\):focus-visible/);
+  assert.match(
+    html,
+    /<main class="dashboard" id="main-content" tabindex="-1">/,
+  );
+  assert.match(
+    css,
+    /:where\(a, button, input, select, textarea, \[tabindex\]\):focus-visible/,
+  );
   assert.match(css, /\.skip-link:focus/);
 });
 
-
 test("mobil etkileşimli öğeler en az 44px dokunma yüksekliğine sahiptir", () => {
   const css = readProjectFile("styles.css");
-  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.project-card, \.region-card, \.country-option, \.event-choice/);
+  assert.match(
+    css,
+    /@media \(max-width: 600px\)[\s\S]*?\.project-card, \.region-card, \.country-option, \.event-choice/,
+  );
   assert.match(css, /min-height: 44px;/);
   assert.match(css, /touch-action: manipulation;/);
 });
 
-
 test("başarılı kayıt, yükle düğmesini aynı anda etkinleştirir", () => {
   const game = readGameBundle();
-  const persist = game.slice(game.indexOf("function persistGame("), game.indexOf("function loadGame("));
+  const persist = game.slice(
+    game.indexOf("function persistGame("),
+    game.indexOf("function loadGame("),
+  );
   assert.match(persist, /writeSave\(elements\.saveSlot\.value/);
   assert.match(persist, /elements\.loadButton\.disabled = false/);
 });
-
 
 test("uygulama açılışında kayıt varsa başlangıç penceresi yüklemeyi engellemez", () => {
   const game = readGameBundle();
@@ -454,10 +575,36 @@ test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {
     farms: Infinity,
     labs: 0,
     tech: -1,
-    rivals: [{ money: NaN, energy: 99999, stability: -10, score: -5, industry: 2.2, power: 1, farms: 1, labs: 1, tech: 1, food: 50, science: 50 }],
+    rivals: [
+      {
+        money: NaN,
+        energy: 99999,
+        stability: -10,
+        score: -5,
+        industry: 2.2,
+        power: 1,
+        farms: 1,
+        labs: 1,
+        tech: 1,
+        food: 50,
+        science: 50,
+      },
+    ],
     multipliers: { money: -4, energy: 5000, food: 1, science: NaN },
-    history: [{ day: 1, money: 1, energy: 1, food: 1, science: 1, stability: 1, score: 1 }, { day: "x" }, null],
-    achievements: ["mimar", "olmayan", "mimar"]
+    history: [
+      {
+        day: 1,
+        money: 1,
+        energy: 1,
+        food: 1,
+        science: 1,
+        stability: 1,
+        score: 1,
+      },
+      { day: "x" },
+      null,
+    ],
+    achievements: ["mimar", "olmayan", "mimar"],
   };
   data.sanitizeState(state);
 
@@ -487,21 +634,40 @@ test("oyun akışı ve kayıt yazımı sanitizeState çağırır", () => {
   const game = readGameBundle();
   assert.match(game, /globalThis\.YeniUfuklarData\.sanitizeState\(state\)/);
   const advanceCount = (game.match(/sanitizeState\(state\)/g) || []).length;
-  assert.ok(advanceCount >= 3, `en az 3 çağrı bekleniyordu, ${advanceCount} bulundu`);
+  assert.ok(
+    advanceCount >= 3,
+    `en az 3 çağrı bekleniyordu, ${advanceCount} bulundu`,
+  );
 });
 
 test("sanitizeState bilinmeyen anahtarları ve çöp veriyi ayıklar", () => {
   const state = {
     countryId: "turkiye",
     day: 3,
-    money: 100, energy: 1, food: 1, science: 1, stability: 60,
+    money: 100,
+    energy: 1,
+    food: 1,
+    science: 1,
+    stability: 60,
     taxPolicy: "balanced",
-    industry: 1, power: 0, farms: 0, labs: 0, tech: 0,
+    industry: 1,
+    power: 0,
+    farms: 0,
+    labs: 0,
+    tech: 0,
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
-    researchQueue: [], diplomacy: [], rivals: [],
-    history: [], achievements: [], paused: false, difficulty: "normal",
-    ended: false, endMessage: null,
-    hilePara: 999, __proto__x: 1, anotherGarbage: { a: 1 }
+    researchQueue: [],
+    diplomacy: [],
+    rivals: [],
+    history: [],
+    achievements: [],
+    paused: false,
+    difficulty: "normal",
+    ended: false,
+    endMessage: null,
+    hilePara: 999,
+    __proto__x: 1,
+    anotherGarbage: { a: 1 },
   };
   data.sanitizeState(state);
   assert.equal(state.hilePara, undefined);
@@ -511,9 +677,26 @@ test("sanitizeState bilinmeyen anahtarları ve çöp veriyi ayıklar", () => {
   assert.equal(state.difficulty, "normal");
   assert.equal(state.countryId, "turkiye");
 
-  const rival = { id: "r1", name: "Rakip", flag: "🏳", relations: 0, stance: "neutral",
-    personality: "diplomatic", money: 1, energy: 1, food: 1, science: 1, stability: 60,
-    tech: 0, industry: 0, power: 0, farms: 0, labs: 0, score: 0, hileGuc: 5000 };
+  const rival = {
+    id: "r1",
+    name: "Rakip",
+    flag: "🏳",
+    relations: 0,
+    stance: "neutral",
+    personality: "diplomatic",
+    money: 1,
+    energy: 1,
+    food: 1,
+    science: 1,
+    stability: 60,
+    tech: 0,
+    industry: 0,
+    power: 0,
+    farms: 0,
+    labs: 0,
+    score: 0,
+    hileGuc: 5000,
+  };
   state.rivals = [rival];
   data.sanitizeState(state);
   assert.equal(rival.hileGuc, undefined);
@@ -528,23 +711,46 @@ test("startGame state anahtarları ile sanitizeState izin listesi eşleşir", ()
     .join("\n");
   const block = game.slice(
     game.indexOf("function startGame"),
-    game.indexOf("function startTicker")
+    game.indexOf("function startTicker"),
   );
   assert.ok(block.length > 100, "startGame bloğu okunamadı");
-  const stateLiteral = block.slice(block.indexOf("state = {"), block.indexOf("createRival("));
-  const keys = [...stateLiteral.matchAll(/^\s{4}([a-zA-Z][a-zA-Z0-9]*):/gm)].map((m) => m[1]);
-  assert.ok(keys.length >= 18, `state anahtarları okunamadı (${keys.length}): ${keys.join(",")}`);
+  const stateLiteral = block.slice(
+    block.indexOf("state = {"),
+    block.indexOf("createRival("),
+  );
+  const keys = [
+    ...stateLiteral.matchAll(/^\s{4}([a-zA-Z][a-zA-Z0-9]*):/gm),
+  ].map((m) => m[1]);
+  assert.ok(
+    keys.length >= 18,
+    `state anahtarları okunamadı (${keys.length}): ${keys.join(",")}`,
+  );
 
   const stateKeysBlock = game.slice(
     game.indexOf("const STATE_KEYS"),
-    game.indexOf("const RIVAL_KEYS")
+    game.indexOf("const RIVAL_KEYS"),
   );
-  const listed = [...stateKeysBlock.matchAll(/"([a-zA-Z][a-zA-Z0-9]*)"/g)].map((m) => m[1]);
+  const listed = [...stateKeysBlock.matchAll(/"([a-zA-Z][a-zA-Z0-9]*)"/g)].map(
+    (m) => m[1],
+  );
 
   // Ülke spread'i (...country) hangi anahtarları katıyor?
-  const countriesSrc = fs.readFileSync(path.join(root, "src/data/countries.js"), "utf8");
-  const firstCountry = countriesSrc.slice(countriesSrc.indexOf("{ id:"), countriesSrc.indexOf("},"));
-  const spreadKeys = [...firstCountry.matchAll(/([a-zA-Z][a-zA-Z0-9]*):/g)].map((m) => m[1]);
+  const countriesSrc = fs.readFileSync(
+    path.join(root, "src/data/countries.js"),
+    "utf8",
+  );
+  const countryMatch = countriesSrc.match(/\{\s*id:\s*"/); // ilk ülke nesnesi
+  assert.ok(countryMatch, "ilk ülke nesnesi bulunamadı");
+  const countryStart = countryMatch.index;
+  const countryEnd = countriesSrc.indexOf("}", countryStart); // ülke nesneleri iç içe değil
+  const firstCountry = countriesSrc.slice(countryStart, countryEnd + 1);
+  const spreadKeys = [...firstCountry.matchAll(/([a-zA-Z][a-zA-Z0-9]*):/g)].map(
+    (m) => m[1],
+  );
+  assert.ok(
+    spreadKeys.includes("id") && spreadKeys.includes("stability"),
+    `ülke alanları okunamadı: ${spreadKeys.join(",")}`,
+  );
   const runtimeKeys = ["eventWasPaused"];
   const allowed = new Set([...keys, ...spreadKeys, ...runtimeKeys]);
 
@@ -561,14 +767,103 @@ test("startGame state anahtarları ile sanitizeState izin listesi eşleşir", ()
 test("Otomatik yuva ('auto') tüm katmanlarda tanınıyor", () => {
   // 1) Electron main: auto slot izinli
   const mainSrc = fs.readFileSync(path.join(root, "main.cjs"), "utf8");
-  assert.match(mainSrc, /\["1", "2", "3", "auto"\]/, "main.cjs slot listesinde auto yok");
+  assert.match(
+    mainSrc,
+    /\["1", "2", "3", "auto"\]/,
+    "main.cjs slot listesinde auto yok",
+  );
 
   // 2) Arayüz: yuva seçeneğinde Otomatik var
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(html, /<option value="auto"[^>]*>Otomatik<\/option>/, "index.html'de auto seçeneği yok");
+  assert.match(
+    html,
+    /<option value="auto"[^>]*>Otomatik<\/option>/,
+    "index.html'de auto seçeneği yok",
+  );
 
   // 3) Oyun: her persistGame auto yuvasına güvenlik kopyası yazar
   const game = readGameBundle();
-  assert.match(game, /writeSave\("auto", payload\)/, "persistGame auto kopyası yazmıyor");
-  assert.match(game, /elements\.saveSlot\.value !== "auto"/, "auto seçiliyken çift yazım koruması yok");
+  assert.match(
+    game,
+    /writeSave\("auto", payload\)/,
+    "persistGame auto kopyası yazmıyor",
+  );
+  assert.match(
+    game,
+    /elements\.saveSlot\.value !== "auto"/,
+    "auto seçiliyken çift yazım koruması yok",
+  );
+});
+
+test("mod altyapısı: endless varsayılan, challenge eski 60 günlük davranış", () => {
+  const { config } = data;
+  assert.equal(config.DEFAULT_MODE, "endless");
+  assert.equal(config.LEGACY_MODE, "challenge");
+  assert.deepEqual(Object.keys(config.MODES).sort(), [
+    "challenge",
+    "endless",
+    "sandbox",
+  ]);
+  assert.equal(config.MODES.challenge.endsByScore, true);
+  assert.equal(config.MODES.challenge.endsByDay, true);
+  assert.equal(config.MODES.endless.endsByScore, false);
+  assert.equal(config.MODES.endless.endsByDay, false);
+  assert.equal(config.MODES.endless.allowsDefeat, true);
+  assert.equal(config.MODES.sandbox.allowsDefeat, false);
+  assert.equal(config.isMode("endless"), true);
+  assert.equal(config.isMode("hile-modu"), false);
+  assert.equal(config.resolveMode(undefined), "challenge");
+  assert.equal(config.dayLimitFor("challenge"), 60);
+  assert.equal(config.dayLimitFor("endless"), config.ENDLESS_DAY_CAP);
+  assert.equal(config.dayLimitFor("sandbox"), config.ENDLESS_DAY_CAP);
+  assert.equal(config.dayLimitFor(undefined), 60);
+});
+
+test("kayıt doğrulaması mod alanını ve moda göre gün sınırını uygular", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  assert.equal(data.validateSave(saved), true, "geçerli eski kayıt reddedildi");
+
+  const endless = JSON.parse(JSON.stringify(saved));
+  endless.state.mode = "endless";
+  endless.state.day = 120; // challenge dışı modda 60 gün üzeri gün geçerli
+  assert.equal(
+    data.validateSave(endless),
+    true,
+    "sonsuz modda gün 120 reddedildi",
+  );
+
+  const challenge = JSON.parse(JSON.stringify(saved));
+  challenge.state.mode = "challenge";
+  challenge.state.day = 61;
+  assert.equal(
+    data.validateSave(challenge),
+    false,
+    "challenge modunda gün 61 kabul edildi",
+  );
+
+  const tampered = JSON.parse(JSON.stringify(saved));
+  tampered.state.mode = "god-mode";
+  assert.equal(
+    data.validateSave(tampered),
+    false,
+    "bilinmeyen mod kabul edildi",
+  );
+
+  // sanitize sonsuz modda günü 60'a kırpmez
+  const state = {
+    ...endless.state,
+    history: [],
+    achievements: [],
+    rivals: [],
+    regions: [],
+    diplomacy: [],
+    multipliers: { money: 1, energy: 1, food: 1, science: 1 },
+    researched: [],
+  };
+  data.sanitizeState(state);
+  assert.equal(
+    state.day,
+    120,
+    "sanitize sonsuz modda günü kırpıp " + state.day + " yaptı",
+  );
 });

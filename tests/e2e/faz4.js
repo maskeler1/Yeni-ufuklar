@@ -8,11 +8,18 @@ const { openGame, report } = require("./harness");
 (async () => {
   const { browser, page, errors } = await openGame();
   const results = [];
-  const add = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
+  const add = (name, ok, detail) =>
+    results.push({ name, ok: Boolean(ok), detail });
 
   // 1) Yeni oyun akışı + kayıt göstergesi
-  const beforeStart = await page.evaluate(() => document.querySelector("#save-indicator").textContent);
-  add("Kayıt göstergesi oyun öncesi boş", beforeStart.trim() === "—", beforeStart);
+  const beforeStart = await page.evaluate(
+    () => document.querySelector("#save-indicator").textContent,
+  );
+  add(
+    "Kayıt göstergesi oyun öncesi boş",
+    beforeStart.trim() === "—",
+    beforeStart,
+  );
 
   await page.click('.country-option[data-country="turkiye"]');
   await page.click("#start-button");
@@ -20,14 +27,22 @@ const { openGame, report } = require("./harness");
 
   const initial = await page.evaluate(() => ({
     muteIcon: document.querySelector("#mute-icon").textContent,
-    muteLabel: document.querySelector("#mute-button").getAttribute("aria-label"),
+    muteLabel: document
+      .querySelector("#mute-button")
+      .getAttribute("aria-label"),
     saveIndicator: document.querySelector("#save-indicator").textContent,
-    sfxEnabled: globalThis.YeniUfuklarData.sfx.isEnabled()
+    sfxEnabled: globalThis.YeniUfuklarData.sfx.isEnabled(),
   }));
-  add("Ses düğmesi varsayılan açık", initial.muteIcon === "🔊" && initial.sfxEnabled === true,
-    JSON.stringify(initial));
-  add("Oyun başlayınca otomatik kayıt göstergesi güncelleniyor",
-    /^✓ Y\d · GÜN \d{2}$/.test(initial.saveIndicator), initial.saveIndicator);
+  add(
+    "Ses düğmesi varsayılan açık",
+    initial.muteIcon === "🔊" && initial.sfxEnabled === true,
+    JSON.stringify(initial),
+  );
+  add(
+    "Oyun başlayınca otomatik kayıt göstergesi güncelleniyor",
+    /^✓ Y\d · GÜN \d{2}$/.test(initial.saveIndicator),
+    initial.saveIndicator,
+  );
 
   // 2) Sessize alma / geri açma
   const mute1 = await page.evaluate(() => {
@@ -35,18 +50,26 @@ const { openGame, report } = require("./harness");
     return {
       icon: document.querySelector("#mute-icon").textContent,
       label: document.querySelector("#mute-button").getAttribute("aria-label"),
-      enabled: globalThis.YeniUfuklarData.sfx.isEnabled()
+      enabled: globalThis.YeniUfuklarData.sfx.isEnabled(),
     };
   });
-  add("Ses kapatılabiliyor", mute1.icon === "🔇" && mute1.enabled === false, JSON.stringify(mute1));
+  add(
+    "Ses kapatılabiliyor",
+    mute1.icon === "🔇" && mute1.enabled === false,
+    JSON.stringify(mute1),
+  );
   const mute2 = await page.evaluate(() => {
     document.querySelector("#mute-button").click();
     return {
       icon: document.querySelector("#mute-icon").textContent,
-      enabled: globalThis.YeniUfuklarData.sfx.isEnabled()
+      enabled: globalThis.YeniUfuklarData.sfx.isEnabled(),
     };
   });
-  add("Ses geri açılabiliyor", mute2.icon === "🔊" && mute2.enabled === true, JSON.stringify(mute2));
+  add(
+    "Ses geri açılabiliyor",
+    mute2.icon === "🔊" && mute2.enabled === true,
+    JSON.stringify(mute2),
+  );
 
   // 3) Ses motoru hata üretmiyor
   const sfxOk = await page.evaluate(() => {
@@ -62,9 +85,15 @@ const { openGame, report } = require("./harness");
   await page.waitForTimeout(120);
   const saved = await page.evaluate(() => ({
     indicator: document.querySelector("#save-indicator").textContent,
-    hasSave: Boolean(window.localStorage.getItem("yeni-ufuklar-save-v1-slot-1"))
+    hasSave: Boolean(
+      window.localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
+    ),
   }));
-  add("Kaydetme göstergesi güncelleniyor", /^✓ Y\d · GÜN \d{2}$/.test(saved.indicator), saved.indicator);
+  add(
+    "Kaydetme göstergesi güncelleniyor",
+    /^✓ Y\d · GÜN \d{2}$/.test(saved.indicator),
+    saved.indicator,
+  );
   add("Kayıt depoya yazıldı", saved.hasSave === true);
 
   // 5) Zafer ekranı
@@ -78,8 +107,14 @@ const { openGame, report } = require("./harness");
     state.science = 80;
     state.stability = 100;
     state.rivals.forEach((r) => {
-      r.money = 0; r.industry = 0; r.power = 0; r.farms = 0;
-      r.labs = 0; r.tech = 0; r.science = 0; r.score = 0;
+      r.money = 0;
+      r.industry = 0;
+      r.power = 0;
+      r.farms = 0;
+      r.labs = 0;
+      r.tech = 0;
+      r.science = 0;
+      r.score = 0;
     });
     advanceDay();
     return {
@@ -88,21 +123,36 @@ const { openGame, report } = require("./harness");
       title: document.querySelector("#result-title").textContent,
       summary: document.querySelector("#result-summary").textContent,
       statCells: document.querySelectorAll("#result-stats div").length,
-      statText: document.querySelector("#result-stats").textContent
+      statText: document.querySelector("#result-stats").textContent,
     };
   });
-  add("Zafer ekranı açılıyor", win.open === true && win.kicker === "ZAFER", JSON.stringify(win));
+  add(
+    "Zafer ekranı açılıyor",
+    win.open === true && win.kicker === "ZAFER",
+    JSON.stringify(win),
+  );
   add("Zafer başlığı doğru", win.title === "Dünya lideri sensin", win.title);
-  add("Sonuç istatistikleri dolu (4 hücre)",
-    win.statCells === 4 && win.statText.includes("Güç puanı") && win.statText.includes("Başarım"),
-    win.statText);
+  add(
+    "Sonuç istatistikleri dolu (4 hücre)",
+    win.statCells === 4 &&
+      win.statText.includes("Güç puanı") &&
+      win.statText.includes("Başarım"),
+    win.statText,
+  );
 
   // 6) Sonuç ekranı → Kapat
   const closed = await page.evaluate(() => {
     document.querySelector("#result-close").click();
-    return { open: document.querySelector("#result-dialog").open, ended: state.ended };
+    return {
+      open: document.querySelector("#result-dialog").open,
+      ended: state.ended,
+    };
   });
-  add("Sonuç ekranı kapatılabiliyor", closed.open === false && closed.ended === true, JSON.stringify(closed));
+  add(
+    "Sonuç ekranı kapatılabiliyor",
+    closed.open === false && closed.ended === true,
+    JSON.stringify(closed),
+  );
 
   // 7) Sonuç ekranı → Yeni oyun
   const restart = await page.evaluate(() => {
@@ -114,13 +164,18 @@ const { openGame, report } = require("./harness");
       resultOpen: document.querySelector("#result-dialog").open,
       country: state.countryId,
       day: state.day,
-      ended: state.ended
+      ended: state.ended,
     };
   });
-  add("Yeni oyun tertemiz başlatılıyor",
-    restart.setupOpen === false && restart.resultOpen === false &&
-    restart.country === "japonya" && restart.day === 1 && restart.ended === false,
-    JSON.stringify(restart));
+  add(
+    "Yeni oyun tertemiz başlatılıyor",
+    restart.setupOpen === false &&
+      restart.resultOpen === false &&
+      restart.country === "japonya" &&
+      restart.day === 1 &&
+      restart.ended === false,
+    JSON.stringify(restart),
+  );
 
   // 8) Yenilgi ekranı
   const lose = await page.evaluate(() => {
@@ -128,19 +183,28 @@ const { openGame, report } = require("./harness");
     state.money = 10;
     state.nextEventDay = 999;
     state.rivals.forEach((r) => {
-      r.money = 99999; r.industry = 20; r.power = 20; r.farms = 20;
-      r.labs = 20; r.tech = 40; r.score = 9999;
+      r.money = 99999;
+      r.industry = 20;
+      r.power = 20;
+      r.farms = 20;
+      r.labs = 20;
+      r.tech = 40;
+      r.score = 9999;
     });
     advanceDay();
     return {
       open: document.querySelector("#result-dialog").open,
       kicker: document.querySelector("#result-kicker").textContent,
-      title: document.querySelector("#result-title").textContent
+      title: document.querySelector("#result-title").textContent,
     };
   });
-  add("Yenilgi ekranı doğru gösteriliyor",
-    lose.open === true && lose.kicker === "DÖNEM BİTTİ" && lose.title === "Dönem tamamlandı",
-    JSON.stringify(lose));
+  add(
+    "Yenilgi ekranı doğru gösteriliyor",
+    lose.open === true &&
+      lose.kicker === "DÖNEM BİTTİ" &&
+      lose.title === "Dönem tamamlandı",
+    JSON.stringify(lose),
+  );
 
   // 9) Biten oyunu kaydet → yükle → sonuç ekranı geri gelir
   const roundtrip = await page.evaluate(() => {
@@ -150,11 +214,14 @@ const { openGame, report } = require("./harness");
     return {
       ended: state.ended,
       resultOpen: document.querySelector("#result-dialog").open,
-      indicator: document.querySelector("#save-indicator").textContent
+      indicator: document.querySelector("#save-indicator").textContent,
     };
   });
-  add("Biten kayıt yüklenince sonuç ekranı geri geliyor",
-    roundtrip.ended === true && roundtrip.resultOpen === true, JSON.stringify(roundtrip));
+  add(
+    "Biten kayıt yüklenince sonuç ekranı geri geliyor",
+    roundtrip.ended === true && roundtrip.resultOpen === true,
+    JSON.stringify(roundtrip),
+  );
 
   // 10) PWA ikonları sunucudan erişilebilir
   const iconStatus = await page.evaluate(async () => {
@@ -168,12 +235,20 @@ const { openGame, report } = require("./harness");
     }
     return results;
   });
-  add("PWA ikonları sunucudan geliyor",
-    iconStatus["icons/icon-192.png"] === 200 && iconStatus["icons/icon-512.png"] === 200 &&
-    iconStatus["icons/icon-192.png-size"] > 500 && iconStatus["icons/icon-512.png-size"] > 1000,
-    JSON.stringify(iconStatus));
+  add(
+    "PWA ikonları sunucudan geliyor",
+    iconStatus["icons/icon-192.png"] === 200 &&
+      iconStatus["icons/icon-512.png"] === 200 &&
+      iconStatus["icons/icon-192.png-size"] > 500 &&
+      iconStatus["icons/icon-512.png-size"] > 1000,
+    JSON.stringify(iconStatus),
+  );
 
-  add("FAZ 4 boyunca konsol hatası yok", errors.length === 0, errors.join(" | "));
+  add(
+    "FAZ 4 boyunca konsol hatası yok",
+    errors.length === 0,
+    errors.join(" | "),
+  );
 
   const ok = report(results);
   await browser.close();

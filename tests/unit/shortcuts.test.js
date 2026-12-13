@@ -20,7 +20,7 @@ const dataFiles = [
   "src/core/history.js",
   "src/core/achievements.js",
   "src/core/shortcuts.js",
-  "src/core/save-validation.js"
+  "src/core/save-validation.js",
 ];
 
 function readProjectFile(file) {
@@ -39,7 +39,9 @@ const data = loadData();
 
 test("kısayol haritası beklenen tuşları tanımlar", () => {
   assert.deepEqual(
-    Object.entries(data.shortcuts.SHORTCUTS).map(([key, action]) => `${key}:${action}`).sort(),
+    Object.entries(data.shortcuts.SHORTCUTS)
+      .map(([key, action]) => `${key}:${action}`)
+      .sort(),
     [
       " :toggle-pause",
       "1:speed-1",
@@ -49,14 +51,17 @@ test("kısayol haritası beklenen tuşları tanımlar", () => {
       "Spacebar:toggle-pause",
       "L:load",
       "s:save",
-      "l:load"
-    ].sort()
+      "l:load",
+    ].sort(),
   );
 });
 
 test("çözümleyici temel tuşları doğru eylemlere bağlar", () => {
   assert.equal(data.shortcuts.resolveShortcut({ key: " " }), "toggle-pause");
-  assert.equal(data.shortcuts.resolveShortcut({ key: "Spacebar" }), "toggle-pause");
+  assert.equal(
+    data.shortcuts.resolveShortcut({ key: "Spacebar" }),
+    "toggle-pause",
+  );
   assert.equal(data.shortcuts.resolveShortcut({ key: "1" }), "speed-1");
   assert.equal(data.shortcuts.resolveShortcut({ key: "2" }), "speed-2");
   assert.equal(data.shortcuts.resolveShortcut({ key: "3" }), "speed-3");
@@ -67,9 +72,18 @@ test("çözümleyici temel tuşları doğru eylemlere bağlar", () => {
 });
 
 test("düzenleyici tuşlar ve bilinmeyen tuşlar yok sayılır", () => {
-  assert.equal(data.shortcuts.resolveShortcut({ key: "s", ctrlKey: true }), null);
-  assert.equal(data.shortcuts.resolveShortcut({ key: "s", metaKey: true }), null);
-  assert.equal(data.shortcuts.resolveShortcut({ key: "1", altKey: true }), null);
+  assert.equal(
+    data.shortcuts.resolveShortcut({ key: "s", ctrlKey: true }),
+    null,
+  );
+  assert.equal(
+    data.shortcuts.resolveShortcut({ key: "s", metaKey: true }),
+    null,
+  );
+  assert.equal(
+    data.shortcuts.resolveShortcut({ key: "1", altKey: true }),
+    null,
+  );
   assert.equal(data.shortcuts.resolveShortcut({ key: "Enter" }), null);
   assert.equal(data.shortcuts.resolveShortcut({ key: "q" }), null);
   assert.equal(data.shortcuts.resolveShortcut(null), null);
@@ -93,7 +107,10 @@ test("oyun kodu klavye olaylarını çözümleyiciye bağlar", () => {
 
 test("girdi odaktayken kısayollar tetiklenmez", () => {
   const game = readGameBundle();
-  const handler = game.slice(game.indexOf("function handleShortcut("), game.indexOf("document.addEventListener(\"keydown\""));
+  const handler = game.slice(
+    game.indexOf("function handleShortcut("),
+    game.indexOf('document.addEventListener("keydown"'),
+  );
   assert.match(handler, /input, select, textarea, button/);
   assert.match(handler, /dialog\[open\]/);
 });
@@ -111,10 +128,14 @@ test("arayüz kısayol ipuçlarını gösterir", () => {
 
 test("kısayol modülü sayfada game.js'den önce yüklenir", () => {
   const html = readProjectFile("index.html");
-  const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
-    .map((match) => match[1]);
+  const scriptPaths = [
+    ...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g),
+  ].map((match) => match[1]);
   const shortcutIndex = scriptPaths.indexOf("src/core/shortcuts.js");
   const gameIndex = scriptPaths.indexOf("src/app/core.js");
   assert.ok(shortcutIndex >= 0, "kısayol modülü sayfada yükleniyor");
-  assert.ok(shortcutIndex < gameIndex, "kısayol modülü game.js'den önce yüklenmeli");
+  assert.ok(
+    shortcutIndex < gameIndex,
+    "kısayol modülü game.js'den önce yüklenmeli",
+  );
 });

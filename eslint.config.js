@@ -10,9 +10,13 @@ const globals = require("globals");
 function collectAppGlobals() {
   const appDir = path.join(__dirname, "src/app");
   const names = new Set();
-  for (const file of fs.readdirSync(appDir).filter((name) => name.endsWith(".js"))) {
+  for (const file of fs
+    .readdirSync(appDir)
+    .filter((name) => name.endsWith(".js"))) {
     const source = fs.readFileSync(path.join(appDir, file), "utf8");
-    for (const match of source.matchAll(/^(?:const|let|function)\s+([A-Za-z_$][\w$]*)/gm)) {
+    for (const match of source.matchAll(
+      /^(?:const|let|function)\s+([A-Za-z_$][\w$]*)/gm,
+    )) {
       names.add(match[1]);
     }
     for (const match of source.matchAll(/^const\s*\{([^}]+)\}\s*=/gm)) {
@@ -29,15 +33,18 @@ function collectAppGlobals() {
 
 const appGlobals = collectAppGlobals();
 
-const noUnusedVars = ["error", {
-  args: "after-used",
-  argsIgnorePattern: "^_",
-  caughtErrors: "none"
-}];
+const noUnusedVars = [
+  "error",
+  {
+    args: "after-used",
+    argsIgnorePattern: "^_",
+    caughtErrors: "none",
+  },
+];
 
 module.exports = [
   {
-    ignores: ["node_modules/**", "dist/**", "icons/**", "coverage/**"]
+    ignores: ["node_modules/**", "dist/**", "icons/**", "coverage/**"],
   },
   js.configs.recommended,
   {
@@ -49,15 +56,15 @@ module.exports = [
         ...globals.browser,
         ...globals.serviceworker,
         ...appGlobals,
-        globalThis: "readonly"
-      }
+        globalThis: "readonly",
+      },
     },
     rules: {
       "no-var": "error",
       "prefer-const": "error",
       eqeqeq: ["error", "smart"],
-      "no-unused-vars": noUnusedVars
-    }
+      "no-unused-vars": noUnusedVars,
+    },
   },
   {
     // Uygulama iskeleti: üst düzey değişkenler ve fonksiyonlar klasik script
@@ -67,21 +74,27 @@ module.exports = [
       "prefer-const": "off",
       "no-redeclare": ["error", { builtinGlobals: false }],
       "no-global-assign": "off",
-      "no-unused-vars": "off"
-    }
+      "no-unused-vars": "off",
+    },
   },
   {
-    files: ["tests/**/*.js", "eslint.config.js", "*.cjs", "main.cjs", "preload.cjs"],
+    files: [
+      "tests/**/*.js",
+      "eslint.config.js",
+      "*.cjs",
+      "main.cjs",
+      "preload.cjs",
+    ],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "commonjs",
       globals: {
-        ...globals.node
-      }
+        ...globals.node,
+      },
     },
     rules: {
-      "no-unused-vars": noUnusedVars
-    }
+      "no-unused-vars": noUnusedVars,
+    },
   },
   {
     // E2E dosyalarındaki evaluate geri çağrıları tarayıcı bağlamında çalışır
@@ -90,8 +103,8 @@ module.exports = [
       globals: {
         ...globals.node,
         ...globals.browser,
-        ...appGlobals
-      }
-    }
-  }
+        ...appGlobals,
+      },
+    },
+  },
 ];

@@ -9,7 +9,8 @@ const { openGame, report } = require("./harness");
 (async () => {
   const { browser, page, errors } = await openGame();
   const results = [];
-  const add = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
+  const add = (name, ok, detail) =>
+    results.push({ name, ok: Boolean(ok), detail });
 
   // ---- Tam akış: seç → başlat → yatırım → araştırma → diplomasi → olay → kayıt → yükle ----
   await page.click('.country-option[data-country="turkiye"]');
@@ -19,7 +20,8 @@ const { openGame, report } = require("./harness");
   const flow = await page.evaluate(() => {
     const log = [];
     // Yatırım
-    state.money = 5000; state.energy = 300;
+    state.money = 5000;
+    state.energy = 300;
     render();
     document.querySelector('.project-card[data-project="industry"]').click();
     log.push(`yatırım:${state.industry}`);
@@ -41,8 +43,11 @@ const { openGame, report } = require("./harness");
     log.push(`kayıt:${document.querySelector("#save-indicator").textContent}`);
     return log;
   });
-  add("Tam akış adımları çalışıyor", flow.length === 5 && flow[3] === "politika:growth",
-    flow.join(" | "));
+  add(
+    "Tam akış adımları çalışıyor",
+    flow.length === 5 && flow[3] === "politika:growth",
+    flow.join(" | "),
+  );
 
   const loaded = await page.evaluate(() => {
     const dayBefore = state.day;
@@ -53,34 +58,53 @@ const { openGame, report } = require("./harness");
       industry: state.industry,
       researched: state.researched.length,
       trades: state.diplomacy.filter((d) => d.trade).length,
-      taxPolicy: state.taxPolicy
+      taxPolicy: state.taxPolicy,
     };
   });
-  add("Kayıt→yükleme veri bütünlüğünü koruyor",
-    loaded.researched >= 1 && loaded.trades >= 1 && loaded.taxPolicy === "growth",
-    JSON.stringify(loaded));
+  add(
+    "Kayıt→yükleme veri bütünlüğünü koruyor",
+    loaded.researched >= 1 &&
+      loaded.trades >= 1 &&
+      loaded.taxPolicy === "growth",
+    JSON.stringify(loaded),
+  );
 
   // ---- Güvenlik: bozuk/elle değiştirilmiş kayıt reddedilmeli ----
   const tamper = await page.evaluate(() => {
     const raw = localStorage.getItem("yeni-ufuklar-save-v1-slot-1");
     const saved = JSON.parse(raw);
-    const before = { day: state.day, money: state.money, country: state.countryId };
+    const before = {
+      day: state.day,
+      money: state.money,
+      country: state.countryId,
+    };
     saved.state.money = 999999999;
     saved.state.countryId = "abd";
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", JSON.stringify(saved));
     loadGame();
-    const after = { day: state.day, money: state.money, country: state.countryId };
+    const after = {
+      day: state.day,
+      money: state.money,
+      country: state.countryId,
+    };
     const toast = document.querySelector("#toast").textContent;
     // Temiz kayıt geri yükle
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", raw);
     loadGame();
     return { before, after, toast, restored: state.countryId };
   });
-  add("Bozuk/ele geçirilmiş kayıt reddediliyor",
-    tamper.after.country === tamper.before.country && tamper.after.money === tamper.before.money &&
-    /uyumsuz|bozuk|okunamadı/i.test(tamper.toast),
-    JSON.stringify(tamper));
-  add("Temiz kayıt geri yüklenebiliyor", tamper.restored === "turkiye", JSON.stringify(tamper));
+  add(
+    "Bozuk/ele geçirilmiş kayıt reddediliyor",
+    tamper.after.country === tamper.before.country &&
+      tamper.after.money === tamper.before.money &&
+      /uyumsuz|bozuk|okunamadı/i.test(tamper.toast),
+    JSON.stringify(tamper),
+  );
+  add(
+    "Temiz kayıt geri yüklenebiliyor",
+    tamper.restored === "turkiye",
+    JSON.stringify(tamper),
+  );
 
   // ---- UI/UX tutarlılığı ----
   const ui = await page.evaluate(() => {
@@ -98,31 +122,57 @@ const { openGame, report } = require("./harness");
       saveVisible: visible("#save-button"),
       speedVisible: visible("#speed-select"),
       title: document.querySelector("#page-title").textContent,
-      dialogsHaveLabel: ["setup-dialog", "event-dialog", "result-dialog"].every((id) => {
-        const dialog = document.querySelector(`#${id}`);
-        const labelId = dialog.getAttribute("aria-labelledby");
-        return Boolean(labelId && document.getElementById(labelId));
-      }),
-      liveRegions: document.querySelectorAll("[aria-live]").length
+      dialogsHaveLabel: ["setup-dialog", "event-dialog", "result-dialog"].every(
+        (id) => {
+          const dialog = document.querySelector(`#${id}`);
+          const labelId = dialog.getAttribute("aria-labelledby");
+          return Boolean(labelId && document.getElementById(labelId));
+        },
+      ),
+      liveRegions: document.querySelectorAll("[aria-live]").length,
     };
   });
   add("Sürüm rozeti güncel (0.4.0)", ui.version === "0.4.0", ui.version);
-  add("Tüm paneller görünür (kısayol, tarihçe, danışman, başarım)",
-    ui.shortcutHint && ui.historyPanel && ui.advisorPanel && ui.achievementsPanel, JSON.stringify(ui));
-  add("HUD kontrolleri görünür (ses, kayıt, hız)",
-    ui.muteVisible && ui.saveVisible && ui.speedVisible);
-  add("Diğerlendirme etiketleri eksiksiz (aria-labelledby)", ui.dialogsHaveLabel === true);
-  add("Canlı bölge (aria-live) tanımlı", ui.liveRegions >= 3, `=${ui.liveRegions}`);
+  add(
+    "Tüm paneller görünür (kısayol, tarihçe, danışman, başarım)",
+    ui.shortcutHint &&
+      ui.historyPanel &&
+      ui.advisorPanel &&
+      ui.achievementsPanel,
+    JSON.stringify(ui),
+  );
+  add(
+    "HUD kontrolleri görünür (ses, kayıt, hız)",
+    ui.muteVisible && ui.saveVisible && ui.speedVisible,
+  );
+  add(
+    "Diğerlendirme etiketleri eksiksiz (aria-labelledby)",
+    ui.dialogsHaveLabel === true,
+  );
+  add(
+    "Canlı bölge (aria-live) tanımlı",
+    ui.liveRegions >= 3,
+    `=${ui.liveRegions}`,
+  );
 
   // ---- Erişilebilirlik: klavye odak ve atlama bağlantısı ----
   const a11y = await page.evaluate(() => ({
     skipLink: Boolean(document.querySelector(".skip-link")),
-    pauseLabel: document.querySelector("#pause-button").getAttribute("aria-label"),
-    muteLabel: document.querySelector("#mute-button").getAttribute("aria-label"),
-    focusOutline: getComputedStyle(document.documentElement).getPropertyValue("--green").trim()
+    pauseLabel: document
+      .querySelector("#pause-button")
+      .getAttribute("aria-label"),
+    muteLabel: document
+      .querySelector("#mute-button")
+      .getAttribute("aria-label"),
+    focusOutline: getComputedStyle(document.documentElement)
+      .getPropertyValue("--green")
+      .trim(),
   }));
-  add("Atlama bağlantısı ve etiketli düğmeler mevcut",
-    a11y.skipLink && Boolean(a11y.pauseLabel) && Boolean(a11y.muteLabel), JSON.stringify(a11y));
+  add(
+    "Atlama bağlantısı ve etiketli düğmeler mevcut",
+    a11y.skipLink && Boolean(a11y.pauseLabel) && Boolean(a11y.muteLabel),
+    JSON.stringify(a11y),
+  );
 
   // ---- Performans metrikleri ----
   const perf = await page.evaluate(() => {
@@ -140,13 +190,29 @@ const { openGame, report } = require("./harness");
       renderMaxMs: Number(samples[49].toFixed(2)),
       saveBytes: saveRaw.length,
       domNodes: document.querySelectorAll("*").length,
-      loadMs: Math.round(nav.domContentLoadedEventEnd || 0)
+      loadMs: Math.round(nav.domContentLoadedEventEnd || 0),
     };
   });
-  add("Render hızlı (median < 16ms)", perf.renderMedianMs < 16, JSON.stringify(perf));
-  add("Kayıt boyutu sınır altında (<256KB)", perf.saveBytes < 256000, `${perf.saveBytes} bayt`);
-  add("DOM makul boyutta (<2000 düğüm)", perf.domNodes < 2000, `=${perf.domNodes}`);
-  add("Sayfa hızlı yükleniyor (<1500ms)", perf.loadMs < 1500, `${perf.loadMs}ms`);
+  add(
+    "Render hızlı (median < 16ms)",
+    perf.renderMedianMs < 16,
+    JSON.stringify(perf),
+  );
+  add(
+    "Kayıt boyutu sınır altında (<256KB)",
+    perf.saveBytes < 256000,
+    `${perf.saveBytes} bayt`,
+  );
+  add(
+    "DOM makul boyutta (<2000 düğüm)",
+    perf.domNodes < 2000,
+    `=${perf.domNodes}`,
+  );
+  add(
+    "Sayfa hızlı yükleniyor (<1500ms)",
+    perf.loadMs < 1500,
+    `${perf.loadMs}ms`,
+  );
 
   // ---- Veri bütünlüğü ----
   const integrity = await page.evaluate(() => ({
@@ -156,16 +222,29 @@ const { openGame, report } = require("./harness");
     achievements: globalThis.YeniUfuklarData.achievements.length,
     leaderboardRows: document.querySelectorAll(".leader-row").length,
     saveValid: globalThis.YeniUfuklarData.validateSave(
-      JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-1"))
-    )
+      JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-1")),
+    ),
   }));
-  add("İçerik sayıları tutarlı (6/16/10/10)",
-    integrity.countries === 6 && integrity.events === 16 &&
-    integrity.research === 10 && integrity.achievements === 10, JSON.stringify(integrity));
-  add("Liderlik tablosu 6 ülke", integrity.leaderboardRows === 6, `=${integrity.leaderboardRows}`);
+  add(
+    "İçerik sayıları tutarlı (6/16/10/10)",
+    integrity.countries === 6 &&
+      integrity.events === 16 &&
+      integrity.research === 10 &&
+      integrity.achievements === 10,
+    JSON.stringify(integrity),
+  );
+  add(
+    "Liderlik tablosu 6 ülke",
+    integrity.leaderboardRows === 6,
+    `=${integrity.leaderboardRows}`,
+  );
   add("Kayıt dosyası doğrulamadan geçiyor", integrity.saveValid === true);
 
-  add("FİNAL boyunca konsol hatası yok", errors.length === 0, errors.join(" | "));
+  add(
+    "FİNAL boyunca konsol hatası yok",
+    errors.length === 0,
+    errors.join(" | "),
+  );
 
   const ok = report(results);
   await browser.close();

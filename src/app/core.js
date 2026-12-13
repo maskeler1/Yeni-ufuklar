@@ -1,14 +1,35 @@
 "use strict";
 
-const { DAY_LIMIT, WINNING_SCORE, TICK_DURATION, SAVE_KEY, difficultySettings } = globalThis.YeniUfuklarData.config;
-const { countries, projects, researchTopics, regions, randomEvents } = globalThis.YeniUfuklarData;
-const { createHistoryEntry, pushHistory, historySeries, sparklinePoints } = globalThis.YeniUfuklarData.history;
+const {
+  DAY_LIMIT,
+  WINNING_SCORE,
+  TICK_DURATION,
+  SAVE_KEY,
+  difficultySettings,
+  MODES,
+  DEFAULT_MODE,
+  LEGACY_MODE,
+  isMode,
+  resolveMode,
+  dayLimitFor,
+} = globalThis.YeniUfuklarData.config;
+const { countries, projects, researchTopics, regions, randomEvents } =
+  globalThis.YeniUfuklarData;
+const { createHistoryEntry, pushHistory, historySeries, sparklinePoints } =
+  globalThis.YeniUfuklarData.history;
 const { achievements } = globalThis.YeniUfuklarData;
-const { evaluateAchievements, achievementById } = globalThis.YeniUfuklarData.achievementEngine;
+const { evaluateAchievements, achievementById } =
+  globalThis.YeniUfuklarData.achievementEngine;
 const { resolveShortcut } = globalThis.YeniUfuklarData.shortcuts;
 const { getAdvisorTip } = globalThis.YeniUfuklarData.advisor;
-const { play: playSfx, isEnabled: sfxEnabled, setEnabled: setSfxEnabled,
-  startMusic, isMusicEnabled, setMusicEnabled } = globalThis.YeniUfuklarData.sfx;
+const {
+  play: playSfx,
+  isEnabled: sfxEnabled,
+  setEnabled: setSfxEnabled,
+  startMusic,
+  isMusicEnabled,
+  setMusicEnabled,
+} = globalThis.YeniUfuklarData.sfx;
 const war = globalThis.YeniUfuklarData.war;
 
 const elements = {
@@ -28,6 +49,7 @@ const elements = {
   importFile: document.querySelector("#import-file"),
   speed: document.querySelector("#speed-select"),
   difficulty: document.querySelector("#difficulty-select"),
+  modeSelect: document.querySelector("#mode-select"),
   taxPolicy: document.querySelector("#tax-policy"),
   policyDescription: document.querySelector("#policy-description"),
   newGame: document.querySelector("#new-game-button"),
@@ -93,7 +115,7 @@ const elements = {
   mapCard: document.querySelector("#map-country-card"),
   mapCardFlag: document.querySelector("#map-card-flag"),
   mapCardName: document.querySelector("#map-card-name"),
-  mapCardDetail: document.querySelector("#map-card-detail")
+  mapCardDetail: document.querySelector("#map-card-detail"),
 };
 
 let state = null;
@@ -111,7 +133,7 @@ let resultShown = false;
 const eventFallbackChoice = {
   title: "Beklemeyi seç",
   detail: "Olayı izle; karar bir sonraki güne ertelenir.",
-  effect: {}
+  effect: {},
 };
 
 function countryById(id) {
@@ -119,14 +141,36 @@ function countryById(id) {
 }
 
 function formatNumber(value) {
-  return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.floor(value));
+  return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(
+    Math.floor(value),
+  );
 }
 
 const fiscalPolicies = {
-  balanced: { income: 1, stability: 0, description: "Gelir ve istikrar arasında dengeli yaklaşım; ek bonus veya ceza yok." },
-  growth: { income: 1.15, stability: -0.1, description: "Gelir %15 artar; büyümenin istikrar üzerindeki günlük baskısı hafiftir." },
-  austerity: { income: 0.95, stability: 0.15, description: "Gelir yalnızca %5 azalır; tasarruf istikrarı kademeli olarak güçlendirir." },
-  welfare: { income: 0.9, stability: 0.3, description: "Gelir %10 azalır; sosyal refah istikrarı daha güçlü biçimde artırır." }
+  balanced: {
+    income: 1,
+    stability: 0,
+    description:
+      "Gelir ve istikrar arasında dengeli yaklaşım; ek bonus veya ceza yok.",
+  },
+  growth: {
+    income: 1.15,
+    stability: -0.1,
+    description:
+      "Gelir %15 artar; büyümenin istikrar üzerindeki günlük baskısı hafiftir.",
+  },
+  austerity: {
+    income: 0.95,
+    stability: 0.15,
+    description:
+      "Gelir yalnızca %5 azalır; tasarruf istikrarı kademeli olarak güçlendirir.",
+  },
+  welfare: {
+    income: 0.9,
+    stability: 0.3,
+    description:
+      "Gelir %10 azalır; sosyal refah istikrarı daha güçlü biçimde artırır.",
+  },
 };
 
 function ratesFor(game) {
@@ -136,23 +180,37 @@ function ratesFor(game) {
   const foodMultiplier = game.multipliers?.food ?? 1;
   const scienceMultiplier = game.multipliers?.science ?? 1;
   return {
-    money: Math.floor((20 + game.industry * 13 + treaties.filter((entry) => entry.trade).length * 5) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1) * (fiscalPolicies[game.taxPolicy]?.income ?? 1)),
-    energy: Math.floor((game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier),
+    money: Math.floor(
+      (20 +
+        game.industry * 13 +
+        treaties.filter((entry) => entry.trade).length * 5) *
+        incomeMultiplier *
+        (difficultySettings[game.difficulty]?.playerIncome ?? 1) *
+        (fiscalPolicies[game.taxPolicy]?.income ?? 1),
+    ),
+    energy: Math.floor(
+      (game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier,
+    ),
     food: Math.floor((game.farms * 8 - 7) * foodMultiplier),
-    science: Math.floor((game.labs * 2 + game.tech + treaties.filter((entry) => entry.alliance).length * 3) * scienceMultiplier)
+    science: Math.floor(
+      (game.labs * 2 +
+        game.tech +
+        treaties.filter((entry) => entry.alliance).length * 3) *
+        scienceMultiplier,
+    ),
   };
 }
 
 function scoreFor(game) {
   return Math.floor(
     game.industry * 10 +
-    game.power * 7 +
-    game.farms * 5 +
-    game.tech * 12 +
-    game.labs * 7 +
-    game.science * 0.3 +
-    game.money * 0.01 +
-    game.stability * 0.1
+      game.power * 7 +
+      game.farms * 5 +
+      game.tech * 12 +
+      game.labs * 7 +
+      game.science * 0.3 +
+      game.money * 0.01 +
+      game.stability * 0.1,
   );
 }
 
@@ -161,25 +219,26 @@ function createRivals(playerId, difficulty) {
     .filter((country) => country.id !== playerId)
     .map((country, index) => {
       const rival = {
-      id: country.id,
-      name: country.shortName,
-      flag: country.flag,
-      money: country.money,
-      energy: country.energy,
-      food: country.food,
-      science: country.science,
-      industry: country.industry,
-      power: country.power,
-      farms: country.farms,
-      labs: country.labs,
-      tech: country.tech,
-      stability: country.stability,
-        growth: (0.85 + (index % 3) * 0.13) * difficultySettings[difficulty].rivalGrowth,
+        id: country.id,
+        name: country.shortName,
+        flag: country.flag,
+        money: country.money,
+        energy: country.energy,
+        food: country.food,
+        science: country.science,
+        industry: country.industry,
+        power: country.power,
+        farms: country.farms,
+        labs: country.labs,
+        tech: country.tech,
+        stability: country.stability,
+        growth:
+          (0.85 + (index % 3) * 0.13) *
+          difficultySettings[difficulty].rivalGrowth,
         nextDecisionDay: 3 + (index % 3),
-        personality: globalThis.YeniUfuklarData.rivalAI.personalityFor(index)
+        personality: globalThis.YeniUfuklarData.rivalAI.personalityFor(index),
       };
       rival.score = scoreFor(rival);
       return rival;
     });
 }
-

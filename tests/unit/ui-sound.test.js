@@ -22,7 +22,7 @@ const dataFiles = [
   "src/core/shortcuts.js",
   "src/core/advisor.js",
   "src/core/sfx.js",
-  "src/core/save-validation.js"
+  "src/core/save-validation.js",
 ];
 
 function readProjectFile(file) {
@@ -98,10 +98,18 @@ test("PWA ikonları manifestte tanımlı ve dosyalar geçerli PNG", () => {
     const file = path.join(root, icon.src);
     assert.equal(fs.existsSync(file), true, `${icon.src} bulunamalı`);
     const buffer = fs.readFileSync(file);
-    assert.deepEqual([...buffer.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], "PNG imzası");
+    assert.deepEqual(
+      [...buffer.slice(0, 8)],
+      [137, 80, 78, 71, 13, 10, 26, 10],
+      "PNG imzası",
+    );
     const width = buffer.readUInt32BE(16);
     const height = buffer.readUInt32BE(20);
-    assert.equal(`${width}x${height}`, icon.sizes, `${icon.src} boyutu manifestle eşleşmeli`);
+    assert.equal(
+      `${width}x${height}`,
+      icon.sizes,
+      `${icon.src} boyutu manifestle eşleşmeli`,
+    );
     assert.equal(icon.type, "image/png");
   }
 });
@@ -117,8 +125,9 @@ test("service worker ve Electron paketi yeni varlıkları kapsar", () => {
 
 test("ses modülü sayfada game.js'den önce yüklenir", () => {
   const html = readProjectFile("index.html");
-  const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
-    .map((match) => match[1]);
+  const scriptPaths = [
+    ...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g),
+  ].map((match) => match[1]);
   const sfxIndex = scriptPaths.indexOf("src/core/sfx.js");
   const gameIndex = scriptPaths.indexOf("src/app/core.js");
   assert.ok(sfxIndex >= 0, "sfx modülü sayfada yükleniyor");
@@ -135,12 +144,18 @@ test("mobil görünümde yan kolon panelleri sekmeli gruplanır", () => {
     assert.equal(
       (html.match(new RegExp(`data-group="${group}"`, "g")) || []).length >= 2,
       true,
-      `${group} grubunda en az 2 panel olmalı`
+      `${group} grubunda en az 2 panel olmalı`,
     );
   }
   const css = readProjectFile("styles.css");
-  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.side-tabs \{ display: flex; \}/);
-  assert.match(css, /\.side-column \.panel\[data-group\]:not\(\.side-visible\) \{ display: none; \}/);
+  assert.match(
+    css,
+    /@media \(max-width: 600px\)[\s\S]*?\.side-tabs \{ display: flex; \}/,
+  );
+  assert.match(
+    css,
+    /\.side-column \.panel\[data-group\]:not\(\.side-visible\) \{ display: none; \}/,
+  );
   const game = readGameBundle();
   assert.match(game, /function setSideTab\(tab\)/);
   assert.match(game, /setSideTab\("yonetim"\);/);

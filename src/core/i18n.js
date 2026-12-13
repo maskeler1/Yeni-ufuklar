@@ -46,7 +46,8 @@
       "res.perDay": "günlük",
       "map.label": "ETKİ ALANI",
       "map.title": "Dünya haritası",
-      "map.artAria": "Ülkelerin yaklaşık konumlarını gösteren stilize dünya haritası",
+      "map.artAria":
+        "Ülkelerin yaklaşık konumlarını gösteren stilize dünya haritası",
       "hist.label": "KAYNAK TARİÇESİ",
       "hist.sub": "SON GÜNLER",
       "hist.title": "Ekonominin nabzı",
@@ -102,13 +103,20 @@
       "a11y.closeWindow": "Pencereyi kapat",
       "setup.kicker": "BAŞLANGIÇ NOKTANI BELİRLE",
       "setup.title": "Hangi ülkeyi<br><em>yöneteceksin?</em>",
-      "setup.desc": "Dünyanın her ülkesi farklı kaynaklarla başlar. Haritada stratejini seç.",
+      "setup.desc":
+        "Dünyanın her ülkesi farklı kaynaklarla başlar. Haritada stratejini seç.",
       "a11y.countryPicker": "Başlangıç ülkesi",
       "setup.difficulty": "Zorluk",
+      "setup.mode": "Mod",
+      "mode.aria": "Oyun modu",
+      "mode.endless": "Sonsuz",
+      "mode.challenge": "Meydan okuma",
+      "mode.sandbox": "Sandbox",
       "diff.easy": "Kolay",
       "diff.normal": "Normal",
       "diff.hard": "Zor",
-      "setup.hint": "Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı",
+      "setup.hint":
+        "Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı",
       "event.eyebrow": "ULUSAL GELİŞME",
       "event.sub": "GÜNDEM",
       "event.title": "Yeni bir gelişme",
@@ -120,7 +128,7 @@
       "mute.off": "Sesi aç",
       "music.on": "Müziği kapat",
       "music.off": "Müziği aç",
-      "lang.title": "Dil"
+      "lang.title": "Dil",
     },
     en: {
       "a11y.skip": "Skip to content",
@@ -217,13 +225,20 @@
       "a11y.closeWindow": "Close window",
       "setup.kicker": "CHOOSE YOUR STARTING POINT",
       "setup.title": "Which country will<br><em>you govern?</em>",
-      "setup.desc": "Every country starts with different resources. Choose your strategy on the map.",
+      "setup.desc":
+        "Every country starts with different resources. Choose your strategy on the map.",
       "a11y.countryPicker": "Starting country",
       "setup.difficulty": "Difficulty",
+      "setup.mode": "Mode",
+      "mode.aria": "Game mode",
+      "mode.endless": "Endless",
+      "mode.challenge": "Challenge",
+      "mode.sandbox": "Sandbox",
       "diff.easy": "Easy",
       "diff.normal": "Normal",
       "diff.hard": "Hard",
-      "setup.hint": "Real-time · Single player · 60 days · Goal: 220 power score",
+      "setup.hint":
+        "Real-time · Single player · 60 days · Goal: 220 power score",
       "event.eyebrow": "NATIONAL DEVELOPMENT",
       "event.sub": "AGENDA",
       "event.title": "New development",
@@ -235,8 +250,8 @@
       "mute.off": "Unmute sound",
       "music.on": "Turn off music",
       "music.off": "Turn on music",
-      "lang.title": "Language"
-    }
+      "lang.title": "Language",
+    },
   };
 
   let lang = "tr";
@@ -282,7 +297,8 @@
       const setup = document.getElementById("setup-dialog");
       if (setup && setup.open) renderCountryPicker();
     }
-    if (typeof render === "function" && typeof state !== "undefined" && state) render();
+    if (typeof render === "function" && typeof state !== "undefined" && state)
+      render();
   }
 
   function init() {
@@ -296,7 +312,9 @@
     apply();
     const langButton = document.getElementById("lang-button");
     if (langButton) {
-      langButton.addEventListener("click", () => setLang(lang === "tr" ? "en" : "tr"));
+      langButton.addEventListener("click", () =>
+        setLang(lang === "tr" ? "en" : "tr"),
+      );
     }
   }
 
@@ -309,7 +327,7 @@
     STORAGE_KEY,
     get lang() {
       return lang;
-    }
+    },
   };
 
   // Betik vm/test ortamında yüklenirse document olmayabilir

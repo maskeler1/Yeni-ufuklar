@@ -14,15 +14,23 @@ function loadI18n() {
     console,
     localStorage: {
       store: {},
-      getItem(key) { return this.store[key] ?? null; },
-      setItem(key, value) { this.store[key] = String(value); }
+      getItem(key) {
+        return this.store[key] ?? null;
+      },
+      setItem(key, value) {
+        this.store[key] = String(value);
+      },
     },
     document: {
       documentElement: { lang: "tr" },
-      querySelectorAll() { return []; },
-      getElementById() { return null; },
-      addEventListener() {}
-    }
+      querySelectorAll() {
+        return [];
+      },
+      getElementById() {
+        return null;
+      },
+      addEventListener() {},
+    },
   };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
@@ -35,7 +43,11 @@ test("i18n sözlüğü TR ve EN aynı anahtar kümesine sahip", () => {
   const tr = Object.keys(i18n.DICT.tr);
   const en = Object.keys(i18n.DICT.en);
   assert.ok(tr.length >= 100, `sözlük küçük: ${tr.length} anahtar`);
-  assert.deepEqual([...tr].sort(), [...en].sort(), "TR/EN anahtarları eşleşmiyor");
+  assert.deepEqual(
+    [...tr].sort(),
+    [...en].sort(),
+    "TR/EN anahtarları eşleşmiyor",
+  );
   for (const key of tr) {
     assert.ok(i18n.DICT.tr[key].length > 0, `TR boş değer: ${key}`);
     assert.ok(i18n.DICT.en[key].length > 0, `EN boş değer: ${key}`);
@@ -46,7 +58,8 @@ test("index.html'deki tüm data-i18n anahtarları sözlükte var", () => {
   const { i18n } = loadI18n();
   const html = read("index.html");
   const keys = new Set();
-  for (const match of html.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)) keys.add(match[1]);
+  for (const match of html.matchAll(/data-i18n(?:-html)?="([^"]+)"/g))
+    keys.add(match[1]);
   for (const match of html.matchAll(/data-i18n-attr="([^"]+)"/g)) {
     for (const pair of match[1].split(";")) {
       const [, key] = pair.split(":");

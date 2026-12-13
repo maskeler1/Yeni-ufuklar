@@ -1,26 +1,34 @@
 "use strict";
 
 function renderCountryPicker() {
-  elements.countryPicker.innerHTML = countries.map((country) => `
+  elements.countryPicker.innerHTML = countries
+    .map(
+      (country) => `
     <button class="country-option" type="button" data-country="${country.id}" aria-pressed="false">
       <span class="option-flag" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span class="option-copy"><strong>${escapeHtml(country.shortName)}</strong><small>${escapeHtml(country.capital)}</small></span>
       <span class="option-dot" aria-hidden="true"></span>
     </button>
-  `).join("");
+  `,
+    )
+    .join("");
 }
 
 function chooseCountry(id) {
   const country = countryById(id);
   if (!country) return;
   selectedCountryId = id;
-  elements.countryPicker.querySelectorAll(".country-option").forEach((button) => {
-    const selected = button.dataset.country === id;
-    button.classList.toggle("selected", selected);
-    button.setAttribute("aria-pressed", String(selected));
-  });
+  elements.countryPicker
+    .querySelectorAll(".country-option")
+    .forEach((button) => {
+      const selected = button.dataset.country === id;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
   elements.startButton.disabled = false;
-  const startTemplate = globalThis.YeniUfuklarData.i18n?.t("action.startWith") ?? "%s ile ba\u015fla";
+  const startTemplate =
+    globalThis.YeniUfuklarData.i18n?.t("action.startWith") ??
+    "%s ile ba\u015fla";
   elements.startButton.innerHTML = `${escapeHtml(startTemplate.replace("%s", country.shortName))} <span aria-hidden="true">→</span>`;
   document.querySelectorAll(".map-marker").forEach((marker) => {
     marker.classList.toggle("selected", marker.dataset.country === id);
@@ -56,49 +64,70 @@ function selectRegion(regionId) {
 
 function renderRegions() {
   if (!state) {
-    elements.regionList.innerHTML = '<div class="leaderboard-empty">Bölgeleri yönetmek için ülkeni seç.</div>';
+    elements.regionList.innerHTML =
+      '<div class="leaderboard-empty">Bölgeleri yönetmek için ülkeni seç.</div>';
     return;
   }
-  elements.regionList.innerHTML = state.regions.map((region) => {
-    const count = Object.values(region.buildings).reduce((total, buildings) => total + buildings, 0);
-    return `<button type="button" class="region-card${region.id === state.selectedRegion ? " active" : ""}" data-region="${escapeHtml(region.id)}" aria-pressed="${region.id === state.selectedRegion}">
+  elements.regionList.innerHTML = state.regions
+    .map((region) => {
+      const count = Object.values(region.buildings).reduce(
+        (total, buildings) => total + buildings,
+        0,
+      );
+      return `<button type="button" class="region-card${region.id === state.selectedRegion ? " active" : ""}" data-region="${escapeHtml(region.id)}" aria-pressed="${region.id === state.selectedRegion}">
       <span class="region-symbol" aria-hidden="true">${escapeHtml(regions.find((entry) => entry.id === region.id)?.icon ?? "⌖")}</span>
       <span><strong>${escapeHtml(region.name)}</strong><small>${escapeHtml(region.description)}</small></span>
       <span class="region-buildings">${count} yatırım</span>
     </button>`;
-  }).join("");
-  const selected = state.regions.find((region) => region.id === state.selectedRegion);
+    })
+    .join("");
+  const selected = state.regions.find(
+    (region) => region.id === state.selectedRegion,
+  );
   elements.regionSelection.innerHTML = `Seçili bölge: <strong>${escapeHtml(selected?.name ?? "Başkent bölgesi")}</strong>`;
 }
 
 function renderResearch() {
   if (!state) {
-    elements.researchList.innerHTML = '<div class="leaderboard-empty">Araştırmalar oyuna başladıktan sonra açılır.</div>';
+    elements.researchList.innerHTML =
+      '<div class="leaderboard-empty">Araştırmalar oyuna başladıktan sonra açılır.</div>';
     elements.researchLevel.textContent = "SEVİYE 0";
     return;
   }
   elements.researchLevel.textContent = `SEVİYE ${state.researched.length}/${researchTopics.length}`;
-  elements.researchList.innerHTML = researchTopics.map((topic) => {
-    const complete = state.researched.includes(topic.id);
-    const unlocked = !topic.prerequisite || state.researched.includes(topic.prerequisite);
-    const affordable = state.science >= topic.cost && state.money >= topic.money;
-    return `<div class="research-card${complete ? " complete" : ""}">
+  elements.researchList.innerHTML = researchTopics
+    .map((topic) => {
+      const complete = state.researched.includes(topic.id);
+      const unlocked =
+        !topic.prerequisite || state.researched.includes(topic.prerequisite);
+      const affordable =
+        state.science >= topic.cost && state.money >= topic.money;
+      return `<div class="research-card${complete ? " complete" : ""}">
       <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
       <span><strong>${escapeHtml(topic.name)}</strong><small>${escapeHtml(topic.description)} · ${topic.cost} bilim / ¤ ${topic.money}</small></span>
       <button type="button" data-research="${escapeHtml(topic.id)}" ${complete || !unlocked || !affordable || state.ended ? "disabled" : ""}>${complete ? "Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
     </div>`;
-  }).join("");
+    })
+    .join("");
 }
 
 function renderDiplomacy() {
   if (!state) {
-    elements.diplomacyList.innerHTML = '<div class="leaderboard-empty">Diplomasi için önce ülkeni seç.</div>';
+    elements.diplomacyList.innerHTML =
+      '<div class="leaderboard-empty">Diplomasi için önce ülkeni seç.</div>';
     return;
   }
-  elements.diplomacyList.innerHTML = state.diplomacy.map((relation) => {
-    const country = countryById(relation.countryId);
-    const status = relation.alliance ? "İttifak" : relation.pact ? "Saldırmazlık paktı" : relation.trade ? "Ticaret ortağı" : "Bağımsız ilişki";
-    return `<article class="diplomacy-card">
+  elements.diplomacyList.innerHTML = state.diplomacy
+    .map((relation) => {
+      const country = countryById(relation.countryId);
+      const status = relation.alliance
+        ? "İttifak"
+        : relation.pact
+          ? "Saldırmazlık paktı"
+          : relation.trade
+            ? "Ticaret ortağı"
+            : "Bağımsız ilişki";
+      return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
       <div class="diplomacy-actions">
@@ -108,7 +137,8 @@ function renderDiplomacy() {
         <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (¤150 · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
       </div>
     </article>`;
-  }).join("");
+    })
+    .join("");
 }
 
 function addEvent(symbol, title, detail) {
@@ -118,56 +148,75 @@ function addEvent(symbol, title, detail) {
 }
 
 function renderEvents() {
-  elements.eventCount.textContent = String(Math.max(events.length, 1)).padStart(2, "0");
+  elements.eventCount.textContent = String(Math.max(events.length, 1)).padStart(
+    2,
+    "0",
+  );
   if (!events.length) {
-    elements.eventList.innerHTML = '<div class="empty-event"><span class="event-symbol">✦</span><span>Ülkeni seç ve ilk kararını ver.</span></div>';
+    elements.eventList.innerHTML =
+      '<div class="empty-event"><span class="event-symbol">✦</span><span>Ülkeni seç ve ilk kararını ver.</span></div>';
     return;
   }
-  elements.eventList.innerHTML = events.slice(0, 3).map((event) => `
+  elements.eventList.innerHTML = events
+    .slice(0, 3)
+    .map(
+      (event) => `
     <div class="event-item">
       <span class="event-type" aria-hidden="true">${escapeHtml(event.symbol)}</span>
       <span><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.detail)}</small></span>
       <time>GÜN ${String(event.day).padStart(2, "0")}</time>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 }
 
 function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[character]);
+  return String(value).replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
 }
 
 function renderHistory() {
   if (!state || !Array.isArray(state.history) || !state.history.length) {
     elements.historyCount.textContent = "00";
-    elements.historyList.innerHTML = '<div class="leaderboard-empty">Tarihçe için oyuna başla.</div>';
+    elements.historyList.innerHTML =
+      '<div class="leaderboard-empty">Tarihçe için oyuna başla.</div>';
     return;
   }
-  elements.historyCount.textContent = String(state.history.length).padStart(2, "0");
+  elements.historyCount.textContent = String(state.history.length).padStart(
+    2,
+    "0",
+  );
   const resources = [
     { key: "money", label: "HAZİNE", icon: "$" },
     { key: "energy", label: "ENERJİ", icon: "ϟ" },
     { key: "food", label: "GIDA", icon: "✳" },
-    { key: "science", label: "BİLİM", icon: "⌬" }
+    { key: "science", label: "BİLİM", icon: "⌬" },
   ];
-  elements.historyList.innerHTML = resources.map((resource) => {
-    const series = historySeries(state.history, resource.key);
-    const latest = series.length ? series[series.length - 1] : 0;
-    const rising = series.length < 2 || latest >= series[0];
-    const points = sparklinePoints(series, 220, 54);
-    return `<div class="history-row">
+  elements.historyList.innerHTML = resources
+    .map((resource) => {
+      const series = historySeries(state.history, resource.key);
+      const latest = series.length ? series[series.length - 1] : 0;
+      const rising = series.length < 2 || latest >= series[0];
+      const points = sparklinePoints(series, 220, 54);
+      return `<div class="history-row">
       <span class="history-label"><i aria-hidden="true">${resource.icon}</i>${resource.label}</span>
       <svg class="history-spark ${rising ? "up" : "down"}" viewBox="0 0 220 54" preserveAspectRatio="none" role="img" aria-label="${resource.label} eğilimi, ${series.length} günlük">
         <polyline points="${points}" vector-effect="non-scaling-stroke"></polyline>
       </svg>
       <strong class="history-value">${formatNumber(latest)}</strong>
     </div>`;
-  }).join("");
+    })
+    .join("");
 }
 
 function syncAchievements() {
@@ -177,7 +226,12 @@ function syncAchievements() {
   state.achievements = [...(state.achievements ?? []), ...fresh];
   fresh.forEach((id) => {
     const achievement = achievementById(id);
-    if (achievement) addEvent(achievement.icon, `Başarım: ${achievement.title}`, achievement.description);
+    if (achievement)
+      addEvent(
+        achievement.icon,
+        `Başarım: ${achievement.title}`,
+        achievement.description,
+      );
   });
   const latest = achievementById(fresh[fresh.length - 1]);
   if (latest) {
@@ -190,19 +244,22 @@ function syncAchievements() {
 function renderAchievements() {
   const unlocked = Array.isArray(state?.achievements) ? state.achievements : [];
   elements.achievementCount.textContent = `${unlocked.length}/${achievements.length}`;
-  elements.achievementList.innerHTML = achievements.map((achievement) => {
-    const owned = unlocked.includes(achievement.id);
-    return `<div class="achievement-chip${owned ? " unlocked" : ""}" title="${escapeHtml(achievement.description)}">
+  elements.achievementList.innerHTML = achievements
+    .map((achievement) => {
+      const owned = unlocked.includes(achievement.id);
+      return `<div class="achievement-chip${owned ? " unlocked" : ""}" title="${escapeHtml(achievement.description)}">
       <span class="achievement-icon" aria-hidden="true">${owned ? achievement.icon : "🔒"}</span>
       <span class="achievement-copy"><strong>${escapeHtml(achievement.title)}</strong><small>${escapeHtml(achievement.description)}</small></span>
     </div>`;
-  }).join("");
+    })
+    .join("");
 }
 
 function renderAdvisor() {
   const tip = state ? getAdvisorTip(state, { score: scoreFor(state) }) : null;
   if (!tip) {
-    elements.advisorTip.innerHTML = '<div class="leaderboard-empty">Danışman önerileri için oyuna başla.</div>';
+    elements.advisorTip.innerHTML =
+      '<div class="leaderboard-empty">Danışman önerileri için oyuna başla.</div>';
     return;
   }
   elements.advisorTip.innerHTML = `<div class="advisor-card">
@@ -214,12 +271,14 @@ function renderAdvisor() {
 function setResource(id, value, rate, capacity = 1000) {
   const valueElement = elements[id];
   valueElement.textContent = formatNumber(value);
-  elements[`${id}Rate`].textContent = `${rate >= 0 ? "+" : ""}${formatNumber(rate)}`;
+  elements[`${id}Rate`].textContent =
+    `${rate >= 0 ? "+" : ""}${formatNumber(rate)}`;
   const trend = elements[`${id}Trend`];
   trend.textContent = `${rate >= 0 ? "↗" : "↘"} ${rate >= 0 ? "+" : ""}${formatNumber(rate)}`;
   trend.classList.toggle("positive", rate >= 0);
   trend.classList.toggle("negative", rate < 0);
-  elements[`${id}Meter`].style.width = `${Math.max(3, Math.min(100, value / capacity * 100))}%`;
+  elements[`${id}Meter`].style.width =
+    `${Math.max(3, Math.min(100, (value / capacity) * 100))}%`;
 }
 
 function renderMap(country) {
@@ -240,13 +299,22 @@ function renderMap(country) {
 
 function renderLeaderboard() {
   const ranking = getRanking();
-  elements.leaderboard.innerHTML = ranking.map((entry, index) => {
-    const rivalIndex = state.rivals.findIndex((rival) => rival.id === entry.id);
-    const personality = entry.isPlayer ? null :
-      (entry.personality ?? globalThis.YeniUfuklarData.rivalAI.personalityFor(rivalIndex));
-    const icon = personality ? globalThis.YeniUfuklarData.rivalAI.personalityIcons[personality] : "";
-    const label = personality ? globalThis.YeniUfuklarData.rivalAI.personalityLabels[personality] : "";
-    return `
+  elements.leaderboard.innerHTML = ranking
+    .map((entry, index) => {
+      const rivalIndex = state.rivals.findIndex(
+        (rival) => rival.id === entry.id,
+      );
+      const personality = entry.isPlayer
+        ? null
+        : (entry.personality ??
+          globalThis.YeniUfuklarData.rivalAI.personalityFor(rivalIndex));
+      const icon = personality
+        ? globalThis.YeniUfuklarData.rivalAI.personalityIcons[personality]
+        : "";
+      const label = personality
+        ? globalThis.YeniUfuklarData.rivalAI.personalityLabels[personality]
+        : "";
+      return `
     <div class="leader-row${entry.isPlayer ? " is-player" : ""}">
       <span class="leader-rank">${String(index + 1).padStart(2, "0")}</span>
       <span class="leader-flag" aria-hidden="true">${escapeHtml(entry.flag)}</span>
@@ -255,7 +323,8 @@ function renderLeaderboard() {
       <strong class="leader-score">${formatNumber(entry.score)}</strong>
     </div>
   `;
-  }).join("");
+    })
+    .join("");
 }
 
 function render() {
@@ -274,7 +343,10 @@ function render() {
   elements.day.textContent = String(state.day).padStart(2, "0");
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
-  elements.pauseButton.setAttribute("aria-label", state.paused ? "Oyuna devam et" : "Oyunu duraklat");
+  elements.pauseButton.setAttribute(
+    "aria-label",
+    state.paused ? "Oyuna devam et" : "Oyunu duraklat",
+  );
   elements.pauseButton.title = state.paused ? "Devam et" : "Duraklat";
   elements.status.classList.toggle("live", !state.paused && !state.ended);
   elements.status.innerHTML = `<i></i> ${state.ended ? "DÖNEM BİTTİ" : state.paused ? "DURAKLATILDI" : "CANLI"}`;
@@ -285,10 +357,13 @@ function render() {
   elements.stability.textContent = `${state.stability}%`;
   elements.stabilityMeter.style.width = `${state.stability}%`;
   elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} araştırma merkezi`;
-  elements.taxPolicy.value = fiscalPolicies[state.taxPolicy] ? state.taxPolicy : "balanced";
-  elements.policyDescription.textContent = fiscalPolicies[elements.taxPolicy.value].description;
+  elements.taxPolicy.value = fiscalPolicies[state.taxPolicy]
+    ? state.taxPolicy
+    : "balanced";
+  elements.policyDescription.textContent =
+    fiscalPolicies[elements.taxPolicy.value].description;
   elements.score.textContent = formatNumber(score);
-  elements.goalProgress.style.width = `${Math.min(100, score / WINNING_SCORE * 100)}%`;
+  elements.goalProgress.style.width = `${Math.min(100, (score / WINNING_SCORE) * 100)}%`;
   setResource("money", state.money, rates.money, 1800);
   setResource("energy", state.energy, rates.energy, 350);
   setResource("food", state.food, rates.food, 350);
@@ -305,7 +380,9 @@ function render() {
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
     const project = projects[button.dataset.project];
-    button.disabled = state.ended || state.money < project.money || state.energy < project.energy;
+    button.disabled =
+      state.ended ||
+      state.money < project.money ||
+      state.energy < project.energy;
   });
 }
-

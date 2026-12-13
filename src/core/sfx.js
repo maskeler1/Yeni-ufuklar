@@ -37,7 +37,10 @@
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(frequency, start);
     if (Number.isFinite(slideTo)) {
-      oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), start + duration);
+      oscillator.frequency.exponentialRampToValueAtTime(
+        Math.max(1, slideTo),
+        start + duration,
+      );
     }
     amplifier.gain.setValueAtTime(0.0001, start);
     amplifier.gain.exponentialRampToValueAtTime(gain, start + 0.012);
@@ -47,7 +50,12 @@
     oscillator.start(start);
     oscillator.stop(start + duration + 0.03);
     oscillator.onended = () => {
-      try { oscillator.disconnect(); amplifier.disconnect(); } catch (error) { /* yoksay */ }
+      try {
+        oscillator.disconnect();
+        amplifier.disconnect();
+      } catch (error) {
+        /* yoksay */
+      }
     };
   }
 
@@ -62,8 +70,10 @@
       tone(880, 0.12, { when: 0.11, gain: 0.05 });
       tone(1175, 0.24, { when: 0.22, gain: 0.05 });
     },
-    error: () => tone(190, 0.2, { type: "sawtooth", gain: 0.035, slideTo: 120 }),
-    event: () => tone(392, 0.16, { type: "triangle", gain: 0.04, slideTo: 470 })
+    error: () =>
+      tone(190, 0.2, { type: "sawtooth", gain: 0.035, slideTo: 120 }),
+    event: () =>
+      tone(392, 0.16, { type: "triangle", gain: 0.04, slideTo: 470 }),
   };
 
   function play(cue) {
@@ -157,10 +167,24 @@
       nodes.master.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
       global.setTimeout(() => {
         nodes.oscillators.forEach((oscillator) => {
-          try { oscillator.stop(); oscillator.disconnect(); } catch (error) { /* yoksay */ }
+          try {
+            oscillator.stop();
+            oscillator.disconnect();
+          } catch (error) {
+            /* yoksay */
+          }
         });
-        try { nodes.lfo.stop(); nodes.lfo.disconnect(); } catch (error) { /* yoksay */ }
-        try { nodes.master.disconnect(); } catch (error) { /* yoksay */ }
+        try {
+          nodes.lfo.stop();
+          nodes.lfo.disconnect();
+        } catch (error) {
+          /* yoksay */
+        }
+        try {
+          nodes.master.disconnect();
+        } catch (error) {
+          /* yoksay */
+        }
       }, 1400);
       return true;
     } catch (error) {
@@ -185,7 +209,14 @@
   }
 
   data.sfx = {
-    play, isEnabled, setEnabled, STORAGE_KEY,
-    startMusic, stopMusic, isMusicEnabled, setMusicEnabled, MUSIC_STORAGE_KEY
+    play,
+    isEnabled,
+    setEnabled,
+    STORAGE_KEY,
+    startMusic,
+    stopMusic,
+    isMusicEnabled,
+    setMusicEnabled,
+    MUSIC_STORAGE_KEY,
   };
 })(globalThis);
