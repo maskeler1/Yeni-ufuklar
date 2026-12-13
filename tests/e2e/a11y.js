@@ -1,0 +1,108 @@
+"use strict";
+
+// A11y — axe-core taraması: kurulum, oyun ve rekor ekranlarında
+// ciddi/kritik erişilebilirlik ihlali olmamalı + mod/rekor ARIA bağları.
+//
+// Çalıştırma: node tests/e2e/a11y.js   (sunucu8080 açıkken)
+
+const { openGame, report } = require("./harness");
+
+// CSP `script-src 'self'` olduğu için axe aynı kökenden URL ile yüklenir.
+const axeUrl = "/node_modules/axe-core/axe.min.js";
+
+(async () => {
+  const { browser, page, errors } = await openGame();
+  const results = [];
+  const add = (name, ok, detail) =>
+    results.push({ name, ok: Boolean(ok), detail });
+
+  await page.addScriptTag({ url: axeUrl });
+
+  const scan = () =>
+    page.evaluate(async () => {
+      const res = await window.axe.run(document, {
+        resultTypes: ["violations"],
+      });
+      return res.violations.map((violation) => ({
+        id: violation.id,
+        impact: violation.impact,
+        nodes: violation.nodes.length,
+      }));
+    });
+  const serious = (violations) =>
+    violations.filter(
+      (violation) =>
+        violation.impact === "serious" || violation.impact === "critical",
+    );
+
+  const setupViolations = await scan();
+  add(
+    "Kurulum ekranında ciddi/kritik axe ihlali yok",
+    serious(setupViolations).length === 0,
+    JSON.stringify(setupViolations),
+  );
+
+  await page.click('.country-option[data-country="turkiye"]');
+  await page.click("#start-button");
+  await page.waitForTimeout(150);
+  const gameViolations = await scan();
+  add(
+    "Oyun ekranında ciddi/kritik axe ihlali yok",
+    serious(gameViolations).length === 0,
+    JSON.stringify(gameViolations),
+  );
+
+  // Mod seçimi + rekor ekranı ARIA
+  const aria = await page.evaluate(() => ({
+    modeDescribedby: document
+      .querySelector("#mode-select")
+      .getAttribute("aria-describedby"),
+    modeLabel: document
+      .querySelector("#mode-select")
+      .getAttribute("aria-label"),
+    resultModal: document
+      .querySelector("#result-dialog")
+      .getAttribute("aria-modal"),
+    resultDescribedby: document
+      .querySelector("#result-dialog")
+      .getAttribute("aria-describedby"),
+    hintExists: Boolean(document.getElementById("setup-hint-text")),
+  }));
+  add(
+    "Mod seçimi ve rekor ekranı ARIA bağlı",
+    aria.modeDescribedby === "setup-hint-text" &&
+      Boolean(aria.modeLabel) &&
+      aria.resultModal === "true" &&
+      aria.resultDescribedby === "result-summary" &&
+      aria.hintExists,
+    JSON.stringify(aria),
+  );
+
+  // Rekor ekranını aç (sonsuz mod yenilgisi) ve tara
+  const resultOpen = await page.evaluate(() => {
+    state.nextEventDay = 999999;
+    state.stability = 0;
+    advanceDay();
+    return document.querySelector("#result-dialog").open;
+  });
+  add("Yenilgi rekor ekranı açılıyor", resultOpen === true, `=${resultOpen}`);
+  const resultViolations = await scan();
+  add(
+    "Rekor ekranında ciddi/kritik axe ihlali yok",
+    serious(resultViolations).length === 0,
+    JSON.stringify(resultViolations),
+  );
+
+  add(
+    "A11y turunda konsol hatası yok",
+    errors.length === 0,
+    errors.join(" | "),
+  );
+
+  const ok = report(results);
+  await browser.close();
+  process.exit(ok ? 0 : 1);
+})().catch((error) => {
+  console.error("A11y doğrulama çöktü:", error);
+  process.exit(1);
+});

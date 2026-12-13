@@ -988,14 +988,16 @@ function applyShortcut(action) {
   }
 }
 
+// Kısayollar form alanlarında (input/textarea/select/button) ve
+// düzenlenebilir metin alanlarında (contenteditable) devre dışıdır.
+function isFormFieldTarget(target) {
+  if (!target || typeof target.matches !== "function") return false;
+  if (target.matches("input, select, textarea, button")) return true;
+  return target.isContentEditable === true;
+}
+
 function handleShortcut(event) {
-  const target = event.target;
-  if (
-    target &&
-    typeof target.matches === "function" &&
-    target.matches("input, select, textarea, button")
-  )
-    return;
+  if (isFormFieldTarget(event.target)) return;
   if (document.querySelector("dialog[open]")) return;
   const action = resolveShortcut(event);
   if (!action) return;
@@ -1081,6 +1083,7 @@ elements.modeSelect?.addEventListener("change", () => {
   } catch (_) {
     /* depolama kapalıysa yoksay */
   }
+  updateSetupHint();
 });
 try {
   const modePreference = localStorage.getItem("yeni-ufuklar-mode");

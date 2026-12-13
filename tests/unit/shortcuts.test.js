@@ -108,10 +108,11 @@ test("oyun kodu klavye olaylarını çözümleyiciye bağlar", () => {
 test("girdi odaktayken kısayollar tetiklenmez", () => {
   const game = readGameBundle();
   const handler = game.slice(
-    game.indexOf("function handleShortcut("),
+    game.indexOf("function isFormFieldTarget("),
     game.indexOf('document.addEventListener("keydown"'),
   );
   assert.match(handler, /input, select, textarea, button/);
+  assert.match(handler, /isContentEditable/);
   assert.match(handler, /dialog\[open\]/);
 });
 

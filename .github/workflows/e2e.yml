@@ -11,6 +11,9 @@ on:
       - "styles.css"
       - "src/**"
       - "tests/**"
+      - "electron/**"
+      - "main.cjs"
+      - "preload.cjs"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/e2e.yml"
@@ -22,6 +25,9 @@ on:
       - "styles.css"
       - "src/**"
       - "tests/**"
+      - "electron/**"
+      - "main.cjs"
+      - "preload.cjs"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/e2e.yml"
@@ -65,4 +71,6 @@ jobs:
           node tests/e2e/faz3.js
           node tests/e2e/faz4.js
           node tests/e2e/ozellikler.js
+          node tests/e2e/a11y.js
+          node tests/e2e/electron-smoke.js
           node tests/e2e/final.js

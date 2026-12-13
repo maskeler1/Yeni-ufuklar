@@ -40,13 +40,15 @@ node tests/e2e/faz3.js       # veri bütünlüğü, başarımlar, dönüm noktal
 node tests/e2e/faz4.js       # ses, kayıt göstergesi, sonuç ekranı, PWA
 node tests/e2e/final.js      # tam oyun akışı ve kayıt bozulmaları
 node tests/e2e/ozellikler.js # "Madde N/16" özellik listesi (savaş, mobil, i18n ...)
+node tests/e2e/a11y.js       # axe-core: kurulum/oyun/rekor ekranı (ciddi ihlal yok)
+node tests/e2e/electron-smoke.js # Electron GUI dumanı (başlatılamazsa atlanır)
 ```
 
 Her dosya kendi kontrol sayısını raporlar; **güncel toplam ve ayrıntılar CI çıktısında görünür**. `ozellikler.js` her yeni özellik için "Madde N/16" bloğu ile büyür.
 
 ### CI
 
-GitHub Actions (`e2e.yml`) her push'ta `npm run lint` → `npm test` → altı e2e dosyasını sırayla koşar; biri kırmızı olursa iş reddedilir.
+GitHub Actions (`e2e.yml`) her push'ta `npm run lint` → `npm test` → e2e dosyalarını sırayla koşar (faz1–4, ozellikler, a11y, electron-smoke, final); biri kırmızı olursa iş reddedilir. Katkı ve mimari notları: [`CONTRIBUTING.md`](CONTRIBUTING.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 Oyun verileri `src/data/`, temel zamanlama ve kayıt sabitleri `src/core/game-config.js` altında tutulur. Tarayıcıda doğrudan açma desteği için bu dosyalar `index.html` içinde oyun kodundan (`src/app/core.js`, `src/app/render.js`, `src/app/actions.js`) önce yüklenir.
 

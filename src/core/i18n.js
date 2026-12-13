@@ -9,7 +9,7 @@
   const DICT = {
     tr: {
       "a11y.skip": "Ana içeriğe geç",
-      "a11y.home": "Yeni Ufuklar ana sayfa",
+      "a11y.home": "YENİ UFUKLAR ÜLKE YÖNETİM SİMÜLATÖRÜ ana sayfa",
       "brand.name": "YENİ UFUKLAR",
       "brand.tagline": "ÜLKE YÖNETİM SİMÜLATÖRÜ",
       "top.season": "KÜRESEL GÖRÜNÜM",
@@ -118,6 +118,8 @@
       "diff.hard": "Zor",
       "setup.hint":
         "Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı",
+      "setup.hintEndless":
+        "Gerçek zamanlı · Tek oyunculu · Sınırsız gün · Hedef: liderlik tablosunda 1. sıra",
       "event.eyebrow": "ULUSAL GELİŞME",
       "event.sub": "GÜNDEM",
       "event.title": "Yeni bir gelişme",
@@ -134,7 +136,7 @@
     },
     en: {
       "a11y.skip": "Skip to content",
-      "a11y.home": "Yeni Ufuklar home",
+      "a11y.home": "NEW HORIZONS NATION MANAGEMENT SIMULATOR home",
       "brand.name": "NEW HORIZONS",
       "brand.tagline": "NATION MANAGEMENT SIMULATOR",
       "top.season": "GLOBAL VIEW",
@@ -242,6 +244,8 @@
       "diff.hard": "Hard",
       "setup.hint":
         "Real-time · Single player · 60 days · Goal: 220 power score",
+      "setup.hintEndless":
+        "Real-time · Single player · Unlimited days · Goal: rank #1 in the leaderboard",
       "event.eyebrow": "NATIONAL DEVELOPMENT",
       "event.sub": "AGENDA",
       "event.title": "New development",

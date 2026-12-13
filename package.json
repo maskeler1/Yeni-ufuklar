@@ -4,6 +4,9 @@
   "description": "Yeni Ufuklar ülke yönetim strateji oyunu",
   "private": true,
   "main": "main.cjs",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
@@ -16,6 +19,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "axe-core": "^4.14.1",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",

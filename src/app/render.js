@@ -13,6 +13,15 @@ globalThis.YeniUfuklarData.perf = perfStats;
 let historySignature = null;
 let historyDrawAt = 0;
 
+// Kurulum ipucu seçili moda göre dinamiktir (ARIA describedby hedefi).
+function updateSetupHint() {
+  const hint = document.getElementById("setup-hint-text");
+  if (!hint) return;
+  const mode = resolveMode(elements.modeSelect?.value);
+  const key = mode === "challenge" ? "setup.hint" : "setup.hintEndless";
+  hint.textContent = globalThis.YeniUfuklarData.i18n.t(key);
+}
+
 function renderCountryPicker() {
   elements.countryPicker.innerHTML = countries
     .map(
@@ -25,6 +34,7 @@ function renderCountryPicker() {
   `,
     )
     .join("");
+  updateSetupHint();
 }
 
 function chooseCountry(id) {

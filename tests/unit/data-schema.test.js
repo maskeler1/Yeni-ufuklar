@@ -1009,3 +1009,11 @@ test("performans: tarihçe çizim throttling ve ölçüm sayaçları", () => {
   // Tarihçe halkası120 gün (FAZ3 teyidi)
   assert.equal(data.history.HISTORY_LIMIT, 120);
 });
+
+test("kısayollar form alanlarını ve contenteditable'ı kapsar", () => {
+  const game = readGameBundle();
+  assert.match(game, /function isFormFieldTarget\(target\)/);
+  assert.match(game, /target\.matches\("input, select, textarea, button"\)/);
+  assert.match(game, /target\.isContentEditable === true/);
+  assert.match(game, /if \(isFormFieldTarget\(event\.target\)\) return;/);
+});

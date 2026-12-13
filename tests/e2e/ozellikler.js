@@ -184,11 +184,31 @@ const { openGame, report } = require("./harness");
     const day3 = document.querySelector("#advisor-tip").textContent;
     state.day = 4;
     render();
+    // Mod ipucu mod-duyarlı: sonsuz → liderlik hedefi, challenge → 220 puan
+    const modeSelect = document.querySelector("#mode-select");
+    const readHint = () =>
+      document.querySelector("#setup-hint-text")?.textContent ?? "";
+    modeSelect.value = "endless";
+    modeSelect.dispatchEvent(new Event("change"));
+    const endlessHint = readHint();
+    modeSelect.value = "challenge";
+    modeSelect.dispatchEvent(new Event("change"));
+    const challengeHint = readHint();
+    modeSelect.value = "endless";
+    modeSelect.dispatchEvent(new Event("change"));
     return {
       day1,
       day2,
       day3,
-      setupHint: document.querySelector(".setup-hint")?.textContent ?? "",
+      endlessHint,
+      challengeHint,
+      modeDescribedby: modeSelect.getAttribute("aria-describedby"),
+      resultModal: document
+        .querySelector("#result-dialog")
+        .getAttribute("aria-modal"),
+      resultDescribedby: document
+        .querySelector("#result-dialog")
+        .getAttribute("aria-describedby"),
     };
   });
   add(
@@ -207,9 +227,24 @@ const { openGame, report } = require("./harness");
     tutorial.day3.slice(0, 60),
   );
   add(
-    "Kurulum ekranı 220 puan hedefini gösteriyor",
-    tutorial.setupHint.includes("220 güç puanı"),
-    tutorial.setupHint,
+    "Kurulum ipucu moda göre hedef gösteriyor",
+    tutorial.challengeHint.includes("220 güç puanı") &&
+      tutorial.endlessHint.includes("liderlik tablosunda"),
+    JSON.stringify({
+      endless: tutorial.endlessHint,
+      challenge: tutorial.challengeHint,
+    }),
+  );
+  add(
+    "Mod seçimi ve rekor ekranı ARIA bağlı",
+    tutorial.modeDescribedby === "setup-hint-text" &&
+      tutorial.resultModal === "true" &&
+      tutorial.resultDescribedby === "result-summary",
+    JSON.stringify({
+      describedby: tutorial.modeDescribedby,
+      modal: tutorial.resultModal,
+      resultDescribedby: tutorial.resultDescribedby,
+    }),
   );
 
   // ---- 6/16 Rakip kişilikleri ----

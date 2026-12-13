@@ -35,7 +35,7 @@
     <a class="skip-link" href="#main-content" data-i18n="a11y.skip">Ana içeriğe geç</a>
     <div class="app-shell">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="Yeni Ufuklar ana sayfa" data-i18n-attr="aria-label:a11y.home">
+        <a class="brand" href="#">
           <span class="brand-mark" aria-hidden="true">N</span>
           <span class="brand-copy">
             <strong data-i18n="brand.name">YENİ UFUKLAR</strong>
@@ -330,13 +330,13 @@
           </select>
         </label>
         <label class="difficulty-picker mode-picker"><span data-i18n="setup.mode">Mod</span>
-          <select id="mode-select" aria-label="Oyun modu" data-i18n-attr="aria-label:mode.aria">
+          <select id="mode-select" aria-label="Oyun modu" aria-describedby="setup-hint-text" data-i18n-attr="aria-label:mode.aria">
             <option value="endless" selected data-i18n="mode.endless">Sonsuz</option>
             <option value="challenge" data-i18n="mode.challenge">Meydan okuma</option>
             <option value="sandbox" data-i18n="mode.sandbox">Sandbox</option>
           </select>
         </label>
-        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span data-i18n="setup.hint">Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı</span></span><button class="start-button" id="start-button" type="button" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
+        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint" data-i18n-dynamic>Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı</span></span><button class="start-button" id="start-button" type="button" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
       </form>
     </dialog>
     <dialog class="event-dialog" id="event-dialog" aria-labelledby="event-title">
@@ -347,7 +347,7 @@
         <div class="event-choices" id="event-choices"></div>
       </div>
     </dialog>
-    <dialog class="result-dialog" id="result-dialog" aria-labelledby="result-title">
+    <dialog class="result-dialog" id="result-dialog" aria-labelledby="result-title" aria-describedby="result-summary" aria-modal="true">
       <div class="result-shell">
         <p class="eyebrow"><span data-i18n="result.eyebrow">DÖNEM SONU</span> <span class="heading-dot">·</span> <span id="result-kicker" data-i18n="result.sub">SONUÇ</span></p>
         <h2 id="result-title" data-i18n="result.title">Dönem tamamlandı</h2>
