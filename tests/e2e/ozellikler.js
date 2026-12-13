@@ -393,9 +393,9 @@ const { openGame, report } = require("./harness");
     JSON.stringify(sanitize),
   );
 
-  const persistSanitized = await page.evaluate(() => {
+  const persistSanitized = await page.evaluate(async () => {
     state.money = 123456789;
-    persistGame(false);
+    await persistGame(false);
     const saved = JSON.parse(
       localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
     );
@@ -438,14 +438,14 @@ const { openGame, report } = require("./harness");
     JSON.stringify(garbage),
   );
 
-  const stripped = await page.evaluate(() => {
+  const stripped = await page.evaluate(async () => {
     const saved = JSON.parse(
       localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
     );
     saved.state.çöpAnahtarı = "sil";
     saved.state.rivals[0].çöp = 1;
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", JSON.stringify(saved));
-    loadGame();
+    await loadGame();
     return {
       garbage: "çöpAnahtarı" in state,
       rivalGarbage: "çöp" in state.rivals[0],
@@ -458,8 +458,8 @@ const { openGame, report } = require("./harness");
   );
 
   // ---- 14/16 Otomatik yuva ----
-  const autoSave = await page.evaluate(() => {
-    persistGame(false);
+  const autoSave = await page.evaluate(async () => {
+    await persistGame(false);
     const raw = localStorage.getItem("yeni-ufuklar-save-v1-slot-auto");
     if (!raw) return { exists: false };
     const parsed = JSON.parse(raw);
@@ -476,14 +476,14 @@ const { openGame, report } = require("./harness");
     JSON.stringify(autoSave),
   );
 
-  const autoLoad = await page.evaluate(() => {
+  const autoLoad = await page.evaluate(async () => {
     // Farklı bir durum üret → auto yuvasından yükle
     // (day değiştirilmez: birikmiş olaylar event.day <= day şartını zorlar)
     state.money = 777;
-    persistGame(false); // auto kopyası da güncellendi
+    await persistGame(false); // auto kopyası da güncellendi
     state.money = 1;
     document.querySelector("#save-slot").value = "auto";
-    loadGame();
+    await loadGame();
     const restored = {
       money: state.money,
       valid: globalThis.YeniUfuklarData.validateSave(

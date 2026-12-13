@@ -610,7 +610,7 @@ function desktopSaveAvailable() {
   return Boolean(window.yeniUfuklarStorage);
 }
 
-function readSave(slot) {
+async function readSave(slot) {
   if (desktopSaveAvailable()) return window.yeniUfuklarStorage.load(slot);
   return (
     window.localStorage.getItem(`${SAVE_KEY}-slot-${slot}`) ||
@@ -618,9 +618,9 @@ function readSave(slot) {
   );
 }
 
-function writeSave(slot, raw) {
+async function writeSave(slot, raw) {
   if (desktopSaveAvailable()) {
-    const result = window.yeniUfuklarStorage.save(slot, raw);
+    const result = await window.yeniUfuklarStorage.save(slot, raw);
     if (!result || !result.ok)
       throw new Error(
         result && result.error ? result.error : "Dosyaya yazılamadı",
@@ -636,31 +636,44 @@ function currentSaveKey() {
 
 function hasSavedGame() {
   try {
-    return Boolean(readSave(elements.saveSlot.value));
+    // Senkron ucuz yoklama (existsSync); içerik doğrulaması yüklemede.
+    if (desktopSaveAvailable())
+      return window.yeniUfuklarStorage.hasSync(elements.saveSlot.value);
+    return Boolean(
+      window.localStorage.getItem(
+        `${SAVE_KEY}-slot-${elements.saveSlot.value}`,
+      ) ||
+      (elements.saveSlot.value === "1" &&
+        window.localStorage.getItem(SAVE_KEY)),
+    );
   } catch (error) {
     return false;
   }
 }
 
-function persistGame(showNotice = true) {
+function buildSavePayload() {
+  globalThis.YeniUfuklarData.sanitizeState(state);
+  return JSON.stringify(
+    globalThis.YeniUfuklarData.saveIntegrity.signPayload({
+      version: 2,
+      savedAt: new Date().toISOString(),
+      state,
+      events: globalThis.YeniUfuklarData.sanitizeEventList(events, state.day),
+      speed: elements.speed.value,
+    }),
+  );
+}
+
+async function persistGame(showNotice = true) {
   if (!state) {
     if (showNotice) showToast("Kaydedilecek bir oyun bulunamadı.", true);
     return false;
   }
   try {
-    globalThis.YeniUfuklarData.sanitizeState(state);
-    const payload = JSON.stringify(
-      globalThis.YeniUfuklarData.saveIntegrity.signPayload({
-        version: 2,
-        savedAt: new Date().toISOString(),
-        state,
-        events: globalThis.YeniUfuklarData.sanitizeEventList(events, state.day),
-        speed: elements.speed.value,
-      }),
-    );
-    writeSave(elements.saveSlot.value, payload);
+    const payload = buildSavePayload();
+    await writeSave(elements.saveSlot.value, payload);
     // Güvenlik kopyası: her kayıtla birlikte otomatik yuva da güncellenir.
-    if (elements.saveSlot.value !== "auto") writeSave("auto", payload);
+    if (elements.saveSlot.value !== "auto") await writeSave("auto", payload);
     saveWarningShown = false;
     elements.loadButton.disabled = false;
     elements.saveIndicator.textContent = `✓ Y${elements.saveSlot.value} · GÜN ${String(state.day).padStart(2, "0")}`;
@@ -732,11 +745,11 @@ function applyLoadedGame(saved) {
   showToast("Kayıt yüklendi. Devam etmek için oynat düğmesine bas.");
 }
 
-function loadGame() {
+async function loadGame() {
   const slot = elements.saveSlot.value;
   let outcome;
   try {
-    outcome = parseSave(readSave(slot));
+    outcome = parseSave(await readSave(slot));
   } catch (error) {
     console.error("Kayıt okunamadı.", error);
     outcome = { error: "parse" };
@@ -749,7 +762,7 @@ function loadGame() {
   if (slot !== "auto") {
     let autoOutcome;
     try {
-      autoOutcome = parseSave(readSave("auto"));
+      autoOutcome = parseSave(await readSave("auto"));
     } catch (error) {
       autoOutcome = { error: "parse" };
     }
@@ -810,8 +823,8 @@ async function importGame(file) {
     ) {
       return showToast("Dosya geçersiz veya bu oyun sürümüyle uyumsuz.", true);
     }
-    writeSave(elements.saveSlot.value, raw);
-    loadGame();
+    await writeSave(elements.saveSlot.value, raw);
+    await loadGame();
     showToast("Kayıt içe aktarıldı.");
   } catch (error) {
     console.error("Kayıt içe aktarılamadı.", error);
@@ -1029,7 +1042,26 @@ document.addEventListener("keydown", handleShortcut);
 
 // Sayfa kapanırken/tazelenirken son dakika kaydı (en fazla60 sn kayıp).
 window.addEventListener("pagehide", () => {
-  if (state) persistGame(false);
+  // Acil senkron yol: invoke sayfa kapanışına yetişmez; imzalı payloadı
+  // senkron olarak senkron yola yazar (tarayıcıda localStorage).
+  if (!state) return;
+  try {
+    const payload = buildSavePayload();
+    if (desktopSaveAvailable()) {
+      window.yeniUfuklarStorage.saveSync(elements.saveSlot.value, payload);
+      if (elements.saveSlot.value !== "auto")
+        window.yeniUfuklarStorage.saveSync("auto", payload);
+    } else {
+      window.localStorage.setItem(
+        `${SAVE_KEY}-slot-${elements.saveSlot.value}`,
+        payload,
+      );
+      if (elements.saveSlot.value !== "auto")
+        window.localStorage.setItem(`${SAVE_KEY}-slot-auto`, payload);
+    }
+  } catch {
+    // Kapanışta sessiz geç; bir sonraki açılışta son kayıt kullanılır.
+  }
 });
 
 function updateMuteUI() {

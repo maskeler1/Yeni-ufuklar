@@ -88,8 +88,8 @@ const { openGame, report } = require("./harness");
   );
   add("Kurulum penceresi kapandı", boot.dialogClosed);
 
-  const modeSaved = await page.evaluate(() => {
-    persistGame(false);
+  const modeSaved = await page.evaluate(async () => {
+    await persistGame(false);
     const saved = JSON.parse(
       localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
     );

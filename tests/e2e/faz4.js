@@ -209,10 +209,10 @@ const { openGame, report } = require("./harness");
   );
 
   // 9) Biten oyunu kaydet → yükle → sonuç ekranı geri gelir
-  const roundtrip = await page.evaluate(() => {
+  const roundtrip = await page.evaluate(async () => {
     document.querySelector("#result-close").click();
-    persistGame(false);
-    loadGame();
+    await persistGame(false);
+    await loadGame();
     return {
       ended: state.ended,
       resultOpen: document.querySelector("#result-dialog").open,

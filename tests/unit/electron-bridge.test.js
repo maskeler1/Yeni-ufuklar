@@ -86,3 +86,14 @@ test("Kaydet/yükle tur atımı: 1-2-3 ve auto yuvaları korunur", () => {
   // Geçersiz slot okumada da fırlatır
   assert.throws(() => bridge.readSave(dir, "hack"), /Invalid save slot/);
 });
+
+test("Asenkron köprü atomik yazar ve EXCLUSIVE yoklamada null döner", async () => {
+  const dir = tempDir();
+  await bridge.writeSaveAsync(dir, "2", validV2);
+  assert.equal(await bridge.readSaveAsync(dir, "2"), validV2);
+  assert.equal(await bridge.readSaveAsync(dir, "3"), null);
+  await assert.rejects(
+    () => bridge.writeSaveAsync(dir, "hack", validV2),
+    /Invalid save slot/,
+  );
+});

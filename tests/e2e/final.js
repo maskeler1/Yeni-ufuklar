@@ -24,7 +24,7 @@ const fixtureSaveRaw = fs.readFileSync(
   await page.click("#start-button");
   await page.waitForTimeout(120);
 
-  const flow = await page.evaluate(() => {
+  const flow = await page.evaluate(async () => {
     const log = [];
     // Yatırım
     state.money = 5000;
@@ -46,7 +46,7 @@ const fixtureSaveRaw = fs.readFileSync(
     elements.taxPolicy.dispatchEvent(new Event("change"));
     log.push(`politika:${state.taxPolicy}`);
     // Kaydet
-    persistGame(true);
+    await persistGame(true);
     log.push(`kayıt:${document.querySelector("#save-indicator").textContent}`);
     return log;
   });
@@ -56,9 +56,9 @@ const fixtureSaveRaw = fs.readFileSync(
     flow.join(" | "),
   );
 
-  const loaded = await page.evaluate(() => {
+  const loaded = await page.evaluate(async () => {
     const dayBefore = state.day;
-    loadGame();
+    await loadGame();
     return {
       day: state.day,
       dayBefore,
@@ -77,7 +77,7 @@ const fixtureSaveRaw = fs.readFileSync(
   );
 
   // ---- Güvenlik: bozuk/elle değiştirilmiş kayıt reddedilmeli ----
-  const tamper = await page.evaluate(() => {
+  const tamper = await page.evaluate(async () => {
     const raw = localStorage.getItem("yeni-ufuklar-save-v1-slot-1");
     const autoState = JSON.parse(
       localStorage.getItem("yeni-ufuklar-save-v1-slot-auto"),
@@ -86,7 +86,7 @@ const fixtureSaveRaw = fs.readFileSync(
     saved.state.money = 999999999;
     saved.state.countryId = "abd";
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", JSON.stringify(saved));
-    loadGame();
+    await loadGame();
     const after = {
       day: state.day,
       money: state.money,
@@ -97,7 +97,7 @@ const fixtureSaveRaw = fs.readFileSync(
     // Temiz kayıt geri yükle
     document.querySelector("#save-slot").value = "1";
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", raw);
-    loadGame();
+    await loadGame();
     return { autoState, after, toast, restored: state.countryId };
   });
   add(
@@ -115,11 +115,11 @@ const fixtureSaveRaw = fs.readFileSync(
   );
 
   // ---- Eski kayıt (v1) ve imzasız modern kayıt ----
-  const legacyFlow = await page.evaluate((fixtureRaw) => {
+  const legacyFlow = await page.evaluate(async (fixtureRaw) => {
     const preRaw = localStorage.getItem("yeni-ufuklar-save-v1-slot-1");
     // a) Eski (imzasız, modesuz) kayıt → challenge olarak yüklenir + imzalanır
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", fixtureRaw);
-    loadGame();
+    await loadGame();
     const legacySaved = JSON.parse(
       localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
     );
@@ -136,7 +136,7 @@ const fixtureSaveRaw = fs.readFileSync(
       JSON.stringify(stripped),
     );
     const moneyBeforeFallback = state.money;
-    loadGame();
+    await loadGame();
     const unsigned = {
       toast: document.querySelector("#toast").textContent,
       moneyKept: state.money === moneyBeforeFallback,
@@ -145,7 +145,7 @@ const fixtureSaveRaw = fs.readFileSync(
     // c) Orijinal kayda dön
     document.querySelector("#save-slot").value = "1";
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", preRaw);
-    loadGame();
+    await loadGame();
     return {
       legacy,
       unsigned,
@@ -177,7 +177,7 @@ const fixtureSaveRaw = fs.readFileSync(
   );
 
   // ---- UI/UX tutarlılığı ----
-  const ui = await page.evaluate(() => {
+  const ui = await page.evaluate(async () => {
     const visible = (sel) => {
       const el = document.querySelector(sel);
       return Boolean(el) && el.offsetParent !== null;
