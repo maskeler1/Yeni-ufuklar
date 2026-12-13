@@ -95,10 +95,11 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 - **Sandbox:** Sonsuz ve yenilgisiz serbest oyun.
 - Tüm modlarda 30/60/100/150/200. gün dönüm noktaları ödül verir; gün ilerledikçe rakip AI hızı ve olay şiddeti artar.
 
-## Yeni özellikler (0.4.0 özeti)
+## Yeni özellikler (0.5.0 özeti)
 
 - **Oyun modları, yenilgi/rekorlar ekranı, dönüm noktaları, artan zorluk ve 120 günlük tarihçe** main dalında geliştirildi.
 - **Savaş sistemi, rakip kişilikleri, 16 ulusal olay, mobil sekmeler, otomatik yuva, hile önlemi, çift dilli kabuk, sonuç ekranı, ses/müzik, PWA ikonları, klavye kısayolları, strateji danışmanı ve 10 başarım** korunur.
+- **Denetim turu (0.5.0):** klavye kısayolu `3` hatası, kapatırken son dakika kaydı, service-worker network-first güncelleme, CSP `style-src 'self'`, CI lint kapısı, geç-oyun denge eşitlemesi ve Electron'da asenkron IPC.
 
 Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 
