@@ -25,6 +25,7 @@ const dataFiles = [
   "src/core/war.js",
   "src/core/chronicle.js",
   "src/core/alerts.js",
+  "src/core/espionage.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/i18n.js",
@@ -1199,4 +1200,130 @@ test("FAZ2 — arayüz sözleşmeleri: bildirim paneli, i18n, SW, günlük kontr
   assert.match(game, /alerts\.check\(state\)/);
   assert.match(game, /function renderAlerts\(\)/);
   assert.match(game, /alerts\.setMuted\(\s*box\.dataset\.alertType/);
+});
+
+test("FAZ3 — Casusluk: gönderme, sonuçlar, karşı istihbarat", () => {
+  const data = loadData();
+  const esp = data.espionage;
+  const seq = (values) => {
+    let index = 0;
+    return () => values[index++];
+  };
+  const makeState = () => ({
+    day: 10,
+    money: 1000,
+    tech: 10,
+    ended: false,
+    rivals: [
+      {
+        id: "abd",
+        money: 5000,
+        industry: 3,
+        power: 2,
+        labs: 1,
+        tech: 4,
+        science: 10,
+      },
+    ],
+    diplomacy: [{ countryId: "abd", relation: 50 }],
+    spyOps: [],
+    intel: {},
+    counterIntel: 0,
+  });
+
+  const state = makeState();
+  const sent = esp.send(state, "abd");
+  assert.equal(sent.ok, true);
+  assert.equal(state.money, 850, "casus ücreti düşülür");
+  assert.equal(state.spyOps.length, 1);
+  assert.equal(state.spyOps[0].returnDay, 15);
+  assert.equal(esp.send(state, "abd").ok, false, "bekleyen hedefe tekrar yok");
+  assert.equal(esp.send(state, "turkiye").ok, false, "rakip olmayan hedef yok");
+  assert.equal(
+    esp.resolveDue(state, seq([0.1, 0.9])).length,
+    0,
+    "süre dolmadı",
+  );
+
+  state.day = 15;
+  const [won] = esp.resolveDue(state, seq([0.1, 0.9]));
+  assert.equal(won.success, true);
+  assert.equal(won.caught, false);
+  assert.equal(state.spyOps.length, 0, "işlem çözüldü");
+  assert.equal(state.intel.abd.money, 5000, "istihbarat anlık görüntüsü");
+  assert.equal(state.intel.abd.tech, 4);
+
+  // Başarısız + yakalanma
+  const state2 = makeState();
+  esp.send(state2, "abd");
+  state2.day = 15;
+  const [caught] = esp.resolveDue(state2, seq([0.99, 0.1]));
+  assert.equal(caught.success, false);
+  assert.equal(caught.caught, true);
+  assert.equal(state2.intel.abd, undefined, "yakalanınca istihbarat yok");
+
+  // Başarısız + kaçış
+  const state3 = makeState();
+  esp.send(state3, "abd");
+  state3.day = 15;
+  const [escaped] = esp.resolveDue(state3, seq([0.99, 0.99]));
+  assert.equal(escaped.success, false);
+  assert.equal(escaped.caught, false);
+
+  // Karşı istihbarat: yakalanma olasılığını düşürür, üst sınır korunur
+  assert.ok(
+    esp.catchChance(makeState()) >
+      esp.catchChance({ ...makeState(), counterIntel: 3 }),
+  );
+  const buyer = makeState();
+  const bought = esp.buyCounter(buyer);
+  assert.equal(bought.ok, true);
+  assert.equal(buyer.counterIntel, 1);
+  assert.equal(buyer.money, 800, "yatırım ücreti düşülür");
+  buyer.counterIntel = 3;
+  assert.equal(esp.buyCounter(buyer).ok, false, "üst sınır");
+  const poor = makeState();
+  poor.money = 100;
+  assert.equal(esp.buyCounter(poor).ok, false, "yetersiz hazine");
+
+  // normalizeState bozuk alanları onarır
+  const broken = esp.normalizeState({
+    day: 3,
+    spyOps: "bozuk",
+    intel: null,
+    counterIntel: "çok",
+  });
+  assert.equal(
+    Array.isArray(broken.spyOps) && broken.spyOps.length === 0,
+    true,
+    "spyOps onarıldı",
+  );
+  assert.equal(
+    broken.intel !== null &&
+      typeof broken.intel === "object" &&
+      !Array.isArray(broken.intel),
+    true,
+    "intel onarıldı",
+  );
+  assert.equal(broken.counterIntel, 0);
+});
+
+test("FAZ3 — arayüz sözleşmeleri: casusluk paneli, i18n, SW, günlük çözüm", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /id="spy-counter-buy"/);
+  assert.match(html, /src="src\/core\/espionage\.js"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /espionage\.js/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"spy\.sentTitle": "Casus gönderildi"/);
+  assert.match(i18n, /"spy\.sentTitle": "Spy deployed"/);
+  assert.match(i18n, /"kronik\.type\.casusluk": "Casusluk"/);
+  const game = readGameBundle();
+  assert.match(game, /resolveDue\(\s*state/);
+  assert.match(game, /action === "spy"/);
+  assert.match(game, /data-action="spy"/);
+  assert.match(game, /counterIntel: 0/);
+  assert.match(game, /espionage\.normalizeState/);
+  const chronicle = readProjectFile("src/core/chronicle.js");
+  assert.match(chronicle, /"casusluk",/);
 });

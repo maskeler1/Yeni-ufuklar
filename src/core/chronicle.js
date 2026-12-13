@@ -13,6 +13,7 @@
     "diplomasi",
     "arastirma",
     "ekonomi",
+    "casusluk",
     "sistem",
   ];
 

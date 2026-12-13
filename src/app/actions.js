@@ -42,6 +42,9 @@ function startGame() {
     history: [],
     achievements: [],
     chronicle: [],
+    spyOps: [],
+    intel: {},
+    counterIntel: 0,
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -236,6 +239,29 @@ function advanceDay() {
     }
   }
 
+  if (!state.ended) {
+    for (const outcome of globalThis.YeniUfuklarData.espionage.resolveDue(
+      state,
+    )) {
+      const relation = state.diplomacy.find(
+        (entry) => entry.countryId === outcome.targetId,
+      );
+      if (outcome.caught && relation)
+        relation.relation = Math.max(
+          0,
+          relation.relation -
+            globalThis.YeniUfuklarData.espionage.RELATION_PENALTY,
+        );
+      addEvent(
+        outcome.caught ? "⚠" : outcome.success ? "🔍" : "✖",
+        outcome.title,
+        outcome.detail,
+        "casusluk",
+      );
+      showToast(outcome.toast, outcome.caught || !outcome.success);
+      renderAlerts();
+    }
+  }
   if (!state.ended) {
     for (const alert of globalThis.YeniUfuklarData.alerts.check(state)) {
       showToast(alert.text, true);
@@ -544,6 +570,19 @@ function conductDiplomacy(countryId, action) {
   );
   const country = countryById(countryId);
   if (!relation || !country) return;
+  if (action === "spy") {
+    const outcome = globalThis.YeniUfuklarData.espionage.send(state, countryId);
+    if (!outcome.ok) return showToast(outcome.error, true);
+    addEvent(
+      "🔍",
+      globalThis.YeniUfuklarData.i18n.t("spy.sentTitle"),
+      outcome.toast,
+      "casusluk",
+    );
+    showToast(outcome.toast);
+    render();
+    return;
+  }
   if (action === "trade") {
     if (relation.trade) return;
     if (state.energy < 15)
@@ -753,6 +792,7 @@ function applyLoadedGame(saved) {
     state.chronicle,
     state.day,
   );
+  globalThis.YeniUfuklarData.espionage.normalizeState(state);
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(
@@ -1204,6 +1244,12 @@ elements.alertsMutes.addEventListener("change", (event) => {
 elements.alertsClear.addEventListener("click", () => {
   globalThis.YeniUfuklarData.alerts.clearHistory();
   renderAlerts();
+});
+
+elements.spyCounterBuy.addEventListener("click", () => {
+  const outcome = globalThis.YeniUfuklarData.espionage.buyCounter(state);
+  showToast(outcome.toast ?? outcome.error, !outcome.ok);
+  if (outcome.ok) render();
 });
 
 elements.modeSelect?.addEventListener("change", () => {

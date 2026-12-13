@@ -137,9 +137,37 @@ function renderResearch() {
 }
 
 function renderDiplomacy() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const esp = globalThis.YeniUfuklarData.espionage;
+  const renderSpyStrip = () => {
+    if (elements.spyCounterLevel) {
+      elements.spyCounterLevel.textContent = t("spy.counterLevel").replace(
+        "{n}",
+        String(state?.counterIntel ?? 0),
+      );
+      elements.spyCounterBuy.disabled =
+        !state || (state.counterIntel ?? 0) >= esp.COUNTER_MAX || state.ended;
+    }
+    if (elements.spyPending) {
+      const ops = Array.isArray(state?.spyOps) ? state.spyOps : [];
+      elements.spyPending.textContent = ops.length
+        ? ops
+            .map((op) =>
+              t("spy.pendingItem")
+                .replace(
+                  "{n}",
+                  countryById(op.targetId)?.shortName ?? op.targetId,
+                )
+                .replace("{d}", String(op.returnDay)),
+            )
+            .join(" · ")
+        : t("spy.pendingNone");
+    }
+  };
   if (!state) {
     elements.diplomacyList.innerHTML =
       '<div class="leaderboard-empty">Diplomasi için önce ülkeni seç.</div>';
+    renderSpyStrip();
     return;
   }
   elements.diplomacyList.innerHTML = state.diplomacy
@@ -152,18 +180,26 @@ function renderDiplomacy() {
           : relation.trade
             ? "Ticaret ortağı"
             : "Bağımsız ilişki";
+      const intel = state.intel?.[country.id];
+      const intelLine = intel
+        ? `<small class="diplomacy-intel">${escapeHtml(
+            t("spy.intelDay").replace("{n}", String(intel.day)),
+          )} · 💰${intel.money} · 🏭${intel.industry} · ⚡${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}</small>`
+        : "";
       return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
-      <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
+      <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
         <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (¤150 · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
       </div>
     </article>`;
     })
     .join("");
+  renderSpyStrip();
 }
 
 function addEvent(symbol, title, detail, type = "olay") {

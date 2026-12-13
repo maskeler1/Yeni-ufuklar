@@ -25,6 +25,7 @@
     <script src="src/core/war.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
     <script src="src/core/alerts.js" defer></script>
+    <script src="src/core/espionage.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="src/core/save-integrity.js" defer></script>
     <script src="src/core/i18n.js" defer></script>
@@ -288,6 +289,14 @@
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="dip.label">DIŞ İLİŞKİLER</p><h2 data-i18n="dip.title">Diplomasi masası</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
             <p class="panel-intro">Ticaret, güven ve bilim ortaklıkları kur.</p>
             <div class="diplomacy-list" id="diplomacy-list"></div>
+            <div class="spy-strip">
+              <div class="spy-counter">
+                <span data-i18n="spy.counter">Karşı istihbarat</span>
+                <strong id="spy-counter-level">—</strong>
+                <button type="button" class="ghost-button" id="spy-counter-buy" data-i18n="spy.counterBuy">Yatırım (¤200)</button>
+              </div>
+              <p class="spy-pending" id="spy-pending" aria-live="polite">Bekleyen operasyon yok.</p>
+            </div>
           </section>
 
           <section class="panel achievements-panel" data-group="gelism">
