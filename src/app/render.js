@@ -363,7 +363,21 @@ function render() {
   elements.policyDescription.textContent =
     fiscalPolicies[elements.taxPolicy.value].description;
   elements.score.textContent = formatNumber(score);
-  elements.goalProgress.style.width = `${Math.min(100, (score / WINNING_SCORE) * 100)}%`;
+  const goalMode = resolveMode(state.mode);
+  const rankingForGoal = getRanking();
+  const playerRankForGoal =
+    rankingForGoal.findIndex((entry) => entry.isPlayer) + 1;
+  const leaderScore = rankingForGoal[0]?.score ?? 0;
+  const goalTarget =
+    goalMode === "challenge" ? WINNING_SCORE : Math.max(leaderScore, score);
+  elements.goalSub.textContent =
+    goalMode === "challenge"
+      ? globalThis.YeniUfuklarData.i18n.t("goal.sub")
+      : globalThis.YeniUfuklarData.i18n.t("goal.subEndless");
+  elements.goalTarget.textContent = `/ ${formatNumber(goalTarget)}`;
+  elements.goalRank.textContent =
+    goalMode === "challenge" ? "" : `${playerRankForGoal}. sıra`;
+  elements.goalProgress.style.width = `${Math.min(100, goalTarget > 0 ? (score / goalTarget) * 100 : 100)}%`;
   setResource("money", state.money, rates.money, 1800);
   setResource("energy", state.energy, rates.energy, 350);
   setResource("food", state.food, rates.food, 350);

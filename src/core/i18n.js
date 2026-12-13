@@ -53,6 +53,7 @@
       "hist.title": "Ekonominin nabzı",
       "goal.label": "ULUSAL HEDEF",
       "goal.sub": "60 GÜN",
+      "goal.subEndless": "SONSUZ",
       "goal.title": "Ekonomik ve teknolojik liderlik",
       "events.label": "GELİŞMELER",
       "events.title": "Ulusal gündem",
@@ -175,6 +176,7 @@
       "hist.title": "The economy's pulse",
       "goal.label": "NATIONAL GOAL",
       "goal.sub": "60 DAYS",
+      "goal.subEndless": "ENDLESS",
       "goal.title": "Economic and technological leadership",
       "events.label": "DEVELOPMENTS",
       "events.title": "National agenda",
@@ -262,6 +264,7 @@
 
   function apply() {
     document.querySelectorAll("[data-i18n]").forEach((element) => {
+      if (element.hasAttribute("data-i18n-dynamic")) return; // render yönetir
       const value = DICT[lang][element.dataset.i18n];
       if (value != null) element.textContent = value;
     });

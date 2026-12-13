@@ -45,6 +45,11 @@ function startGame() {
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
     ended: false,
+    endReason: null,
+    recordScore: 0,
+    leadershipDays: 0,
+    treasuryZeroDays: 0,
+    unrestDays: 0,
   };
   events = [];
   resultShown = false;
@@ -82,6 +87,7 @@ function startTicker() {
 function advanceDay() {
   if (!state || state.ended) return;
   globalThis.YeniUfuklarData.sanitizeState(state);
+  const moneyAtStart = state.money;
   state.day += 1;
   const rates = ratesFor(state);
   state.money = Math.max(0, state.money + rates.money);
@@ -90,12 +96,8 @@ function advanceDay() {
   state.science = Math.max(0, Math.min(999, state.science + rates.science));
   advanceRivals();
   advanceRivalRelations();
-  state.stability = Math.max(
-    20,
-    Math.min(
-      100,
-      state.stability + (fiscalPolicies[state.taxPolicy]?.stability ?? 0),
-    ),
+  state.stability = clampStability(
+    state.stability + (fiscalPolicies[state.taxPolicy]?.stability ?? 0),
   );
 
   if (state.science >= 100) {
@@ -109,14 +111,14 @@ function advanceDay() {
   }
 
   if (state.food <= 0) {
-    state.stability = Math.max(20, state.stability - 2);
+    state.stability = clampStability(state.stability - 2);
     addEvent(
       "!",
       "Gıda stokları kritik",
       "Gıda üretimini artırmak istikrarı korur.",
     );
   } else if (state.energy <= 0) {
-    state.stability = Math.max(20, state.stability - 1);
+    state.stability = clampStability(state.stability - 1);
     addEvent("ϟ", "Enerji açığı", "Yeni bir santral kurarak açığı kapat.");
   } else if (state.day % 12 === 0) {
     state.stability = Math.min(100, state.stability + 1);
@@ -127,13 +129,18 @@ function advanceDay() {
     );
   }
 
-  if (!state.ended && state.day >= state.nextEventDay) triggerRandomEvent();
-
   const ranking = getRanking();
   const playerRank = ranking.findIndex((entry) => entry.isPlayer) + 1;
   // Zafer/dönem sonu yalnızca challenge modunda (eski 60 günlük davranış);
   // endless ve sandbox modlarında gün sonsuza akar (yenilgi koşulları FAZ 2'de).
   const mode = resolveMode(state.mode);
+  const score = scoreFor(state);
+  // Rekorlar (tüm modlar): en yüksek puan ve en uzun liderlik takibi
+  state.recordScore = Math.max(state.recordScore ?? 0, score);
+  if (playerRank === 1) state.leadershipDays = (state.leadershipDays ?? 0) + 1;
+  state.treasuryZeroDays =
+    moneyAtStart <= 0 ? (state.treasuryZeroDays ?? 0) + 1 : 0;
+  state.unrestDays = state.stability <= 20 ? (state.unrestDays ?? 0) + 1 : 0;
   if (mode === "challenge") {
     if (scoreFor(state) >= WINNING_SCORE && playerRank === 1) {
       state.ended = true;
@@ -162,7 +169,30 @@ function advanceDay() {
         showToast("Dönem tamamlandı. Yeni bir strateji deneyebilirsin.", true);
       }
     }
+  } else if (MODES[mode].allowsDefeat && !state.ended) {
+    // Sonsuz mod yenilgi koşulları (sandbox hariç)
+    if (state.stability <= 0) {
+      endDefeat(
+        "collapse",
+        "Devlet çöktü",
+        "İstikrar sıfıra düştü; ülke yönetimini kaybettin.",
+      );
+    } else if (state.treasuryZeroDays >= 7) {
+      endDefeat(
+        "bankruptcy",
+        "Hazine iflası",
+        "Yedi gün boyunca hazine boş kaldı; devlet ödemeleri durdu.",
+      );
+    } else if (state.unrestDays >= 7) {
+      endDefeat(
+        "uprising",
+        "Halk ayaklanması",
+        "Haftalarca süren istikrarsızlık halkı sokağa döktü.",
+      );
+    }
   }
+
+  if (!state.ended && state.day >= state.nextEventDay) triggerRandomEvent();
   state.history = pushHistory(
     state.history,
     createHistoryEntry(state, scoreFor(state)),
@@ -304,10 +334,7 @@ function resolveEvent(choiceIndex) {
       );
   }
   if (typeof effect.stability === "number")
-    state.stability = Math.max(
-      20,
-      Math.min(100, state.stability + effect.stability),
-    );
+    state.stability = clampStability(state.stability + effect.stability);
   addEvent("✦", currentEvent.title, choice.title);
   currentEvent = null;
   elements.eventDialog.close();
@@ -659,6 +686,28 @@ async function importGame(file) {
   }
 }
 
+const DEFEAT_LABELS = {
+  collapse: {
+    title: "Devlet çöktü",
+    summary: "İstikrar sıfıra düştü; ülke yönetimini kaybettin.",
+  },
+  bankruptcy: {
+    title: "Hazine iflası",
+    summary: "Yedi gün boyunca hazine boş kaldı; devlet ödemeleri durdu.",
+  },
+  uprising: {
+    title: "Halk ayaklanması",
+    summary: "Haftalarca süren istikrarsızlık halkı sokağa döktü.",
+  },
+};
+
+function endDefeat(reason, title, summary) {
+  state.ended = true;
+  state.endReason = reason;
+  addEvent("✖", title, summary);
+  showToast(summary, true);
+}
+
 function showResultScreen() {
   if (!state || !state.ended || resultShown || elements.resultDialog.open)
     return;
@@ -666,24 +715,38 @@ function showResultScreen() {
   const ranking = getRanking();
   const playerRank = ranking.findIndex((entry) => entry.isPlayer) + 1;
   const won = Boolean(ranking[0]?.isPlayer);
-  elements.resultKicker.textContent = won ? "ZAFER" : "DÖNEM BİTTİ";
-  elements.resultTitle.textContent = won
-    ? "Dünya lideri sensin"
-    : "Dönem tamamlandı";
-  elements.resultSummary.textContent = won
-    ? `${state.shortName} 60 günlük dönemde rakiplerini geride bıraktı.`
-    : `${ranking[0]?.name ?? "Bir rakip"} liderliği aldı. Yeni bir stratejiyle tekrar dene.`;
   const unlocked = Array.isArray(state.achievements)
     ? state.achievements.length
     : 0;
-  elements.resultStats.innerHTML = `
-    <div><span>Sıralama</span><strong>${playerRank}. / ${ranking.length}</strong></div>
-    <div><span>Güç puanı</span><strong>${formatNumber(scoreFor(state))}</strong></div>
-    <div><span>Gün</span><strong>${state.day}</strong></div>
-    <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
-  `;
+  const defeat = state.endReason ? DEFEAT_LABELS[state.endReason] : null;
+  if (defeat) {
+    // Krallık istatistikleri / rekorlar ekranı (sonsuz mod yenilgisi)
+    elements.resultKicker.textContent = "REKORLAR";
+    elements.resultTitle.textContent = defeat.title;
+    elements.resultSummary.textContent = defeat.summary;
+    elements.resultStats.innerHTML = `
+      <div><span>En yüksek güç puanı</span><strong>${formatNumber(state.recordScore ?? 0)}</strong></div>
+      <div><span>En uzun liderlik</span><strong>${state.leadershipDays ?? 0} gün</strong></div>
+      <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
+      <div><span>Gün</span><strong>${state.day}</strong></div>
+    `;
+  } else {
+    elements.resultKicker.textContent = won ? "ZAFER" : "DÖNEM BİTTİ";
+    elements.resultTitle.textContent = won
+      ? "Dünya lideri sensin"
+      : "Dönem tamamlandı";
+    elements.resultSummary.textContent = won
+      ? `${state.shortName} 60 günlük dönemde rakiplerini geride bıraktı.`
+      : `${ranking[0]?.name ?? "Bir rakip"} liderliği aldı. Yeni bir stratejiyle tekrar dene.`;
+    elements.resultStats.innerHTML = `
+      <div><span>Sıralama</span><strong>${playerRank}. / ${ranking.length}</strong></div>
+      <div><span>Güç puanı</span><strong>${formatNumber(scoreFor(state))}</strong></div>
+      <div><span>Gün</span><strong>${state.day}</strong></div>
+      <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
+    `;
+  }
   elements.resultDialog.showModal();
-  playSfx(won ? "achievement" : "event");
+  playSfx(defeat ? "error" : won ? "achievement" : "event");
 }
 
 function showToast(message, isError = false) {

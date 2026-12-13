@@ -867,3 +867,41 @@ test("kayıt doğrulaması mod alanını ve moda göre gün sınırını uygular
     "sanitize sonsuz modda günü kırpıp " + state.day + " yaptı",
   );
 });
+
+test("sonsuz mod yenilgi koşulları ve rekorlar kodda tanımlı", () => {
+  const game = readGameBundle();
+  assert.match(game, /MODES\[mode\]\.allowsDefeat && !state\.ended/);
+  assert.match(game, /endDefeat\(\s*"collapse"/);
+  assert.match(game, /endDefeat\(\s*"bankruptcy"/);
+  assert.match(game, /endDefeat\(\s*"uprising"/);
+  assert.match(game, /state\.treasuryZeroDays >= 7/);
+  assert.match(game, /state\.unrestDays >= 7/);
+  assert.match(game, /state\.recordScore = Math\.max/);
+  assert.match(
+    game,
+    /state\.leadershipDays = \(state\.leadershipDays \?\? 0\) \+ 1/,
+  );
+  assert.match(game, /REKORLAR/);
+  assert.match(game, /En yüksek güç puanı/);
+  assert.match(game, /En uzun liderlik/);
+  assert.match(game, /moneyAtStart = state\.money/);
+});
+
+test("kayıt doğrulaması yenilgi nedenini ve rekor alanlarını denetler", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  assert.equal(data.validateSave(saved), true);
+
+  const valid = JSON.parse(JSON.stringify(saved));
+  valid.state.endReason = "uprising";
+  valid.state.recordScore = 250;
+  valid.state.leadershipDays = 12;
+  assert.equal(data.validateSave(valid), true);
+
+  const badReason = JSON.parse(JSON.stringify(saved));
+  badReason.state.endReason = "god-mode";
+  assert.equal(data.validateSave(badReason), false);
+
+  const badRecord = JSON.parse(JSON.stringify(saved));
+  badRecord.state.recordScore = -5;
+  assert.equal(data.validateSave(badRecord), false);
+});

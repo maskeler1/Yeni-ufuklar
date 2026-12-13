@@ -50,7 +50,9 @@ test("kaynaklar günlük akışta tabana vurur", () => {
   );
   assert.match(advance, /state\.energy = Math\.max\(0, Math\.min\(999/);
   assert.match(advance, /state\.food = Math\.max\(0, Math\.min\(999/);
-  assert.match(advance, /state\.stability = Math\.max\(\s*20,\s*Math\.min\(/);
+  assert.match(advance, /state\.stability = clampStability\(/);
+  assert.match(game, /function stabilityFloor\(\)/);
+  assert.match(game, /allowsDefeat \? 0 : 20/);
   assert.match(advance, /state\.science >= 100/);
 });
 

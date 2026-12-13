@@ -13,6 +13,16 @@ const {
   resolveMode,
   dayLimitFor,
 } = globalThis.YeniUfuklarData.config;
+
+// İstikrar tabanı: yenilgi olan modlarda (endless) 0'a inebilir;
+// challenge/sandbox eski 20 tabanını korur.
+function stabilityFloor() {
+  const mode = resolveMode(state?.mode);
+  return MODES[mode].allowsDefeat ? 0 : 20;
+}
+function clampStability(value) {
+  return Math.max(stabilityFloor(), Math.min(100, value));
+}
 const { countries, projects, researchTopics, regions, randomEvents } =
   globalThis.YeniUfuklarData;
 const { createHistoryEntry, pushHistory, historySeries, sparklinePoints } =
@@ -83,6 +93,9 @@ const elements = {
   status: document.querySelector("#status-badge"),
   score: document.querySelector("#player-score"),
   goalProgress: document.querySelector("#goal-progress-bar"),
+  goalSub: document.querySelector("#goal-sub"),
+  goalTarget: document.querySelector("#goal-target"),
+  goalRank: document.querySelector("#goal-rank"),
   leaderboard: document.querySelector("#leaderboard-list"),
   historyList: document.querySelector("#history-list"),
   historyCount: document.querySelector("#history-count"),

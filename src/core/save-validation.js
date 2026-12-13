@@ -242,6 +242,25 @@
       return false;
     if (state.ended !== undefined && typeof state.ended !== "boolean")
       return false;
+    const defeatReasons = ["collapse", "bankruptcy", "uprising"];
+    if (
+      state.endReason !== undefined &&
+      state.endReason !== null &&
+      !defeatReasons.includes(state.endReason)
+    )
+      return false;
+    for (const key of [
+      "recordScore",
+      "leadershipDays",
+      "treasuryZeroDays",
+      "unrestDays",
+    ]) {
+      if (
+        state[key] !== undefined &&
+        !boundedNumber(state[key], 0, 1_000_000_000)
+      )
+        return false;
+    }
     return true;
   }
 
@@ -310,6 +329,11 @@
     "difficulty",
     "ended",
     "eventWasPaused",
+    "endReason",
+    "recordScore",
+    "leadershipDays",
+    "treasuryZeroDays",
+    "unrestDays",
   ]);
   const RIVAL_KEYS = new Set([
     "id",
@@ -368,6 +392,16 @@
           rival[key] = Math.round(clampNumber(rival[key], 0, BUILDING_CAP));
         }
       }
+    }
+
+    for (const key of [
+      "recordScore",
+      "leadershipDays",
+      "treasuryZeroDays",
+      "unrestDays",
+    ]) {
+      if (state[key] !== undefined)
+        state[key] = Math.round(clampNumber(state[key], 0, 1_000_000_000));
     }
 
     if (Array.isArray(state.regions)) {

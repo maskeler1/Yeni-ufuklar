@@ -264,6 +264,144 @@ const { openGame, report } = require("./harness");
     JSON.stringify(lose),
   );
 
+  // 9) Sonsuz mod yenilgi koşulları + rekorlar ekranı
+  const defeatChecks = await page.evaluate(() => {
+    const results = {};
+    const restart = (mode) => {
+      const resultDialog = document.querySelector("#result-dialog");
+      if (resultDialog.open) document.querySelector("#result-close").click();
+      document.querySelector("#new-game-button").click();
+      document.querySelector('.country-option[data-country="turkiye"]').click();
+      const modeSelect = document.querySelector("#mode-select");
+      modeSelect.value = mode;
+      modeSelect.dispatchEvent(new Event("change"));
+      document.querySelector("#start-button").click();
+      state.nextEventDay = 999;
+    };
+
+    // a) Sonsuz modda zafer koşulu yok (220+ puan ve 1. sıra bile)
+    restart("endless");
+    state.money = 99999;
+    state.industry = 12;
+    state.power = 10;
+    state.farms = 10;
+    state.labs = 12;
+    state.tech = 30;
+    state.science = 80;
+    state.stability = 60;
+    state.rivals.forEach((r) => {
+      r.money = 0;
+      r.score = 0;
+      r.industry = 0;
+      r.power = 0;
+      r.farms = 0;
+      r.labs = 0;
+      r.tech = 0;
+      r.science = 0;
+    });
+    advanceDay();
+    results.endlessNoWin = {
+      ended: state.ended,
+      mode: state.mode,
+      score: scoreFor(state),
+    };
+
+    // b) İstikrar 0 → devlet çöktü + rekorlar ekranı
+    state.stability = 0;
+    advanceDay();
+    results.collapse = {
+      ended: state.ended,
+      reason: state.endReason,
+      open: document.querySelector("#result-dialog").open,
+      kicker: document.querySelector("#result-kicker").textContent,
+      title: document.querySelector("#result-title").textContent,
+      stats: document.querySelector("#result-stats").textContent,
+    };
+
+    // c) 7 gün başında boş hazine → iflas
+    restart("endless");
+    for (let i = 0; i < 7 && !state.ended; i += 1) {
+      state.money = 0;
+      state.stability = 60;
+      advanceDay();
+    }
+    results.bankruptcy = { ended: state.ended, reason: state.endReason };
+
+    // d) 7 gün istikrar ≤ 20 → halk ayaklanması
+    restart("endless");
+    for (let i = 0; i < 7 && !state.ended; i += 1) {
+      state.stability = 15;
+      state.money = 500;
+      advanceDay();
+    }
+    results.uprising = { ended: state.ended, reason: state.endReason };
+
+    // e) Sandbox: yenilgi yok
+    restart("sandbox");
+    state.stability = 0;
+    advanceDay();
+    results.sandbox = {
+      ended: state.ended,
+      mode: state.mode,
+      stability: state.stability,
+    };
+
+    // f) Challenge: eski 20 istikrar tabanı korunuyor
+    restart("challenge");
+    state.stability = 0;
+    advanceDay();
+    results.challengeFloor = {
+      ended: state.ended,
+      stability: state.stability,
+      mode: state.mode,
+    };
+    return results;
+  });
+  add(
+    "Endless modda zafer koşulu yok (220+ puanla bile)",
+    defeatChecks.endlessNoWin.ended === false &&
+      defeatChecks.endlessNoWin.mode === "endless" &&
+      defeatChecks.endlessNoWin.score >= 220,
+    JSON.stringify(defeatChecks.endlessNoWin),
+  );
+  add(
+    "İstikrar 0 → yenilgi + rekorlar ekranı",
+    defeatChecks.collapse.ended === true &&
+      defeatChecks.collapse.reason === "collapse" &&
+      defeatChecks.collapse.open === true &&
+      defeatChecks.collapse.kicker === "REKORLAR" &&
+      defeatChecks.collapse.title === "Devlet çöktü" &&
+      defeatChecks.collapse.stats.includes("En yüksek güç puanı") &&
+      defeatChecks.collapse.stats.includes("En uzun liderlik"),
+    JSON.stringify(defeatChecks.collapse),
+  );
+  add(
+    "7 gün boş hazine → iflas yenilgisi",
+    defeatChecks.bankruptcy.ended === true &&
+      defeatChecks.bankruptcy.reason === "bankruptcy",
+    JSON.stringify(defeatChecks.bankruptcy),
+  );
+  add(
+    "7 gün düşük istikrar → halk ayaklanması",
+    defeatChecks.uprising.ended === true &&
+      defeatChecks.uprising.reason === "uprising",
+    JSON.stringify(defeatChecks.uprising),
+  );
+  add(
+    "Sandbox modunda yenilgi yok",
+    defeatChecks.sandbox.ended === false &&
+      defeatChecks.sandbox.mode === "sandbox" &&
+      defeatChecks.sandbox.stability >= 20,
+    JSON.stringify(defeatChecks.sandbox),
+  );
+  add(
+    "Challenge modunda istikrar tabanı 20 korunuyor",
+    defeatChecks.challengeFloor.ended === false &&
+      defeatChecks.challengeFloor.stability === 20 &&
+      defeatChecks.challengeFloor.mode === "challenge",
+    JSON.stringify(defeatChecks.challengeFloor),
+  );
+
   add(
     "Oyun sonuna kadar konsol hatası yok",
     errors.length === 0,
