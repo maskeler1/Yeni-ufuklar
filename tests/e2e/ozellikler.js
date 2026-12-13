@@ -473,6 +473,8 @@ const { openGame, report } = require("./harness");
       lang: document.documentElement.lang,
       stored: localStorage.getItem("yeni-ufuklar-lang"),
       button: document.querySelector("#lang-button").textContent,
+      noticeHidden: document.querySelector("#lang-notice").hidden,
+      noticeText: document.querySelector("#lang-notice").textContent,
     });
     const before = read();
     document.querySelector("#lang-button").click();
@@ -491,6 +493,20 @@ const { openGame, report } = require("./harness");
       i18n.after.button === "TR",
     JSON.stringify(i18n.after),
   );
+  add(
+    "EN modda 'oyun içeriği Türkçe' uyarısı net görünüyor",
+    i18n.before.noticeHidden === true &&
+      i18n.after.noticeHidden === false &&
+      i18n.after.noticeText.length > 10 &&
+      i18n.back.noticeHidden === true,
+    JSON.stringify({
+      before: i18n.before.noticeHidden,
+      after: i18n.after.noticeHidden,
+      text: i18n.after.noticeText,
+      back: i18n.back.noticeHidden,
+    }),
+  );
+
   add(
     "Dil tercihi geri alınıp kaydediliyor",
     i18n.back.lang === "tr" &&

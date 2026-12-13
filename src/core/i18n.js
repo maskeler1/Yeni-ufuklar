@@ -130,6 +130,7 @@
       "music.on": "Müziği kapat",
       "music.off": "Müziği aç",
       "lang.title": "Dil",
+      "lang.contentNotice": "Oyun içeriği Türkçe kalır",
     },
     en: {
       "a11y.skip": "Skip to content",
@@ -253,6 +254,7 @@
       "music.on": "Turn off music",
       "music.off": "Turn on music",
       "lang.title": "Language",
+      "lang.contentNotice": "Game content stays Turkish",
     },
   };
 
@@ -282,6 +284,9 @@
     document.documentElement.lang = lang;
     const langButton = document.getElementById("lang-button");
     if (langButton) langButton.textContent = lang === "tr" ? "EN" : "TR";
+    // EN modda oyun içeriğinin Türkçe kaldığını net göster (FAZ 7).
+    const notice = document.getElementById("lang-notice");
+    if (notice) notice.hidden = lang !== "en";
   }
 
   function setLang(next) {
