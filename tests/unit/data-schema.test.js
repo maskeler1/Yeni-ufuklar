@@ -27,6 +27,7 @@ const dataFiles = [
   "src/core/alerts.js",
   "src/core/espionage.js",
   "src/core/factions.js",
+  "src/core/routes.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/i18n.js",
@@ -1453,4 +1454,102 @@ test("FAZ4 — arayüz sözleşmeleri: hizip paneli, i18n, SW, oranlar", () => {
   assert.match(game, /function renderFactions\(\)/);
   const chronicle = readProjectFile("src/core/chronicle.js");
   assert.match(chronicle, /"hizip",/);
+});
+
+test("FAZ5 — Ticaret rotaları: kur/kes/aç/koru, savaş, akış", () => {
+  const data = loadData();
+  const routes = data.routes;
+  const makeState = () => ({
+    day: 10,
+    money: 1000,
+    diplomacy: [
+      { countryId: "abd", relation: 40, trade: true },
+      { countryId: "brezilya", relation: 40, trade: false },
+    ],
+    routes: [],
+  });
+
+  const state = makeState();
+
+  // Eski kayıt benzeri: ticaret var, rota yok → normalize tam akış kurar
+  routes.normalizeState(state);
+  assert.equal(state.routes.length, 1);
+  assert.equal(routes.flowFactor(state, "abd"), 1);
+  assert.equal(
+    routes.findRoute(state, "brezilya"),
+    null,
+    "anlaşmasız ülkede rota yok (ratesFor hiç çağırmaz)",
+  );
+
+  // Kes → akış0; Aç →1
+  assert.equal(routes.cut(state, "abd").ok, true);
+  assert.equal(routes.flowFactor(state, "abd"), 0);
+  assert.equal(routes.open(state, "abd").ok, true);
+  assert.equal(routes.flowFactor(state, "abd"), 1);
+
+  // Savaşta otomatik kesim (warCut) + açma kapalı, koruma açık
+  data.war; // war modülü yüklü
+  const relation = state.diplomacy[0];
+  relation.lastAttackDay = state.day; // savaş soğuma penceresi
+  assert.equal(routes.atWar(state, "abd"), true);
+  const cut = routes.cut(state, "abd", { warCut: true });
+  assert.equal(cut.ok, true);
+  assert.equal(cut.route.warCut, true);
+  assert.equal(routes.flowFactor(state, "abd"), 0);
+  const openWar = routes.open(state, "abd");
+  assert.equal(openWar.ok, false, "savaşta açma yok");
+  assert.ok(openWar.error);
+
+  // Koruma: ¤100 → yarı akış
+  const before = state.money;
+  const protectedResult = routes.protect(state, "abd");
+  assert.equal(protectedResult.ok, true);
+  assert.equal(state.money, before - 100);
+  assert.equal(routes.flowFactor(state, "abd"), 0.5);
+
+  // Koruma sadece savaşta
+  relation.lastAttackDay = state.day - 99;
+  assert.equal(routes.atWar(state, "abd"), false);
+  assert.equal(routes.protect(state, "abd").ok, false);
+
+  // Yetersiz hazine
+  const poor = makeState();
+  poor.money = 50;
+  poor.diplomacy[0].lastAttackDay = poor.day;
+  routes.normalizeState(poor);
+  assert.equal(routes.protect(poor, "abd").ok, false);
+
+  // ensure tekrar tam akışa döner
+  routes.ensure(state, "abd");
+  assert.equal(routes.flowFactor(state, "abd"), 1);
+
+  // sanitize: bozuk kayıtlar elenir
+  const dirty = routes.sanitizeRoutes(
+    [
+      { countryId: "abd", active: "evet" },
+      "cop",
+      { countryId: "brezilya", active: true },
+    ],
+    state,
+  );
+  assert.equal(dirty.length, 1, "yalnız geçerli + ticaretli");
+  assert.equal(dirty[0].countryId, "abd", "ticaretsiz brezilya elenir");
+  assert.equal(dirty[0].active, true, "bozuk active boolean'e çevrilir");
+});
+
+test("FAZ5 — arayüz sözleşmeleri: rota paneli, i18n, SW, oranlar", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /id="routes-list"/);
+  assert.match(html, /src="src\/core\/routes\.js"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /routes\.js/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"route\.cutToast": "Ticaret rotası kesildi/);
+  assert.match(i18n, /"route\.cutToast": "Trade route cut/);
+  const game = readGameBundle();
+  assert.match(game, /routeIncome\(game, treaties\)/);
+  assert.match(game, /routes\.ensure\(state, countryId\)/);
+  assert.match(game, /routes\.cut\(state, countryId, \{/);
+  assert.match(game, /routes: \[\]/);
+  assert.match(game, /function renderRoutes\(\)/);
 });

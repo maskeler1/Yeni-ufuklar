@@ -200,6 +200,7 @@ function renderDiplomacy() {
     })
     .join("");
   renderSpyStrip();
+  renderRoutes();
 }
 
 function addEvent(symbol, title, detail, type = "olay") {
@@ -333,6 +334,70 @@ function renderChronicle() {
   const isEmpty = shown.length === 0;
   elements.kronikEmpty.hidden = !isEmpty;
   elements.kronikList.hidden = isEmpty;
+}
+
+function renderRoutes() {
+  if (!state || !elements.routesList) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  data.routes.normalizeState(state);
+  const signature = `${state.routes
+    .map(
+      (route) =>
+        `${route.countryId}:${route.active}:${route.protected}:${route.warCut}`,
+    )
+    .join("|")}|${state.day}|${i18n.t("route.label")}`;
+  if (elements.routesList.dataset.signature === signature) return;
+  elements.routesList.dataset.signature = signature;
+  const makeButton = (route, action, label) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ghost-button";
+    button.dataset.route = route.countryId;
+    button.dataset.routeAction = action;
+    button.textContent = label;
+    return button;
+  };
+  elements.routesList.replaceChildren(
+    ...state.routes.map((route) => {
+      const country = countryById(route.countryId);
+      const war = data.routes.atWar(state, route.countryId);
+      const row = document.createElement("div");
+      row.className = "route-row";
+      const name = document.createElement("span");
+      name.className = "route-name";
+      name.textContent = `${country?.flag ?? ""} ${country?.shortName ?? route.countryId}`;
+      const status = document.createElement("span");
+      const statusKind = route.protected
+        ? "protected"
+        : route.active
+          ? "active"
+          : "cut";
+      status.className = `route-status route-status--${statusKind}`;
+      status.textContent = route.protected
+        ? i18n.t("route.protected")
+        : route.active
+          ? i18n.t("route.active")
+          : war && route.warCut
+            ? i18n.t("route.warCut")
+            : i18n.t("route.cut");
+      const actions = document.createElement("span");
+      actions.className = "route-actions";
+      if (route.protected) {
+        actions.append(makeButton(route, "cut", i18n.t("route.cutBtn")));
+      } else if (war && !route.active) {
+        actions.append(
+          makeButton(route, "protect", i18n.t("route.protectBtn")),
+        );
+      } else if (route.active) {
+        actions.append(makeButton(route, "cut", i18n.t("route.cutBtn")));
+      } else {
+        actions.append(makeButton(route, "open", i18n.t("route.openBtn")));
+      }
+      row.append(name, status, actions);
+      return row;
+    }),
+  );
 }
 
 function renderFactions() {
@@ -631,6 +696,7 @@ function render() {
     renderAchievements();
     renderAdvisor();
     renderFactions();
+    renderRoutes();
     renderChronicle();
     renderAlerts();
     return;
@@ -689,6 +755,7 @@ function render() {
   renderAchievements();
   renderAdvisor();
   renderFactions();
+  renderRoutes();
   renderChronicle();
   renderAlerts();
   elements.saveButton.disabled = false;

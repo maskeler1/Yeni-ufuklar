@@ -878,3 +878,55 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   font-size: 11px;
   color: var(--faint);
 }
+
+/* ——— FAZ5 · Ticaret rotaları ——— */
+.routes-strip {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.routes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.route-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.route-name {
+  color: var(--text);
+  min-width: 96px;
+}
+.route-status {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+}
+.route-status--active {
+  color: var(--green);
+  border-color: var(--green-deep);
+}
+.route-status--protected {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.route-status--cut {
+  color: var(--red);
+  border-color: var(--red);
+}
+.route-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}

@@ -339,6 +339,7 @@
     "counterIntel",
     "factions",
     "ministerDay",
+    "routes",
     "nextEventDay",
     "paused",
     "difficulty",

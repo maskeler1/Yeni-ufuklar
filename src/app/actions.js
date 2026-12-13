@@ -52,6 +52,7 @@ function startGame() {
       aydinlar: 50,
     },
     ministerDay: 0,
+    routes: [],
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -246,6 +247,18 @@ function advanceDay() {
     }
   }
 
+  if (!state.ended) {
+    for (const route of state.routes ?? []) {
+      if (
+        route.protected &&
+        !globalThis.YeniUfuklarData.routes.atWar(state, route.countryId)
+      ) {
+        route.protected = false;
+        route.warCut = false;
+        route.active = true;
+      }
+    }
+  }
   if (!state.ended) {
     for (const crisis of globalThis.YeniUfuklarData.factions.advance(state)) {
       state.stability = clampStability(state.stability + crisis.stabilityDelta);
@@ -612,6 +625,7 @@ function conductDiplomacy(countryId, action) {
     state.money += 80;
     relation.trade = true;
     relation.relation = Math.min(100, relation.relation + 10);
+    globalThis.YeniUfuklarData.routes.ensure(state, countryId);
   } else if (action === "pact") {
     if (relation.pact) return;
     if (state.money < 100)
@@ -667,6 +681,18 @@ function conductDiplomacy(countryId, action) {
         "savas",
       );
       showToast("Saldırı başarısız oldu.", true);
+    }
+    const cutResult = globalThis.YeniUfuklarData.routes.cut(state, countryId, {
+      warCut: true,
+    });
+    if (cutResult.ok) {
+      const i18n = globalThis.YeniUfuklarData.i18n;
+      addEvent(
+        "⇄",
+        i18n.t("route.warCutTitle"),
+        i18n.t("route.warCutDetail").replace("{n}", country.shortName),
+        "ekonomi",
+      );
     }
     syncAchievements();
     render();
@@ -815,6 +841,7 @@ function applyLoadedGame(saved) {
   );
   globalThis.YeniUfuklarData.espionage.normalizeState(state);
   globalThis.YeniUfuklarData.factions.normalizeState(state);
+  globalThis.YeniUfuklarData.routes.normalizeState(state);
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(
@@ -1281,6 +1308,52 @@ elements.facAppoint.addEventListener("click", () => {
   );
   showToast(outcome.toast ?? outcome.error, !outcome.ok);
   if (outcome.ok) render();
+});
+
+elements.routesList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-route-action]");
+  if (!button || !state) return;
+  const countryId = button.dataset.route;
+  const routeAction = button.dataset.routeAction;
+  const routesApi = globalThis.YeniUfuklarData.routes;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const name = countryById(countryId)?.shortName ?? countryId;
+  if (routeAction === "cut") {
+    const outcome = routesApi.cut(state, countryId);
+    if (outcome.ok) {
+      addEvent(
+        "⇄",
+        i18n.t("route.cutTitle"),
+        i18n.t("route.cutDetail").replace("{n}", name),
+        "ekonomi",
+      );
+      showToast(i18n.t("route.cutToast"), true);
+    } else showToast(i18n.t("route.errNone"), true);
+  } else if (routeAction === "open") {
+    const outcome = routesApi.open(state, countryId);
+    showToast(
+      outcome.ok ? i18n.t("route.openToast") : outcome.error,
+      !outcome.ok,
+    );
+    if (outcome.ok)
+      addEvent(
+        "⇄",
+        i18n.t("route.openTitle"),
+        i18n.t("route.openDetail").replace("{n}", name),
+        "ekonomi",
+      );
+  } else if (routeAction === "protect") {
+    const outcome = routesApi.protect(state, countryId);
+    showToast(outcome.ok ? outcome.toast : outcome.error, !outcome.ok);
+    if (outcome.ok)
+      addEvent(
+        "🛡",
+        i18n.t("route.protectTitle"),
+        i18n.t("route.protectDetail").replace("{n}", name),
+        "ekonomi",
+      );
+  }
+  render();
 });
 
 elements.modeSelect?.addEventListener("change", () => {

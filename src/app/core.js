@@ -81,6 +81,7 @@ const elements = {
   facMinister: document.querySelector("#fac-minister"),
   facAppoint: document.querySelector("#fac-appoint"),
   facAppointNote: document.querySelector("#fac-appoint-note"),
+  routesList: document.querySelector("#routes-list"),
   policyDescription: document.querySelector("#policy-description"),
   newGame: document.querySelector("#new-game-button"),
   countryPill: document.querySelector("#country-pill"),
@@ -208,6 +209,17 @@ const fiscalPolicies = {
   },
 };
 
+// FAZ5: rota bazlı ticaret akışı — kesik rota0, koruma savaşta0.5.
+function routeIncome(game, treaties) {
+  const routesApi = globalThis.YeniUfuklarData?.routes;
+  if (!routesApi) return treaties.filter((entry) => entry.trade).length;
+  return treaties.reduce(
+    (sum, entry) =>
+      entry.trade ? sum + routesApi.flowFactor(game, entry.countryId) : sum,
+    0,
+  );
+}
+
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   const incomeMultiplier = game.multipliers?.money ?? 1;
@@ -226,9 +238,7 @@ function ratesFor(game) {
     : { money: 1, food: 1, science: 1 };
   return {
     money: Math.floor(
-      (20 +
-        game.industry * 13 +
-        treaties.filter((entry) => entry.trade).length * 5) *
+      (20 + game.industry * 13 + routeIncome(game, treaties) * 5) *
         incomeMultiplier *
         daySpeed *
         factionBonus.money *
