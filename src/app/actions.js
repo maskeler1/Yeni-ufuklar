@@ -89,6 +89,22 @@ function advanceDay() {
   globalThis.YeniUfuklarData.sanitizeState(state);
   const moneyAtStart = state.money;
   state.day += 1;
+
+  // Dönüm noktası ödülleri (30/60/100/150/200 — tüm modlar)
+  const milestone = DAY_MILESTONES[state.day];
+  if (milestone) {
+    if (typeof milestone.money === "number")
+      state.money = Math.min(
+        globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP,
+        state.money + milestone.money,
+      );
+    if (typeof milestone.stability === "number")
+      state.stability = clampStability(state.stability + milestone.stability);
+    if (typeof milestone.science === "number")
+      state.science = Math.min(999, state.science + milestone.science);
+    addEvent("◆", `${state.day}. gün dönüm noktası`, milestone.message);
+    showToast(`${state.day}. gün: ${milestone.message}`);
+  }
   const rates = ratesFor(state);
   state.money = Math.max(0, state.money + rates.money);
   state.energy = Math.max(0, Math.min(999, state.energy + rates.energy));
@@ -202,8 +218,11 @@ function advanceDay() {
 }
 
 function advanceRivals() {
+  // Zorluk: gün ilerledikçe rakip geliri ve karar sıklığı hızlanır.
+  const daySpeed = 1 + state.day / RIVAL_SPEED_DAY_FACTOR;
   state.rivals.forEach((rival) => {
-    const growth = Number.isFinite(rival.growth) ? rival.growth : 1;
+    const growth =
+      (Number.isFinite(rival.growth) ? rival.growth : 1) * daySpeed;
     rival.money += Math.floor((20 + rival.industry * 13) * growth);
     rival.energy = Math.max(
       0,
@@ -240,7 +259,8 @@ function advanceRivals() {
       const interval =
         globalThis.YeniUfuklarData.rivalAI.profiles[state.difficulty]
           ?.decisionInterval ?? 3;
-      rival.nextDecisionDay = state.day + interval;
+      rival.nextDecisionDay =
+        state.day + Math.max(1, Math.round(interval / daySpeed));
     }
     rival.score = scoreFor(rival);
   });
@@ -283,8 +303,60 @@ function advanceRivalRelations() {
   }
 }
 
+const EVENT_EFFECT_LABELS = {
+  money: "hazine",
+  energy: "enerji",
+  food: "gıda",
+  science: "bilim",
+  stability: "istikrar",
+};
+
+// Olay etkisini gün şiddetiyle ölçekler; sayılar değişirse detay metnini de
+// etki değerinden yeniden üretir (metin ile sayı asla çelişmesin).
+function scaleEventEffect(effect, severity) {
+  if (!effect || typeof effect !== "object") return effect;
+  const scaled = { ...effect };
+  for (const key of Object.keys(scaled)) {
+    const value = scaled[key];
+    if (typeof value === "number" && Number.isFinite(value))
+      scaled[key] = Math.round(value * severity);
+  }
+  return scaled;
+}
+
+function describeEffect(effect) {
+  const parts = [];
+  for (const [key, value] of Object.entries(effect)) {
+    const label = EVENT_EFFECT_LABELS[key];
+    if (!label || typeof value !== "number" || value === 0) continue;
+    parts.push(
+      value > 0 ? `${value} ${label} kazan` : `${-value} ${label} harca`,
+    );
+  }
+  return parts.length ? `${parts.join(", ")}.` : "";
+}
+
 function triggerRandomEvent() {
-  const event = randomEvents[Math.floor(Math.random() * randomEvents.length)];
+  const picked = randomEvents[Math.floor(Math.random() * randomEvents.length)];
+  const severity = 1 + state.day / EVENT_SEVERITY_DAY_FACTOR;
+  const event =
+    severity === 1
+      ? picked
+      : {
+          ...picked,
+          choices: picked.choices.map((choice) => {
+            const scaledEffect = scaleEventEffect(choice.effect, severity);
+            const changed =
+              JSON.stringify(scaledEffect) !== JSON.stringify(choice.effect);
+            return changed
+              ? {
+                  ...choice,
+                  effect: scaledEffect,
+                  detail: describeEffect(scaledEffect),
+                }
+              : choice;
+          }),
+        };
   currentEvent = event;
   state.eventWasPaused = state.paused;
   state.paused = true;

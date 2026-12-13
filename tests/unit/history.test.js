@@ -35,7 +35,7 @@ function loadData() {
 const data = loadData();
 
 test("tarihçe araçları yapılandırmasını tanımlar", () => {
-  assert.equal(data.history.HISTORY_LIMIT, data.config.DAY_LIMIT);
+  assert.equal(data.history.HISTORY_LIMIT, 120); // son 120 gün halkası
   assert.deepEqual([...data.history.HISTORY_RESOURCE_KEYS].slice(0, 4), [
     "money",
     "energy",

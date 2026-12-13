@@ -2,7 +2,7 @@
 
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
-  const HISTORY_LIMIT = 60;
+  const HISTORY_LIMIT = 120; // son 120 gün halkası (FAZ 3)
   const HISTORY_RESOURCE_KEYS = [
     "money",
     "energy",

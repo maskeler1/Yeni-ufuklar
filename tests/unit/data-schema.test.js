@@ -905,3 +905,33 @@ test("kayıt doğrulaması yenilgi nedenini ve rekor alanlarını denetler", () 
   badRecord.state.recordScore = -5;
   assert.equal(data.validateSave(badRecord), false);
 });
+
+test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
+  const config = data.config;
+  assert.deepEqual(
+    Object.keys(config.DAY_MILESTONES)
+      .map(Number)
+      .sort((a, b) => a - b),
+    [30, 60, 100, 150, 200],
+  );
+  for (const key of Object.keys(config.DAY_MILESTONES)) {
+    const milestone = config.DAY_MILESTONES[key];
+    assert.ok(
+      typeof milestone.message === "string" && milestone.message.length > 0,
+    );
+    assert.ok(
+      typeof milestone.money === "number" ||
+        typeof milestone.stability === "number" ||
+        typeof milestone.science === "number",
+    );
+  }
+  assert.ok(config.RIVAL_SPEED_DAY_FACTOR > 0);
+  assert.ok(config.EVENT_SEVERITY_DAY_FACTOR > 0);
+  const game = readGameBundle();
+  assert.match(game, /DAY_MILESTONES\[state\.day\]/);
+  assert.match(game, /1 \+ state\.day \/ RIVAL_SPEED_DAY_FACTOR/);
+  assert.match(game, /1 \+ state\.day \/ EVENT_SEVERITY_DAY_FACTOR/);
+  assert.match(game, /function scaleEventEffect\(effect, severity\)/);
+  assert.match(game, /function describeEffect\(effect\)/);
+  assert.match(game, /Math\.max\(1, Math\.round\(interval \/ daySpeed\)\)/);
+});

@@ -157,6 +157,91 @@ const { openGame, report } = require("./harness");
     achievement.counter,
   );
 
+  // 4) Dönüm noktası, tarihçe taşması ve zorluk ölçekleri
+  const progression = await page.evaluate(() => {
+    const out = {};
+    // a) 30. gün milestone ödülü
+    state.money = 1000;
+    state.stability = 60;
+    state.day = 29;
+    state.nextEventDay = 999;
+    events.length = 0; // olay akışı temizlensin (modül seviyesi liste)
+    const moneyBefore = state.money;
+    const stabilityBefore = state.stability;
+    advanceDay();
+    out.milestone = {
+      day: state.day,
+      moneyGained: state.money - moneyBefore,
+      stabilityGained: state.stability - stabilityBefore,
+      hasEvent: events.some((e) => e.title.includes("30. gün")),
+    };
+
+    // b) Tarihçe halkası: 130 gün ilerlet →120 girişe taşar
+    state.stability = 60;
+    for (let i = 0; i < 130 && !state.ended; i += 1) {
+      state.money = Math.max(state.money, 100);
+      state.stability = Math.max(state.stability, 40);
+      advanceDay();
+    }
+    out.history = {
+      length: state.history.length,
+      lastDay: state.history[state.history.length - 1].day,
+      day: state.day,
+      ended: state.ended,
+    };
+
+    // c) Rakip geliri gün ilerledikçe hızlanır (yatırım susturulur)
+    const rival = state.rivals[0];
+    rival.nextDecisionDay = 999999;
+    rival.money = 0;
+    state.day = 1;
+    advanceDay();
+    const gainDay1 = rival.money;
+    rival.money = 0;
+    state.day = 400;
+    state.stability = 60;
+    advanceDay();
+    const gainDay400 = rival.money;
+    out.rivalGain = { gainDay1, gainDay400 };
+
+    // d) Olay şiddeti ölçeklemesi davranışsal olarak çalışır
+    out.severity = {
+      day1: 1 + 1 / EVENT_SEVERITY_DAY_FACTOR,
+      day300: 1 + 300 / EVENT_SEVERITY_DAY_FACTOR,
+      scaled: scaleEventEffect({ money: -100, stability: -4 }, 2),
+      described: describeEffect({ money: -100, stability: -4 }),
+    };
+    return out;
+  });
+  add(
+    "30. gün milestone ödülü veriliyor",
+    progression.milestone.day === 30 &&
+      progression.milestone.moneyGained >= 500 &&
+      progression.milestone.stabilityGained === 0 &&
+      progression.milestone.hasEvent,
+    JSON.stringify(progression.milestone),
+  );
+  add(
+    "Tarihçe son 120 güne taşınıyor",
+    progression.history.length === 120 &&
+      progression.history.lastDay === progression.history.day &&
+      progression.history.ended === false,
+    JSON.stringify(progression.history),
+  );
+  add(
+    "Rakip AI geliri gün ilerledikçe hızlanıyor",
+    progression.rivalGain.gainDay400 > progression.rivalGain.gainDay1,
+    JSON.stringify(progression.rivalGain),
+  );
+  add(
+    "Olay şiddeti gününe göre ölçekleniyor ve metni güncelliyor",
+    progression.severity.day300 > progression.severity.day1 &&
+      progression.severity.scaled.money === -200 &&
+      progression.severity.scaled.stability === -8 &&
+      progression.severity.described.includes("100 hazine harca"),
+    JSON.stringify(progression.severity),
+  );
+
   add(
     "FAZ 3 boyunca konsol hatası yok",
     errors.length === 0,
