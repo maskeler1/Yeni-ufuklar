@@ -9,6 +9,7 @@
 - **Dönüm noktaları:** 30/60/100/150/200. gün ödülleri (hazine/istikrar/bilim + olay).
 - **Artan zorluk:** Rakip AI geliri ve karar sıklığı `1 + gün/300` ile, olay şiddeti `1 + gün/400` ile ölçeklenir; olay detay metni ölçeklenmiş sayılarla senkron üretilir.
 - **Tarihçe:** Halka tampon son 120 gün (önceki 60 günden genişletildi).
+- **Electron duman testi:** `npm run test:electron` açılış/mod/kaydet/yükle/auto akışını GUI üzerinde koşar; başlatılamayan ortamlarda sessizce atlar ve README elle adımlarına düşer. Ana süreç kayıt doğrulaması `electron/save-bridge.cjs`'e taşındı (v1+v2, GUI'siz birim testi).
 - **Kayıt hijyeni:** Gelecek günlü olaylar kayıt/yükleme sırasında ayıklanır; zafer/yenilgi e2e kontrolleri challenge moduna bağlandı.
 - **Kayıt bütünlüğü:** Kayıtlar `version: 2` + istemci tarafı checksum ile imzalanır (otomatik yuva dâhil); dışa aktarma da imzalıdır. Bozuk/imzasız kayıt nazikçe reddedilir ve mümkünse otomatik yuvadaki son geçerli kayda düşülür. Eski `version: 1` kayıtları kabul edilir, `mode` yoksa challenge yorumlanır ve sonraki kayıtta imzalanır. Anahtar istemcidedir — dürüst sınır README'de belirtilir.
 

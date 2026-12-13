@@ -766,13 +766,18 @@ test("startGame state anahtarları ile sanitizeState izin listesi eşleşir", ()
 });
 
 test("Otomatik yuva ('auto') tüm katmanlarda tanınıyor", () => {
-  // 1) Electron main: auto slot izinli
-  const mainSrc = fs.readFileSync(path.join(root, "main.cjs"), "utf8");
-  assert.match(
-    mainSrc,
-    /\["1", "2", "3", "auto"\]/,
-    "main.cjs slot listesinde auto yok",
+  // 1) Electron kayıt köprüsü: auto slot izinli (main.cjs bu modülü kullanır)
+  const bridgeSrc = fs.readFileSync(
+    path.join(root, "electron/save-bridge.cjs"),
+    "utf8",
   );
+  assert.match(
+    bridgeSrc,
+    /\["1", "2", "3", "auto"\]/,
+    "save-bridge.cjs slot listesinde auto yok",
+  );
+  const mainSrc = fs.readFileSync(path.join(root, "main.cjs"), "utf8");
+  assert.match(mainSrc, /save-bridge\.cjs/, "main.cjs save-bridge kullanmıyor");
 
   // 2) Arayüz: yuva seçeneğinde Otomatik var
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");

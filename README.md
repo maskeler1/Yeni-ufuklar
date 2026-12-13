@@ -61,6 +61,18 @@ npm run dist:win
 
 Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüstü uygulama değişikliği geldiğinde Windows paketlerini otomatik üretir; başarılı çalışmanın **Artifacts** bölümünden 30 gün içinde indirilebilir. Uygulama imzasız olduğu için Windows ilk açılışta yayıncı uyarısı gösterebilir.
 
+## Electron elle duman testi
+
+Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a npm run test:electron`). Electron başlatılamıyorsa test sessizce atlar ve elle adımlar devreye girer:
+
+1. `npm start` — pencere açılır, kurulum ekranı ve mod seçimi görünür.
+2. Bir ülke seç, modu **Sonsuz / Challenge / Sandbox** olarak değiştir → **Oyna**.
+3. Birkaç gün ilerlet, **Kaydet** → üst çubukta "✓ Y1 · GÜN xx" göstergesi belirir.
+4. **Yükle** → aynı gün ve kaynaklar geri gelir; oyun duraklatılmış olarak açılır.
+5. Yuva seçiciden **2** veya **Otomatik** seçip tekrar kaydet/yükle; ikisi de çalışır.
+6. Uygulamayı kapat-aç → son kaydı aynı yuvadan yükleyebilirsin; hedef paneli seçili modun etiketini gösterir ("SONSUZ" veya "60 GÜN").
+7. Kayıt dosyalarını (`userData/saves/slot-*.json`) incele: `"version": 2` ve `"checksum"` alanları vardır; `state.mode` korunur.
+
 ## Oynanış zamanı
 
 - Varsayılan hızda 1 oyun günü 1 gerçek dakikadır.

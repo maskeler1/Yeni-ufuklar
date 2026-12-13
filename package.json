@@ -9,6 +9,7 @@
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
     "dist:linux": "electron-builder --linux AppImage --x64 --publish never",
     "test": "node --test",
+    "test:electron": "node tests/e2e/electron-smoke.js",
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{js,css}\" \"tests/**/*.js\" \"*.js\"",
     "format:check": "prettier --check \"src/**/*.{js,css}\" \"tests/**/*.js\" \"*.js\""
