@@ -513,6 +513,10 @@ test("PWA manifestı ve çevrimdışı önbellek temel oyun dosyalarını kapsar
   }
   assert.match(registration, /"serviceWorker" in navigator/);
   assert.match(registration, /register\(["']\.\/service-worker\.js["']/);
+  // Güncelleme stratejisi: çevrimiçi önce ağ, önbellek adı HTML'den türetilir
+  assert.match(worker, /await fetch\(request\)/);
+  assert.match(worker, /computeCacheName/);
+  assert.match(worker, /"\.\/src\/core\/save-integrity\.js"/);
 });
 
 test("klavye erişilebilirliği için atlama bağlantısı ve görünür odak stilleri vardır", () => {
