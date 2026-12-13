@@ -99,3 +99,10 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - Challenge modunda 60 gün içinde 220 güç puanına ulaşarak zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.
 
 Haritadaki kıta biçimleri ve ülke konumları temsili bir görselleştirmedir; ülke istatistikleri de oynanış dengesi için sadeleştirilmiştir.
+
+## Kayıt bütünlüğü
+
+- Her kayıt ve dışa aktarılan dosya, istemci tarafında üretilen gizli bir anahtarla bağlanan bir sağlama kodu (checksum) ile imzalanır (`src/core/save-integrity.js`); otomatik yuva da aynı imzayı taşır ve yüklemede doğrulanır.
+- Bozuk, değiştirilmiş veya imzası eşleşmeyen kayıt reddedilir; arayüz nazikçe uyarır ve varsa otomatik yuvadaki son geçerli kayda düşer.
+- Eski kayıtlar (imzasız, `version: 1`) açılışta kabul edilir; `mode` alanı yoksa challenge olarak yorumlanır ve sonraki kayıtta kendiliğinden imzalanır.
+- **Dürüst sınır:** Anahtar tarayıcının kendi deposundadır — konsol/erişim yetkisi olan bir saldırgan kaydı düzenleyip yeniden imzalayabilir. Bu koruma bozuk veriyi ve yeniden imzalanmamış düzenlemeleri yakalar; **kriptografik hile önleme değildir**. "Hile önlemi" kapsamındaki imkânsız değer sınırlandırması da aynı şekilde yalnız istemci tarafında çalışır.

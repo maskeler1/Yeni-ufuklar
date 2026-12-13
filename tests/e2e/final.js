@@ -4,7 +4,14 @@
 // tam akış, güvenlik (bozuk kayıt), UI/UX tutarlılığı, erişilebilirlik,
 // performans metrikleri ve veri bütünlüğü.
 
+const fs = require("node:fs");
+const path = require("node:path");
 const { openGame, report } = require("./harness");
+
+const fixtureSaveRaw = fs.readFileSync(
+  path.join(__dirname, "../fixtures/save-v1.json"),
+  "utf8",
+);
 
 (async () => {
   const { browser, page, errors } = await openGame();
@@ -72,12 +79,10 @@ const { openGame, report } = require("./harness");
   // ---- Güvenlik: bozuk/elle değiştirilmiş kayıt reddedilmeli ----
   const tamper = await page.evaluate(() => {
     const raw = localStorage.getItem("yeni-ufuklar-save-v1-slot-1");
+    const autoState = JSON.parse(
+      localStorage.getItem("yeni-ufuklar-save-v1-slot-auto"),
+    ).state;
     const saved = JSON.parse(raw);
-    const before = {
-      day: state.day,
-      money: state.money,
-      country: state.countryId,
-    };
     saved.state.money = 999999999;
     saved.state.countryId = "abd";
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", JSON.stringify(saved));
@@ -86,17 +91,20 @@ const { openGame, report } = require("./harness");
       day: state.day,
       money: state.money,
       country: state.countryId,
+      selector: document.querySelector("#save-slot").value,
     };
     const toast = document.querySelector("#toast").textContent;
     // Temiz kayıt geri yükle
+    document.querySelector("#save-slot").value = "1";
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", raw);
     loadGame();
-    return { before, after, toast, restored: state.countryId };
+    return { autoState, after, toast, restored: state.countryId };
   });
   add(
-    "Bozuk/ele geçirilmiş kayıt reddediliyor",
-    tamper.after.country === tamper.before.country &&
-      tamper.after.money === tamper.before.money &&
+    "Bozuk/ele geçirilmiş kayıt reddedilip otomatik yuvaya düşüyor",
+    tamper.after.country === tamper.autoState.countryId &&
+      tamper.after.money === tamper.autoState.money &&
+      tamper.after.selector === "auto" &&
       /uyumsuz|bozuk|okunamadı/i.test(tamper.toast),
     JSON.stringify(tamper),
   );
@@ -104,6 +112,68 @@ const { openGame, report } = require("./harness");
     "Temiz kayıt geri yüklenebiliyor",
     tamper.restored === "turkiye",
     JSON.stringify(tamper),
+  );
+
+  // ---- Eski kayıt (v1) ve imzasız modern kayıt ----
+  const legacyFlow = await page.evaluate((fixtureRaw) => {
+    const preRaw = localStorage.getItem("yeni-ufuklar-save-v1-slot-1");
+    // a) Eski (imzasız, modesuz) kayıt → challenge olarak yüklenir + imzalanır
+    localStorage.setItem("yeni-ufuklar-save-v1-slot-1", fixtureRaw);
+    loadGame();
+    const legacySaved = JSON.parse(
+      localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
+    );
+    const legacy = {
+      mode: state.mode,
+      day: state.day,
+      signed: typeof legacySaved.checksum === "string",
+    };
+    // b) İmzasız modern kayıt (checksum silindi) → reddedilir, auto'ya düşer
+    const stripped = { ...legacySaved };
+    delete stripped.checksum;
+    localStorage.setItem(
+      "yeni-ufuklar-save-v1-slot-1",
+      JSON.stringify(stripped),
+    );
+    const moneyBeforeFallback = state.money;
+    loadGame();
+    const unsigned = {
+      toast: document.querySelector("#toast").textContent,
+      moneyKept: state.money === moneyBeforeFallback,
+      selector: document.querySelector("#save-slot").value,
+    };
+    // c) Orijinal kayda dön
+    document.querySelector("#save-slot").value = "1";
+    localStorage.setItem("yeni-ufuklar-save-v1-slot-1", preRaw);
+    loadGame();
+    return {
+      legacy,
+      unsigned,
+      restored: state.countryId,
+      preCountry: JSON.parse(preRaw).state.countryId,
+    };
+  }, fixtureSaveRaw);
+  add(
+    "Eski kayıt challenge olarak yüklenip yeniden imzalanıyor",
+    legacyFlow.legacy.mode === "challenge" &&
+      legacyFlow.legacy.signed === true &&
+      legacyFlow.legacy.day >= 1,
+    JSON.stringify(legacyFlow.legacy),
+  );
+  add(
+    "İmzasız modern kayıt reddedilip otomatik yuvaya düşüyor",
+    legacyFlow.unsigned.moneyKept === true &&
+      legacyFlow.unsigned.selector === "auto" &&
+      /bozuk|doğrulanamadı/i.test(legacyFlow.unsigned.toast),
+    JSON.stringify(legacyFlow.unsigned),
+  );
+  add(
+    "Eski kayıt geri dönüşünde orijinal oyun korunuyor",
+    legacyFlow.restored === legacyFlow.preCountry,
+    JSON.stringify({
+      restored: legacyFlow.restored,
+      preCountry: legacyFlow.preCountry,
+    }),
   );
 
   // ---- UI/UX tutarlılığı ----

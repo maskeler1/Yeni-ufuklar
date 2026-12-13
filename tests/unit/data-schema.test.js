@@ -24,6 +24,7 @@ const dataFiles = [
   "src/core/sfx.js",
   "src/core/war.js",
   "src/core/save-validation.js",
+  "src/core/save-integrity.js",
   "src/core/i18n.js",
 ];
 
@@ -934,4 +935,49 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   assert.match(game, /function scaleEventEffect\(effect, severity\)/);
   assert.match(game, /function describeEffect\(effect\)/);
   assert.match(game, /Math\.max\(1, Math\.round\(interval \/ daySpeed\)\)/);
+});
+
+test("kayıt imzası: tur, bozulma, eski kayıt ve validate kuralları", () => {
+  const integrity = data.saveIntegrity;
+  assert.ok(integrity, "saveIntegrity yüklenmedi");
+
+  const base = {
+    version: 2,
+    savedAt: "2026-01-01T00:00:00.000Z",
+    state: { id: "x", day: 3 },
+    events: [],
+    speed: "1",
+  };
+  const signed = integrity.signPayload(base);
+  assert.equal(typeof signed.checksum, "string");
+  assert.equal(signed.checksum.length, 16);
+  assert.equal(integrity.verifyPayload(signed), true);
+
+  // Alan değiştirilirse imza düşer
+  const tampered = { ...signed, state: { ...signed.state, day: 99 } };
+  assert.equal(integrity.verifyPayload(tampered), false);
+
+  // İmza kendi alanını dışlar: aynı gövde → aynı imza
+  const resigned = integrity.signPayload({ ...base, checksum: "eski-imza" });
+  assert.equal(resigned.checksum, signed.checksum);
+
+  // Eski (v1, imzasız) kayıt kabul; imzasız v2 reddedilir
+  assert.equal(
+    integrity.verifyPayload({ version: 1, state: {}, events: [] }),
+    true,
+  );
+  assert.equal(
+    integrity.verifyPayload({ version: 2, state: {}, events: [] }),
+    false,
+  );
+  assert.equal(integrity.verifyPayload(null), false);
+
+  // validate: fixture (v1) geçer; imzalı v2 geçer; imzasız v2 reddedilir
+  const fixture = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  assert.equal(data.validateSave(fixture), true);
+  const signedFixture = integrity.signPayload({ ...fixture, version: 2 });
+  assert.equal(data.validateSave(signedFixture), true);
+  const stripped = { ...signedFixture };
+  delete stripped.checksum;
+  assert.equal(data.validateSave(stripped), false);
 });

@@ -10,6 +10,7 @@
 - **Artan zorluk:** Rakip AI geliri ve karar sıklığı `1 + gün/300` ile, olay şiddeti `1 + gün/400` ile ölçeklenir; olay detay metni ölçeklenmiş sayılarla senkron üretilir.
 - **Tarihçe:** Halka tampon son 120 gün (önceki 60 günden genişletildi).
 - **Kayıt hijyeni:** Gelecek günlü olaylar kayıt/yükleme sırasında ayıklanır; zafer/yenilgi e2e kontrolleri challenge moduna bağlandı.
+- **Kayıt bütünlüğü:** Kayıtlar `version: 2` + istemci tarafı checksum ile imzalanır (otomatik yuva dâhil); dışa aktarma da imzalıdır. Bozuk/imzasız kayıt nazikçe reddedilir ve mümkünse otomatik yuvadaki son geçerli kayda düşülür. Eski `version: 1` kayıtları kabul edilir, `mode` yoksa challenge yorumlanır ve sonraki kayıtta imzalanır. Anahtar istemcidedir — dürüst sınır README'de belirtilir.
 
 ## 0.4.0
 

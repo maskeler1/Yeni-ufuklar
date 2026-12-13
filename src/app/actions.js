@@ -633,13 +633,15 @@ function persistGame(showNotice = true) {
   }
   try {
     globalThis.YeniUfuklarData.sanitizeState(state);
-    const payload = JSON.stringify({
-      version: 1,
-      savedAt: new Date().toISOString(),
-      state,
-      events: globalThis.YeniUfuklarData.sanitizeEventList(events, state.day),
-      speed: elements.speed.value,
-    });
+    const payload = JSON.stringify(
+      globalThis.YeniUfuklarData.saveIntegrity.signPayload({
+        version: 2,
+        savedAt: new Date().toISOString(),
+        state,
+        events: globalThis.YeniUfuklarData.sanitizeEventList(events, state.day),
+        speed: elements.speed.value,
+      }),
+    );
     writeSave(elements.saveSlot.value, payload);
     // Güvenlik kopyası: her kayıtla birlikte otomatik yuva da güncellenir.
     if (elements.saveSlot.value !== "auto") writeSave("auto", payload);
@@ -664,24 +666,26 @@ function persistGame(showNotice = true) {
   }
 }
 
-function loadGame() {
+// Ham kayıt dizesini çözümler: imza + şema doğrulaması.
+function parseSave(raw) {
+  if (!raw) return { error: "missing" };
+  if (raw.length > 256_000) return { error: "size" };
   let saved;
   try {
-    const raw = readSave(elements.saveSlot.value);
-    if (!raw) return showToast("Bu cihazda kayıtlı oyun bulunamadı.", true);
-    if (raw.length > 256_000) {
-      return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
-    }
     saved = JSON.parse(raw);
   } catch (error) {
     console.error("Kayıt okunamadı.", error);
-    return showToast("Kayıt dosyası okunamadı veya bozulmuş.", true);
+    return { error: "parse" };
   }
-  const game = saved?.state;
-  if (!globalThis.YeniUfuklarData.validateSave(saved)) {
-    return showToast("Kayıt uyumsuz veya bozuk; yeni oyun başlat.", true);
-  }
+  if (!globalThis.YeniUfuklarData.saveIntegrity.verifyPayload(saved))
+    return { error: "verify" };
+  if (!globalThis.YeniUfuklarData.validateSave(saved))
+    return { error: "shape" };
+  return { saved };
+}
 
+function applyLoadedGame(saved) {
+  const game = saved?.state;
   state = game;
   if (!isMode(state.mode)) state.mode = LEGACY_MODE;
   globalThis.YeniUfuklarData.sanitizeState(state);
@@ -712,17 +716,57 @@ function loadGame() {
   showToast("Kayıt yüklendi. Devam etmek için oynat düğmesine bas.");
 }
 
+function loadGame() {
+  const slot = elements.saveSlot.value;
+  let outcome;
+  try {
+    outcome = parseSave(readSave(slot));
+  } catch (error) {
+    console.error("Kayıt okunamadı.", error);
+    outcome = { error: "parse" };
+  }
+  if (outcome.saved) return applyLoadedGame(outcome.saved);
+  if (outcome.error === "missing")
+    return showToast("Bu cihazda kayıtlı oyun bulunamadı.", true);
+
+  // Geçersiz/imzasız kayıt: nazik hata + mümkünse otomatik yuvaya düş.
+  if (slot !== "auto") {
+    let autoOutcome;
+    try {
+      autoOutcome = parseSave(readSave("auto"));
+    } catch (error) {
+      autoOutcome = { error: "parse" };
+    }
+    if (autoOutcome.saved) {
+      elements.saveSlot.value = "auto";
+      applyLoadedGame(autoOutcome.saved);
+      showToast(
+        "Kayıt doğrulanamadı veya bozuk; otomatik yuvadaki son kayıt yükleniyor.",
+        true,
+      );
+      return;
+    }
+  }
+  if (outcome.error === "size")
+    return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
+  if (outcome.error === "parse")
+    return showToast("Kayıt dosyası okunamadı veya bozulmuş.", true);
+  if (outcome.error === "shape")
+    return showToast("Kayıt uyumsuz veya bozuk; yeni oyun başlat.", true);
+  return showToast("Kayıt doğrulanamadı veya bozuk; yeni oyun başlat.", true);
+}
+
 function exportGame() {
   if (!state)
     return showToast("Dışa aktarmak için önce oyuna başlamalısın.", true);
   const payload = JSON.stringify(
-    {
-      version: 1,
+    globalThis.YeniUfuklarData.saveIntegrity.signPayload({
+      version: 2,
       savedAt: new Date().toISOString(),
       state,
       events,
       speed: elements.speed.value,
-    },
+    }),
     null,
     2,
   );
@@ -744,7 +788,10 @@ async function importGame(file) {
   try {
     const raw = await file.text();
     const saved = JSON.parse(raw);
-    if (!globalThis.YeniUfuklarData.validateSave(saved)) {
+    if (
+      !globalThis.YeniUfuklarData.saveIntegrity.verifyPayload(saved) ||
+      !globalThis.YeniUfuklarData.validateSave(saved)
+    ) {
       return showToast("Dosya geçersiz veya bu oyun sürümüyle uyumsuz.", true);
     }
     writeSave(elements.saveSlot.value, raw);

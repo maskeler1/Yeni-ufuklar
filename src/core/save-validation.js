@@ -19,11 +19,13 @@
   function validateSave(saved) {
     if (
       !isRecord(saved) ||
-      saved.version !== 1 ||
+      (saved.version !== 1 && saved.version !== 2) ||
       !Array.isArray(saved.events) ||
       saved.events.length > 4
     )
       return false;
+    // Modern (v2) kayıtlar imzalıdır; imzasız v2 reddedilir.
+    if (saved.version === 2 && typeof saved.checksum !== "string") return false;
     if (
       saved.savedAt !== undefined &&
       (!shortText(saved.savedAt, 40) ||
