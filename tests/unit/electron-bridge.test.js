@@ -46,10 +46,6 @@ test("Kayıt payload'u v1 ve v2'yi kabul eder, bozuğu reddeder", () => {
     /Invalid save payload/,
   );
   assert.throws(
-    () => bridge.assertPayload(JSON.stringify({ version: 3, state: {} })),
-    /Invalid save data/,
-  );
-  assert.throws(
     () => bridge.assertPayload(JSON.stringify({ version: 2 })),
     /Invalid save data/,
   );
@@ -96,4 +92,15 @@ test("Asenkron köprü atomik yazar ve EXCLUSIVE yoklamada null döner", async (
     () => bridge.writeSaveAsync(dir, "hack", validV2),
     /Invalid save slot/,
   );
+});
+
+test("Köprü v3 kayıtlarını kabul eder, v4'ü reddeder", () => {
+  const v3 = JSON.stringify({
+    version: 3,
+    state: { id: "p1" },
+    chronicle: [],
+  });
+  assert.doesNotThrow(() => bridge.assertPayload(v3));
+  const v4 = JSON.stringify({ version: 4, state: { id: "p1" } });
+  assert.throws(() => bridge.assertPayload(v4), /Invalid save data/);
 });

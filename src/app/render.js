@@ -166,9 +166,16 @@ function renderDiplomacy() {
     .join("");
 }
 
-function addEvent(symbol, title, detail) {
+function addEvent(symbol, title, detail, type = "olay") {
   events.unshift({ symbol, title, detail, day: state?.day ?? 1 });
   events = events.slice(0, 4);
+  if (state) {
+    globalThis.YeniUfuklarData.chronicle.append(state, {
+      type,
+      title,
+      detail,
+    });
+  }
   renderEvents();
 }
 
@@ -208,6 +215,88 @@ function escapeHtml(value) {
         "'": "&#39;",
       })[character],
   );
+}
+
+function renderChronicle() {
+  if (activeSideTab !== "kronik" || !elements.kronikList) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const all = Array.isArray(state?.chronicle) ? state.chronicle : [];
+  const allLabel = i18n.t("kronik.all");
+  const present = data.chronicle.TYPES.filter((type) =>
+    all.some((entry) => entry.type === type),
+  );
+  const optionSignature = present.join("|");
+  if (
+    elements.kronikType.dataset.signature !== optionSignature ||
+    elements.kronikType.options[0]?.textContent !== allLabel
+  ) {
+    elements.kronikType.dataset.signature = optionSignature;
+    const keep = elements.kronikType.value;
+    const options = [new Option(allLabel, "all")];
+    for (const type of present)
+      options.push(new Option(i18n.t(`kronik.type.${type}`), type));
+    elements.kronikType.replaceChildren(...options);
+    elements.kronikType.value =
+      keep === "all" || present.includes(keep) ? keep : "all";
+  }
+  const typeFilter = chronicleFilter.type;
+  const rawDay = Number(chronicleFilter.day);
+  const dayFilter =
+    chronicleFilter.day === "" || !Number.isFinite(rawDay) ? null : rawDay;
+  const shown = all.filter(
+    (entry) =>
+      (typeFilter === "all" || entry.type === typeFilter) &&
+      (dayFilter === null || entry.day === dayFilter),
+  );
+  const signature = `${shown
+    .map(
+      (entry) =>
+        `${entry.day}|${entry.type}|${entry.title}|${entry.detail}|${entry.result}`,
+    )
+    .join("\u241f")}\u241f${typeFilter}\u241f${dayFilter}\u241f${allLabel}`;
+  if (elements.kronikList.dataset.signature !== signature) {
+    elements.kronikList.dataset.signature = signature;
+    elements.kronikList.replaceChildren(
+      ...shown.map((entry) => {
+        const item = document.createElement("li");
+        item.className = "chronicle-item";
+        item.dataset.type = entry.type;
+        const day = document.createElement("span");
+        day.className = "chronicle-day";
+        day.textContent = i18n
+          .t("kronik.dayLabel")
+          .replace("{n}", String(entry.day));
+        const type = document.createElement("span");
+        type.className = `chronicle-type chronicle-type--${entry.type}`;
+        type.textContent = i18n.t(`kronik.type.${entry.type}`);
+        const body = document.createElement("div");
+        body.className = "chronicle-body";
+        const title = document.createElement("strong");
+        title.textContent = entry.title;
+        body.append(title);
+        if (entry.detail) {
+          const detail = document.createElement("p");
+          detail.textContent = entry.detail;
+          body.append(detail);
+        }
+        if (entry.result) {
+          const result = document.createElement("p");
+          result.className = "chronicle-result";
+          result.textContent = `→ ${entry.result}`;
+          body.append(result);
+        }
+        item.append(day, type, body);
+        return item;
+      }),
+    );
+  }
+  elements.kronikCount.textContent = i18n
+    .t("kronik.count")
+    .replace("{n}", String(shown.length));
+  const isEmpty = shown.length === 0;
+  elements.kronikEmpty.hidden = !isEmpty;
+  elements.kronikList.hidden = isEmpty;
 }
 
 function renderHistory() {
@@ -380,6 +469,7 @@ function render() {
     renderHistory();
     renderAchievements();
     renderAdvisor();
+    renderChronicle();
     return;
   }
   const country = countryById(state.countryId);
@@ -435,6 +525,7 @@ function render() {
   renderHistory();
   renderAchievements();
   renderAdvisor();
+  renderChronicle();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {

@@ -19,13 +19,20 @@
   function validateSave(saved) {
     if (
       !isRecord(saved) ||
-      (saved.version !== 1 && saved.version !== 2) ||
+      (saved.version !== 1 && saved.version !== 2 && saved.version !== 3) ||
       !Array.isArray(saved.events) ||
       saved.events.length > 4
     )
       return false;
-    // Modern (v2) kayıtlar imzalıdır; imzasız v2 reddedilir.
-    if (saved.version === 2 && typeof saved.checksum !== "string") return false;
+    // Modern (v2/v3) kayıtlar imzalıdır; imzasız modern kayıt reddedilir.
+    if (saved.version !== 1 && typeof saved.checksum !== "string") return false;
+    // v3 kronik alanı şekil denetimi (bozuk/manüpile kayıt reddi).
+    if (
+      saved.version === 3 &&
+      saved.chronicle != null &&
+      !data.chronicle.valid(saved.chronicle)
+    )
+      return false;
     if (
       saved.savedAt !== undefined &&
       (!shortText(saved.savedAt, 40) ||
@@ -326,6 +333,7 @@
     "researched",
     "history",
     "achievements",
+    "chronicle",
     "nextEventDay",
     "paused",
     "difficulty",

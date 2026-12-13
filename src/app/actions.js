@@ -41,6 +41,7 @@ function startGame() {
     researched: [],
     history: [],
     achievements: [],
+    chronicle: [],
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -52,6 +53,11 @@ function startGame() {
     unrestDays: 0,
   };
   events = [];
+  globalThis.YeniUfuklarData.chronicle.logSystem(
+    state,
+    `${country.shortName} yönetimi başladı`,
+    `Zorluk: ${state.difficulty} · Mod: ${state.mode}`,
+  );
   resultShown = false;
   if (elements.resultDialog.open) elements.resultDialog.close();
   addEvent(
@@ -111,7 +117,12 @@ function advanceDay() {
       state.stability = clampStability(state.stability + milestone.stability);
     if (typeof milestone.science === "number")
       state.science = Math.min(999, state.science + milestone.science);
-    addEvent("◆", `${state.day}. gün dönüm noktası`, milestone.message);
+    addEvent(
+      "◆",
+      `${state.day}. gün dönüm noktası`,
+      milestone.message,
+      "sistem",
+    );
     showToast(`${state.day}. gün: ${milestone.message}`);
     playSfx("achievement");
   }
@@ -139,6 +150,7 @@ function advanceDay() {
       "⌬",
       "Teknolojik atılım",
       `Bilim yatırımları teknoloji seviyeni ${state.tech} yaptı.`,
+      "arastirma",
     );
   }
 
@@ -471,6 +483,7 @@ function invest(projectId) {
     project.symbol,
     `${project.name} tamamlandı`,
     `${project.money} hazine ve ${project.energy} enerji kullanıldı.`,
+    "ekonomi",
   );
   syncAchievements();
   render();
@@ -506,6 +519,7 @@ function research(topicId) {
     topic.icon,
     `Araştırma tamamlandı: ${topic.name}`,
     topic.description,
+    "arastirma",
   );
   syncAchievements();
   render();
@@ -575,6 +589,7 @@ function conductDiplomacy(countryId, action) {
         "⚔",
         `${country.shortName} üzerine saldırı`,
         `Harekât başarılı; ${outcome.gain} hazine ganimet olarak alındı.`,
+        "savas",
       );
       playSfx("success");
       showToast(`Zafer! ${outcome.gain} hazine ganimet alındı.`);
@@ -583,6 +598,7 @@ function conductDiplomacy(countryId, action) {
         "✕",
         `${country.shortName} üzerine saldırı`,
         "Harekât başarısız oldu; birlikler geri çekildi.",
+        "savas",
       );
       showToast("Saldırı başarısız oldu.", true);
     }
@@ -599,6 +615,7 @@ function conductDiplomacy(countryId, action) {
       : action === "pact"
         ? "Saldırmazlık paktı imzalandı."
         : "Bilim ortaklığı içeren ittifak kuruldu.",
+    "diplomasi",
   );
   syncAchievements();
   render();
@@ -655,10 +672,14 @@ function buildSavePayload() {
   globalThis.YeniUfuklarData.sanitizeState(state);
   return JSON.stringify(
     globalThis.YeniUfuklarData.saveIntegrity.signPayload({
-      version: 2,
+      version: 3,
       savedAt: new Date().toISOString(),
       state,
       events: globalThis.YeniUfuklarData.sanitizeEventList(events, state.day),
+      chronicle: globalThis.YeniUfuklarData.chronicle.sanitize(
+        state.chronicle,
+        state.day,
+      ),
       speed: elements.speed.value,
     }),
   );
@@ -710,6 +731,8 @@ function parseSave(raw) {
     return { error: "verify" };
   if (!globalThis.YeniUfuklarData.validateSave(saved))
     return { error: "shape" };
+  // v1/v2 kayıtlarını v3'e dönüştür (kronik tohumu dâhil).
+  saved = globalThis.YeniUfuklarData.chronicle.migrate(saved);
   return { saved };
 }
 
@@ -720,6 +743,10 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.sanitizeState(state);
   if (!Array.isArray(state.history)) state.history = [];
   if (!Array.isArray(state.achievements)) state.achievements = [];
+  state.chronicle = globalThis.YeniUfuklarData.chronicle.sanitize(
+    state.chronicle,
+    state.day,
+  );
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(
@@ -790,10 +817,14 @@ function exportGame() {
     return showToast("Dışa aktarmak için önce oyuna başlamalısın.", true);
   const payload = JSON.stringify(
     globalThis.YeniUfuklarData.saveIntegrity.signPayload({
-      version: 2,
+      version: 3,
       savedAt: new Date().toISOString(),
       state,
       events,
+      chronicle: globalThis.YeniUfuklarData.chronicle.sanitize(
+        state.chronicle,
+        state.day,
+      ),
       speed: elements.speed.value,
     }),
     null,
@@ -852,7 +883,7 @@ const DEFEAT_LABELS = {
 function endDefeat(reason, title, summary) {
   state.ended = true;
   state.endReason = reason;
-  addEvent("✖", title, summary);
+  addEvent("✖", title, summary, "sistem");
   showToast(summary, true);
 }
 
@@ -977,6 +1008,7 @@ elements.taxPolicy.addEventListener("change", () => {
     "¤",
     "Ekonomi politikası değişti",
     fiscalPolicies[state.taxPolicy].description,
+    "ekonomi",
   );
   syncAchievements();
   render();
@@ -1118,6 +1150,7 @@ elements.resultClose.addEventListener("click", () => {
 });
 
 function setSideTab(tab) {
+  activeSideTab = tab;
   document.querySelectorAll(".side-tab").forEach((button) => {
     const active = button.dataset.tab === tab;
     button.classList.toggle("active", active);
@@ -1128,10 +1161,26 @@ function setSideTab(tab) {
     .forEach((panel) => {
       panel.classList.toggle("side-visible", panel.dataset.group === tab);
     });
+  if (tab === "kronik") renderChronicle();
 }
 
 document.querySelectorAll(".side-tab").forEach((button) => {
   button.addEventListener("click", () => setSideTab(button.dataset.tab));
+});
+
+elements.kronikType.addEventListener("change", () => {
+  chronicleFilter.type = elements.kronikType.value || "all";
+  renderChronicle();
+});
+elements.kronikDay.addEventListener("input", () => {
+  chronicleFilter.day = elements.kronikDay.value;
+  renderChronicle();
+});
+elements.kronikClear.addEventListener("click", () => {
+  chronicleFilter = { type: "all", day: "" };
+  elements.kronikType.value = "all";
+  elements.kronikDay.value = "";
+  renderChronicle();
 });
 
 elements.modeSelect?.addEventListener("change", () => {

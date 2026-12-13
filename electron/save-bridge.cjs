@@ -21,7 +21,9 @@ function assertPayload(payload) {
   const parsed = JSON.parse(payload);
   if (
     !parsed ||
-    (parsed.version !== 1 && parsed.version !== 2) ||
+    (parsed.version !== 1 &&
+      parsed.version !== 2 &&
+      parsed.version !== 3) ||
     !parsed.state
   )
     throw new Error("Invalid save data");

@@ -64,6 +64,12 @@ const elements = {
   difficulty: document.querySelector("#difficulty-select"),
   modeSelect: document.querySelector("#mode-select"),
   taxPolicy: document.querySelector("#tax-policy"),
+  kronikType: document.querySelector("#kronik-type"),
+  kronikDay: document.querySelector("#kronik-day"),
+  kronikClear: document.querySelector("#kronik-clear"),
+  kronikList: document.querySelector("#chronicle-list"),
+  kronikEmpty: document.querySelector("#chronicle-empty"),
+  kronikCount: document.querySelector("#kronik-count"),
   policyDescription: document.querySelector("#policy-description"),
   newGame: document.querySelector("#new-game-button"),
   countryPill: document.querySelector("#country-pill"),
@@ -143,6 +149,8 @@ let currentEvent = null;
 let currentChoices = [];
 let saveWarningShown = false;
 let resultShown = false;
+let activeSideTab = "yonetim";
+let chronicleFilter = { type: "all", day: "" };
 
 // Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
 // seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).

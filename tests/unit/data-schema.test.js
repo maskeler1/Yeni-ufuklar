@@ -23,6 +23,7 @@ const dataFiles = [
   "src/core/advisor.js",
   "src/core/sfx.js",
   "src/core/war.js",
+  "src/core/chronicle.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/i18n.js",
@@ -1033,4 +1034,91 @@ test("kısayollar form alanlarını ve contenteditable'ı kapsar", () => {
   assert.match(game, /target\.matches\("input, select, textarea, button"\)/);
   assert.match(game, /target\.isContentEditable === true/);
   assert.match(game, /if \(isFormFieldTarget\(event\.target\)\) return;/);
+});
+
+test("FAZ1 — Kronik modülü: sanitize/append/valid", () => {
+  const data = loadData();
+  const clean = data.chronicle.sanitize(
+    [
+      {
+        day: 3,
+        type: "savas",
+        title: "Sınır çatışması",
+        detail: "d",
+        result: "r",
+      },
+      { day: "x", type: "olay", title: "bozuk gün" },
+      { day: 999999, type: "olay", title: "gelecek gün" },
+      { day: 5, type: "uydurma", title: "bilinmeyen tür" },
+    ],
+    10,
+  );
+  assert.equal(clean.length, 2);
+  assert.equal(clean[0].type, "savas");
+  assert.equal(clean[1].type, "olay", "bilinmeyen tür olay'a düşer");
+
+  const state = { day: 7, chronicle: [] };
+  assert.equal(
+    data.chronicle.append(state, {
+      type: "ekonomi",
+      title: "Vergi değişti",
+      detail: "growth",
+    }),
+    true,
+  );
+  assert.equal(state.chronicle.length, 1);
+  assert.equal(state.chronicle[0].day, 7);
+  assert.equal(data.chronicle.append(null, { title: "x" }), false);
+  assert.equal(
+    data.chronicle.append({ day: 7 }, { day: 9, title: "gelecek" }),
+    false,
+    "gelecek günlü kayıt eklenmez",
+  );
+  assert.equal(data.chronicle.valid(state.chronicle), true);
+  assert.equal(data.chronicle.valid([{ day: 0, title: "x" }]), false);
+  assert.equal(data.chronicle.valid("bozuk"), false);
+});
+
+test("FAZ1 — v1 kaydı v3'e migrate olur, kronik olaylardan tohumlanır", () => {
+  const data = loadData();
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  assert.equal(data.validateSave(saved), true);
+
+  const migrated = data.chronicle.migrate(structuredClone(saved));
+  assert.equal(migrated.version, 3);
+  assert.equal(Array.isArray(migrated.chronicle), true);
+  assert.equal(migrated.chronicle.length, saved.events.length);
+  if (saved.events.length > 0)
+    assert.equal(migrated.chronicle[0].title, saved.events[0].title);
+
+  const signed = data.saveIntegrity.signPayload(migrated);
+  assert.equal(signed.version, 3);
+  assert.equal(data.validateSave(signed), true);
+
+  const unsigned = { ...signed };
+  delete unsigned.checksum;
+  assert.equal(data.validateSave(unsigned), false, "imzasız v3 reddedilir");
+
+  const tampered = data.saveIntegrity.signPayload({
+    ...signed,
+    chronicle: [{ day: "nope", title: 1 }],
+  });
+  assert.equal(data.validateSave(tampered), false, "bozuk kronik reddedilir");
+});
+
+test("FAZ1 — arayüz sözleşmeleri: sekme, i18n, SW, kayıt yükü", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /data-tab="kronik"/);
+  assert.match(html, /data-group="kronik"/);
+  assert.match(html, /src="src\/core\/chronicle\.js"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /chronicle\.js/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"tab\.kronik": "Kronik"/);
+  assert.match(i18n, /"tab\.kronik": "Chronicle"/);
+  const game = readGameBundle();
+  assert.match(game, /chronicle\.append/);
+  assert.match(game, /version: 3/);
+  assert.match(game, /chronicle\.migrate\(saved\)/);
+  assert.match(game, /function renderChronicle\(\)/);
 });

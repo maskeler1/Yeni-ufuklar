@@ -202,7 +202,12 @@ const fixtureSaveRaw = fs.readFileSync(
       liveRegions: document.querySelectorAll("[aria-live]").length,
     };
   });
-  add("Sürüm rozeti güncel (0.4.0)", ui.version === "0.4.0", ui.version);
+  const pkgVersion = require("../package.json").version;
+  add(
+    `Sürüm rozeti güncel (${pkgVersion})`,
+    ui.version === pkgVersion,
+    ui.version,
+  );
   add(
     "Tüm paneller görünür (kısayol, tarihçe, danışman, başarım)",
     ui.shortcutHint &&
