@@ -24,6 +24,7 @@ const dataFiles = [
   "src/core/sfx.js",
   "src/core/war.js",
   "src/core/chronicle.js",
+  "src/core/alerts.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/i18n.js",
@@ -1121,4 +1122,81 @@ test("FAZ1 — arayüz sözleşmeleri: sekme, i18n, SW, kayıt yükü", () => {
   assert.match(game, /version: 3/);
   assert.match(game, /chronicle\.migrate\(saved\)/);
   assert.match(game, /function renderChronicle\(\)/);
+});
+
+test("FAZ2 — Uyarı modülü: eşik, cooldown, susturma, geçmiş", () => {
+  const data = loadData();
+  const base = {
+    day: 5,
+    money: 40,
+    energy: 500,
+    food: 500,
+    stability: 80,
+    power: 0,
+    industry: 0,
+    rivals: [],
+    ended: false,
+  };
+
+  const fired = data.alerts.check(base);
+  assert.equal(fired.length, 1, "yalnız hazine tetiklenir");
+  assert.equal(fired[0].type, "hazine");
+  assert.equal(typeof fired[0].text, "string");
+  assert.ok(fired[0].text.includes("40"), "metin gün/parametre içerir");
+  assert.equal(data.alerts.getHistory().length, 1);
+
+  // Aynı gün tekrar tetiklenmez (cooldown)
+  assert.equal(data.alerts.check(base).length, 0);
+
+  // Susturma: susunca ateşlenmez, geçmişe düşmez
+  data.alerts.setMuted("hazine", true);
+  assert.equal(data.alerts.isMuted("hazine"), true);
+  const later = { ...base, day: 100 };
+  assert.equal(data.alerts.check(later).length, 0);
+  assert.equal(data.alerts.getHistory().length, 1);
+
+  // Susturma kaldırılınca cooldown dolmuşsa ateşlenir
+  data.alerts.setMuted("hazine", false);
+  const refired = data.alerts.check(later);
+  assert.equal(refired.length, 1);
+  assert.equal(data.alerts.getHistory().length, 2);
+
+  // İstikrar eşiği
+  const unstable = { ...later, day: 200, money: 5000, stability: 30 };
+  assert.ok(
+    data.alerts.check(unstable).some((entry) => entry.type === "istikrar"),
+  );
+
+  // Savaş riski kuralı: saldırgan rakip, güçlü rakip
+  const warRisk = {
+    ...later,
+    day: 300,
+    money: 5000,
+    stability: 80,
+    power: 1,
+    industry: 1,
+    rivals: [{ stance: "aggressive", power: 9999 }],
+  };
+  assert.ok(data.alerts.check(warRisk).some((entry) => entry.type === "savas"));
+
+  // Geçmiş temizliği
+  data.alerts.clearHistory();
+  assert.equal(data.alerts.getHistory().length, 0);
+});
+
+test("FAZ2 — arayüz sözleşmeleri: bildirim paneli, i18n, SW, günlük kontrol", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /id="alerts-list"/);
+  assert.match(html, /id="alerts-mutes"/);
+  assert.match(html, /src="src\/core\/alerts\.js"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /alerts\.js/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"alerts\.hazine": "Hazine kritik/);
+  assert.match(i18n, /"alerts\.hazine": "Treasury critical/);
+  assert.match(i18n, /"alerts\.savas": "Rakip saldırı/);
+  const game = readGameBundle();
+  assert.match(game, /alerts\.check\(state\)/);
+  assert.match(game, /function renderAlerts\(\)/);
+  assert.match(game, /alerts\.setMuted\(\s*box\.dataset\.alertType/);
 });

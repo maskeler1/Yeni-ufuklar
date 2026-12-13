@@ -299,6 +299,63 @@ function renderChronicle() {
   elements.kronikList.hidden = isEmpty;
 }
 
+function renderAlerts() {
+  if (activeSideTab !== "kronik" || !elements.alertsList) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const muteLabel = i18n.t("alerts.muteLabel");
+  const mutesSignature = `${data.alerts.TYPES.map(
+    (type) => `${type}:${data.alerts.isMuted(type)}`,
+  ).join("|")}|${muteLabel}`;
+  if (elements.alertsMutes.dataset.signature !== mutesSignature) {
+    elements.alertsMutes.dataset.signature = mutesSignature;
+    elements.alertsMutes.replaceChildren(
+      ...data.alerts.TYPES.map((type) => {
+        const label = document.createElement("label");
+        label.className = "alert-mute";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.dataset.alertType = type;
+        box.checked = data.alerts.isMuted(type);
+        const text = document.createElement("span");
+        text.textContent = i18n.t(`alerts.type.${type}`);
+        label.append(box, text);
+        return label;
+      }),
+    );
+  }
+  const entries = data.alerts.getHistory();
+  const signature = `${entries
+    .map((entry) => `${entry.day}|${entry.type}|${entry.param}`)
+    .join("\u241f")}|${i18n.t("alerts.title")}`;
+  if (elements.alertsList.dataset.signature !== signature) {
+    elements.alertsList.dataset.signature = signature;
+    elements.alertsList.replaceChildren(
+      ...entries
+        .slice()
+        .reverse()
+        .map((entry) => {
+          const item = document.createElement("li");
+          item.className = `alerts-item alerts-item--${entry.type}`;
+          const day = document.createElement("span");
+          day.className = "chronicle-day";
+          day.textContent = i18n
+            .t("kronik.dayLabel")
+            .replace("{n}", String(entry.day));
+          const text = document.createElement("span");
+          text.textContent = i18n
+            .t(`alerts.${entry.type}`)
+            .replace("{n}", String(entry.param ?? ""));
+          item.append(day, text);
+          return item;
+        }),
+    );
+  }
+  const isEmpty = entries.length === 0;
+  elements.alertsEmpty.hidden = !isEmpty;
+  elements.alertsList.hidden = isEmpty;
+}
+
 function renderHistory() {
   if (!state || !Array.isArray(state.history) || !state.history.length) {
     elements.historyCount.textContent = "00";
@@ -470,6 +527,7 @@ function render() {
     renderAchievements();
     renderAdvisor();
     renderChronicle();
+    renderAlerts();
     return;
   }
   const country = countryById(state.countryId);
@@ -526,6 +584,7 @@ function render() {
   renderAchievements();
   renderAdvisor();
   renderChronicle();
+  renderAlerts();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {

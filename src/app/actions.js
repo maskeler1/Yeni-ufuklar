@@ -236,6 +236,12 @@ function advanceDay() {
     }
   }
 
+  if (!state.ended) {
+    for (const alert of globalThis.YeniUfuklarData.alerts.check(state)) {
+      showToast(alert.text, true);
+      renderAlerts();
+    }
+  }
   if (!state.ended && state.day >= state.nextEventDay) triggerRandomEvent();
   state.history = pushHistory(
     state.history,
@@ -1161,7 +1167,10 @@ function setSideTab(tab) {
     .forEach((panel) => {
       panel.classList.toggle("side-visible", panel.dataset.group === tab);
     });
-  if (tab === "kronik") renderChronicle();
+  if (tab === "kronik") {
+    renderChronicle();
+    renderAlerts();
+  }
 }
 
 document.querySelectorAll(".side-tab").forEach((button) => {
@@ -1181,6 +1190,20 @@ elements.kronikClear.addEventListener("click", () => {
   elements.kronikType.value = "all";
   elements.kronikDay.value = "";
   renderChronicle();
+});
+
+elements.alertsMutes.addEventListener("change", (event) => {
+  const box = event.target;
+  if (!(box instanceof HTMLInputElement) || !box.dataset.alertType) return;
+  globalThis.YeniUfuklarData.alerts.setMuted(
+    box.dataset.alertType,
+    box.checked,
+  );
+  renderAlerts();
+});
+elements.alertsClear.addEventListener("click", () => {
+  globalThis.YeniUfuklarData.alerts.clearHistory();
+  renderAlerts();
 });
 
 elements.modeSelect?.addEventListener("change", () => {

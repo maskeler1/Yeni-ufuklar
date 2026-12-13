@@ -1,0 +1,119 @@
+"use strict";
+
+// FAZ2 — Proaktif uyarı sistemi: eşik tabanlı bildirimler (hazine,
+// istikrar, enerji, savaş riski), tür bazlı susturma (localStorage) ve
+// oturum içi geçmiş. Oyunu durdurmaz; yalnız toast + köşe paneli.
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+
+  const TYPES = ["hazine", "istikrar", "enerji", "savas"];
+  const COOLDOWN_DAYS = 10;
+  const HISTORY_LIMIT = 50;
+  const STORAGE_KEY = "yeni-ufuklar-alert-mutes";
+
+  let history = [];
+  const lastFired = {};
+
+  function loadMutes() {
+    try {
+      const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(
+        Array.isArray(parsed)
+          ? parsed.filter((type) => TYPES.includes(type))
+          : [],
+      );
+    } catch {
+      return new Set();
+    }
+  }
+  const mutes = loadMutes();
+
+  function isMuted(type) {
+    return mutes.has(type);
+  }
+
+  function setMuted(type, muted) {
+    if (!TYPES.includes(type)) return false;
+    if (muted) mutes.add(type);
+    else mutes.delete(type);
+    try {
+      globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify([...mutes]));
+    } catch {
+      // Depolama yoksa oturum içi kalır.
+    }
+    return true;
+  }
+
+  function rulesFor(state) {
+    const i18n = data.i18n;
+    const t = (key) => (i18n ? i18n.t(key) : key);
+    return [
+      {
+        type: "hazine",
+        hit: state.money < 100,
+        param: Math.max(0, Math.round(state.money)),
+      },
+      {
+        type: "istikrar",
+        hit: state.stability <= 35,
+        param: Math.round(state.stability),
+      },
+      {
+        type: "enerji",
+        hit: state.energy < 50,
+        param: Math.round(state.energy),
+      },
+      {
+        type: "savas",
+        hit:
+          Array.isArray(state.rivals) &&
+          state.rivals.some(
+            (r) =>
+              r.stance === "aggressive" &&
+              Number(r.power) > (state.power + state.industry) * 1.5,
+          ),
+        param: null,
+      },
+    ].map((rule) => ({
+      ...rule,
+      text: t(`alerts.${rule.type}`).replace("{n}", String(rule.param ?? "")),
+    }));
+  }
+
+  function check(state) {
+    if (!state || state.ended || !Number.isInteger(state.day)) return [];
+    const fired = [];
+    for (const rule of rulesFor(state)) {
+      if (!rule.hit || isMuted(rule.type)) continue;
+      const last = lastFired[rule.type];
+      if (last !== undefined && state.day - last < COOLDOWN_DAYS) continue;
+      lastFired[rule.type] = state.day;
+      const entry = { day: state.day, type: rule.type, param: rule.param };
+      history.push(entry);
+      if (history.length > HISTORY_LIMIT)
+        history.splice(0, history.length - HISTORY_LIMIT);
+      fired.push({ ...entry, text: rule.text });
+    }
+    return fired;
+  }
+
+  function getHistory() {
+    return history.slice();
+  }
+
+  function clearHistory() {
+    history = [];
+  }
+
+  data.alerts = {
+    TYPES,
+    COOLDOWN_DAYS,
+    HISTORY_LIMIT,
+    check,
+    getHistory,
+    clearHistory,
+    isMuted,
+    setMuted,
+  };
+})(globalThis);

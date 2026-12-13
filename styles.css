@@ -733,3 +733,55 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
     grid-template-columns: 1fr;
   }
 }
+
+/* ——— FAZ2 · Bildirim / uyarı paneli ——— */
+.alerts-mutes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+}
+.alert-mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.alert-mute input {
+  accent-color: var(--green-deep);
+}
+.alerts-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+.alerts-item {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  font-size: 12px;
+  color: var(--text);
+}
+.alerts-item--hazine,
+.alerts-item--istikrar,
+.alerts-item--enerji {
+  border-color: rgba(228, 126, 115, 0.45);
+}
+.alerts-item--savas {
+  border-color: rgba(233, 183, 102, 0.45);
+}
+.alerts-empty {
+  font-size: 13px;
+  color: var(--faint);
+  padding: 4px 0 10px;
+}
