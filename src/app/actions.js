@@ -903,8 +903,10 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.sanitizeState(state);
   if (!Array.isArray(state.history)) state.history = [];
   if (!Array.isArray(state.achievements)) state.achievements = [];
+  // v1/v2 → migrate sırasında doğan kronik (üst alan) state'e taşınır;
+  // v3 kayıtlarında zaten state.chronicle vardır.
   state.chronicle = globalThis.YeniUfuklarData.chronicle.sanitize(
-    state.chronicle,
+    Array.isArray(saved.chronicle) ? saved.chronicle : state.chronicle,
     state.day,
   );
   globalThis.YeniUfuklarData.espionage.normalizeState(state);
@@ -913,6 +915,21 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.crises.normalizeState(state);
   globalThis.YeniUfuklarData.theme?.setPalette(state.countryId);
   globalThis.YeniUfuklarData.tutorial.normalizeState(state);
+  // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
+  // bozuk olabilir; güvenli değerlere çek.
+  if (
+    state.challenge != null &&
+    (typeof state.challenge !== "object" ||
+      !["daily", "weekly"].includes(state.challenge.kind) ||
+      typeof state.challenge.id !== "string")
+  )
+    state.challenge = null;
+  if (state.challenge === undefined) state.challenge = null;
+  if (
+    typeof state.scenario !== "string" ||
+    !globalThis.YeniUfuklarData.scenarios.findScenario(state.scenario)
+  )
+    state.scenario = "none";
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(

@@ -560,11 +560,18 @@ const { openGame, report } = require("./harness");
   const madde = await page.evaluate(() => {
     const g = globalThis.YeniUfuklarData;
     return {
-      kronik: Boolean(g.chronicle) && Boolean(document.querySelector("#chronicle-list")),
-      bildirim: Boolean(g.alerts) && Boolean(document.querySelector("#alerts-list")),
-      casusluk: Boolean(g.espionage) && Boolean(document.querySelector(".spy-strip")),
-      hizipler: Boolean(g.factions) && Boolean(document.querySelector("#factions-list")),
-      rotalar: Boolean(g.routes) && Boolean(document.querySelector("#routes-list")),
+      kronik:
+        Boolean(g.chronicle) &&
+        Boolean(document.querySelector("#chronicle-list")),
+      bildirim:
+        Boolean(g.alerts) && Boolean(document.querySelector("#alerts-list")),
+      casusluk:
+        Boolean(g.espionage) && Boolean(document.querySelector(".spy-strip")),
+      hizipler:
+        Boolean(g.factions) &&
+        Boolean(document.querySelector("#factions-list")),
+      rotalar:
+        Boolean(g.routes) && Boolean(document.querySelector("#routes-list")),
       arastirmaDallari:
         Boolean(g.research?.branchPartner) &&
         document.querySelectorAll(".branch-group").length >= 2,
@@ -573,13 +580,24 @@ const { openGame, report } = require("./harness");
         Boolean(g.theme) &&
         Boolean(document.querySelector('[data-tab="panel"]')) &&
         Boolean(document.querySelector("#dash-trends")),
-      tema: Boolean(g.theme) && Boolean(document.querySelector("#theme-button")),
-      ogretici: Boolean(g.tutorial) && Boolean(document.querySelector("#tutorial-panel")),
+      tema:
+        Boolean(g.theme) && Boolean(document.querySelector("#theme-button")),
+      ogretici:
+        Boolean(g.tutorial) &&
+        Boolean(document.querySelector("#tutorial-panel")),
       basarim25: g.achievements.length === 25,
-      challenge: Boolean(g.challenge) && Boolean(document.querySelector("#chal-daily-start")),
-      rekorlar: Boolean(g.records) && Boolean(document.querySelector("#profile-dialog")),
-      senaryolar: Boolean(g.scenarios) && Boolean(document.querySelector('[data-scenario="kriz"]')),
-      i18n: g.i18n.t("tab.panel") === "Panel" && g.i18n.t("scen.kriz") === "Krizde Ülke",
+      challenge:
+        Boolean(g.challenge) &&
+        Boolean(document.querySelector("#chal-daily-start")),
+      rekorlar:
+        Boolean(g.records) &&
+        Boolean(document.querySelector("#profile-dialog")),
+      senaryolar:
+        Boolean(g.scenarios) &&
+        Boolean(document.querySelector('[data-scenario="kriz"]')),
+      i18n:
+        g.i18n.t("tab.panel") === "Panel" &&
+        g.i18n.t("scen.kriz") === "Krizde Ülke",
     };
   });
   const maddeAdlari = {
@@ -602,6 +620,57 @@ const { openGame, report } = require("./harness");
   for (const [key, label] of Object.entries(maddeAdlari)) {
     add(`Madde ${label}`, madde[key], JSON.stringify(madde[key]));
   }
+  // Madde16/20 — v1 kaydı yükle → tüm sistemler + v3'e göç
+  const v1Raw = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "..", "fixtures", "save-v1.json"),
+    "utf8",
+  );
+  const migration = await (async () => {
+    await page.evaluate((raw) => {
+      localStorage.setItem("yeni-ufuklar-save-v1-slot-1", raw);
+    }, v1Raw);
+    await page.evaluate(() => {
+      document.querySelector("#save-slot").value = "1";
+    });
+    await page.evaluate(() => loadGame());
+    await page.waitForTimeout(150);
+    return page.evaluate(async () => {
+      await persistGame(false);
+      const saved = JSON.parse(
+        localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
+      );
+      const chronicle = Array.isArray(saved.chronicle)
+        ? saved.chronicle.length
+        : Array.isArray(saved.state.chronicle)
+          ? saved.state.chronicle.length
+          : -1;
+      return {
+        version: saved.version,
+        chronicle,
+        factions: Boolean(state.factions?.sanayiciler),
+        spy: Boolean(globalThis.YeniUfuklarData.espionage),
+        routes: Array.isArray(state.routes),
+        tutorial: typeof state.tutorialStep === "number",
+        scenario: state.scenario,
+        challenge: state.challenge ?? null,
+        counterIntel: state.counterIntel,
+      };
+    });
+  })();
+  add(
+    "Madde 16/20 v3 migration (v1 → tüm sistemler + v3)",
+    migration.version === 3 &&
+      migration.chronicle >= 1 &&
+      migration.factions &&
+      migration.spy &&
+      migration.routes &&
+      migration.tutorial &&
+      migration.scenario === "none" &&
+      migration.challenge === null &&
+      Number.isFinite(migration.counterIntel),
+    JSON.stringify(migration),
+  );
+
   // Madde15/20 Test genişletimi — Node tarafı: görsel e2e + birim kapsamı
   const fsMod = require("node:fs");
   const pathMod = require("node:path");
@@ -613,7 +682,9 @@ const { openGame, report } = require("./harness");
     .filter((name) => name.endsWith(".test.js"));
   add(
     "Madde 15/20 Test genişletimi",
-    e2eFiles.includes("gorsel.js") && e2eFiles.length >= 9 && unitFiles.length >= 8,
+    e2eFiles.includes("gorsel.js") &&
+      e2eFiles.length >= 9 &&
+      unitFiles.length >= 8,
     `e2e=${e2eFiles.length}, unit=${unitFiles.length}, gorsel=${e2eFiles.includes("gorsel.js")}`,
   );
 

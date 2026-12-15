@@ -2156,3 +2156,75 @@ test("FAZ14 — başlangıç senaryoları: etkiler, menü, sözleşme", () => {
   const css = readProjectFile("styles.css");
   assert.match(css, /\.scenario-chip\.active/);
 });
+
+test("FAZ16 — v1/v2 kayıtları sorunsuz v3'e göç eder ve tüm sistemler ayağa kalkar", () => {
+  const fixture = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  // 1) v1 doğrulamadan geçer (imzasız v1 kabul)
+  assert.equal(data.saveIntegrity.verifyPayload(fixture), true);
+  assert.equal(data.validateSave(fixture), true);
+  // 2) migrate → v3 + kronik tohumu (olaylardan)
+  const migrated = data.chronicle.migrate(fixture);
+  assert.equal(migrated.version, 3);
+  assert.ok(Array.isArray(migrated.chronicle));
+  assert.ok(migrated.chronicle.length >= 1, "olaylardan kronik doğdu");
+  assert.ok(
+    migrated.chronicle.every((entry) => entry.type === "olay"),
+    "tohum kayıtları olay türünde",
+  );
+  // 3) v3 şeması doğrulamayı korur
+  const signed = data.saveIntegrity.signPayload({ ...migrated });
+  assert.equal(data.validateSave(signed), true);
+
+  // 4) applyLoadedGame normalizasyon zinciri (state üzerinde birebir)
+  const state = { ...migrated.state };
+  data.sanitizeState(state);
+  if (!Array.isArray(state.history)) state.history = [];
+  if (!Array.isArray(state.achievements)) state.achievements = [];
+  state.chronicle = data.chronicle.sanitize(
+    Array.isArray(migrated.chronicle) ? migrated.chronicle : state.chronicle,
+    state.day,
+  );
+  data.espionage.normalizeState(state);
+  data.factions.normalizeState(state);
+  data.routes.normalizeState(state);
+  data.crises.normalizeState(state);
+  data.tutorial.normalizeState(state);
+  // challenge/scenario sanitizasyonu (applyLoaded karşılığı)
+  if (state.challenge === undefined) state.challenge = null;
+  if (
+    typeof state.scenario !== "string" ||
+    !data.scenarios.findScenario(state.scenario)
+  )
+    state.scenario = "none";
+
+  // Tüm yeni sistemler ayağa kalktı mı?
+  assert.ok(Array.isArray(state.chronicle) && state.chronicle.length >= 1);
+  for (const id of data.factions.FACTIONS.map((f) => f.id))
+    assert.equal(state.factions[id], 50, `hizip ${id} varsayılan`);
+  assert.equal(Array.isArray(state.routes), true);
+  assert.equal(state.counterIntel, data.espionage.COUNTER_MIN ?? 0);
+  assert.ok(state.intel && typeof state.intel === "object");
+  assert.equal(state.crisisLastDay, 0);
+  assert.equal(state.tutorialStep, 0);
+  assert.equal(state.tutorialDone, false);
+  assert.equal(state.tutorialSkipped, false);
+  assert.equal(state.challenge, null);
+  assert.equal(state.scenario, "none");
+
+  // 5) v2 = imzalı modern kayıt; migrate aynısını yapar
+  const v2 = data.saveIntegrity.signPayload({ ...fixture, version: 2 });
+  assert.equal(data.validateSave(v2), true);
+  const migratedV2 = data.chronicle.migrate(v2);
+  assert.equal(migratedV2.version, 3);
+  assert.ok(Array.isArray(migratedV2.chronicle));
+
+  // 6) Rekorlar (tarayıcı düzeyi) kayıt şemasından bağımsızdır
+  const records = data.records.sanitize(null);
+  assert.equal(records.games, 0);
+
+  // Sözleşmeler
+  const game = readGameBundle();
+  assert.match(game, /state\.scenario = "none"/);
+  assert.match(game, /state\.challenge = null/);
+  assert.match(game, /chronicle\.migrate\(saved\)/);
+});
