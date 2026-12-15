@@ -134,8 +134,8 @@ const { openGame, report } = require("./harness");
   );
   add("Zafer başlığı doğru", win.title === "Dünya lideri sensin", win.title);
   add(
-    "Sonuç istatistikleri dolu (4 hücre)",
-    win.statCells === 4 &&
+    "Sonuç istatistikleri dolu (≥4 hücre)",
+    win.statCells >= 4 &&
       win.statText.includes("Güç puanı") &&
       win.statText.includes("Başarım"),
     win.statText,

@@ -34,6 +34,7 @@ const dataFiles = [
   "src/core/theme.js",
   "src/core/tutorial.js",
   "src/core/challenge.js",
+  "src/core/records.js",
   "src/core/i18n.js",
 ];
 
@@ -1986,4 +1987,81 @@ test("FAZ12 — günlük/haftalık meydan okuma: kimlik, senaryo, yerel skor", (
   assert.match(validation, /"challenge"/);
   const css = readProjectFile("styles.css");
   assert.match(css, /\.challenge-box/);
+});
+
+test("FAZ13 — kalıcı rekorlar: sanitize, oyun özeti, sözleşme", () => {
+  const rec = data.records;
+  // Bozuk/eksik kayıt → varsayılanlar
+  const clean = rec.sanitize("bozuk-json");
+  assert.equal(clean.games, 0);
+  assert.equal(clean.bestScore, 0);
+  const fromObj = rec.sanitize({
+    games: 3,
+    wins: 1,
+    bestScore: 250,
+    bestDay: "yok",
+  });
+  assert.equal(fromObj.games, 3);
+  assert.equal(fromObj.wins, 1);
+  assert.equal(fromObj.bestScore, 250);
+  assert.equal(fromObj.bestDay, 0, "bozuk gün →0");
+  // recordGame: sayaç + en iyi değerler + iyileşme listesi
+  const base = rec.emptyRecords();
+  const first = rec.recordGame(base, {
+    score: 120,
+    day: 30,
+    money: 900,
+    tech: 4,
+    achievements: 6,
+    won: true,
+  });
+  assert.equal(first.records.games, 1);
+  assert.equal(first.records.wins, 1);
+  assert.equal(first.records.bestScore, 120);
+  assert.equal(first.records.bestDay, 30);
+  assert.equal(first.records.bestMoney, 900);
+  assert.equal(first.records.bestTech, 4);
+  assert.equal(first.records.bestAchievements, 6);
+  assert.ok(first.improved.includes("bestScore"));
+  // İkinci oyun: daha düşük skor rekoru bozmaz, gün/artışlar işler
+  const second = rec.recordGame(first.records, {
+    score: 80,
+    day: 45,
+    money: 500,
+    tech: 7,
+    achievements: 5,
+    won: false,
+  });
+  assert.equal(second.records.games, 2);
+  assert.equal(second.records.wins, 1, "yenilgi zaferi artırmaz");
+  assert.equal(second.records.bestScore, 120, "düşük skor yazılmaz");
+  assert.equal(second.records.bestDay, 45, "yüksek gün güncellenir");
+  assert.equal(second.records.bestTech, 7);
+  assert.equal(second.records.bestAchievements, 6, "düşük başarım yazılmaz");
+  assert.ok(!second.improved.includes("bestScore"));
+  // Özet yok/bozuk → sadece oyun sayacı
+  const third = rec.recordGame(second.records, null);
+  assert.equal(third.records.games, 3);
+  assert.equal(third.records.bestScore, 120);
+
+  // Sözleşmeler
+  const html = readProjectFile("index.html");
+  assert.match(html, /src="src\/core\/records\.js"/);
+  assert.match(html, /id="profile-button"/);
+  assert.match(html, /id="profile-dialog"/);
+  assert.match(html, /id="profile-stats"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /records\.js/);
+  const game = readGameBundle();
+  assert.match(game, /records\.submit\(\{/);
+  assert.match(game, /function renderProfile\(\)/);
+  assert.match(game, /openProfile/);
+  assert.match(game, /recordOutcome\.improved/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"prof\.openAria": "Profili aç"/);
+  assert.match(i18n, /"prof\.bestScore": "Best power score"/);
+  assert.match(i18n, /"prof\.trophy"/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /\.profile-dialog/);
+  assert.match(css, /\.profile-row/);
 });

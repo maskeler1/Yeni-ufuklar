@@ -407,6 +407,45 @@ function renderChronicle() {
   elements.kronikList.hidden = isEmpty;
 }
 
+function renderProfile() {
+  if (!elements.profileStats) return;
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const records = globalThis.YeniUfuklarData.records.load();
+  const chal = globalThis.YeniUfuklarData.challenge;
+  const dailyBest = chal.getBest("daily");
+  const weeklyBest = chal.getBest("weekly");
+  const rows = [
+    [t("prof.games"), String(records.games)],
+    [t("prof.wins"), String(records.wins)],
+    [t("prof.bestScore"), formatNumber(records.bestScore)],
+    [t("prof.bestDay"), String(records.bestDay)],
+    [t("prof.bestMoney"), formatNumber(records.bestMoney)],
+    [t("prof.bestTech"), String(records.bestTech)],
+    [
+      t("prof.bestAchievements"),
+      `${records.bestAchievements}/${achievements.length}`,
+    ],
+    [t("chal.daily"), dailyBest === null ? "—" : formatNumber(dailyBest)],
+    [t("chal.weekly"), weeklyBest === null ? "—" : formatNumber(weeklyBest)],
+    [
+      t("prof.current"),
+      state
+        ? `${state.flag ?? ""} ${state.shortName} · GÜN ${state.day} · ${formatNumber(scoreFor(state))}`
+        : t("prof.noGame"),
+    ],
+    [
+      t("prof.achievements"),
+      `${state?.achievements?.length ?? 0}/${achievements.length}`,
+    ],
+  ];
+  elements.profileStats.innerHTML = rows
+    .map(
+      ([label, value]) =>
+        `<div class="profile-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`,
+    )
+    .join("");
+}
+
 function renderChallengeBox() {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const chal = globalThis.YeniUfuklarData.challenge;

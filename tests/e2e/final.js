@@ -202,7 +202,7 @@ const fixtureSaveRaw = fs.readFileSync(
       liveRegions: document.querySelectorAll("[aria-live]").length,
     };
   });
-  const pkgVersion = require("../package.json").version;
+  const pkgVersion = require("../../package.json").version;
   add(
     `Sürüm rozeti güncel (${pkgVersion})`,
     ui.version === pkgVersion,

@@ -1037,6 +1037,14 @@ function showResultScreen() {
   const unlocked = Array.isArray(state.achievements)
     ? state.achievements.length
     : 0;
+  const recordOutcome = globalThis.YeniUfuklarData.records.submit({
+    score: scoreFor(state),
+    day: state.day,
+    money: state.money,
+    tech: state.tech,
+    achievements: unlocked,
+    won,
+  });
   const defeat = state.endReason ? DEFEAT_LABELS[state.endReason] : null;
   if (defeat) {
     // Krallık istatistikleri / rekorlar ekranı (sonsuz mod yenilgisi)
@@ -1063,6 +1071,12 @@ function showResultScreen() {
       <div><span>Gün</span><strong>${state.day}</strong></div>
       <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
     `;
+  }
+  if (recordOutcome.improved.length) {
+    elements.resultStats.insertAdjacentHTML(
+      "beforeend",
+      `<div><span>🏆 ${escapeHtml(globalThis.YeniUfuklarData.i18n.t("prof.trophy"))}</span><strong>${recordOutcome.improved.length}</strong></div>`,
+    );
   }
   if (state.challenge && state.challenge.kind) {
     const chal = globalThis.YeniUfuklarData.challenge;
@@ -1414,6 +1428,19 @@ elements.chalDailyStart.addEventListener("click", () =>
 );
 elements.chalWeeklyStart.addEventListener("click", () =>
   startChallenge("weekly"),
+);
+
+function openProfile() {
+  renderProfile();
+  if (!elements.profileDialog.open) elements.profileDialog.showModal();
+}
+
+elements.profileButton.addEventListener("click", openProfile);
+elements.profileClose.addEventListener("click", () =>
+  elements.profileDialog.close(),
+);
+elements.profileDone.addEventListener("click", () =>
+  elements.profileDialog.close(),
 );
 
 elements.kronikType.addEventListener("change", () => {
