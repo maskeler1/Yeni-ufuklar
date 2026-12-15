@@ -192,8 +192,11 @@ let chronicleFilter = { type: "all", day: "" };
 // Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
 // seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).
 const eventFallbackChoice = {
-  title: "Beklemeyi seç",
-  detail: "Olayı izle; karar bir sonraki güne ertelenir.",
+  title: { tr: "Beklemeyi seç", en: "Choose to wait" },
+  detail: {
+    tr: "Olayı izle; karar bir sonraki güne ertelenir.",
+    en: "Watch the event; the decision is postponed to the next day.",
+  },
   effect: {},
 };
 

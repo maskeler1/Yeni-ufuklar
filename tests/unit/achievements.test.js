@@ -61,11 +61,15 @@ test("başarım tanımları eksiksiz ve benzersizdir", () => {
   assert.equal(new Set(ids).size, ids.length);
 
   for (const achievement of data.achievements) {
-    assert.equal(typeof achievement.title, "string");
-    assert.equal(typeof achievement.description, "string");
+    // FAZ18: çift dilli içerik — her iki dil de dolu olmalı
+    assert.equal(typeof achievement.title, "object");
+    assert.equal(typeof achievement.description, "object");
+    assert.ok(achievement.title.tr.length > 0);
+    assert.ok(achievement.title.en.length > 0);
+    assert.ok(achievement.description.tr.length > 0);
+    assert.ok(achievement.description.en.length > 0);
     assert.equal(typeof achievement.icon, "string");
     assert.equal(typeof achievement.check, "function");
-    assert.ok(achievement.title.length > 0);
   }
   // FAZ11 kategori dağılımı: mod/zorluk/gizli en azlarından zengin
   const byCategory = (category) =>

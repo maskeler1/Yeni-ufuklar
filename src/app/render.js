@@ -1,5 +1,14 @@
 "use strict";
 
+// FAZ18 — çift dilli içerik seçici kısayolu (uygulama anında aktif dil).
+function i18nApiPick(value) {
+  return globalThis.YeniUfuklarData.i18n.pick(value);
+}
+
+function i18nApiT(key) {
+  return globalThis.YeniUfuklarData.i18n.t(key);
+}
+
 // Performans ölçümü (FAZ 8): render/tarihçe süreleri ve sayaçlar.
 // Konsolda: YeniUfuklarData.perf
 const perfStats = {
@@ -115,13 +124,22 @@ function renderRegions() {
 }
 
 function renderResearch() {
+  const i18nApi = globalThis.YeniUfuklarData.i18n;
+  const i18nEmpty = () => i18nApi.t("sci.empty");
+  const i18nLevel0 = () => i18nApi.t("sci.level0");
+  const i18nLevel = (a, b) =>
+    i18nApi.t("sci.level").replace("{a}", String(a)).replace("{b}", String(b));
   if (!state) {
-    elements.researchList.innerHTML =
-      '<div class="leaderboard-empty">Araştırmalar oyuna başladıktan sonra açılır.</div>';
-    elements.researchLevel.textContent = "SEVİYE 0";
+    elements.researchList.innerHTML = `<div class="leaderboard-empty">${escapeHtml(
+      i18nEmpty(),
+    )}</div>`;
+    elements.researchLevel.textContent = i18nLevel0();
     return;
   }
-  elements.researchLevel.textContent = `SEVİYE ${state.researched.length}/${researchTopics.length}`;
+  elements.researchLevel.textContent = i18nLevel(
+    state.researched.length,
+    researchTopics.length,
+  );
   const researchApi = globalThis.YeniUfuklarData.research;
   const i18n = globalThis.YeniUfuklarData.i18n;
   const depthOf = (topic) => {
@@ -155,17 +173,17 @@ function renderResearch() {
         ? `<span class="branch-badge">${escapeHtml(i18n.t("sci.branchChosen"))}</span>`
         : "";
     const buttonLabel = complete
-      ? "Tamam"
+      ? i18n.t("sci.complete")
       : branchLocked
         ? i18n.t("sci.branchLocked")
         : unlocked
-          ? "Araştır"
-          : "Kilitli";
+          ? i18n.t("sci.research")
+          : i18n.t("sci.locked");
     const disabled =
       complete || branchLocked || !unlocked || !affordable || state.ended;
     return `<div class="${classes.join(" ")}">
       <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
-      <span><strong>${escapeHtml(topic.name)}</strong><small>${escapeHtml(topic.description)} · ${topic.cost} bilim / ¤ ${topic.money}</small>${badge}</span>
+      <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${topic.cost} ${escapeHtml(i18n.t("res.sciUnit"))} / ¤ ${topic.money}</small>${badge}</span>
       <button type="button" data-research="${escapeHtml(topic.id)}" ${disabled ? "disabled" : ""}>${escapeHtml(buttonLabel)}</button>
     </div>`;
   };
@@ -869,13 +887,20 @@ function syncAchievements() {
     if (achievement)
       addEvent(
         achievement.icon,
-        `Başarım: ${achievement.title}`,
-        achievement.description,
+        i18nApiT("ach.prefix").replace(
+          "{title}",
+          i18nApiPick(achievement.title),
+        ),
+        i18nApiPick(achievement.description),
       );
   });
   const latest = achievementById(fresh[fresh.length - 1]);
   if (latest) {
-    showToast(`Yeni başarım açıldı: ${latest.icon} ${latest.title}`);
+    showToast(
+      i18nApiT("ach.newUnlocked")
+        .replace("{icon}", latest.icon)
+        .replace("{title}", i18nApiPick(latest.title)),
+    );
     playSfx("achievement");
   }
   renderAchievements();
@@ -889,10 +914,12 @@ function renderAchievements() {
     .map((achievement) => {
       const owned = unlocked.includes(achievement.id);
       const masked = Boolean(achievement.hidden) && !owned;
-      const title = masked ? t("ach.hiddenTitle") : achievement.title;
+      const title = masked
+        ? t("ach.hiddenTitle")
+        : i18nApiPick(achievement.title);
       const description = masked
         ? t("ach.hiddenDesc")
-        : achievement.description;
+        : i18nApiPick(achievement.description);
       return `<div class="achievement-chip${owned ? " unlocked" : ""}${masked ? " hidden-achievement" : ""}" title="${escapeHtml(description)}">
       <span class="achievement-icon" aria-hidden="true">${owned ? achievement.icon : "🔒"}</span>
       <span class="achievement-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></span>
@@ -910,7 +937,7 @@ function renderAdvisor() {
   }
   elements.advisorTip.innerHTML = `<div class="advisor-card">
     <span class="advisor-icon" aria-hidden="true">${tip.icon}</span>
-    <span class="advisor-copy"><strong>${escapeHtml(tip.title)}</strong><small>${escapeHtml(tip.detail)}</small></span>
+    <span class="advisor-copy"><strong>${escapeHtml(i18nApiPick(tip.title))}</strong><small>${escapeHtml(i18nApiPick(tip.detail))}</small></span>
   </div>`;
 }
 

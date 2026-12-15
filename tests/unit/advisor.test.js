@@ -191,7 +191,7 @@ test("oyun kodu danışmanı render akışına bağlar", () => {
   const game = readGameBundle();
   assert.match(game, /function renderAdvisor\(\)/);
   assert.match(game, /getAdvisorTip\(state, \{ score:/);
-  assert.match(game, /escapeHtml\(tip\.title\)/);
-  assert.match(game, /escapeHtml\(tip\.detail\)/);
+  assert.match(game, /escapeHtml\(i18nApiPick\(tip\.title\)\)/);
+  assert.match(game, /escapeHtml\(i18nApiPick\(tip\.detail\)\)/);
   assert.match(game, /renderAdvisor\(\);/);
 });

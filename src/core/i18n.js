@@ -161,6 +161,28 @@
       "sci.branchChosen": "Bu dal seçildi",
       "sci.branchLocked": "Dal kilitli",
       "sci.errBranch": "Bu dal kilitli: {n} seçilmişti — seçim geri dönüşsüz.",
+      "proj.industry.name": "Sanayi bölgesi",
+      "proj.industry.sub": "Günlük gelirini artır",
+      "proj.power.name": "Enerji santrali",
+      "proj.power.sub": "Enerji üretimini artır",
+      "proj.farm.name": "Akıllı tarım",
+      "proj.farm.sub": "Gıda üretimini artır",
+      "proj.lab.name": "Araştırma merkezi",
+      "proj.lab.sub": "Bilim üretimini artır",
+      "proj.note": "Yatırımlar her gün kaynak üretir.",
+      "evt.decided": "Kararın ulusal gündeme yansıdı.",
+      "ach.prefix": "Başarım: {title}",
+      "ach.newUnlocked": "Yeni başarım açıldı: {icon} {title}",
+      "res.sciUnit": "bilim",
+      "res.researchedSuffix": "teknolojisi araştırıldı.",
+      "proj.doneSuffix": "tamamlandı",
+      "proj.startSuffix": "yatırımı üretime başladı.",
+      "sci.complete": "Tamam",
+      "sci.research": "Araştır",
+      "sci.locked": "Kilitli",
+      "sci.level": "SEVİYE {a}/{b}",
+      "sci.level0": "SEVİYE 0",
+      "sci.empty": "Araştırmalar oyuna başladıktan sonra açılır.",
       "route.label": "TİCARET ROTALARI",
       "route.active": "Aktif",
       "route.cut": "Kesik",
@@ -318,7 +340,6 @@
       "music.on": "Müziği kapat",
       "music.off": "Müziği aç",
       "lang.title": "Dil",
-      "lang.contentNotice": "Oyun içeriği Türkçe kalır",
     },
     en: {
       "a11y.skip": "Skip to content",
@@ -475,6 +496,28 @@
       "sci.branchLocked": "Path locked",
       "sci.errBranch":
         "This path is locked: {n} was chosen — the choice is irreversible.",
+      "proj.industry.name": "Industrial zone",
+      "proj.industry.sub": "Boost daily income",
+      "proj.power.name": "Power plant",
+      "proj.power.sub": "Boost energy output",
+      "proj.farm.name": "Smart farming",
+      "proj.farm.sub": "Boost food output",
+      "proj.lab.name": "Research center",
+      "proj.lab.sub": "Boost science output",
+      "proj.note": "Investments produce resources every day.",
+      "evt.decided": "Your decision reached the national agenda.",
+      "ach.prefix": "Achievement: {title}",
+      "ach.newUnlocked": "New achievement unlocked: {icon} {title}",
+      "res.sciUnit": "science",
+      "res.researchedSuffix": "technology researched.",
+      "proj.doneSuffix": "completed",
+      "proj.startSuffix": "investment is now in production.",
+      "sci.complete": "Done",
+      "sci.research": "Research",
+      "sci.locked": "Locked",
+      "sci.level": "LEVEL {a}/{b}",
+      "sci.level0": "LEVEL 0",
+      "sci.empty": "Research unlocks once the game begins.",
       "route.label": "TRADE ROUTES",
       "route.active": "Active",
       "route.cut": "Cut",
@@ -632,7 +675,6 @@
       "music.on": "Turn off music",
       "music.off": "Turn on music",
       "lang.title": "Language",
-      "lang.contentNotice": "Game content stays Turkish",
     },
   };
 
@@ -640,6 +682,23 @@
 
   function t(key) {
     return DICT[lang][key] ?? DICT.tr[key] ?? key;
+  }
+
+  // FAZ18 — çift dilli içerik seçici: {tr,en} nesnesinden aktif dili verir;
+  // düz metin olduğu gibi döner.
+  function pick(value) {
+    if (
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      "tr" in value
+    )
+      return value[lang] ?? value.tr;
+    return value;
+  }
+
+  function getLang() {
+    return lang;
   }
 
   function apply() {
@@ -662,9 +721,7 @@
     document.documentElement.lang = lang;
     const langButton = document.getElementById("lang-button");
     if (langButton) langButton.textContent = lang === "tr" ? "EN" : "TR";
-    // EN modda oyun içeriğinin Türkçe kaldığını net göster (FAZ 7).
-    const notice = document.getElementById("lang-notice");
-    if (notice) notice.hidden = lang !== "en";
+    // FAZ18: içerik de çift dilli — "oyun içeriği Türkçe" uyarısı kaldırıldı.
   }
 
   function setLang(next) {
@@ -711,6 +768,8 @@
     apply,
     setLang,
     init,
+    pick,
+    getLang,
     DICT,
     STORAGE_KEY,
     get lang() {

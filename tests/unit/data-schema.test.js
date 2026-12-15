@@ -138,8 +138,8 @@ test("üç bölge ve rastgele olay seçenekleri eksiksizdir", () => {
   assert.equal(data.randomEvents.length, 16);
 
   for (const event of data.randomEvents) {
-    assert.equal(typeof event.title, "string");
-    assert.equal(typeof event.description, "string");
+    assert.equal(typeof event.title, "object");
+    assert.equal(typeof event.description, "object");
     assert.equal(event.choices.length > 0, true);
 
     for (const choice of event.choices) {
@@ -2272,4 +2272,63 @@ test("FAZ17 — telemetri: varsayılan kapalı, yerel kayıt,100 sınırı, dı�
   const html = readProjectFile("index.html");
   assert.ok(html.includes('id="telemetry-toggle"'), "profil anahtarı");
   assert.ok(html.includes('id="telemetry-export"'), "günlük indirme");
+});
+
+test("FAZ18 — içerik çift dilli, pick aktif dil verir, EN uyarısı kaldırıldı", () => {
+  const pick = data.i18n.pick;
+  const bilingual = (value) =>
+    value &&
+    typeof value === "object" &&
+    typeof value.tr === "string" &&
+    value.tr.length > 0 &&
+    typeof value.en === "string" &&
+    value.en.length > 0;
+
+  // Rastgele olaylar: title/description + seçimler
+  for (const event of data.randomEvents) {
+    assert.ok(bilingual(event.title), `olay başlığı: ${event.id ?? ""}`);
+    assert.ok(bilingual(event.description));
+    for (const choice of event.choices) {
+      assert.ok(bilingual(choice.title));
+      assert.ok(bilingual(choice.detail));
+    }
+  }
+  // Başarımlar
+  for (const achievement of data.achievements) {
+    assert.ok(bilingual(achievement.title));
+    assert.ok(bilingual(achievement.description));
+  }
+  // Araştırma + projeler
+  for (const topic of data.researchTopics) {
+    assert.ok(bilingual(topic.name));
+    assert.ok(bilingual(topic.description));
+  }
+  for (const project of Object.values(data.projects))
+    assert.ok(bilingual(project.name));
+  // Danışman ipuçları (getAdvisorTip TR pick döner — VM'de i18n yükli)
+  const tip = data.advisor.getAdvisorTip({
+    ended: false,
+    food: 50,
+    energy: 50,
+    money: 500,
+    science: 10,
+    stability: 70,
+    day: 1,
+    diplomacy: [],
+  });
+  assert.ok(tip && typeof tip.title === "string" && tip.title.length > 0);
+
+  // pick davranışı: varsayılan dil TR; düz metin aynen döner
+  assert.equal(pick({ tr: "merhaba", en: "hello" }), "merhaba");
+  assert.equal(pick("düz metin"), "düz metin");
+  assert.equal(pick(null), null);
+  // EN sözlüğü de çift dilli içerik anahtarlarını taşır (uyarı anahtarı yok)
+  assert.equal(typeof data.i18n.DICT.en["proj.industry.name"], "string");
+  assert.equal(typeof data.i18n.DICT.en["sci.complete"], "string");
+
+  // EN uyarısı kaldırıldı: anahtar + eleman yok
+  assert.equal(data.i18n.DICT.tr["lang.contentNotice"], undefined);
+  assert.equal(data.i18n.DICT.en["lang.contentNotice"], undefined);
+  const html = readProjectFile("index.html");
+  assert.equal(html.includes("lang-notice"), false);
 });

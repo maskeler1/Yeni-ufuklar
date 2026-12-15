@@ -21,9 +21,13 @@ const { openGame, report } = require("./harness");
     events: globalThis.YeniUfuklarData.randomEvents.length,
     research: globalThis.YeniUfuklarData.researchTopics.length,
     achievements: globalThis.YeniUfuklarData.achievements.length,
-    eventTitles: globalThis.YeniUfuklarData.randomEvents.map((e) => e.title),
+    eventTitles: globalThis.YeniUfuklarData.randomEvents.map((e) =>
+      globalThis.YeniUfuklarData.i18n.pick(e.title),
+    ),
     uniqueEventTitles: new Set(
-      globalThis.YeniUfuklarData.randomEvents.map((e) => e.title),
+      globalThis.YeniUfuklarData.randomEvents.map((e) =>
+        globalThis.YeniUfuklarData.i18n.pick(e.title),
+      ),
     ).size,
   }));
   add("16 rastgele olay yüklendi", content.events === 16, `=${content.events}`);

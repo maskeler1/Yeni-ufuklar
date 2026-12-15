@@ -443,11 +443,20 @@ function advanceRivalRelations() {
 }
 
 const EVENT_EFFECT_LABELS = {
-  money: "hazine",
-  energy: "enerji",
-  food: "gıda",
-  science: "bilim",
-  stability: "istikrar",
+  tr: {
+    money: "hazine",
+    energy: "enerji",
+    food: "gıda",
+    science: "bilim",
+    stability: "istikrar",
+  },
+  en: {
+    money: "treasury",
+    energy: "energy",
+    food: "food",
+    science: "science",
+    stability: "stability",
+  },
 };
 
 // Olay etkisini gün şiddetiyle ölçekler; sayılar değişirse detay metnini de
@@ -464,13 +473,20 @@ function scaleEventEffect(effect, severity) {
 }
 
 function describeEffect(effect) {
+  const lang = globalThis.YeniUfuklarData.i18n.getLang();
+  const labels = EVENT_EFFECT_LABELS[lang] ?? EVENT_EFFECT_LABELS.tr;
   const parts = [];
   for (const [key, value] of Object.entries(effect)) {
-    const label = EVENT_EFFECT_LABELS[key];
+    const label = labels[key];
     if (!label || typeof value !== "number" || value === 0) continue;
-    parts.push(
-      value > 0 ? `${value} ${label} kazan` : `${-value} ${label} harca`,
-    );
+    if (lang === "en")
+      parts.push(
+        value > 0 ? `gain ${value} ${label}` : `spend ${-value} ${label}`,
+      );
+    else
+      parts.push(
+        value > 0 ? `${value} ${label} kazan` : `${-value} ${label} harca`,
+      );
   }
   return parts.length ? `${parts.join(", ")}.` : "";
 }
@@ -500,8 +516,9 @@ function triggerRandomEvent() {
   state.eventWasPaused = state.paused;
   state.paused = true;
   state.nextEventDay = state.day + 6 + Math.floor(Math.random() * 4);
-  elements.eventTitle.textContent = event.title;
-  elements.eventDescription.textContent = event.description;
+  const pick = globalThis.YeniUfuklarData.i18n.pick;
+  elements.eventTitle.textContent = pick(event.title);
+  elements.eventDescription.textContent = pick(event.description);
   const anyAffordable = event.choices.some((choice) =>
     canAffordEffects(choice.effect),
   );
@@ -512,7 +529,7 @@ function triggerRandomEvent() {
     .map(
       (choice, index) => `
     <button class="event-choice" type="button" data-choice="${index}" ${canAffordEffects(choice.effect) ? "" : "disabled"}>
-      <strong>${escapeHtml(choice.title)}</strong><small>${escapeHtml(choice.detail)}</small>
+      <strong>${escapeHtml(pick(choice.title))}</strong><small>${escapeHtml(pick(choice.detail))}</small>
     </button>
   `,
     )
@@ -546,14 +563,18 @@ function resolveEvent(choiceIndex) {
   }
   if (typeof effect.stability === "number")
     state.stability = clampStability(state.stability + effect.stability);
-  addEvent("✦", currentEvent.title, choice.title);
+  addEvent(
+    "✦",
+    globalThis.YeniUfuklarData.i18n.pick(currentEvent.title),
+    globalThis.YeniUfuklarData.i18n.pick(choice.title),
+  );
   currentEvent = null;
   elements.eventDialog.close();
   state.paused = state.eventWasPaused;
   syncAchievements();
   render();
   persistGame(false);
-  showToast("Kararın ulusal gündeme yansıdı.");
+  showToast(globalThis.YeniUfuklarData.i18n.t("evt.decided"));
 }
 
 function getRanking() {
@@ -596,14 +617,16 @@ function invest(projectId) {
   state.stability = Math.min(100, state.stability + 1);
   addEvent(
     project.symbol,
-    `${project.name} tamamlandı`,
+    `${globalThis.YeniUfuklarData.i18n.pick(project.name)} ${globalThis.YeniUfuklarData.i18n.t("proj.doneSuffix")}`,
     `${cost} hazine ve ${project.energy} enerji kullanıldı.`,
     "ekonomi",
   );
   syncAchievements();
   render();
   persistGame(false);
-  showToast(`${project.name} yatırımı üretime başladı.`);
+  showToast(
+    `${globalThis.YeniUfuklarData.i18n.pick(project.name)} ${globalThis.YeniUfuklarData.i18n.t("proj.startSuffix")}`,
+  );
   playSfx("click");
   globalThis.YeniUfuklarData.tutorial.advance(state, "invest");
   renderTutorial();
@@ -648,14 +671,16 @@ function research(topicId) {
   globalThis.YeniUfuklarData.factions.applyResearch(state);
   addEvent(
     topic.icon,
-    `Araştırma tamamlandı: ${topic.name}`,
-    topic.description,
+    `Araştırma tamamlandı: ${globalThis.YeniUfuklarData.i18n.pick(topic.name)}`,
+    globalThis.YeniUfuklarData.i18n.pick(topic.description),
     "arastirma",
   );
   syncAchievements();
   render();
   persistGame(false);
-  showToast(`${topic.name} teknolojisi araştırıldı.`);
+  showToast(
+    `${globalThis.YeniUfuklarData.i18n.pick(topic.name)} ${globalThis.YeniUfuklarData.i18n.t("res.researchedSuffix")}`,
+  );
   playSfx("click");
   globalThis.YeniUfuklarData.tutorial.advance(state, "research");
   renderTutorial();

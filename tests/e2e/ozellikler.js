@@ -512,8 +512,19 @@ const { openGame, report } = require("./harness");
       lang: document.documentElement.lang,
       stored: localStorage.getItem("yeni-ufuklar-lang"),
       button: document.querySelector("#lang-button").textContent,
-      noticeHidden: document.querySelector("#lang-notice").hidden,
-      noticeText: document.querySelector("#lang-notice").textContent,
+      noticeGone: document.querySelector("#lang-notice") === null,
+      contentTitle: globalThis.YeniUfuklarData.i18n.pick(
+        globalThis.YeniUfuklarData.randomEvents[0].title,
+      ),
+      contentAchievement: globalThis.YeniUfuklarData.i18n.pick(
+        globalThis.YeniUfuklarData.achievements[0].title,
+      ),
+      contentResearch: globalThis.YeniUfuklarData.i18n.pick(
+        globalThis.YeniUfuklarData.researchTopics[0].name,
+      ),
+      contentProject: globalThis.YeniUfuklarData.i18n.pick(
+        globalThis.YeniUfuklarData.projects.industry.name,
+      ),
     });
     const before = read();
     document.querySelector("#lang-button").click();
@@ -533,16 +544,30 @@ const { openGame, report } = require("./harness");
     JSON.stringify(i18n.after),
   );
   add(
-    "EN modda 'oyun içeriği Türkçe' uyarısı net görünüyor",
-    i18n.before.noticeHidden === true &&
-      i18n.after.noticeHidden === false &&
-      i18n.after.noticeText.length > 10 &&
-      i18n.back.noticeHidden === true,
+    "Madde 18/20 — etkinlik içerikleri çift dilli + 'uyarı' kaldırıldı (olay/başarım/araştırma/proje)",
+    i18n.before.noticeGone === true &&
+      i18n.after.noticeGone === true &&
+      i18n.before.contentTitle === "Kuraklık tehdidi" &&
+      i18n.after.contentTitle === "Drought threat" &&
+      i18n.before.contentAchievement === "İlk Beş Gün" &&
+      i18n.after.contentAchievement === "First Five Days" &&
+      i18n.before.contentResearch === "Akıllı şebeke" &&
+      i18n.after.contentResearch === "Smart grid" &&
+      i18n.before.contentProject === "Sanayi bölgesi" &&
+      i18n.after.contentProject === "Industrial zone",
     JSON.stringify({
-      before: i18n.before.noticeHidden,
-      after: i18n.after.noticeHidden,
-      text: i18n.after.noticeText,
-      back: i18n.back.noticeHidden,
+      before: {
+        event: i18n.before.contentTitle,
+        ach: i18n.before.contentAchievement,
+        res: i18n.before.contentResearch,
+        proj: i18n.before.contentProject,
+      },
+      after: {
+        event: i18n.after.contentTitle,
+        ach: i18n.after.contentAchievement,
+        res: i18n.after.contentResearch,
+        proj: i18n.after.contentProject,
+      },
     }),
   );
 
