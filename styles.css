@@ -1291,3 +1291,12 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   font-size: 9px;
   color: var(--faint);
 }
+
+/* ——— FAZ11 · Gizli başarım kartı ——— */
+.achievement-chip.hidden-achievement {
+  opacity: 0.72;
+  border-style: dashed;
+}
+.achievement-chip.hidden-achievement .achievement-copy strong {
+  letter-spacing: 0.18em;
+}

@@ -808,14 +808,20 @@ function syncAchievements() {
 }
 
 function renderAchievements() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const unlocked = Array.isArray(state?.achievements) ? state.achievements : [];
   elements.achievementCount.textContent = `${unlocked.length}/${achievements.length}`;
   elements.achievementList.innerHTML = achievements
     .map((achievement) => {
       const owned = unlocked.includes(achievement.id);
-      return `<div class="achievement-chip${owned ? " unlocked" : ""}" title="${escapeHtml(achievement.description)}">
+      const masked = Boolean(achievement.hidden) && !owned;
+      const title = masked ? t("ach.hiddenTitle") : achievement.title;
+      const description = masked
+        ? t("ach.hiddenDesc")
+        : achievement.description;
+      return `<div class="achievement-chip${owned ? " unlocked" : ""}${masked ? " hidden-achievement" : ""}" title="${escapeHtml(description)}">
       <span class="achievement-icon" aria-hidden="true">${owned ? achievement.icon : "🔒"}</span>
-      <span class="achievement-copy"><strong>${escapeHtml(achievement.title)}</strong><small>${escapeHtml(achievement.description)}</small></span>
+      <span class="achievement-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></span>
     </div>`;
     })
     .join("");

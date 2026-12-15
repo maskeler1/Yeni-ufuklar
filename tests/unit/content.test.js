@@ -45,10 +45,10 @@ const ALLOWED_EFFECTS = [
 ];
 const ALLOWED_EVENT_KEYS = ["money", "energy", "food", "science", "stability"];
 
-test("içerik hacmi genişletildi: 16 olay, 10 araştırma, 10 başarım", () => {
+test("içerik hacmi genişletildi: 16 olay, 10 araştırma, 25 başarım", () => {
   assert.equal(data.randomEvents.length, 16);
   assert.equal(data.researchTopics.length, 10);
-  assert.equal(data.achievements.length, 10);
+  assert.equal(data.achievements.length, 25);
 });
 
 test("araştırma ağacı bağlantılı, dengeli ve etki alanları geçerli", () => {

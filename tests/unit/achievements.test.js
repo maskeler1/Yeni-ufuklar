@@ -56,7 +56,7 @@ function baseState(overrides = {}) {
 }
 
 test("başarım tanımları eksiksiz ve benzersizdir", () => {
-  assert.equal(data.achievements.length, 10);
+  assert.equal(data.achievements.length, 25);
   const ids = data.achievements.map((achievement) => achievement.id);
   assert.equal(new Set(ids).size, ids.length);
 
@@ -66,6 +66,21 @@ test("başarım tanımları eksiksiz ve benzersizdir", () => {
     assert.equal(typeof achievement.icon, "string");
     assert.equal(typeof achievement.check, "function");
     assert.ok(achievement.title.length > 0);
+  }
+  // FAZ11 kategori dağılımı: mod/zorluk/gizli en azlarından zengin
+  const byCategory = (category) =>
+    data.achievements.filter(
+      (achievement) => achievement.category === category,
+    );
+  assert.ok(byCategory("mod").length >= 3, "en az3 mod başarımı");
+  assert.ok(byCategory("zorluk").length >= 3, "en az3 zorluk başarımı");
+  const hidden = data.achievements.filter(
+    (achievement) => achievement.hidden === true,
+  );
+  assert.ok(hidden.length >= 4, "en az4 gizli başarım");
+  for (const achievement of hidden) {
+    assert.equal(achievement.category, "gizli");
+    assert.equal(typeof achievement.check, "function");
   }
 });
 

@@ -1871,3 +1871,40 @@ test("FAZ10 — öğretici: adımlar, tetikler, süre, sözleşme", () => {
   const css = readProjectFile("styles.css");
   assert.match(css, /\.tutorial-panel/);
 });
+
+test("FAZ11 — gizli başarım arayüzü ve sayaç sözleşmesi", () => {
+  const game = readGameBundle();
+  assert.match(game, /achievement\.hidden\) && !owned/);
+  assert.match(game, /ach\.hiddenTitle/);
+  assert.match(game, /hidden-achievement/);
+  assert.match(game, /\$\{unlocked\.length\}\/\$\{achievements\.length\}/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"ach\.hiddenTitle": "\?\?\?"/);
+  assert.match(i18n, /"ach\.hiddenDesc": "Gizli başarım/);
+  assert.match(i18n, /"ach\.hiddenDesc": "Hidden achievement/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /\.achievement-chip\.hidden-achievement/);
+  // Mod/zorluk anahtarları veriyle tutarlı
+  const config = readProjectFile("src/core/game-config.js");
+  assert.match(config, /endless:/);
+  assert.match(config, /challenge:/);
+  assert.match(config, /sandbox:/);
+  assert.match(config, /easy:/);
+  assert.match(config, /hard:/);
+  for (const achievement of data.achievements) {
+    if (achievement.category === "mod")
+      assert.ok(
+        /state\.mode === "(endless|challenge|sandbox)"/.test(
+          achievement.check.toString(),
+        ),
+        `${achievement.id} mode kontrolü`,
+      );
+    if (achievement.category === "zorluk")
+      assert.ok(
+        /state\.difficulty === "(easy|normal|hard)"/.test(
+          achievement.check.toString(),
+        ),
+        `${achievement.id} difficulty kontrolü`,
+      );
+  }
+});

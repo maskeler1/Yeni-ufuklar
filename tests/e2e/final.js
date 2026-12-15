@@ -301,11 +301,11 @@ const fixtureSaveRaw = fs.readFileSync(
     ),
   }));
   add(
-    "İçerik sayıları tutarlı (6/16/10/10)",
+    "İçerik sayıları tutarlı (6/16/10/25)",
     integrity.countries === 6 &&
       integrity.events === 16 &&
       integrity.research === 10 &&
-      integrity.achievements === 10,
+      integrity.achievements === 25,
     JSON.stringify(integrity),
   );
   add(
