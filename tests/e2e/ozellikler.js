@@ -1,7 +1,8 @@
 "use strict";
 
-// Özelliik doğrulamaları — madde madde büyür (1/16 savaş, 2/16 rakip etkileşimi, ...)
-// Her madde tamamlandığında ilgili kontroller buraya eklenir.
+// Özellik doğrulamaları — madde madde büyür (1/20 kronik, 2/20 bildirim, ...).
+// 20 faz paketi: her faz bittiğinde "Madde N/20" kontrolü buraya eklenir.
+// (16–20. maddeler ilgili fazlar tamamlandıkça eklenecek.)
 
 const { openGame, report } = require("./harness");
 
@@ -322,7 +323,10 @@ const { openGame, report } = require("./harness");
     ),
     panelsVisible: [
       ...document.querySelectorAll(".side-column .panel[data-group]"),
-    ].every((panel) => panel.offsetParent !== null),
+    ]
+      // Öğretici paneli tamamlayınca/atlantınca bilinçli olarak gizlenir (FAZ10)
+      .filter((panel) => panel.id !== "tutorial-panel")
+      .every((panel) => panel.offsetParent !== null),
   }));
   add(
     "Masaüstünde sekmeler gizli, tüm paneller açık",
@@ -550,6 +554,67 @@ const { openGame, report } = require("./harness");
       i18n.back.stored === "tr" &&
       i18n.back.title === i18n.before.title,
     JSON.stringify(i18n.back),
+  );
+
+  // ---- Madde N/20:20 faz paketi imza kontrolleri ----
+  const madde = await page.evaluate(() => {
+    const g = globalThis.YeniUfuklarData;
+    return {
+      kronik: Boolean(g.chronicle) && Boolean(document.querySelector("#chronicle-list")),
+      bildirim: Boolean(g.alerts) && Boolean(document.querySelector("#alerts-list")),
+      casusluk: Boolean(g.espionage) && Boolean(document.querySelector(".spy-strip")),
+      hizipler: Boolean(g.factions) && Boolean(document.querySelector("#factions-list")),
+      rotalar: Boolean(g.routes) && Boolean(document.querySelector("#routes-list")),
+      arastirmaDallari:
+        Boolean(g.research?.branchPartner) &&
+        document.querySelectorAll(".branch-group").length >= 2,
+      krizler: Boolean(g.crises) && g.crises.CRISIS_TYPES.length === 3,
+      dashboard:
+        Boolean(g.theme) &&
+        Boolean(document.querySelector('[data-tab="panel"]')) &&
+        Boolean(document.querySelector("#dash-trends")),
+      tema: Boolean(g.theme) && Boolean(document.querySelector("#theme-button")),
+      ogretici: Boolean(g.tutorial) && Boolean(document.querySelector("#tutorial-panel")),
+      basarim25: g.achievements.length === 25,
+      challenge: Boolean(g.challenge) && Boolean(document.querySelector("#chal-daily-start")),
+      rekorlar: Boolean(g.records) && Boolean(document.querySelector("#profile-dialog")),
+      senaryolar: Boolean(g.scenarios) && Boolean(document.querySelector('[data-scenario="kriz"]')),
+      i18n: g.i18n.t("tab.panel") === "Panel" && g.i18n.t("scen.kriz") === "Krizde Ülke",
+    };
+  });
+  const maddeAdlari = {
+    kronik: "1/20 Oyun Kroniği",
+    bildirim: "2/20 Bildirim/uyarı",
+    casusluk: "3/20 Casusluk",
+    hizipler: "4/20 Hizipler",
+    rotalar: "5/20 Ticaret rotaları",
+    arastirmaDallari: "6/20 Araştırma dallanması",
+    krizler: "7/20 Büyük krizler",
+    dashboard: "8/20 Gösterge paneli",
+    tema: "9/20 Tema",
+    ogretici: "10/20 Öğretici",
+    basarim25: "11/20 Başarım10→25",
+    challenge: "12/20 Günlük/haftalık challenge",
+    rekorlar: "13/20 Rekorlar/profil",
+    senaryolar: "14/20 Senaryolar",
+    i18n: "18/20 i18n içerik",
+  };
+  for (const [key, label] of Object.entries(maddeAdlari)) {
+    add(`Madde ${label}`, madde[key], JSON.stringify(madde[key]));
+  }
+  // Madde15/20 Test genişletimi — Node tarafı: görsel e2e + birim kapsamı
+  const fsMod = require("node:fs");
+  const pathMod = require("node:path");
+  const e2eFiles = fsMod
+    .readdirSync(pathMod.join(__dirname))
+    .filter((name) => name.endsWith(".js") && name !== "harness.js");
+  const unitFiles = fsMod
+    .readdirSync(pathMod.join(__dirname, "..", "unit"))
+    .filter((name) => name.endsWith(".test.js"));
+  add(
+    "Madde 15/20 Test genişletimi",
+    e2eFiles.includes("gorsel.js") && e2eFiles.length >= 9 && unitFiles.length >= 8,
+    `e2e=${e2eFiles.length}, unit=${unitFiles.length}, gorsel=${e2eFiles.includes("gorsel.js")}`,
   );
 
   add(
