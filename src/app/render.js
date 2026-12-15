@@ -74,6 +74,7 @@ function setDialog(open) {
         button.setAttribute("aria-pressed", "false");
       });
     }
+    renderChallengeBox();
     elements.setup.showModal();
   } else if (elements.setup.open) {
     elements.setup.close();
@@ -404,6 +405,34 @@ function renderChronicle() {
   const isEmpty = shown.length === 0;
   elements.kronikEmpty.hidden = !isEmpty;
   elements.kronikList.hidden = isEmpty;
+}
+
+function renderChallengeBox() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const chal = globalThis.YeniUfuklarData.challenge;
+  for (const kind of ["daily", "weekly"]) {
+    const scenarioElement =
+      kind === "daily"
+        ? elements.chalDailyScenario
+        : elements.chalWeeklyScenario;
+    const bestElement =
+      kind === "daily" ? elements.chalDailyBest : elements.chalWeeklyBest;
+    if (!scenarioElement || !bestElement) continue;
+    const { scenario } = chal.current(kind);
+    const country = countryById(scenario.countryId);
+    const diffLabel = t(`diff.${scenario.difficulty}`);
+    const money =
+      scenario.moneyMod === 0
+        ? "¤±0"
+        : `¤${scenario.moneyMod > 0 ? "+" : ""}${scenario.moneyMod}`;
+    const stab = `⚖${scenario.stabilityMod > 0 ? "+" : ""}${scenario.stabilityMod}`;
+    scenarioElement.textContent = `${country?.flag ?? ""} ${country?.shortName ?? scenario.countryId} · ${diffLabel} · ${money} ${stab}`;
+    const best = chal.getBest(kind);
+    bestElement.textContent =
+      best === null
+        ? t("chal.noBest")
+        : t("chal.best").replace("{n}", String(best));
+  }
 }
 
 function renderTutorial() {

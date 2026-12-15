@@ -33,6 +33,7 @@
     <script src="src/core/save-integrity.js" defer></script>
     <script src="src/core/theme.js" defer></script>
     <script src="src/core/tutorial.js" defer></script>
+    <script src="src/core/challenge.js" defer></script>
     <script src="src/core/i18n.js" defer></script>
     <script src="src/app/core.js" defer></script>
     <script src="src/app/render.js" defer></script>
@@ -438,6 +439,19 @@
             <option value="sandbox" data-i18n="mode.sandbox">Sandbox</option>
           </select>
         </label>
+        <div class="challenge-box" id="challenge-box">
+          <span class="eyebrow" data-i18n="chal.label">MEYDAN OKUMALAR</span>
+          <div class="challenge-row">
+            <div class="challenge-info"><strong id="chal-daily-name" data-i18n="chal.daily">Günlük</strong><small id="chal-daily-scenario">—</small></div>
+            <span class="challenge-best" id="chal-daily-best">—</span>
+            <button type="button" class="ghost-button" id="chal-daily-start" data-i18n="chal.start">Başla</button>
+          </div>
+          <div class="challenge-row">
+            <div class="challenge-info"><strong id="chal-weekly-name" data-i18n="chal.weekly">Haftalık</strong><small id="chal-weekly-scenario">—</small></div>
+            <span class="challenge-best" id="chal-weekly-best">—</span>
+            <button type="button" class="ghost-button" id="chal-weekly-start" data-i18n="chal.start">Başla</button>
+          </div>
+        </div>
         <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint" data-i18n-dynamic>Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı</span></span><button class="start-button" id="start-button" type="button" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
       </form>
     </dialog>

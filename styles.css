@@ -1300,3 +1300,43 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
 .achievement-chip.hidden-achievement .achievement-copy strong {
   letter-spacing: 0.18em;
 }
+
+/* ——— FAZ12 · Meydan okuma kutusu ——— */
+.challenge-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.challenge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.challenge-info {
+  flex: 1;
+  min-width: 0;
+}
+.challenge-info strong {
+  display: block;
+  font-size: 11px;
+}
+.challenge-info small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.challenge-best {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--green);
+  white-space: nowrap;
+}

@@ -57,6 +57,7 @@ function startGame() {
     tutorialStep: 0,
     tutorialDone: false,
     tutorialSkipped: false,
+    challenge: null,
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -1063,6 +1064,20 @@ function showResultScreen() {
       <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
     `;
   }
+  if (state.challenge && state.challenge.kind) {
+    const chal = globalThis.YeniUfuklarData.challenge;
+    const challengeScore = scoreFor(state);
+    chal.submit(state.challenge.kind, state.challenge.id, challengeScore);
+    const best = chal.getBest(state.challenge.kind);
+    const label =
+      state.challenge.kind === "weekly"
+        ? globalThis.YeniUfuklarData.i18n.t("chal.weekly")
+        : globalThis.YeniUfuklarData.i18n.t("chal.daily");
+    elements.resultStats.insertAdjacentHTML(
+      "beforeend",
+      `<div><span>${escapeHtml(label)} skoru</span><strong>${formatNumber(challengeScore)}${best !== null ? ` · 🏅${formatNumber(best)}` : ""}</strong></div>`,
+    );
+  }
   elements.resultDialog.showModal();
   playSfx(defeat ? "error" : won ? "achievement" : "event");
 }
@@ -1358,6 +1373,48 @@ elements.tutSkip.addEventListener("click", () => {
   renderTutorial();
   showToast(globalThis.YeniUfuklarData.i18n.t("tut.skippedToast"), true);
 });
+
+function startChallenge(kind) {
+  const chal = globalThis.YeniUfuklarData.challenge;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const { id, scenario } = chal.current(kind);
+  chooseCountry(scenario.countryId);
+  elements.difficulty.value = scenario.difficulty;
+  if (elements.modeSelect) elements.modeSelect.value = "challenge";
+  startGame();
+  if (!state) return;
+  state.challenge = { kind, id };
+  state.money = Math.max(0, state.money + scenario.moneyMod);
+  state.stability = Math.max(
+    0,
+    Math.min(100, state.stability + scenario.stabilityMod),
+  );
+  const country = countryById(scenario.countryId);
+  addEvent(
+    "📅",
+    kind === "weekly" ? i18n.t("chal.weeklyEvent") : i18n.t("chal.dailyEvent"),
+    i18n
+      .t("chal.eventDetail")
+      .replace(
+        "{n}",
+        `${country?.flag ?? ""} ${country?.shortName ?? scenario.countryId} · ${i18n.t(`diff.${scenario.difficulty}`)}`,
+      ),
+    "sistem",
+  );
+  render();
+  persistGame(false);
+  showToast(
+    kind === "weekly" ? i18n.t("chal.weeklyToast") : i18n.t("chal.dailyToast"),
+  );
+  playSfx("achievement");
+}
+
+elements.chalDailyStart.addEventListener("click", () =>
+  startChallenge("daily"),
+);
+elements.chalWeeklyStart.addEventListener("click", () =>
+  startChallenge("weekly"),
+);
 
 elements.kronikType.addEventListener("change", () => {
   chronicleFilter.type = elements.kronikType.value || "all";

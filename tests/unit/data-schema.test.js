@@ -33,6 +33,7 @@ const dataFiles = [
   "src/core/save-integrity.js",
   "src/core/theme.js",
   "src/core/tutorial.js",
+  "src/core/challenge.js",
   "src/core/i18n.js",
 ];
 
@@ -1907,4 +1908,82 @@ test("FAZ11 — gizli başarım arayüzü ve sayaç sözleşmesi", () => {
         `${achievement.id} difficulty kontrolü`,
       );
   }
+});
+
+test("FAZ12 — günlük/haftalık meydan okuma: kimlik, senaryo, yerel skor", () => {
+  const chal = data.challenge;
+  // Kimlik biçimleri
+  const fixed = new Date(2026, 11, 12); // 2026-12-12 (Cumartesi)
+  assert.equal(chal.dailyId(fixed), "2026-12-12");
+  assert.match(chal.weeklyId(fixed), /^2026-W\d{2}$/);
+  assert.equal(chal.idFor("daily", fixed), "2026-12-12");
+  // Deterministik senaryo: aynı gün → aynı ülke/zorluk/düzenleme
+  const a = chal.scenarioFor("daily", fixed);
+  const b = chal.scenarioFor("daily", fixed);
+  assert.deepEqual({ ...a }, { ...b });
+  const weekScenario = chal.scenarioFor("weekly", fixed);
+  assert.ok(weekScenario.countryId);
+  assert.ok(["easy", "normal", "hard"].includes(weekScenario.difficulty));
+  assert.ok(Number.isFinite(weekScenario.moneyMod));
+  assert.ok(Number.isFinite(weekScenario.stabilityMod));
+  // Farklı gün → (neredeyse kesin) farklı senaryo (tohum değişir)
+  const other = chal.scenarioFor("daily", new Date(2026, 11, 13));
+  assert.notEqual(chal.dailyId(new Date(2026, 11, 13)), chal.dailyId(fixed));
+  assert.ok(other.countryId);
+  // Ülke kimliği gerçek listede
+  const countryIds = new Set(data.countries.map((country) => country.id));
+  assert.ok(countryIds.has(a.countryId));
+  assert.ok(countryIds.has(weekScenario.countryId));
+
+  // Yerel skor: saf çekirdek
+  const store = {};
+  assert.equal(chal.betterScore(store, "daily", "2026-12-12", 120), true);
+  assert.equal(
+    chal.betterScore(store, "daily", "2026-12-12", 120),
+    false,
+    "eşit skor yazılmaz",
+  );
+  assert.equal(chal.betterScore(store, "daily", "2026-12-12", 150), true);
+  assert.equal(
+    chal.betterScore(store, "daily", "2026-12-12", 140),
+    false,
+    "düşük skor yazılmaz",
+  );
+  assert.equal(chal.bestFor(store, "daily", "2026-12-12"), 150);
+  assert.equal(
+    chal.bestFor(store, "daily", "2026-12-13"),
+    null,
+    "eski güne ait skor yok",
+  );
+  assert.equal(chal.bestFor(store, "weekly", "2026-W50"), null);
+  // Bozuk kayıt
+  assert.equal(Object.keys(chal.parseStore("bozuk")).length, 0);
+  const parsedStore = chal.parseStore('{"daily":{"id":"x","score":10}}');
+  assert.equal(parsedStore.daily.id, "x");
+  assert.equal(parsedStore.daily.score, 10);
+  // Geçersiz girişler
+  assert.equal(chal.betterScore(store, "yok", "x", 99), false);
+  assert.equal(chal.betterScore(store, "daily", "x", NaN), false);
+
+  // Sözleşmeler
+  const html = readProjectFile("index.html");
+  assert.match(html, /src="src\/core\/challenge\.js"/);
+  assert.match(html, /id="chal-daily-start"/);
+  assert.match(html, /id="chal-weekly-start"/);
+  assert.match(html, /id="challenge-box"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /challenge\.js/);
+  const game = readGameBundle();
+  assert.match(game, /function startChallenge\(kind\)/);
+  assert.match(game, /chalDailyStart\.addEventListener/);
+  assert.match(game, /state\.challenge = \{ kind, id \}/);
+  assert.match(game, /chal\.submit\(state\.challenge\.kind/);
+  assert.match(game, /renderChallengeBox\(\)/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"chal\.dailyToast": "Günlük meydan okuma başladı!"/);
+  assert.match(i18n, /"chal\.best": "Best: \{n\}"/);
+  const validation = readProjectFile("src/core/save-validation.js");
+  assert.match(validation, /"challenge"/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /\.challenge-box/);
 });
