@@ -35,6 +35,7 @@
     <script src="src/core/tutorial.js" defer></script>
     <script src="src/core/challenge.js" defer></script>
     <script src="src/core/records.js" defer></script>
+    <script src="src/core/scenarios.js" defer></script>
     <script src="src/core/i18n.js" defer></script>
     <script src="src/app/core.js" defer></script>
     <script src="src/app/render.js" defer></script>
@@ -443,6 +444,14 @@
             <option value="sandbox" data-i18n="mode.sandbox">Sandbox</option>
           </select>
         </label>
+        <div class="scenario-picker" id="scenario-picker" role="group" aria-label="Başlangıç senaryosu" data-i18n-attr="aria-label:scen.aria">
+          <span class="eyebrow" data-i18n="scen.label">SENARYO</span>
+          <div class="scenario-options">
+            <button type="button" class="scenario-chip active" data-scenario="none" aria-pressed="true" data-i18n="scen.none">Yok</button>
+            <button type="button" class="scenario-chip" data-scenario="kriz" aria-pressed="false" data-i18n="scen.kriz">Krizde Ülke</button>
+            <button type="button" class="scenario-chip" data-scenario="zengin" aria-pressed="false" data-i18n="scen.zengin">Zengin İstikrarsız</button>
+          </div>
+        </div>
         <div class="challenge-box" id="challenge-box">
           <span class="eyebrow" data-i18n="chal.label">MEYDAN OKUMALAR</span>
           <div class="challenge-row">

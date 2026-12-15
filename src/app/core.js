@@ -87,6 +87,7 @@ const elements = {
   tutPanel: document.querySelector("#tutorial-panel"),
   chalDailyScenario: document.querySelector("#chal-daily-scenario"),
   profileButton: document.querySelector("#profile-button"),
+  scenarioPicker: document.querySelector("#scenario-picker"),
   profileDialog: document.querySelector("#profile-dialog"),
   profileClose: document.querySelector("#profile-close"),
   profileDone: document.querySelector("#profile-done"),

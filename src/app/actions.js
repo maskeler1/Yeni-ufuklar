@@ -1,5 +1,7 @@
 "use strict";
 
+let selectedScenarioId = "none";
+
 function startGame() {
   if (!selectedCountryId) return;
   const country = countryById(selectedCountryId);
@@ -58,6 +60,7 @@ function startGame() {
     tutorialDone: false,
     tutorialSkipped: false,
     challenge: null,
+    scenario: "none",
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -85,12 +88,35 @@ function startGame() {
     state.history,
     createHistoryEntry(state, scoreFor(state)),
   );
+  const scenarioOutcome = globalThis.YeniUfuklarData.scenarios.apply(
+    state,
+    selectedScenarioId,
+  );
+  if (scenarioOutcome) {
+    addEvent(
+      "🎬",
+      globalThis.YeniUfuklarData.i18n.t(
+        selectedScenarioId === "zengin" ? "scen.zenginEvent" : "scen.krizEvent",
+      ),
+      scenarioOutcome.detail,
+      "sistem",
+    );
+  }
   setDialog(false);
   render();
   persistGame(false);
   startTicker();
   showToast(
-    `${country.flag} ${country.shortName} için yeni bir dönem başlıyor.`,
+    scenarioOutcome
+      ? globalThis.YeniUfuklarData.i18n
+          .t("scen.toast")
+          .replace(
+            "{n}",
+            globalThis.YeniUfuklarData.i18n.t(
+              selectedScenarioId === "zengin" ? "scen.zengin" : "scen.kriz",
+            ),
+          )
+      : `${country.flag} ${country.shortName} için yeni bir dönem başlıyor.`,
   );
 }
 
@@ -1392,6 +1418,15 @@ function startChallenge(kind) {
   const chal = globalThis.YeniUfuklarData.challenge;
   const i18n = globalThis.YeniUfuklarData.i18n;
   const { id, scenario } = chal.current(kind);
+  // Meydan okuma kendi sabit senaryosunu taşır — manuel senaryoyu bırak.
+  selectedScenarioId = "none";
+  elements.scenarioPicker
+    ?.querySelectorAll(".scenario-chip")
+    .forEach((chip) => {
+      const active = chip.dataset.scenario === "none";
+      chip.classList.toggle("active", active);
+      chip.setAttribute("aria-pressed", String(active));
+    });
   chooseCountry(scenario.countryId);
   elements.difficulty.value = scenario.difficulty;
   if (elements.modeSelect) elements.modeSelect.value = "challenge";
@@ -1429,6 +1464,17 @@ elements.chalDailyStart.addEventListener("click", () =>
 elements.chalWeeklyStart.addEventListener("click", () =>
   startChallenge("weekly"),
 );
+
+elements.scenarioPicker.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-scenario]");
+  if (!button) return;
+  selectedScenarioId = button.dataset.scenario;
+  elements.scenarioPicker.querySelectorAll(".scenario-chip").forEach((chip) => {
+    const active = chip === button;
+    chip.classList.toggle("active", active);
+    chip.setAttribute("aria-pressed", String(active));
+  });
+});
 
 function openProfile() {
   renderProfile();

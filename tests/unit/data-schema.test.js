@@ -35,6 +35,7 @@ const dataFiles = [
   "src/core/tutorial.js",
   "src/core/challenge.js",
   "src/core/records.js",
+  "src/core/scenarios.js",
   "src/core/i18n.js",
 ];
 
@@ -2064,4 +2065,94 @@ test("FAZ13 — kalıcı rekorlar: sanitize, oyun özeti, sözleşme", () => {
   const css = readProjectFile("styles.css");
   assert.match(css, /\.profile-dialog/);
   assert.match(css, /\.profile-row/);
+});
+
+test("FAZ14 — başlangıç senaryoları: etkiler, menü, sözleşme", () => {
+  const scen = data.scenarios;
+  assert.equal(scen.SCENARIOS.length, 3);
+  assert.ok(scen.findScenario("none"));
+  assert.ok(scen.findScenario("kriz"));
+  assert.ok(scen.findScenario("zengin"));
+  assert.equal(scen.findScenario("yok"), null);
+
+  // None → değişiklik yok, null döner
+  const plain = {
+    stability: 50,
+    money: 700,
+    food: 150,
+    energy: 60,
+    scenario: "none",
+  };
+  assert.equal(scen.apply(plain, "none"), null);
+  assert.equal(plain.money, 700);
+  assert.equal(plain.scenario, "none");
+
+  // Krizde Ülke: −25 istikrar, −200 hazine, −60 gıda, hizipler −10
+  const crisis = {
+    stability: 50,
+    money: 700,
+    food: 150,
+    energy: 60,
+    factions: { sanayiciler: 50, ciftciler: 40, ordu: 60, aydinlar: 55 },
+  };
+  const crisisOutcome = scen.apply(crisis, "kriz");
+  assert.equal(crisisOutcome.id, "kriz");
+  assert.equal(crisis.stability, 25);
+  assert.equal(crisis.money, 500);
+  assert.equal(crisis.food, 90);
+  assert.equal(crisis.factions.ciftciler, 30);
+  assert.equal(crisis.factions.ordu, 50);
+  assert.equal(crisis.scenario, "kriz");
+  assert.ok(crisisOutcome.detail.includes("25"));
+
+  // Krizde tabanlar sıfırı geçmez
+  const poor = {
+    stability: 10,
+    money: 50,
+    food: 20,
+    energy: 10,
+    factions: { ordu: 5 },
+  };
+  scen.apply(poor, "kriz");
+  assert.equal(poor.stability, 0);
+  assert.equal(poor.money, 0);
+  assert.equal(poor.food, 0);
+  assert.equal(poor.factions.ordu, 0);
+
+  // Zengin İstikrarsız: +1000 hazine, −30 istikrar, −30 enerji
+  const rich = { stability: 55, money: 700, food: 150, energy: 60 };
+  const richOutcome = scen.apply(rich, "zengin");
+  assert.equal(richOutcome.id, "zengin");
+  assert.equal(rich.money, 1700);
+  assert.equal(rich.stability, 25);
+  assert.equal(rich.energy, 30);
+  assert.equal(rich.scenario, "zengin");
+
+  // Geçersiz id → null, state bozulmaz
+  const safe = { stability: 40, money: 100 };
+  assert.equal(scen.apply(safe, "mars"), null);
+  assert.equal(safe.stability, 40);
+  assert.equal(scen.apply(null, "kriz"), null);
+
+  // Sözleşmeler
+  const html = readProjectFile("index.html");
+  assert.match(html, /src="src\/core\/scenarios\.js"/);
+  assert.match(html, /id="scenario-picker"/);
+  assert.match(html, /data-scenario="kriz"/);
+  assert.match(html, /data-scenario="zengin"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /scenarios\.js/);
+  const game = readGameBundle();
+  assert.match(game, /scenarios\.apply\(\s*state,\s*selectedScenarioId/);
+  assert.match(game, /selectedScenarioId = "none"/);
+  assert.match(game, /scenarioPicker\.addEventListener/);
+  assert.match(game, /scenario: "none"/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"scen\.kriz": "Krizde Ülke"/);
+  assert.match(i18n, /"scen\.zengin": "Rich but Unstable"/);
+  assert.match(i18n, /"scen\.toast"/);
+  const validation = readProjectFile("src/core/save-validation.js");
+  assert.match(validation, /"scenario"/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /\.scenario-chip\.active/);
 });

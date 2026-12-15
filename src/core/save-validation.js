@@ -345,6 +345,7 @@
     "tutorialDone",
     "tutorialSkipped",
     "challenge",
+    "scenario",
     "nextEventDay",
     "paused",
     "difficulty",
