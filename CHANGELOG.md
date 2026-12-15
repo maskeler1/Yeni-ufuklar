@@ -6,6 +6,10 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **FAZ19 PWA:** "yeni sürüm hazır" oyun içi bildirimi (pwa.js güncelleme
+  yakalama → CustomEvent → toast), çevrimdışı açılış testleri (faz4 +
+  ozellikler madde19), README'de önbellek stratejisi netleştirildi.
+
 ## 0.5.0 — 2026-12-12
 
 - **Oyun modları:** Varsayılan sonsuz mod; challenge (eski 60 gün / 220 puan zaferi) ve sandbox (yenilgi yok) modları. Mod seçimi kurulum menüsünde yapılır, tercih tarayıcıda ve kayıt dosyasında saklanır.

@@ -1165,6 +1165,11 @@ function showResultScreen() {
   playSfx(defeat ? "error" : won ? "achievement" : "event");
 }
 
+// FAZ19 — PWA: yeni sürüm indirildiğinde kullanıcıya bilgi ver.
+window.addEventListener("yeni-ufuklar:update-ready", () => {
+  showToast(globalThis.YeniUfuklarData.i18n.t("pwa.updateReady"));
+});
+
 function showToast(message, isError = false) {
   if (isError) playSfx("error");
   elements.toast.textContent = message;

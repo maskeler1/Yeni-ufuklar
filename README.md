@@ -128,3 +128,16 @@ Haritadaki kıta biçimleri ve ülke konumları temsili bir görselleştirmedir;
 - Bozuk, değiştirilmiş veya imzası eşleşmeyen kayıt reddedilir; arayüz nazikçe uyarır ve varsa otomatik yuvadaki son geçerli kayda düşer.
 - Eski kayıtlar (imzasız, `version: 1`) açılışta kabul edilir; `mode` alanı yoksa challenge olarak yorumlanır ve sonraki kayıtta kendiliğinden imzalanır.
 - **Dürüst sınır:** Anahtar tarayıcının kendi deposundadır — konsol/erişim yetkisi olan bir saldırgan kaydı düzenleyip yeniden imzalayabilir. Bu koruma bozuk veriyi ve yeniden imzalanmamış düzenlemeleri yakalar; **kriptografik hile önleme değildir**. "Hile önlemi" kapsamındaki imkânsız değer sınırlandırması da aynı şekilde yalnız istemci tarafında çalışır.
+
+## PWA ve çevrimdışı kullanım
+
+- **Önbellek stratejisi (net):** çevrimiçiysen **önce ağ** (her yüklemede
+  güncel HTML/JS gelir, yanıt arka planda önbelleğe yazılır); çevrimdışıysan
+  **önbellek**, navigasyonda `index.html` yedeği. Önbellek adı `index.html`
+  içeriğinden türetilir — HTML değişince install yeni adla kurulur, activate
+  eskisini siler (elle sürüm artışı gerekmez).
+- **Yeni sürüm hazır:** yeni service worker indirilip devralmaya hazır
+  olduğunda oyun içi bildirim çıkar ("Yeni sürüm hazır — sayfayı yenilemek
+  için F5.").
+- **Çevrimdışı doğrulama:** faz4 ve ozellikler madde19 çevrimdışı açılışı
+  tarayıcıda test eder (`page.context().setOffline`).

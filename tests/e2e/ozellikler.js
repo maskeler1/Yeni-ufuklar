@@ -774,6 +774,41 @@ const { openGame, report } = require("./harness");
     `e2e=${e2eFiles.length}, unit=${unitFiles.length}, gorsel=${e2eFiles.includes("gorsel.js")}`,
   );
 
+  // Madde19/20 — PWA: çevrimdışı + "yeni sürüm hazır" bildirimi
+  const pwa = await (async () => {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    const contract = await page.evaluate(() => ({
+      toastText: globalThis.YeniUfuklarData.i18n.t("pwa.updateReady"),
+      toastEn: globalThis.YeniUfuklarData.i18n.DICT.en["pwa.updateReady"],
+      swScript: typeof navigator.serviceWorker.register === "function",
+      controlled: Boolean(navigator.serviceWorker.controller),
+    }));
+    await page.context().setOffline(true);
+    const offline = { ok: false };
+    try {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      offline.ok = await page.evaluate(
+        () =>
+          Boolean(document.querySelector("#page-title")) &&
+          document.title.length > 0,
+      );
+    } finally {
+      await page.context().setOffline(false);
+    }
+    return { contract, offlineOk: offline.ok };
+  })();
+  add(
+    "Madde 19/20 PWA (çevrimdışı açılış + güncelleme bildirimi)",
+    pwa.offlineOk === true &&
+      pwa.contract.controlled === true &&
+      pwa.contract.swScript === true &&
+      pwa.contract.toastText.length > 10 &&
+      typeof pwa.contract.toastEn === "string" &&
+      pwa.contract.toastEn.length > 10,
+    JSON.stringify(pwa),
+  );
+
+
   add(
     "Savaş sırasında konsol hatası yok",
     errors.length === 0,

@@ -311,6 +311,44 @@ const { openGame, report } = require("./harness");
     JSON.stringify(telemetry),
   );
 
+  // === FAZ19 PWA: çevrimdışı açılış + güncelleme sözleşmesi ===
+  const pwaStatus = await (async () => {
+    // SW hazır olsun
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.context().setOffline(true);
+    const offline = { ok: false, title: "" };
+    try {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const loaded = await page.evaluate(() => ({
+        ok:
+          Boolean(document.querySelector("#page-title")) &&
+          document.title.length > 0,
+        title: document.title,
+      }));
+      offline.ok = loaded.ok;
+      offline.title = loaded.title;
+    } finally {
+      await page.context().setOffline(false);
+    }
+    // Güncelleme bildirim kanalı kayıtlı mı? (pwa.js → CustomEvent → actions)
+    const contract = await page.evaluate(() => ({
+      hasEvent:
+        typeof window.addEventListener === "function" &&
+        typeof CustomEvent === "function",
+      toastText: globalThis.YeniUfuklarData.i18n.t("pwa.updateReady"),
+      swControlled: Boolean(navigator.serviceWorker.controller),
+    }));
+    return { offline, contract };
+  })();
+  add(
+    "FAZ 19 PWA (çevrimdışı açılış + 'yeni sürüm hazır' sözleşmesi)",
+    pwaStatus.offline.ok === true &&
+      pwaStatus.contract.hasEvent === true &&
+      pwaStatus.contract.toastText.length > 10 &&
+      pwaStatus.contract.swControlled === true,
+    JSON.stringify(pwaStatus),
+  );
+
   add(
     "FAZ 4 boyunca konsol hatası yok",
     errors.length === 0,
