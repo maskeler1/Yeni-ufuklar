@@ -212,6 +212,7 @@
           <nav class="side-tabs" role="tablist" aria-label="Panel grupları" data-i18n-attr="aria-label:tabs.aria">
             <button class="side-tab active" type="button" role="tab" data-tab="yonetim" aria-selected="true" data-i18n="tab.yonetim">Yönetim</button>
             <button class="side-tab" type="button" role="tab" data-tab="gelism" aria-selected="false" data-i18n="tab.gelism">Gelişim</button>
+            <button class="side-tab" type="button" role="tab" data-tab="panel" aria-selected="false" data-i18n="tab.panel">Panel</button>
             <button class="side-tab" type="button" role="tab" data-tab="dunya" aria-selected="false" data-i18n="tab.dunya">Dünya</button>
             <button class="side-tab" type="button" role="tab" data-tab="kronik" aria-selected="false" data-i18n="tab.kronik">Kronik</button>
           </nav>
@@ -297,6 +298,28 @@
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="sci.label">BİLİM VE TEKNOLOJİ</p><h2 data-i18n="sci.title">Araştırma ağacı</h2></div><span class="tech-badge" id="research-level">SEVİYE 0</span></div>
             <p class="panel-intro">Bilimini harca, kalıcı gelişmelerin kilidini aç.</p>
             <div class="research-list" id="research-list"></div>
+          </section>
+
+          <section class="panel dashboard-panel" data-group="panel">
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow" data-i18n="dash.eyebrow">GÖSTERGE PANELİ</p><h2 data-i18n="dash.title">Panel</h2></div>
+              <div class="dash-periods" role="group" data-i18n-attr="aria-label:dash.periodsAria">
+                <button type="button" class="dash-period active" data-period="30" data-i18n="dash.d30">30 gün</button>
+                <button type="button" class="dash-period" data-period="60" data-i18n="dash.d60">60 gün</button>
+                <button type="button" class="dash-period" data-period="120" data-i18n="dash.d120">120 gün</button>
+              </div>
+            </div>
+            <div class="dash-trends" id="dash-trends"></div>
+            <div class="dash-columns">
+              <div class="dash-block">
+                <span class="eyebrow" data-i18n="dash.factions">HİZİPLER</span>
+                <div class="dash-factions" id="dash-factions-list"></div>
+              </div>
+              <div class="dash-block">
+                <span class="eyebrow" data-i18n="dash.rivals">RAKİPLER</span>
+                <div class="dash-rivals" id="dash-rivals-list"></div>
+              </div>
+            </div>
           </section>
 
           <section class="panel diplomacy-panel" data-group="dunya">

@@ -1708,3 +1708,34 @@ test("FAZ7 — büyük krizler: tetik, bekleme, etkiler, sözleşme", () => {
   const html = readProjectFile("index.html");
   assert.match(html, /src="src\/core\/crises\.js"/);
 });
+
+test("FAZ8 — gösterge paneli: sekme, dönem, trend/hizip/rakip sözleşmeleri", () => {
+  const html = readProjectFile("index.html");
+  assert.match(html, /data-tab="panel"/);
+  assert.match(html, /id="dash-trends"/);
+  assert.match(html, /id="dash-factions-list"/);
+  assert.match(html, /id="dash-rivals-list"/);
+  assert.match(html, /data-period="30"/);
+  assert.match(html, /data-period="60"/);
+  assert.match(html, /data-period="120"/);
+  assert.match(html, /data-group="panel"/);
+  const game = readGameBundle();
+  assert.match(game, /function renderDashboard\(\)/);
+  assert.match(game, /dashboardPeriod = Number\(button\.dataset\.period\)/);
+  assert.match(game, /tab === "panel"\) renderDashboard/);
+  assert.match(game, /historySeries\(state\.history, trend\.key\)/);
+  assert.match(game, /sparklinePoints\(series, 150, 36\)/);
+  assert.match(game, /scoreFor\(state\)/);
+  assert.match(game, /dashRivalsList/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"tab\.panel": "Panel"/);
+  assert.match(i18n, /"tab\.panel": "Dashboard"/);
+  assert.match(i18n, /"dash\.d120": "120 gün"/);
+  assert.match(i18n, /"dash\.d120": "120 days"/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /\.dash-trends/);
+  assert.match(css, /\.dash-rival-row\.you/);
+  // Tarihçe penceresi120 gün ile dönem üst sınırını karşılar
+  const history = readProjectFile("src/core/history.js");
+  assert.match(history, /HISTORY_LIMIT = 120/);
+});

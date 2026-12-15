@@ -1000,3 +1000,180 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   text-transform: uppercase;
   color: var(--orange);
 }
+
+/* ——— FAZ8 · Gösterge paneli ——— */
+.dash-periods {
+  display: flex;
+  gap: 5px;
+}
+.dash-period {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.dash-period.active {
+  border-color: rgba(185, 231, 128, 0.45);
+  background: rgba(185, 231, 128, 0.1);
+  color: var(--green);
+}
+.dash-trends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.dash-trend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.018);
+}
+.dash-trend-label {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.dash-trend-label i {
+  font-style: normal;
+  margin-right: 5px;
+  color: var(--green);
+}
+.dash-spark {
+  width: 100%;
+  height: 36px;
+}
+.dash-spark polyline {
+  fill: none;
+  stroke-width: 1.6;
+}
+.dash-spark.up polyline {
+  stroke: var(--green);
+}
+.dash-spark.down polyline {
+  stroke: var(--red);
+}
+.dash-spark.flat polyline {
+  stroke: var(--muted);
+}
+.dash-trend-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.dash-trend-meta strong {
+  font-size: 13px;
+}
+.dash-trend-delta {
+  font-size: 9px;
+  font-weight: 700;
+}
+.dash-trend-delta.up {
+  color: var(--green);
+}
+.dash-trend-delta.down {
+  color: var(--red);
+}
+.dash-trend-delta.flat {
+  color: var(--muted);
+}
+.dash-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.dash-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dash-factions,
+.dash-rivals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dash-faction-row {
+  display: grid;
+  grid-template-columns: 84px 1fr 42px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+.dash-faction-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.dash-faction-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.dash-faction-bar i.good,
+.dash-faction-value.good {
+  background: var(--green);
+  color: var(--green);
+}
+.dash-faction-bar i.mid {
+  background: var(--orange);
+}
+.dash-faction-value.mid {
+  color: var(--orange);
+}
+.dash-faction-bar i.bad,
+.dash-faction-value.bad {
+  background: var(--red);
+  color: var(--red);
+}
+.dash-faction-value {
+  text-align: right;
+  font-size: 10px;
+}
+.dash-rival-row {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  grid-template-areas: "rank name score" "rank sub score";
+  align-items: center;
+  gap: 1px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11px;
+}
+.dash-rival-row.you {
+  border-color: rgba(185, 231, 128, 0.4);
+  background: rgba(185, 231, 128, 0.05);
+}
+.dash-rival-rank {
+  grid-area: rank;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 800;
+}
+.dash-rival-name {
+  grid-area: name;
+  font-weight: 700;
+}
+.dash-rival-score {
+  grid-area: score;
+  font-weight: 800;
+  color: var(--green);
+}
+.dash-rival-sub {
+  grid-area: sub;
+  font-size: 9px;
+  color: var(--muted);
+}

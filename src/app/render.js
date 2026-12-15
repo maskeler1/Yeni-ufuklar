@@ -405,6 +405,124 @@ function renderChronicle() {
   elements.kronikList.hidden = isEmpty;
 }
 
+let dashboardPeriod = 30;
+let dashboardSignature = null;
+
+function renderDashboard() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  if (!state) {
+    if (elements.dashTrends)
+      elements.dashTrends.innerHTML =
+        '<div class="leaderboard-empty">Panel için oyuna başla.</div>';
+    if (elements.dashFactionsList) elements.dashFactionsList.innerHTML = "";
+    if (elements.dashRivalsList) elements.dashRivalsList.innerHTML = "";
+    dashboardSignature = null;
+    return;
+  }
+  const factionValues = Object.values(state.factions ?? {}).join(",");
+  const rivalScores = (state.rivals ?? []).map((r) => r.score).join(",");
+  const signature = `${dashboardPeriod}|${state.day}|${state.history?.length ?? 0}|${state.money}|${state.stability}|${factionValues}|${rivalScores}|${t("dash.eyebrow")}`;
+  if (signature === dashboardSignature) return;
+  dashboardSignature = signature;
+
+  // Dönem düğmeleri
+  if (elements.dashPeriods) {
+    elements.dashPeriods.querySelectorAll("[data-period]").forEach((button) => {
+      button.classList.toggle(
+        "active",
+        Number(button.dataset.period) === dashboardPeriod,
+      );
+    });
+  }
+
+  // Trenler: pencere içindeki seri + yön oku
+  const trends = [
+    { key: "money", label: "HAZİNE", icon: "$" },
+    { key: "food", label: "GIDA", icon: "✳" },
+    { key: "science", label: "BİLİM", icon: "⌬" },
+    { key: "stability", label: "İSTİKRAR", icon: "⚖" },
+  ];
+  if (elements.dashTrends) {
+    elements.dashTrends.innerHTML = trends
+      .map((trend) => {
+        const series = historySeries(state.history, trend.key).slice(
+          -dashboardPeriod,
+        );
+        if (!series.length)
+          return `<div class="dash-trend"><span class="dash-trend-label"><i aria-hidden="true">${trend.icon}</i>${trend.label}</span><span class="dash-trend-delta">—</span></div>`;
+        const first = series[0];
+        const latest = series[series.length - 1];
+        const delta = latest - first;
+        const dir = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+        const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "＝";
+        const points = sparklinePoints(series, 150, 36);
+        return `<div class="dash-trend">
+          <span class="dash-trend-label"><i aria-hidden="true">${trend.icon}</i>${trend.label}</span>
+          <svg class="dash-spark ${dir}" viewBox="0 0 150 36" preserveAspectRatio="none" role="img" aria-label="${trend.label} ${dashboardPeriod} günlük eğilim"><polyline points="${points}" vector-effect="non-scaling-stroke"></polyline></svg>
+          <span class="dash-trend-meta"><strong>${formatNumber(latest)}</strong><span class="dash-trend-delta ${dir}">${arrow} ${formatNumber(Math.abs(delta))}</span></span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  // Hizip özeti
+  if (elements.dashFactionsList) {
+    const factions = globalThis.YeniUfuklarData.factions;
+    elements.dashFactionsList.innerHTML = factions.FACTIONS.map((faction) => {
+      const value = Math.round(state.factions?.[faction.id] ?? 50);
+      const tone =
+        value >= factions.BONUS_THRESHOLD
+          ? "good"
+          : value <= factions.STRIKE_THRESHOLD
+            ? "bad"
+            : "mid";
+      return `<div class="dash-faction-row">
+        <span class="dash-faction-name">${faction.icon} ${escapeHtml(t(`fac.${faction.id}`))}</span>
+        <span class="dash-faction-bar"><i class="${tone}" data-value="${value}"></i></span>
+        <strong class="dash-faction-value ${tone}">${value}%</strong>
+      </div>`;
+    }).join("");
+    // Genişlikler CSSOM ile (CSP style-src 'self' → HTML style öznitesi yasak)
+    elements.dashFactionsList
+      .querySelectorAll(".dash-faction-bar i[data-value]")
+      .forEach((fill) => {
+        fill.style.width = `${fill.dataset.value}%`;
+      });
+  }
+
+  // Rakip karşılaştırması (oyuncu + rakipler)
+  if (elements.dashRivalsList) {
+    const rows = [
+      {
+        flag: state.flag ?? "🏳",
+        name: t("dash.you"),
+        score: scoreFor(state),
+        money: state.money,
+        tech: state.tech,
+        you: true,
+      },
+      ...(state.rivals ?? []).map((rival) => ({
+        flag: rival.flag ?? "🏳",
+        name: rival.name ?? rival.id,
+        score: Math.round(rival.score ?? 0),
+        money: Math.round(rival.money ?? 0),
+        tech: rival.tech ?? 0,
+        you: false,
+      })),
+    ].sort((a, b) => b.score - a.score);
+    elements.dashRivalsList.innerHTML = rows
+      .map(
+        (row, index) => `<div class="dash-rival-row${row.you ? " you" : ""}">
+        <span class="dash-rival-rank">${index + 1}</span>
+        <span class="dash-rival-name">${escapeHtml(row.flag)} ${escapeHtml(row.name)}</span>
+        <span class="dash-rival-score">${formatNumber(row.score)}</span>
+        <span class="dash-rival-sub">¤${formatNumber(row.money)} · ⚙${row.tech}</span>
+      </div>`,
+      )
+      .join("");
+  }
+}
+
 function renderRoutes() {
   if (!state || !elements.routesList) return;
   const data = globalThis.YeniUfuklarData;
@@ -766,6 +884,7 @@ function render() {
     renderAdvisor();
     renderFactions();
     renderRoutes();
+    renderDashboard();
     renderChronicle();
     renderAlerts();
     return;
@@ -825,6 +944,7 @@ function render() {
   renderAdvisor();
   renderFactions();
   renderRoutes();
+  renderDashboard();
   renderChronicle();
   renderAlerts();
   elements.saveButton.disabled = false;

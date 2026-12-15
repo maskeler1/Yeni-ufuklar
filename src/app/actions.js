@@ -1283,10 +1283,19 @@ function setSideTab(tab) {
     renderChronicle();
     renderAlerts();
   }
+  if (tab === "panel") renderDashboard();
 }
 
 document.querySelectorAll(".side-tab").forEach((button) => {
   button.addEventListener("click", () => setSideTab(button.dataset.tab));
+});
+
+elements.dashPeriods.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-period]");
+  if (!button) return;
+  dashboardPeriod = Number(button.dataset.period) || 30;
+  dashboardSignature = null; // dönem değişince zorunlu yeniden çizim
+  renderDashboard();
 });
 
 elements.kronikType.addEventListener("change", () => {
