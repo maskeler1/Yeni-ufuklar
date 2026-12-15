@@ -1254,3 +1254,40 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   --green: #33701f;
   --green-deep: #275517;
 }
+
+/* ——— FAZ10 · Öğretici ——— */
+.tutorial-panel {
+  border-color: rgba(185, 231, 128, 0.35);
+}
+.tutorial-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+}
+.tutorial-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+.tutorial-copy strong {
+  display: block;
+  font-size: 12px;
+}
+.tutorial-copy small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.tutorial-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tutorial-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 9px;
+  color: var(--faint);
+}

@@ -54,6 +54,9 @@ function startGame() {
     ministerDay: 0,
     routes: [],
     crisisLastDay: 0,
+    tutorialStep: 0,
+    tutorialDone: false,
+    tutorialSkipped: false,
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -107,6 +110,17 @@ function advanceDay() {
   globalThis.YeniUfuklarData.sanitizeState(state);
   const moneyAtStart = state.money;
   state.day += 1;
+
+  // FAZ10 — öğretici10 günlük hedefi: süre dolarsa kapat.
+  if (globalThis.YeniUfuklarData.tutorial.expire(state)) {
+    addEvent(
+      "📖",
+      "Öğretici tamamlandı",
+      "10 günlük hedef süresi doldu.",
+      "sistem",
+    );
+    showToast("Öğretici süresi doldu —10 günlük hedef kapandı.");
+  }
 
   // Dönüm noktası ödülleri (30/60/100/150/200 — tüm modlar);
   // 200. günden sonra her50 günde bir tekrarlayan mini-dönüm (denge P2).
@@ -564,6 +578,8 @@ function invest(projectId) {
   persistGame(false);
   showToast(`${project.name} yatırımı üretime başladı.`);
   playSfx("click");
+  globalThis.YeniUfuklarData.tutorial.advance(state, "invest");
+  renderTutorial();
 }
 
 function research(topicId) {
@@ -614,6 +630,8 @@ function research(topicId) {
   persistGame(false);
   showToast(`${topic.name} teknolojisi araştırıldı.`);
   playSfx("click");
+  globalThis.YeniUfuklarData.tutorial.advance(state, "research");
+  renderTutorial();
 }
 
 function conductDiplomacy(countryId, action) {
@@ -731,6 +749,7 @@ function conductDiplomacy(countryId, action) {
         : "Bilim ortaklığı içeren ittifak kuruldu.",
     "diplomasi",
   );
+  globalThis.YeniUfuklarData.tutorial.advance(state, "diplomacy");
   syncAchievements();
   render();
   persistGame(false);
@@ -866,6 +885,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.routes.normalizeState(state);
   globalThis.YeniUfuklarData.crises.normalizeState(state);
   globalThis.YeniUfuklarData.theme?.setPalette(state.countryId);
+  globalThis.YeniUfuklarData.tutorial.normalizeState(state);
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(
@@ -1085,7 +1105,13 @@ document.querySelectorAll(".project-card").forEach((button) => {
 elements.startButton.addEventListener("click", startGame);
 elements.newGame.addEventListener("click", () => setDialog(true));
 elements.dialogClose.addEventListener("click", () => setDialog(false));
-elements.saveButton.addEventListener("click", () => persistGame(true));
+elements.saveButton.addEventListener("click", () => {
+  if (state) {
+    globalThis.YeniUfuklarData.tutorial.advance(state, "save");
+    renderTutorial();
+  }
+  persistGame(true);
+});
 elements.loadButton.addEventListener("click", loadGame);
 elements.saveSlot.addEventListener("change", () => {
   elements.loadButton.disabled = !hasSavedGame();
@@ -1319,6 +1345,19 @@ elements.themeButton.addEventListener("click", () => {
 });
 
 syncThemeButton();
+
+elements.tutPrimary.addEventListener("click", () => {
+  if (!state) return;
+  globalThis.YeniUfuklarData.tutorial.advance(state, "start");
+  renderTutorial();
+});
+
+elements.tutSkip.addEventListener("click", () => {
+  if (!state) return;
+  globalThis.YeniUfuklarData.tutorial.skip(state);
+  renderTutorial();
+  showToast(globalThis.YeniUfuklarData.i18n.t("tut.skippedToast"), true);
+});
 
 elements.kronikType.addEventListener("change", () => {
   chronicleFilter.type = elements.kronikType.value || "all";

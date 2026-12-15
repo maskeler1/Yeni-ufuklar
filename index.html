@@ -32,6 +32,7 @@
     <script src="src/core/save-validation.js" defer></script>
     <script src="src/core/save-integrity.js" defer></script>
     <script src="src/core/theme.js" defer></script>
+    <script src="src/core/tutorial.js" defer></script>
     <script src="src/core/i18n.js" defer></script>
     <script src="src/app/core.js" defer></script>
     <script src="src/app/render.js" defer></script>
@@ -220,6 +221,25 @@
             <button class="side-tab" type="button" role="tab" data-tab="dunya" aria-selected="false" data-i18n="tab.dunya">Dünya</button>
             <button class="side-tab" type="button" role="tab" data-tab="kronik" aria-selected="false" data-i18n="tab.kronik">Kronik</button>
           </nav>
+          <section class="panel tutorial-panel" data-group="yonetim" id="tutorial-panel" hidden>
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow" data-i18n="tut.eyebrow">ÖĞRETİCİ</p><h2 data-i18n="tut.title">İlk adımlar</h2></div>
+              <span class="tech-badge" id="tut-progress">1 / 5</span>
+            </div>
+            <div class="tutorial-body">
+              <span class="tutorial-icon" id="tut-icon" aria-hidden="true">👋</span>
+              <div class="tutorial-copy">
+                <strong id="tut-step-title">—</strong>
+                <small id="tut-step-detail">—</small>
+              </div>
+            </div>
+            <div class="tutorial-actions">
+              <button type="button" class="small-action" id="tut-primary" hidden data-i18n="tut.start">Başla</button>
+              <button type="button" class="ghost-button" id="tut-skip" data-i18n="tut.skip">Atla</button>
+            </div>
+            <span class="tutorial-note" id="tut-note" aria-live="polite" data-i18n="tut.note">Hedef: ilk10 gün içinde tamamla.</span>
+          </section>
+
           <section class="panel nation-panel" data-group="yonetim">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="profile.label">ULUS PROFİLİ</p><h2 data-i18n="profile.title">Yönetim merkezi</h2></div><span class="status-badge" id="status-badge"><i></i> <span data-i18n="profile.ready">HAZIR</span></span></div>
             <div class="nation-identity">

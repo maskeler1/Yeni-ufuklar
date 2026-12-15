@@ -406,6 +406,30 @@ function renderChronicle() {
   elements.kronikList.hidden = isEmpty;
 }
 
+function renderTutorial() {
+  if (!elements.tutPanel) return;
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  if (!state) {
+    elements.tutPanel.hidden = true;
+    return;
+  }
+  const tut = globalThis.YeniUfuklarData.tutorial;
+  tut.normalizeState(state);
+  if (tut.isFinished(state)) {
+    elements.tutPanel.hidden = true;
+    return;
+  }
+  const step = tut.STEPS[state.tutorialStep] ?? tut.STEPS[0];
+  elements.tutPanel.hidden = false;
+  elements.tutProgress.textContent = t("tut.progress")
+    .replace("{n}", String(state.tutorialStep + 1))
+    .replace("{m}", String(tut.STEPS.length));
+  elements.tutIcon.textContent = step.icon;
+  elements.tutStepTitle.textContent = t(`tut.s${state.tutorialStep}.title`);
+  elements.tutStepDetail.textContent = t(`tut.s${state.tutorialStep}.detail`);
+  elements.tutPrimary.hidden = state.tutorialStep !== 0;
+}
+
 let dashboardPeriod = 30;
 let dashboardSignature = null;
 
@@ -886,6 +910,7 @@ function render() {
     renderFactions();
     renderRoutes();
     renderDashboard();
+    renderTutorial();
     renderChronicle();
     renderAlerts();
     return;
@@ -946,6 +971,7 @@ function render() {
   renderFactions();
   renderRoutes();
   renderDashboard();
+  renderTutorial();
   renderChronicle();
   renderAlerts();
   elements.saveButton.disabled = false;

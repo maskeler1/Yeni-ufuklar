@@ -32,6 +32,7 @@ const dataFiles = [
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/theme.js",
+  "src/core/tutorial.js",
   "src/core/i18n.js",
 ];
 
@@ -1788,4 +1789,85 @@ test("FAZ9 — tema: açık/koyu, ülke paletleri, tarayıcı saklama", () => {
   assert.match(css, /--orange: #eb9a5e/);
   // storage anahtarı tutarlı
   assert.equal(theme.STORAGE_KEY, "yeni-ufuklar-theme");
+});
+
+test("FAZ10 — öğretici: adımlar, tetikler, süre, sözleşme", () => {
+  const tut = data.tutorial;
+  assert.ok(
+    Array.isArray(tut.STEPS) && tut.STEPS.length >= 3 && tut.STEPS.length <= 5,
+  );
+  assert.equal(tut.DEADLINE_DAY, 10);
+  assert.equal(tut.STEPS[0].trigger, "start");
+  assert.equal(tut.STEPS[tut.STEPS.length - 1].trigger, "save");
+
+  const makeState = () => ({
+    day: 1,
+    tutorialStep: 0,
+    tutorialDone: false,
+    tutorialSkipped: false,
+  });
+
+  // Yanlış tetik ilerletmez
+  const s1 = makeState();
+  assert.equal(tut.advance(s1, "research"), false);
+  assert.equal(s1.tutorialStep, 0);
+  // Doğru tetik ilerletir
+  assert.equal(tut.advance(s1, "start"), true);
+  assert.equal(s1.tutorialStep, 1);
+  // Sıra dışı tetik tutulmaz (adım1 invest)
+  assert.equal(tut.advance(s1, "invest"), true);
+  assert.equal(s1.tutorialStep, 2);
+  // Tamamlanınca done
+  assert.equal(tut.advance(s1, "research"), true);
+  assert.equal(tut.advance(s1, "diplomacy"), true);
+  assert.equal(tut.advance(s1, "save"), "done");
+  assert.equal(s1.tutorialDone, true);
+  assert.equal(s1.tutorialStep, tut.STEPS.length);
+  // Bitmiş öğretime ilerleme yok
+  assert.equal(tut.advance(s1, "start"), false);
+
+  // Atlama
+  const s2 = makeState();
+  assert.equal(tut.skip(s2), true);
+  assert.equal(s2.tutorialSkipped, true);
+  assert.equal(tut.isFinished(s2), true);
+  assert.equal(tut.advance(s2, "start"), false);
+
+  //10 günlük süre
+  const s3 = makeState();
+  assert.equal(tut.expire(s3), false, "gün10'dan önce kapanmaz");
+  s3.day = 10;
+  assert.equal(tut.expire(s3), true);
+  assert.equal(s3.tutorialDone, true);
+  assert.equal(tut.expire(s3), false, "bitince tekrar kapanmaz");
+
+  // normalize
+  const bad = { tutorialStep: 99, tutorialDone: "evet", tutorialSkipped: 0 };
+  tut.normalizeState(bad);
+  assert.equal(bad.tutorialStep, 0);
+  assert.equal(bad.tutorialDone, false);
+  assert.equal(bad.tutorialSkipped, false);
+
+  // Sözleşmeler
+  const html = readProjectFile("index.html");
+  assert.match(html, /src="src\/core\/tutorial\.js"/);
+  assert.match(html, /id="tutorial-panel"/);
+  assert.match(html, /id="tut-primary"/);
+  assert.match(html, /id="tut-skip"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /tutorial\.js/);
+  const game = readGameBundle();
+  assert.match(game, /tutorial\.advance\(state, "invest"\)/);
+  assert.match(game, /tutorial\.advance\(state, "save"\)/);
+  assert.match(game, /tutorial\.expire\(state\)/);
+  assert.match(game, /function renderTutorial\(\)/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"tut\.skip": "Atla"/);
+  assert.match(i18n, /"tut\.skip": "Skip"/);
+  assert.match(i18n, /"tut\.s4\.title"/);
+  const validation = readProjectFile("src/core/save-validation.js");
+  assert.match(validation, /"tutorialStep"/);
+  assert.match(validation, /"tutorialSkipped"/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /\.tutorial-panel/);
 });
