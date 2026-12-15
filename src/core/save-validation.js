@@ -340,6 +340,7 @@
     "factions",
     "ministerDay",
     "routes",
+    "crisisLastDay",
     "nextEventDay",
     "paused",
     "difficulty",

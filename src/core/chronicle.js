@@ -15,6 +15,7 @@
     "ekonomi",
     "casusluk",
     "hizip",
+    "kriz",
     "sistem",
   ];
 

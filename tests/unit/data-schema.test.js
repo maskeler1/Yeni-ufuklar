@@ -28,6 +28,7 @@ const dataFiles = [
   "src/core/espionage.js",
   "src/core/factions.js",
   "src/core/routes.js",
+  "src/core/crises.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/i18n.js",
@@ -35,6 +36,11 @@ const dataFiles = [
 
 function readProjectFile(file) {
   return fs.readFileSync(path.join(root, file), "utf8");
+}
+
+function seqRng(values) {
+  let index = 0;
+  return () => values[Math.min(index++, values.length - 1)];
 }
 
 function loadData() {
@@ -1603,4 +1609,102 @@ test("FAZ6 — araştırma dal seçimi: çiftler, kilit, sözleşme", () => {
   assert.match(css, /\.research-tree/);
   assert.match(css, /\.branch-group/);
   assert.match(css, /\.research-card\.branch-locked/);
+});
+
+test("FAZ7 — büyük krizler: tetik, bekleme, etkiler, sözleşme", () => {
+  const crises = data.crises;
+  const makeState = () => ({
+    day: 20,
+    ended: false,
+    stability: 50,
+    money: 300,
+    food: 100,
+    science: 60,
+    industry: 3,
+    power: 2,
+    farms: 4,
+    labs: 1,
+    crisisLastDay: 0,
+  });
+
+  // 15. günden önce tetik yok
+  const early = makeState();
+  early.day = 14;
+  assert.equal(
+    crises.advance(early, () => 0),
+    null,
+  );
+
+  // Olasılık kapısı: rng >= CHANCE → tetik yok
+  const gated = makeState();
+  assert.equal(
+    crises.advance(gated, () => 0.5),
+    null,
+  );
+  assert.equal(gated.crisisLastDay, 0);
+
+  // Deprem (rng sırası: şans0.01, tip0.0 → index0)
+  const quake = makeState();
+  const outcome = crises.advance(quake, () => 0.01);
+  assert.ok(outcome, "deprem tetiklenir");
+  assert.equal(outcome.kind, "deprem");
+  assert.equal(quake.stability, 38, "50-12");
+  assert.equal(quake.money, 150, "300-150");
+  assert.equal(quake.food, 60, "100-40");
+  assert.equal(quake.industry, 2, "yatırım azaldı3→2");
+  assert.equal(quake.power, 1, "enerji azaldı2→1");
+  assert.equal(quake.crisisLastDay, 20);
+  assert.equal(outcome.buildings.industry, -1);
+
+  // Bekleme: aynı gün ikinci tetik yok (rng0 bile)
+  assert.equal(
+    crises.advance(quake, () => 0),
+    null,
+  );
+
+  // Ekonomik kriz: %15 hazine erimesi (tip index2)
+  const econ = makeState();
+  econ.money = 1000;
+  econ.crisisLastDay = 0;
+  const econOutcome = crises.advance(econ, () => 0.01);
+  // ikinci rng0.01 → index floor(0.01*3)=0 → deprem olur; kriz için0.99 gerek
+  const econ2 = makeState();
+  econ2.money = 1000;
+  const econOutcome2 = crises.advance(econ2, seqRng([0.01, 0.99]));
+  assert.equal(econOutcome2.kind, "kriz");
+  assert.equal(econ2.money, 850, "1000-150");
+  assert.equal(econ2.stability, 35);
+  assert.ok(econOutcome, "ilk çağırım da çalışır");
+
+  // Salgın: bilim/gıda + laboratuvar
+  const plague = makeState();
+  const plagueOutcome = crises.advance(plague, seqRng([0.01, 0.5]));
+  assert.equal(plagueOutcome.kind, "salgin");
+  assert.equal(plague.science, 20, "60-40");
+  assert.equal(plague.farms, 3);
+  assert.equal(plague.labs, 0);
+
+  // normalize
+  const bad = { crisisLastDay: "yok" };
+  crises.normalizeState(bad);
+  assert.equal(bad.crisisLastDay, 0);
+
+  // Sözleşmeler
+  const game = readGameBundle();
+  assert.match(game, /crises\.advance\(state\)/);
+  assert.match(
+    game,
+    /addEvent\(crisis\.icon, crisis\.title, crisis\.detail, "kriz"\)/,
+  );
+  const chronicle = readProjectFile("src/core/chronicle.js");
+  assert.match(chronicle, /"kriz",/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"kronik\.type\.kriz": "Büyük kriz"/);
+  assert.match(i18n, /"kronik\.type\.kriz": "Major crisis"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /crises\.js/);
+  const validation = readProjectFile("src/core/save-validation.js");
+  assert.match(validation, /"crisisLastDay"/);
+  const html = readProjectFile("index.html");
+  assert.match(html, /src="src\/core\/crises\.js"/);
 });

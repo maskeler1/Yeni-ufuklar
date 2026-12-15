@@ -53,6 +53,7 @@ function startGame() {
     },
     ministerDay: 0,
     routes: [],
+    crisisLastDay: 0,
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -266,6 +267,14 @@ function advanceDay() {
       addEvent("⚠", crisis.title, crisis.detail, "hizip");
       showToast(crisis.toast, true);
       renderFactions();
+    }
+  }
+  if (!state.ended) {
+    const crisis = globalThis.YeniUfuklarData.crises.advance(state);
+    if (crisis) {
+      addEvent(crisis.icon, crisis.title, crisis.detail, "kriz");
+      showToast(crisis.toast, true);
+      playSfx("error");
     }
   }
   if (!state.ended) {
@@ -855,6 +864,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.espionage.normalizeState(state);
   globalThis.YeniUfuklarData.factions.normalizeState(state);
   globalThis.YeniUfuklarData.routes.normalizeState(state);
+  globalThis.YeniUfuklarData.crises.normalizeState(state);
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(
