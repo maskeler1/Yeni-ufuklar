@@ -13,6 +13,7 @@
   --mint: #72c6aa;
   --amber: #e9b766;
   --red: #e47e73;
+  --orange: #eb9a5e;
   --font: "Avenir Next", "Segoe UI", sans-serif;
   --display: "Trebuchet MS", "Segoe UI", sans-serif;
 }
@@ -1176,4 +1177,80 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
   grid-area: sub;
   font-size: 9px;
   color: var(--muted);
+}
+
+/* ——— FAZ9 · Tema: açık mod + ülke paletleri ——— */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f5f1;
+  --panel: #ffffff;
+  --panel-raised: #f8faf7;
+  --line: rgba(28, 42, 34, 0.14);
+  --line-strong: rgba(28, 42, 34, 0.28);
+  --text: #1d271f;
+  --muted: #55655b;
+  --faint: #77867c;
+  --green: #3d7a2a;
+  --green-deep: #2e5f1f;
+  --mint: #1c7b62;
+  --amber: #9a6512;
+  --red: #c04438;
+  --orange: #ac5f1d;
+}
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse at 9% 0%, rgba(86, 128, 92, 0.08), transparent 32rem),
+    radial-gradient(ellipse at 100% 10%, rgba(44, 99, 87, 0.06), transparent 32rem),
+    var(--bg);
+}
+
+/* Ülke paletleri — birincil vurgu (--green ailesi) ülkeye göre kayar.
+   Açık temada ayrıca kontrastlı varyantları zorunlu. */
+:root[data-palette="turkiye"] {
+  --green: #e8c15a;
+  --green-deep: #b99432;
+}
+:root[data-palette="abd"] {
+  --green: #8fb8e8;
+  --green-deep: #5f8dbd;
+}
+:root[data-palette="almanya"] {
+  --green: #a9bccf;
+  --green-deep: #7d92a7;
+}
+:root[data-palette="japonya"] {
+  --green: #e58fa6;
+  --green-deep: #b96a81;
+}
+:root[data-palette="hindistan"] {
+  --green: #f0a35e;
+  --green-deep: #c07d3c;
+}
+:root[data-palette="brezilya"] {
+  --green: #86cf6f;
+  --green-deep: #5da549;
+}
+:root[data-theme="light"][data-palette="turkiye"] {
+  --green: #7a6212;
+  --green-deep: #5c4a0d;
+}
+:root[data-theme="light"][data-palette="abd"] {
+  --green: #2f5f96;
+  --green-deep: #24486f;
+}
+:root[data-theme="light"][data-palette="almanya"] {
+  --green: #46607a;
+  --green-deep: #354a5f;
+}
+:root[data-theme="light"][data-palette="japonya"] {
+  --green: #9c3f5c;
+  --green-deep: #773047;
+}
+:root[data-theme="light"][data-palette="hindistan"] {
+  --green: #96571a;
+  --green-deep: #714113;
+}
+:root[data-theme="light"][data-palette="brezilya"] {
+  --green: #33701f;
+  --green-deep: #275517;
 }

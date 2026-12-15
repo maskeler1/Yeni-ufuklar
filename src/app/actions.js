@@ -865,6 +865,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.factions.normalizeState(state);
   globalThis.YeniUfuklarData.routes.normalizeState(state);
   globalThis.YeniUfuklarData.crises.normalizeState(state);
+  globalThis.YeniUfuklarData.theme?.setPalette(state.countryId);
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(
@@ -1297,6 +1298,27 @@ elements.dashPeriods.addEventListener("click", (event) => {
   dashboardSignature = null; // dönem değişince zorunlu yeniden çizim
   renderDashboard();
 });
+
+function syncThemeButton() {
+  const prefs = globalThis.YeniUfuklarData.theme.getPrefs();
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const key = prefs.theme === "dark" ? "theme.ariaDark" : "theme.ariaLight";
+  const label = i18n.t(key);
+  if (elements.themeIcon)
+    elements.themeIcon.textContent = prefs.theme === "dark" ? "☀" : "🌙";
+  if (elements.themeButton) {
+    elements.themeButton.setAttribute("aria-label", label);
+    elements.themeButton.setAttribute("title", label);
+  }
+}
+
+elements.themeButton.addEventListener("click", () => {
+  globalThis.YeniUfuklarData.theme.toggleTheme();
+  syncThemeButton();
+  playSfx("click");
+});
+
+syncThemeButton();
 
 elements.kronikType.addEventListener("change", () => {
   chronicleFilter.type = elements.kronikType.value || "all";

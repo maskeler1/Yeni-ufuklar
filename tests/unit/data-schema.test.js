@@ -31,6 +31,7 @@ const dataFiles = [
   "src/core/crises.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
+  "src/core/theme.js",
   "src/core/i18n.js",
 ];
 
@@ -1738,4 +1739,53 @@ test("FAZ8 — gösterge paneli: sekme, dönem, trend/hizip/rakip sözleşmeleri
   // Tarihçe penceresi120 gün ile dönem üst sınırını karşılar
   const history = readProjectFile("src/core/history.js");
   assert.match(history, /HISTORY_LIMIT = 120/);
+});
+
+test("FAZ9 — tema: açık/koyu, ülke paletleri, tarayıcı saklama", () => {
+  const theme = data.theme;
+  assert.ok(Array.isArray(theme.THEMES) && theme.THEMES.length === 2);
+  assert.equal(theme.THEMES[0], "dark");
+  assert.equal(theme.THEMES[1], "light");
+  assert.equal(theme.PALETTES.length, 6);
+  assert.ok(theme.PALETTES.includes("turkiye"));
+  // sanitizePrefs doğrulaması
+  const clean = theme.sanitizePrefs(
+    JSON.stringify({ theme: "light", palette: "japonya" }),
+  );
+  assert.equal(clean.theme, "light");
+  assert.equal(clean.palette, "japonya");
+  const bogus = theme.sanitizePrefs("bozuk-json");
+  assert.equal(bogus.theme, "dark");
+  assert.equal(bogus.palette, "turkiye");
+  const invalid = theme.sanitizePrefs(
+    JSON.stringify({ theme: "neon", palette: "mars" }),
+  );
+  assert.equal(invalid.theme, "dark");
+  assert.equal(invalid.palette, "turkiye");
+  // Ülke kimlikleri palet listesiyle birebir
+  const countries = readProjectFile("src/data/countries.js");
+  for (const palette of theme.PALETTES) {
+    assert.ok(countries.includes(`id: "${palette}"`), `ülke ${palette} mevcut`);
+  }
+  // Sözleşmeler
+  const html = readProjectFile("index.html");
+  assert.match(html, /src="src\/core\/theme\.js"/);
+  assert.match(html, /id="theme-button"/);
+  assert.match(html, /id="theme-icon"/);
+  const worker = readProjectFile("service-worker.js");
+  assert.match(worker, /theme\.js/);
+  const game = readGameBundle();
+  assert.match(game, /theme\.toggleTheme\(\)/);
+  assert.match(game, /theme\??\.setPalette\(id\)/);
+  assert.match(game, /syncThemeButton/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"theme\.ariaDark": "Tema: koyu/);
+  assert.match(i18n, /"theme\.ariaLight": "Theme: light/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /:root\[data-theme="light"\]/);
+  assert.match(css, /:root\[data-palette="turkiye"\]/);
+  assert.match(css, /:root\[data-theme="light"\]\[data-palette="brezilya"\]/);
+  assert.match(css, /--orange: #eb9a5e/);
+  // storage anahtarı tutarlı
+  assert.equal(theme.STORAGE_KEY, "yeni-ufuklar-theme");
 });

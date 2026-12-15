@@ -84,6 +84,8 @@
       "kronik.type.kriz": "Büyük kriz",
       "fac.label": "İÇ SİYASET",
       "tab.panel": "Panel",
+      "theme.ariaDark": "Tema: koyu — açık moda geç",
+      "theme.ariaLight": "Tema: açık — koyu moda geç",
       "dash.eyebrow": "GÖSTERGE PANELİ",
       "dash.title": "Panel",
       "dash.periodsAria": "Dönem seçimi",
@@ -335,6 +337,8 @@
       "kronik.type.kriz": "Major crisis",
       "fac.label": "DOMESTIC AFFAIRS",
       "tab.panel": "Dashboard",
+      "theme.ariaDark": "Theme: dark — switch to light",
+      "theme.ariaLight": "Theme: light — switch to dark",
       "dash.eyebrow": "DASHBOARD",
       "dash.title": "Dashboard",
       "dash.periodsAria": "Period selection",
@@ -556,6 +560,8 @@
     // Dinamik kabuk parçaları da yeni dile geçsin
     if (typeof updateMuteUI === "function") updateMuteUI();
     if (typeof updateMusicUI === "function") updateMusicUI();
+    // Tema düğmesi aria/title metni de yeni dile geçsin (FAZ9)
+    if (typeof syncThemeButton === "function") syncThemeButton();
     if (typeof renderCountryPicker === "function") {
       const setup = document.getElementById("setup-dialog");
       if (setup && setup.open) renderCountryPicker();

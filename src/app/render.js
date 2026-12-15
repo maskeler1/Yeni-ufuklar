@@ -43,6 +43,7 @@ function chooseCountry(id) {
   const country = countryById(id);
   if (!country) return;
   selectedCountryId = id;
+  globalThis.YeniUfuklarData.theme?.setPalette(id);
   elements.countryPicker
     .querySelectorAll(".country-option")
     .forEach((button) => {

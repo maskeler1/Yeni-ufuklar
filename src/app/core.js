@@ -83,6 +83,8 @@ const elements = {
   facAppointNote: document.querySelector("#fac-appoint-note"),
   routesList: document.querySelector("#routes-list"),
   dashPeriods: document.querySelector(".dash-periods"),
+  themeButton: document.querySelector("#theme-button"),
+  themeIcon: document.querySelector("#theme-icon"),
   dashTrends: document.querySelector("#dash-trends"),
   dashFactionsList: document.querySelector("#dash-factions-list"),
   dashRivalsList: document.querySelector("#dash-rivals-list"),
