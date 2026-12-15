@@ -1009,6 +1009,7 @@ function exportGame() {
         state.day,
       ),
       speed: elements.speed.value,
+      telemetry: globalThis.YeniUfuklarData.telemetry?.exportLog(),
     }),
     null,
     2,
@@ -1499,6 +1500,29 @@ function openProfile() {
 }
 
 elements.profileButton.addEventListener("click", openProfile);
+// FAZ17 — telemetri: varsayılan kapalı; aç/kapa + günlük indirme.
+const telemetryToggleEl = document.getElementById("telemetry-toggle");
+telemetryToggleEl?.addEventListener("change", () => {
+  const telemetry = globalThis.YeniUfuklarData.telemetry;
+  telemetry?.setEnabled(telemetryToggleEl.checked);
+  const exportButton = document.getElementById("telemetry-export");
+  if (exportButton) exportButton.disabled = !telemetry?.isEnabled();
+  if (telemetry?.isEnabled())
+    showToast("Hata günlüğü açıldı — yalnızca bu cihazda saklanır.");
+});
+document.getElementById("telemetry-export")?.addEventListener("click", () => {
+  const telemetry = globalThis.YeniUfuklarData.telemetry;
+  if (!telemetry?.isEnabled()) return;
+  const payload = JSON.stringify(telemetry.exportLog(), null, 2);
+  const url = URL.createObjectURL(
+    new Blob([payload], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "yeni-ufuklar-hata-gunlugu.json";
+  link.click();
+  URL.revokeObjectURL(url);
+});
 elements.profileClose.addEventListener("click", () =>
   elements.profileDialog.close(),
 );

@@ -42,6 +42,7 @@ const APP_ASSETS = [
   "./src/core/challenge.js",
   "./src/core/records.js",
   "./src/core/scenarios.js",
+  "./src/core/telemetry.js",
   "./src/core/i18n.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

@@ -36,6 +36,7 @@ const dataFiles = [
   "src/core/challenge.js",
   "src/core/records.js",
   "src/core/scenarios.js",
+  "src/core/telemetry.js",
   "src/core/i18n.js",
 ];
 
@@ -2227,4 +2228,48 @@ test("FAZ16 — v1/v2 kayıtları sorunsuz v3'e göç eder ve tüm sistemler aya
   assert.match(game, /state\.scenario = "none"/);
   assert.match(game, /state\.challenge = null/);
   assert.match(game, /chronicle\.migrate\(saved\)/);
+});
+
+test("FAZ17 — telemetri: varsayılan kapalı, yerel kayıt,100 sınırı, dışa aktarma", () => {
+  const telemetry = data.telemetry;
+  assert.ok(telemetry, "telemetry modülü");
+  // Varsayılan kapalı: kayıt reddedilir
+  telemetry.setEnabled(false);
+  telemetry.clear();
+  assert.equal(telemetry.isEnabled(), false);
+  assert.equal(telemetry.record("error", "deneme"), false);
+  assert.equal(telemetry.log().length, 0);
+
+  // Aç → kayıt çalışır + localStorage'a düşer (yerel)
+  telemetry.setEnabled(true);
+  assert.equal(telemetry.isEnabled(), true);
+  assert.equal(telemetry.record("error", "birinci hata"), true);
+  assert.equal(telemetry.log().length, 1);
+  assert.equal(telemetry.log()[0].source, "error");
+  assert.equal(telemetry.log()[0].message, "birinci hata");
+  // Boş VM'de localStorage yoktur; persist yan etkisiz düşer (sözleşme).
+  assert.equal(typeof telemetry.STORAGE_KEY, "string");
+
+  // Sınır:100 giriş
+  for (let i = 0; i < 130; i += 1) telemetry.record("error", `h${i}`);
+  assert.equal(telemetry.log().length, 100);
+  assert.equal(telemetry.log()[99].message, "h129");
+
+  // Dışa aktarma şekli
+  const exported = telemetry.exportLog();
+  assert.equal(exported.enabled, true);
+  assert.equal(exported.entries.length, 100);
+
+  // Kapat → yeniden kayıt reddi
+  telemetry.setEnabled(false);
+  assert.equal(telemetry.record("error", "artık yok"), false);
+
+  // Temizle + sözleşme
+  telemetry.clear();
+  assert.equal(telemetry.log().length, 0);
+  const game = readGameBundle();
+  assert.match(game, /telemetry\?*\.exportLog\(\)/);
+  const html = readProjectFile("index.html");
+  assert.ok(html.includes('id="telemetry-toggle"'), "profil anahtarı");
+  assert.ok(html.includes('id="telemetry-export"'), "günlük indirme");
 });

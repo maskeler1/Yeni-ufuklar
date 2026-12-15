@@ -246,6 +246,71 @@ const { openGame, report } = require("./harness");
     JSON.stringify(iconStatus),
   );
 
+  // === FAZ17 Telemetri ===
+  const telemetry = await (async () => {
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.clear();
+      globalThis.YeniUfuklarData.telemetry.setEnabled(false);
+    });
+    const off = await page.evaluate(() => ({
+      enabled: globalThis.YeniUfuklarData.telemetry.isEnabled(),
+      recorded: globalThis.YeniUfuklarData.telemetry.record("error", "deneme"),
+      length: globalThis.YeniUfuklarData.telemetry.log().length,
+    }));
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.setEnabled(true);
+      globalThis.YeniUfuklarData.telemetry.record("error", "açık kayıt");
+    });
+    const on = await page.evaluate(() => {
+      const t = globalThis.YeniUfuklarData.telemetry;
+      const stored = JSON.parse(localStorage.getItem(t.STORAGE_KEY) || "{}");
+      return {
+        enabled: t.isEnabled(),
+        length: t.log().length,
+        storedEnabled: stored.enabled,
+        storedEntries: stored.entries?.length,
+        exportEntries: t.exportLog().entries.length,
+      };
+    });
+    await page.evaluate(() => {
+      if (!document.getElementById("profile-dialog").open)
+        document.getElementById("profile-button").click();
+    });
+    await page.waitForTimeout(80);
+    const ui = await page.evaluate(() => {
+      const toggle = document.getElementById("telemetry-toggle");
+      const exportButton = document.getElementById("telemetry-export");
+      return {
+        toggle: Boolean(toggle),
+        checked: toggle?.checked,
+        exportButton: Boolean(exportButton),
+        exportEnabled: exportButton ? !exportButton.disabled : false,
+      };
+    });
+    await page.evaluate(() => document.getElementById("profile-done")?.click());
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.clear();
+      globalThis.YeniUfuklarData.telemetry.setEnabled(false);
+    });
+    return { off, on, ui };
+  })();
+  add(
+    "FAZ 17 Telemetri (kapalı varsayılan + aç/kapa + yerel + profil UI)",
+    telemetry.off.enabled === false &&
+      telemetry.off.recorded === false &&
+      telemetry.off.length === 0 &&
+      telemetry.on.enabled === true &&
+      telemetry.on.length === 1 &&
+      telemetry.on.storedEnabled === true &&
+      telemetry.on.storedEntries === 1 &&
+      telemetry.on.exportEntries === 1 &&
+      telemetry.ui.toggle &&
+      telemetry.ui.checked === true &&
+      telemetry.ui.exportButton &&
+      telemetry.ui.exportEnabled === true,
+    JSON.stringify(telemetry),
+  );
+
   add(
     "FAZ 4 boyunca konsol hatası yok",
     errors.length === 0,

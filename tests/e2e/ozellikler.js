@@ -620,6 +620,67 @@ const { openGame, report } = require("./harness");
   for (const [key, label] of Object.entries(maddeAdlari)) {
     add(`Madde ${label}`, madde[key], JSON.stringify(madde[key]));
   }
+  // Madde17/20 — Telemetri: yerel hata logu + dışa aktarma + varsayılan kapalı
+  const telemetry = await (async () => {
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.clear();
+      globalThis.YeniUfuklarData.telemetry.setEnabled(false);
+    });
+    const off = await page.evaluate(() => ({
+      enabled: globalThis.YeniUfuklarData.telemetry.isEnabled(),
+      recorded: globalThis.YeniUfuklarData.telemetry.record("error", "deneme"),
+      length: globalThis.YeniUfuklarData.telemetry.log().length,
+    }));
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.setEnabled(true);
+      globalThis.YeniUfuklarData.telemetry.record("error", "açık kayıt");
+      globalThis.YeniUfuklarData.telemetry.record("rejection", "reddetme");
+    });
+    const on = await page.evaluate(() => {
+      const t = globalThis.YeniUfuklarData.telemetry;
+      const stored = JSON.parse(localStorage.getItem(t.STORAGE_KEY) || "{}");
+      return {
+        enabled: t.isEnabled(),
+        length: t.log().length,
+        storedEntries: stored.entries?.length,
+        exportEntries: t.exportLog().entries.length,
+      };
+    });
+    await page.evaluate(() => {
+      if (!document.getElementById("profile-dialog").open)
+        document.getElementById("profile-button").click();
+    });
+    await page.waitForTimeout(80);
+    const ui = await page.evaluate(() => ({
+      toggle: Boolean(document.getElementById("telemetry-toggle")),
+      exportButton: Boolean(document.getElementById("telemetry-export")),
+    }));
+    await page.evaluate(() => document.getElementById("profile-done")?.click());
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.setEnabled(false);
+    });
+    const closed = await page.evaluate(() => ({
+      recorded: globalThis.YeniUfuklarData.telemetry.record("error", "yok"),
+      length: globalThis.YeniUfuklarData.telemetry.log().length,
+    }));
+    await page.evaluate(() => globalThis.YeniUfuklarData.telemetry.clear());
+    return { off, on, ui, closed };
+  })();
+  add(
+    "Madde 17/20 Telemetri (yerel log + dışa aktarma + kapalı varsayılan)",
+    telemetry.off.enabled === false &&
+      telemetry.off.recorded === false &&
+      telemetry.off.length === 0 &&
+      telemetry.on.enabled === true &&
+      telemetry.on.length === 2 &&
+      telemetry.on.storedEntries === 2 &&
+      telemetry.on.exportEntries === 2 &&
+      telemetry.ui.toggle &&
+      telemetry.ui.exportButton &&
+      telemetry.closed.recorded === false,
+    JSON.stringify(telemetry),
+  );
+
   // Madde16/20 — v1 kaydı yükle → tüm sistemler + v3'e göç
   const v1Raw = require("node:fs").readFileSync(
     require("node:path").join(__dirname, "..", "fixtures", "save-v1.json"),

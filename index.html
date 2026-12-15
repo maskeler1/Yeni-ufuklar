@@ -36,6 +36,7 @@
     <script src="src/core/challenge.js" defer></script>
     <script src="src/core/records.js" defer></script>
     <script src="src/core/scenarios.js" defer></script>
+    <script src="src/core/telemetry.js" defer></script>
     <script src="src/core/i18n.js" defer></script>
     <script src="src/app/core.js" defer></script>
     <script src="src/app/render.js" defer></script>
@@ -481,6 +482,14 @@
         <div class="setup-topline"><span class="setup-logo">N</span><span class="eyebrow" data-i18n="prof.eyebrow">OYUNCU PROFİLİ</span><button class="dialog-close" id="profile-close" type="button" aria-label="Pencereyi kapat" data-i18n-attr="aria-label:a11y.closeWindow">×</button></div>
         <div class="setup-heading"><p class="eyebrow">★ <span class="heading-dot">·</span> <span data-i18n="prof.kicker">KARİYER VE REKORLAR</span></p><h2 id="profile-dialog-title" data-i18n="prof.title">Kariyerin</h2></div>
         <div class="profile-stats" id="profile-stats"></div>
+        <div class="prof-telemetry">
+          <label class="choice">
+            <input type="checkbox" id="telemetry-toggle" />
+            <span id="telemetry-label" data-i18n="prof.telemetry">Hata günlüğü (yerel)</span>
+          </label>
+          <p class="choice-note" id="telemetry-desc" data-i18n="prof.telemetryDesc">Yerel kayıtlar; hiçbir veri ağa gönderilmez.</p>
+          <button class="small-action" id="telemetry-export" type="button" data-i18n="prof.telemetryExport" disabled>Günlüğü indir</button>
+        </div>
         <div class="setup-footer"><button class="small-action" id="profile-done" type="button" data-i18n="action.close">Kapat</button></div>
       </div>
     </dialog>

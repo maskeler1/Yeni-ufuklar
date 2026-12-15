@@ -109,6 +109,10 @@
       "prof.noGame": "Aktif oyun yok",
       "prof.achievements": "Açılan başarım",
       "prof.trophy": "Yeni kariyer rekoru",
+      "prof.telemetry": "Hata günlüğü (yerel)",
+      "prof.telemetryDesc":
+        "Yalnızca bu cihazda saklanır; hiçbir veri ağa gönderilmez.",
+      "prof.telemetryExport": "Günlüğü indir",
       "chal.label": "MEYDAN OKUMALAR",
       "chal.daily": "Günlük",
       "chal.weekly": "Haftalık",
@@ -417,6 +421,10 @@
       "prof.noGame": "No active game",
       "prof.achievements": "Achievements unlocked",
       "prof.trophy": "New career record",
+      "prof.telemetry": "Hata günlüğü (yerel)",
+      "prof.telemetryDesc":
+        "Yalnızca bu cihazda saklanır; hiçbir veri ağa gönderilmez.",
+      "prof.telemetryExport": "Günlüğü indir",
       "chal.label": "CHALLENGES",
       "chal.daily": "Daily",
       "chal.weekly": "Weekly",

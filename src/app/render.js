@@ -444,6 +444,12 @@ function renderProfile() {
         `<div class="profile-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`,
     )
     .join("");
+  // FAZ17 — telemetri satırı durumu
+  const telemetry = globalThis.YeniUfuklarData.telemetry;
+  const toggle = document.getElementById("telemetry-toggle");
+  const exportButton = document.getElementById("telemetry-export");
+  if (toggle && telemetry) toggle.checked = telemetry.isEnabled();
+  if (exportButton && telemetry) exportButton.disabled = !telemetry.isEnabled();
 }
 
 function renderChallengeBox() {
