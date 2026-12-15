@@ -564,6 +564,19 @@ function research(topicId) {
   }
   const topic = researchTopics.find((entry) => entry.id === topicId);
   if (!topic || state.researched.includes(topicId)) return;
+  const researchApi = globalThis.YeniUfuklarData.research;
+  if (researchApi.branchLocked(topicId, state.researched)) {
+    const partner = researchTopics.find(
+      (entry) => entry.id === researchApi.branchPartner(topicId),
+    );
+    showToast(
+      globalThis.YeniUfuklarData.i18n
+        .t("sci.errBranch")
+        .replace("{n}", partner?.name ?? researchApi.branchPartner(topicId)),
+      true,
+    );
+    return;
+  }
   if (topic.prerequisite && !state.researched.includes(topic.prerequisite)) {
     showToast("Önce bu araştırmanın ön koşulunu tamamla.", true);
     return;

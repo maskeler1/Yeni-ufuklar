@@ -115,4 +115,28 @@
     },
   ];
   data.researchTopics = researchTopics;
+
+  // FAZ6 — Geri dönüşsüz dal seçimleri: aynı ebeveyni paylaşan çiftler.
+  const researchBranches = [
+    ["automation", "renewables"],
+    ["greenhouse", "open-science"],
+  ];
+
+  function branchPartner(topicId) {
+    for (const pair of researchBranches) {
+      if (pair[0] === topicId) return pair[1];
+      if (pair[1] === topicId) return pair[0];
+    }
+    return null;
+  }
+
+  function branchLocked(topicId, researched) {
+    if (!Array.isArray(researched) || researched.includes(topicId))
+      return false;
+    const partner = branchPartner(topicId);
+    return Boolean(partner) && researched.includes(partner);
+  }
+
+  data.researchBranches = researchBranches;
+  data.research = { branchPartner, branchLocked };
 })(globalThis);

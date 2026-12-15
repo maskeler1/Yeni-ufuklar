@@ -1553,3 +1553,54 @@ test("FAZ5 — arayüz sözleşmeleri: rota paneli, i18n, SW, oranlar", () => {
   assert.match(game, /routes: \[\]/);
   assert.match(game, /function renderRoutes\(\)/);
 });
+
+test("FAZ6 — araştırma dal seçimi: çiftler, kilit, sözleşme", () => {
+  const branches = data.researchBranches;
+  assert.ok(Array.isArray(branches) && branches.length >= 2, "en az2 dal");
+  const byId = new Map(data.researchTopics.map((topic) => [topic.id, topic]));
+  for (const pair of branches) {
+    assert.equal(pair.length, 2, "çift2 üye");
+    const a = byId.get(pair[0]);
+    const b = byId.get(pair[1]);
+    assert.ok(a && b, "dal üyeleri araştırma listesinde");
+    assert.ok(a.prerequisite, "dal ebeveynli");
+    assert.equal(a.prerequisite, b.prerequisite, "aynı ebeveyni paylaşır");
+  }
+  // Simetri
+  assert.equal(data.research.branchPartner("automation"), "renewables");
+  assert.equal(data.research.branchPartner("renewables"), "automation");
+  assert.equal(data.research.branchPartner("greenhouse"), "open-science");
+  assert.equal(data.research.branchPartner("smart-grid"), null);
+  // Geri dönüşsüz kilit
+  assert.equal(data.research.branchLocked("automation", ["renewables"]), true);
+  assert.equal(
+    data.research.branchLocked("renewables", ["automation"]),
+    true,
+    "simetrik kilit",
+  );
+  assert.equal(data.research.branchLocked("automation", ["smart-grid"]), false);
+  assert.equal(data.research.branchLocked("smart-grid", ["renewables"]), false);
+  assert.equal(
+    data.research.branchLocked("automation", ["renewables", "automation"]),
+    false,
+    "tamamlanan konu kilitli sayılmaz",
+  );
+  // Sözleşmeler (veri modülü src/data'da — bundle değil dosyadan)
+  const researchFile = readProjectFile("src/data/research.js");
+  assert.match(researchFile, /researchBranches/);
+  assert.match(researchFile, /branchPartner/);
+  assert.match(researchFile, /branchLocked/);
+  const game = readGameBundle();
+  assert.match(game, /research-tree/);
+  assert.match(game, /branch-group/);
+  assert.match(game, /sci\.errBranch/);
+  assert.match(game, /tier-label/);
+  const i18n = readProjectFile("src/core/i18n.js");
+  assert.match(i18n, /"sci\.branchLabel": "DAL SEÇİMİ/);
+  assert.match(i18n, /"sci\.branchLabel": "BRANCH CHOICE/);
+  assert.match(i18n, /"sci\.tier1": "KATMAN 1 · BRANŞ"/);
+  const css = readProjectFile("styles.css");
+  assert.match(css, /\.research-tree/);
+  assert.match(css, /\.branch-group/);
+  assert.match(css, /\.research-card\.branch-locked/);
+});

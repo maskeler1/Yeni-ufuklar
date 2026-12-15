@@ -120,20 +120,89 @@ function renderResearch() {
     return;
   }
   elements.researchLevel.textContent = `SEVİYE ${state.researched.length}/${researchTopics.length}`;
-  elements.researchList.innerHTML = researchTopics
-    .map((topic) => {
-      const complete = state.researched.includes(topic.id);
-      const unlocked =
-        !topic.prerequisite || state.researched.includes(topic.prerequisite);
-      const affordable =
-        state.science >= topic.cost && state.money >= topic.money;
-      return `<div class="research-card${complete ? " complete" : ""}">
+  const researchApi = globalThis.YeniUfuklarData.research;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const depthOf = (topic) => {
+    let depth = 0;
+    let current = topic;
+    while (current.prerequisite) {
+      const parent = researchTopics.find(
+        (entry) => entry.id === current.prerequisite,
+      );
+      if (!parent) break;
+      depth += 1;
+      current = parent;
+    }
+    return depth;
+  };
+  const renderCard = (topic) => {
+    const complete = state.researched.includes(topic.id);
+    const hasPartner = researchApi.branchPartner(topic.id) !== null;
+    const branchLocked =
+      !complete && researchApi.branchLocked(topic.id, state.researched);
+    const unlocked =
+      !topic.prerequisite || state.researched.includes(topic.prerequisite);
+    const affordable =
+      state.science >= topic.cost && state.money >= topic.money;
+    const classes = ["research-card"];
+    if (complete) classes.push("complete");
+    if (branchLocked) classes.push("branch-locked");
+    if (complete && hasPartner) classes.push("branch-chosen");
+    const badge =
+      complete && hasPartner
+        ? `<span class="branch-badge">${escapeHtml(i18n.t("sci.branchChosen"))}</span>`
+        : "";
+    const buttonLabel = complete
+      ? "Tamam"
+      : branchLocked
+        ? i18n.t("sci.branchLocked")
+        : unlocked
+          ? "Araştır"
+          : "Kilitli";
+    const disabled =
+      complete || branchLocked || !unlocked || !affordable || state.ended;
+    return `<div class="${classes.join(" ")}">
       <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
-      <span><strong>${escapeHtml(topic.name)}</strong><small>${escapeHtml(topic.description)} · ${topic.cost} bilim / ¤ ${topic.money}</small></span>
-      <button type="button" data-research="${escapeHtml(topic.id)}" ${complete || !unlocked || !affordable || state.ended ? "disabled" : ""}>${complete ? "Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
+      <span><strong>${escapeHtml(topic.name)}</strong><small>${escapeHtml(topic.description)} · ${topic.cost} bilim / ¤ ${topic.money}</small>${badge}</span>
+      <button type="button" data-research="${escapeHtml(topic.id)}" ${disabled ? "disabled" : ""}>${escapeHtml(buttonLabel)}</button>
     </div>`;
-    })
-    .join("");
+  };
+  const tiers = new Map();
+  for (const topic of researchTopics) {
+    const depth = depthOf(topic);
+    if (!tiers.has(depth)) tiers.set(depth, []);
+    tiers.get(depth).push(topic);
+  }
+  const renderTier = (depth, topics) => {
+    const used = new Set();
+    const parts = [];
+    for (const topic of topics) {
+      if (used.has(topic.id)) continue;
+      const partnerId = researchApi.branchPartner(topic.id);
+      const partner =
+        partnerId && topics.find((entry) => entry.id === partnerId);
+      if (partner) {
+        used.add(topic.id);
+        used.add(partner.id);
+        parts.push(
+          `<div class="branch-group"><span class="branch-label">⑂ ${escapeHtml(i18n.t("sci.branchLabel"))}</span><div class="branch-cards">${renderCard(topic)}${renderCard(partner)}</div></div>`,
+        );
+      } else {
+        used.add(topic.id);
+        parts.push(renderCard(topic));
+      }
+    }
+    return `<div class="research-tier" data-tier="${depth}">
+      <span class="tier-label">${escapeHtml(i18n.t(`sci.tier${depth}`))}</span>
+      <div class="tier-cards">${parts.join("")}</div>
+    </div>`;
+  };
+  elements.researchList.innerHTML = `<div class="research-tree">${[
+    ...tiers.entries(),
+  ]
+    .sort((a, b) => a[0] - b[0])
+    .map(([depth, topics]) => renderTier(depth, topics))
+    .join("")}</div>`;
 }
 
 function renderDiplomacy() {
