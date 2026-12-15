@@ -61,6 +61,8 @@ function startGame() {
     tutorialSkipped: false,
     challenge: null,
     scenario: "none",
+    storyCompleted: false,
+    survivalPressureNoted: false,
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -238,6 +240,22 @@ function advanceDay() {
   state.treasuryZeroDays =
     moneyAtStart <= 0 ? (state.treasuryZeroDays ?? 0) + 1 : 0;
   state.unrestDays = state.stability <= 20 ? (state.unrestDays ?? 0) + 1 : 0;
+  // FAZ20 — Hayatta kalma baskısı:15. günden sonra her3 günde istikrar -2.
+  if (
+    mode === "survival" &&
+    state.day >= SURVIVAL_PRESSURE_START &&
+    state.day % SURVIVAL_PRESSURE_EVERY === 0
+  ) {
+    state.stability = clampStability(state.stability - SURVIVAL_PRESSURE_HIT);
+    if (!state.survivalPressureNoted) {
+      state.survivalPressureNoted = true;
+      addEvent(
+        "☄",
+        globalThis.YeniUfuklarData.i18n.t("surv.pressureTitle"),
+        globalThis.YeniUfuklarData.i18n.t("surv.pressureDetail"),
+      );
+    }
+  }
   if (mode === "challenge") {
     if (scoreFor(state) >= WINNING_SCORE && playerRank === 1) {
       state.ended = true;
@@ -266,8 +284,19 @@ function advanceDay() {
         showToast("Dönem tamamlandı. Yeni bir strateji deneyebilirsin.", true);
       }
     }
-  } else if (MODES[mode].allowsDefeat && !state.ended) {
-    // Sonsuz mod yenilgi koşulları (sandbox hariç)
+  } else if (mode === "story" && state.day >= STORY_DAY_LIMIT) {
+    // FAZ20 — Hikâye modu:30. gün kampanya sonu (ayakta kaldıysan tamamlandı).
+    state.ended = true;
+    state.storyCompleted = true;
+    addEvent(
+      "📖",
+      globalThis.YeniUfuklarData.i18n.t("story.doneTitle"),
+      globalThis.YeniUfuklarData.i18n.t("story.doneDetail"),
+    );
+    showToast(globalThis.YeniUfuklarData.i18n.t("story.doneTitle"));
+  }
+  if (MODES[mode].allowsDefeat && mode !== "challenge" && !state.ended) {
+    // Sonsuz/hikâye/hayatta kalma yenilgi koşulları (sandbox hariç)
     if (state.stability <= 0) {
       endDefeat(
         "collapse",
@@ -1125,6 +1154,17 @@ function showResultScreen() {
       <div><span>En uzun liderlik</span><strong>${state.leadershipDays ?? 0} gün</strong></div>
       <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
       <div><span>Gün</span><strong>${state.day}</strong></div>
+    `;
+  } else if (state.storyCompleted) {
+    const i18n = globalThis.YeniUfuklarData.i18n;
+    elements.resultKicker.textContent = i18n.t("story.kicker");
+    elements.resultTitle.textContent = i18n.t("story.doneTitle");
+    elements.resultSummary.textContent = i18n.t("story.doneDetail");
+    elements.resultStats.innerHTML = `
+      <div><span>Sıralama</span><strong>${playerRank}. / ${ranking.length}</strong></div>
+      <div><span>Güç puanı</span><strong>${formatNumber(scoreFor(state))}</strong></div>
+      <div><span>Gün</span><strong>${state.day}</strong></div>
+      <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
     `;
   } else {
     elements.resultKicker.textContent = won ? "ZAFER" : "DÖNEM BİTTİ";

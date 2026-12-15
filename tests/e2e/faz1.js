@@ -52,6 +52,10 @@ const { openGame, report } = require("./harness");
       prefBefore: before.pref,
       prefAfterChange: afterChange,
       prefRestored: localStorage.getItem("yeni-ufuklar-mode"),
+      options: [...select.options].map((option) => option.value),
+      storyLabel: select.querySelector('option[value="story"]')?.textContent,
+      survivalLabel: select.querySelector('option[value="survival"]')
+        ?.textContent,
     };
   });
   add(
@@ -59,6 +63,16 @@ const { openGame, report } = require("./harness");
     modeMenu.exists === true &&
       modeMenu.visible === true &&
       modeMenu.defaultValue === "endless",
+    JSON.stringify(modeMenu),
+  );
+  add(
+    "FAZ20 — beş mod sunuluyor (hikâye + hayatta kalma etiketli)",
+    Array.isArray(modeMenu.options) &&
+      modeMenu.options.length === 5 &&
+      modeMenu.options.includes("story") &&
+      modeMenu.options.includes("survival") &&
+      modeMenu.storyLabel === "Hikâye" &&
+      modeMenu.survivalLabel === "Hayatta kalma",
     JSON.stringify(modeMenu),
   );
   add(

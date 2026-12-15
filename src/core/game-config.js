@@ -32,7 +32,15 @@
     endless: { endsByScore: false, endsByDay: false, allowsDefeat: true },
     challenge: { endsByScore: true, endsByDay: true, allowsDefeat: false },
     sandbox: { endsByScore: false, endsByDay: false, allowsDefeat: false },
+    // FAZ20 — Hikâye:30 günlük kampanya (yenilgi var, gün limiti biter).
+    story: { endsByScore: false, endsByDay: true, allowsDefeat: true },
+    // FAZ20 — Hayatta kalma: sonsuz +15. günden sonra istikrar baskısı.
+    survival: { endsByScore: false, endsByDay: false, allowsDefeat: true },
   };
+  const STORY_DAY_LIMIT = 30;
+  const SURVIVAL_PRESSURE_START = 15;
+  const SURVIVAL_PRESSURE_EVERY = 3;
+  const SURVIVAL_PRESSURE_HIT = 2;
   const DEFAULT_MODE = "endless";
   const LEGACY_MODE = "challenge"; // modsuz eski kayıtlar challenge olarak yorumlanır
 
@@ -48,7 +56,10 @@
   }
 
   function dayLimitFor(mode) {
-    return resolveMode(mode) === "challenge" ? DAY_LIMIT : ENDLESS_DAY_CAP;
+    const resolved = resolveMode(mode);
+    if (resolved === "challenge") return DAY_LIMIT;
+    if (resolved === "story") return STORY_DAY_LIMIT;
+    return ENDLESS_DAY_CAP;
   }
 
   const difficultySettings = {
@@ -68,6 +79,10 @@
     SAVE_KEY,
     difficultySettings,
     MODES,
+    STORY_DAY_LIMIT,
+    SURVIVAL_PRESSURE_START,
+    SURVIVAL_PRESSURE_EVERY,
+    SURVIVAL_PRESSURE_HIT,
     DEFAULT_MODE,
     LEGACY_MODE,
     isMode,

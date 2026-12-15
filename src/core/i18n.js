@@ -321,6 +321,15 @@
       "mode.aria": "Oyun modu",
       "mode.endless": "Sonsuz",
       "mode.challenge": "Meydan okuma",
+      "mode.story": "Hikâye",
+      "mode.survival": "Hayatta kalma",
+      "story.kicker": "HİKÂYE BİTTİ",
+      "story.doneTitle": "Hikâye tamamlandı",
+      "story.doneDetail":
+        "30 günlük mücadeleyi tamamladın; krallığın ayakta kaldı.",
+      "surv.pressureTitle": "Hayatta kalma baskısı",
+      "surv.pressureDetail":
+        "15. günden sonra düzenli istikrar baskısı başlar; her 3 günde istikrar 2 azalır.",
       "mode.sandbox": "Sandbox",
       "diff.easy": "Kolay",
       "diff.normal": "Normal",
@@ -657,6 +666,15 @@
       "mode.aria": "Game mode",
       "mode.endless": "Endless",
       "mode.challenge": "Challenge",
+      "mode.story": "Story",
+      "mode.survival": "Survival",
+      "story.kicker": "STORY COMPLETE",
+      "story.doneTitle": "Story complete",
+      "story.doneDetail":
+        "You survived the 30-day campaign; your kingdom stands.",
+      "surv.pressureTitle": "Survival pressure",
+      "surv.pressureDetail":
+        "From day 15 regular stability pressure sets in; stability drops by 2 every 3 days.",
       "mode.sandbox": "Sandbox",
       "diff.easy": "Easy",
       "diff.normal": "Normal",

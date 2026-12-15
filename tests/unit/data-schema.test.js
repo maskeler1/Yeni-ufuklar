@@ -830,6 +830,8 @@ test("mod altyapısı: endless varsayılan, challenge eski 60 günlük davranı�
     "challenge",
     "endless",
     "sandbox",
+    "story",
+    "survival",
   ]);
   assert.equal(config.MODES.challenge.endsByScore, true);
   assert.equal(config.MODES.challenge.endsByDay, true);
@@ -844,6 +846,20 @@ test("mod altyapısı: endless varsayılan, challenge eski 60 günlük davranı�
   assert.equal(config.dayLimitFor("endless"), config.ENDLESS_DAY_CAP);
   assert.equal(config.dayLimitFor("sandbox"), config.ENDLESS_DAY_CAP);
   assert.equal(config.dayLimitFor(undefined), 60);
+  // FAZ20 — hikâye + hayatta kalma
+  assert.equal(config.MODES.story.endsByDay, true);
+  assert.equal(config.MODES.story.allowsDefeat, true);
+  assert.equal(config.MODES.story.endsByScore, false);
+  assert.equal(config.MODES.survival.endsByDay, false);
+  assert.equal(config.MODES.survival.allowsDefeat, true);
+  assert.equal(config.isMode("story"), true);
+  assert.equal(config.isMode("survival"), true);
+  assert.equal(config.dayLimitFor("story"), config.STORY_DAY_LIMIT);
+  assert.equal(config.dayLimitFor("story"), 30);
+  assert.equal(config.dayLimitFor("survival"), config.ENDLESS_DAY_CAP);
+  assert.equal(config.SURVIVAL_PRESSURE_START, 15);
+  assert.equal(config.SURVIVAL_PRESSURE_EVERY, 3);
+  assert.equal(config.SURVIVAL_PRESSURE_HIT, 2);
 });
 
 test("kayıt doğrulaması mod alanını ve moda göre gün sınırını uygular", () => {
@@ -897,7 +913,10 @@ test("kayıt doğrulaması mod alanını ve moda göre gün sınırını uygular
 
 test("sonsuz mod yenilgi koşulları ve rekorlar kodda tanımlı", () => {
   const game = readGameBundle();
-  assert.match(game, /MODES\[mode\]\.allowsDefeat && !state\.ended/);
+  assert.match(
+    game,
+    /MODES\[mode\]\.allowsDefeat && mode !== "challenge" && !state\.ended/,
+  );
   assert.match(game, /endDefeat\(\s*"collapse"/);
   assert.match(game, /endDefeat\(\s*"bankruptcy"/);
   assert.match(game, /endDefeat\(\s*"uprising"/);
@@ -2331,4 +2350,47 @@ test("FAZ18 — içerik çift dilli, pick aktif dil verir, EN uyarısı kaldır�
   assert.equal(data.i18n.DICT.en["lang.contentNotice"], undefined);
   const html = readProjectFile("index.html");
   assert.equal(html.includes("lang-notice"), false);
+});
+
+test("FAZ20 — hikâye ve hayatta kalma modları entegre", () => {
+  // Mod seçici beş mod sunuyor
+  const html = readProjectFile("index.html");
+  for (const mode of ["endless", "challenge", "sandbox", "story", "survival"])
+    assert.ok(html.includes(`value="${mode}"`), `seçicide ${mode}`);
+  // i18n etiketleri TR+EN
+  for (const key of ["mode.story", "mode.survival"])
+    assert.equal(typeof data.i18n.DICT.tr[key], "string");
+  for (const key of ["mode.story", "mode.survival"])
+    assert.equal(typeof data.i18n.DICT.en[key], "string");
+  // Hikâye sonu metinleri + baskı metinleri çift dilli
+  for (const key of [
+    "story.kicker",
+    "story.doneTitle",
+    "story.doneDetail",
+    "surv.pressureTitle",
+    "surv.pressureDetail",
+  ]) {
+    assert.equal(typeof data.i18n.DICT.tr[key], "string");
+    assert.equal(typeof data.i18n.DICT.en[key], "string");
+  }
+  // Oyun kodu: hikâye sonu + baskı + hikâye sonuç ekranı
+  const game = readGameBundle();
+  assert.match(game, /mode === "story" && state\.day >= STORY_DAY_LIMIT/);
+  assert.match(game, /state\.storyCompleted = true/);
+  assert.match(game, /mode === "survival" &&/);
+  assert.match(game, /SURVIVAL_PRESSURE_HIT/);
+  assert.match(game, /state\.storyCompleted\)/);
+  // startGame + sanitizeState yeni anahtarları biliyor
+  const actions = fs.readFileSync(
+    path.join(root, "src/app/actions.js"),
+    "utf8",
+  );
+  assert.match(actions, /storyCompleted: false/);
+  assert.match(actions, /survivalPressureNoted: false/);
+  const validation = fs.readFileSync(
+    path.join(root, "src/core/save-validation.js"),
+    "utf8",
+  );
+  assert.match(validation, /"storyCompleted"/);
+  assert.match(validation, /"survivalPressureNoted"/);
 });

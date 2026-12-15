@@ -402,6 +402,87 @@ const { openGame, report } = require("./harness");
     JSON.stringify(defeatChecks.challengeFloor),
   );
 
+  // FAZ20 — Hikâye modu:29. gün → advance →30. gün kampanya sonu
+  const story = await page.evaluate(() => {
+    if (document.querySelector("#result-dialog").open)
+      document.querySelector("#result-dialog").close();
+    // eslint-disable-next-line no-global-assign
+    resultShown = false;
+    state.mode = "story";
+    state.day = 29;
+    state.ended = false;
+    state.storyCompleted = false;
+    state.endReason = null;
+    state.nextEventDay = 999;
+    state.crisisLastDay = 29;
+    state.stability = 60;
+    advanceDay();
+    return {
+      day: state.day,
+      ended: state.ended,
+      storyCompleted: state.storyCompleted,
+      endReason: state.endReason ?? null,
+      dialogOpen: document.querySelector("#result-dialog").open,
+      title: document.querySelector("#result-title").textContent,
+      kicker: document.querySelector("#result-kicker").textContent,
+    };
+  });
+  add(
+    "FAZ20 — Hikâye modu30. günde tamamlanıyor (sonuç ekranı)",
+    story.day === 30 &&
+      story.ended === true &&
+      story.storyCompleted === true &&
+      story.endReason === null &&
+      story.dialogOpen === true &&
+      story.title === "Hikâye tamamlandı" &&
+      story.kicker === "HİKÂYE BİTTİ",
+    JSON.stringify(story),
+  );
+
+  // FAZ20 — Hayatta kalma baskısı:15. günde istikrar -2 (endless'e göre)
+  const survival = await page.evaluate(() => {
+    if (document.querySelector("#result-dialog").open)
+      document.querySelector("#result-dialog").close();
+    // eslint-disable-next-line no-global-assign
+    resultShown = false;
+    const prepare = (mode) => {
+      state.mode = mode;
+      state.day = 14; // advance sonrası15. gün — baskı günü
+      state.ended = false;
+      state.endReason = null;
+      state.storyCompleted = false;
+      state.stability = 50;
+      state.money = 400;
+      state.crisisLastDay = 15; // kriz eşikleri tetiklenmesin
+      state.nextEventDay = 999; // olay penceresi açılmasın
+      state.treasuryZeroDays = 0;
+      state.unrestDays = 0;
+      state.survivalPressureNoted = false;
+    };
+    prepare("endless");
+    advanceDay();
+    const endlessDelta = 50 - state.stability;
+    prepare("survival");
+    advanceDay();
+    const survivalDelta = 50 - state.stability;
+    return {
+      endlessDelta,
+      survivalDelta,
+      noted: state.survivalPressureNoted,
+      stability: state.stability,
+      ended: state.ended,
+    };
+  });
+  add(
+    "FAZ20 — Hayatta kalma modunda15. gün istikrar baskısı (-2)",
+    survival.endlessDelta === 0 &&
+      survival.survivalDelta === 2 &&
+      survival.noted === true &&
+      survival.ended === false &&
+      survival.stability === 48,
+    JSON.stringify(survival),
+  );
+
   add(
     "Oyun sonuna kadar konsol hatası yok",
     errors.length === 0,

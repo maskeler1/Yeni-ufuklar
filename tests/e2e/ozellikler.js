@@ -797,6 +797,40 @@ const { openGame, report } = require("./harness");
     }
     return { contract, offlineOk: offline.ok };
   })();
+  // Madde20/20 — Modlar: hikâye + hayatta kalma
+  const modes = await page.evaluate(() => {
+    const select = document.querySelector("#mode-select");
+    const g = globalThis.YeniUfuklarData;
+    return {
+      options: [...select.options].map((option) => option.value),
+      storyLabel: g.i18n.t("mode.story"),
+      survivalLabel: g.i18n.t("mode.survival"),
+      storyEn: g.i18n.DICT.en["mode.story"],
+      survivalEn: g.i18n.DICT.en["mode.survival"],
+      storyDayLimit: g.config.dayLimitFor("story"),
+      storyFlags: g.config.MODES.story,
+      survivalFlags: g.config.MODES.survival,
+      storyDoneTitle: g.i18n.t("story.doneTitle"),
+    };
+  });
+  add(
+    "Madde 20/20 Modlar (hikâye + hayatta kalma,5 mod,30 gün)",
+    modes.options.length === 5 &&
+      modes.options.includes("story") &&
+      modes.options.includes("survival") &&
+      modes.storyLabel === "Hikâye" &&
+      modes.survivalLabel === "Hayatta kalma" &&
+      modes.storyEn === "Story" &&
+      modes.survivalEn === "Survival" &&
+      modes.storyDayLimit === 30 &&
+      modes.storyFlags.endsByDay === true &&
+      modes.storyFlags.allowsDefeat === true &&
+      modes.survivalFlags.endsByDay === false &&
+      modes.survivalFlags.allowsDefeat === true &&
+      modes.storyDoneTitle.length > 0,
+    JSON.stringify(modes),
+  );
+
   add(
     "Madde 19/20 PWA (çevrimdışı açılış + güncelleme bildirimi)",
     pwa.offlineOk === true &&
@@ -807,7 +841,6 @@ const { openGame, report } = require("./harness");
       pwa.contract.toastEn.length > 10,
     JSON.stringify(pwa),
   );
-
 
   add(
     "Savaş sırasında konsol hatası yok",

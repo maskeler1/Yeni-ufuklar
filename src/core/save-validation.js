@@ -346,6 +346,8 @@
     "tutorialSkipped",
     "challenge",
     "scenario",
+    "storyCompleted",
+    "survivalPressureNoted",
     "nextEventDay",
     "paused",
     "difficulty",
