@@ -1,0 +1,552 @@
+"use strict";
+
+// FAZ B2 — Bakanlık sistemi (kabinet):
+// - Oyuncu tüm bakanları kendisi atar.
+// - Her bakanlık için en az4 rastgele aday (kadın + erkek, farklı
+//   isim/özellikler) üretilir; aday havuzu kayda gömülüdür.
+// - Aday özellikleri: ad/soyad, yaş, cinsiyet, portre, eğitim, meslek,
+//   uzmanlık, tecrübe, başarı puanı, halk itibarı, sadakat.
+// - Aynı aday yalnız bir bakanlıkta görev yapar (başka bakanlığa
+//   atanırsa önceki görevinden alınır).
+// - Atama/görevden alma işlemleri `ministerHistory` geçmişine yazılır.
+// - Günlük rapor, performans değişimi ve öneri onayı FAZ B3'te bağlanır;
+//   alanlar şimdiden `cabinetProposals` içinde hazır tutulur.
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+
+  // Bakanlıklar: id → i18n `ministry.<id>`; domain → uzmanlık alanı ve
+  // FAZ B3 performans etkisi (ilgili oyun göstergesi).
+  const MINISTRIES = [
+    { id: "icisleri", domain: "order" },
+    { id: "disisleri", domain: "diplomacy" },
+    { id: "saglik", domain: "health" },
+    { id: "ulasim", domain: "transport" },
+    { id: "tarim", domain: "agriculture" },
+    { id: "savunma", domain: "defense" },
+    { id: "hazine", domain: "treasury" },
+    { id: "adalet", domain: "justice" },
+    { id: "egitim", domain: "education" },
+    { id: "enerji", domain: "energy" },
+    { id: "sanayi", domain: "industry" },
+    { id: "calisma", domain: "labor" },
+  ];
+
+  const POOL_PER_MINISTRY = 4; // her bakanlık için asgari aday sayısı
+  const HISTORY_LIMIT = 80;
+  const PROPOSAL_LIMIT = 30;
+
+  const AGE_MIN = 24;
+  const AGE_MAX = 68;
+  const ABILITY_MIN = 30;
+  const ABILITY_MAX = 95;
+  const POPULARITY_MIN = 25;
+  const LOYALTY_MIN = 20;
+
+  // Eğitim kademeleri: yıllar (tecrübe hesabı) ve i18n anahtarı.
+  const EDUCATION = [
+    { id: "lisans", years: 4 },
+    { id: "yuksekLisans", years: 6 },
+    { id: "doktora", years: 9 },
+  ];
+
+  // Uzmanlık alanına göre meslekler (adayın bakanlığa uyumu hissedilir).
+  const PROFESSIONS_BY_DOMAIN = {
+    order: ["Emniyet Müdürü", "Hukukçu", "Bürokrat", "Güvenlik Uzmanı"],
+    diplomacy: ["Diplomat", "Hukukçu", "Büyükelçi", "Dış Ticaret Uzmanı"],
+    health: ["Doktor", "Hemşire", "Halk Sağlığı Uzmanı", "Akademisyen"],
+    transport: ["Mühendis", "Ulaşım Planlayıcı", "Mimar", "Bürokrat"],
+    agriculture: [
+      "Ziraat Mühendisi",
+      "Orman Mühendisi",
+      "Köy Muhtarı",
+      "Gıda Uzmanı",
+    ],
+    defense: ["Asker", "Savunma Sanayi Uzmanı", "Emniyet Müdürü", "Mühendis"],
+    treasury: ["Ekonomist", "Bankacı", "Mali Müşavir", "Akademisyen"],
+    justice: ["Hakim", "Avukat", "Hukukçu", "Bürokrat"],
+    education: ["Öğretmen", "Akademisyen", "Eğitim Uzmanı", "Müdür"],
+    energy: ["Mühendis", "Enerji Uzmanı", "Jeolog", "Akademisyen"],
+    industry: ["Mühendis", "Sanayici", "İş İnsanı", "Teknolog"],
+    labor: ["İş İnsanı", "Sendikacı", "Sosyolog", "Bürokrat"],
+  };
+
+  const FIRST_NAMES_M = [
+    "Ahmet",
+    "Mehmet",
+    "Mustafa",
+    "Ali",
+    "Hüseyin",
+    "Hasan",
+    "İbrahim",
+    "Osman",
+    "Yusuf",
+    "Murat",
+    "Emre",
+    "Kerem",
+    "Barış",
+    "Cem",
+    "Deniz",
+    "Eren",
+    "Furkan",
+    "Gökhan",
+    "Hakan",
+    "İsmail",
+    "Kaan",
+    "Levent",
+    "Mert",
+    "Onur",
+    "Tolga",
+    "Uğur",
+    "Volkan",
+    "Yasin",
+    "Alper",
+    "Boran",
+    "Cengiz",
+    "Doruk",
+    "Erdem",
+    "Fatih",
+    "Güray",
+    "Halil",
+    "İlker",
+    "Kuzey",
+    "Nazım",
+    "Orhan",
+  ];
+
+  const FIRST_NAMES_F = [
+    "Ayşe",
+    "Fatma",
+    "Emine",
+    "Hatice",
+    "Zeynep",
+    "Elif",
+    "Merve",
+    "Şeyma",
+    "Büşra",
+    "Esra",
+    "Gizem",
+    "Hande",
+    "İpek",
+    "Jale",
+    "Leyla",
+    "Melis",
+    "Nurgül",
+    "Öykü",
+    "Pınar",
+    "Selin",
+    "Tuğba",
+    "Yasemin",
+    "Zehra",
+    "Aslı",
+    "Ceren",
+    "Duygu",
+    "Ebru",
+    "Filiz",
+    "Gülşen",
+    "Hazal",
+    "Işıl",
+    "Jülide",
+    "Kader",
+    "Lale",
+    "Meral",
+    "Nurcan",
+    "Oya",
+    "Pelin",
+    "Reyhan",
+    "Sibel",
+  ];
+
+  const LAST_NAMES = [
+    "Yılmaz",
+    "Kaya",
+    "Demir",
+    "Şahin",
+    "Çelik",
+    "Yıldız",
+    "Öztürk",
+    "Aydın",
+    "Özdemir",
+    "Arslan",
+    "Doğan",
+    "Kılıç",
+    "Aslan",
+    "Çetin",
+    "Kara",
+    "Koç",
+    "Kurt",
+    "Özkan",
+    "Polat",
+    "Bulut",
+    "Acar",
+    "Ateş",
+    "Başaran",
+    "Duran",
+    "Ergin",
+    "Gündüz",
+    "Harman",
+    "İnce",
+    "Kaplan",
+    "Mercan",
+    "Okan",
+    "Pekcan",
+    "Sarı",
+    "Tekin",
+    "Uçar",
+    "Varol",
+    "Zengin",
+    "Erdem",
+    "Güneş",
+    "Toprak",
+  ];
+
+  const isRecord = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const t = (key) => (data.i18n ? data.i18n.t(key) : key);
+
+  /** Deterministik renk tonu (portre arka planı) — kimlikten türetilir. */
+  function hueOf(text) {
+    let hash = 0;
+    for (let i = 0; i < text.length; i += 1)
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    return hash % 360;
+  }
+
+  /** Portre: adayın baş harfleri + kimlikten türeyen renk tonu. */
+  function portraitFor(firstName, lastName, key) {
+    const initials =
+      `${firstName.charAt(0)}${lastName.charAt(0)}`.toLocaleUpperCase("tr-TR");
+    return { initials, hue: hueOf(key || `${firstName}${lastName}`) };
+  }
+
+  function ministryById(ministryId) {
+    return MINISTRIES.find((m) => m.id === ministryId) ?? null;
+  }
+
+  function domainOf(ministryId) {
+    return ministryById(ministryId)?.domain ?? null;
+  }
+
+  /** Bir adayın verilen bakanlığa uyum puanı (uzmanlık eşleşmesi bonusu). */
+  function fitScore(candidate, ministryId) {
+    if (!isRecord(candidate)) return 0;
+    const ministry = ministryById(ministryId);
+    const bonus = ministry && candidate.expertise === ministry.domain ? 25 : 0;
+    return (Number(candidate.ability) || 0) + bonus;
+  }
+
+  /**
+   * Tek bir aday üretir. `gender` verilirse zorlanır (havuzda kadın+erkek
+   * dengesi); `rng` testler için enjekte edilebilir.
+   */
+  function makeCandidate(index, ministry, usedNames, rng, gender) {
+    const sex =
+      gender === "m" || gender === "f" ? gender : rng() < 0.5 ? "m" : "f";
+    const firstPool = sex === "m" ? FIRST_NAMES_M : FIRST_NAMES_F;
+    let firstName = firstPool[Math.floor(rng() * firstPool.length)];
+    let lastName = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
+
+    // İsim çakışmasını soyadı değiştirerek gider (havuz tekil kalır).
+    let guard = 0;
+    while (usedNames.has(`${firstName} ${lastName}`) && guard < 40) {
+      lastName = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
+      if (guard % 4 === 3)
+        firstName = firstPool[Math.floor(rng() * firstPool.length)];
+      guard += 1;
+    }
+    usedNames.add(`${firstName} ${lastName}`);
+
+    const age = Math.round(
+      clamp(AGE_MIN + rng() * (AGE_MAX - AGE_MIN), AGE_MIN, AGE_MAX),
+    );
+    const education = EDUCATION[Math.floor(rng() * EDUCATION.length)];
+    // Tecrübe: eğitim süresi + işe giriş yaşı (22) sonrası geçen yıllar.
+    const experience = Math.round(
+      clamp(age - (22 + education.years), 0, AGE_MAX - 22),
+    );
+    const professions = PROFESSIONS_BY_DOMAIN[ministry.domain] ?? ["Bürokrat"];
+    const profession = professions[Math.floor(rng() * professions.length)];
+
+    const id = `c-${ministry.id}-${index}-${Math.floor(rng() * 1e6).toString(36)}`;
+    return {
+      id,
+      firstName,
+      lastName,
+      gender: sex,
+      age,
+      portrait: portraitFor(firstName, lastName, id),
+      education: education.id,
+      profession,
+      expertise: ministry.domain,
+      experience,
+      ability: Math.round(
+        clamp(
+          ABILITY_MIN + rng() * (ABILITY_MAX - ABILITY_MIN),
+          ABILITY_MIN,
+          ABILITY_MAX,
+        ),
+      ),
+      popularity: Math.round(
+        clamp(
+          POPULARITY_MIN + rng() * (100 - POPULARITY_MIN),
+          POPULARITY_MIN,
+          100,
+        ),
+      ),
+      loyalty: Math.round(
+        clamp(LOYALTY_MIN + rng() * (100 - LOYALTY_MIN), LOYALTY_MIN, 100),
+      ),
+    };
+  }
+
+  /** Her bakanlık için POOL_PER_MINISTRY adaylık havuz üretir. */
+  function generatePool(rng = Math.random) {
+    const usedNames = new Set();
+    const pool = [];
+    for (const ministry of MINISTRIES) {
+      const genders = [];
+      for (let i = 0; i < POOL_PER_MINISTRY; i += 1)
+        genders.push(rng() < 0.5 ? "m" : "f");
+      // Her bakanlıkta kadın + erkek aday bulunmalı (spec).
+      if (!genders.includes("m")) genders[0] = "m";
+      if (!genders.includes("f")) genders[genders.length - 1] = "f";
+      for (let i = 0; i < POOL_PER_MINISTRY; i += 1)
+        pool.push(makeCandidate(i, ministry, usedNames, rng, genders[i]));
+    }
+    return pool;
+  }
+
+  /**
+   * Havuzdaki her uzmanlık alanında asgari aday sayısını sağlar.
+   * Mevcut adaylar korunur; eksik kalan alanlar tamamlanır (idempotent).
+   */
+  function ensurePool(state, rng = Math.random) {
+    if (!isRecord(state)) return [];
+    if (!isRecord(state.cabinet)) state.cabinet = {};
+    if (!Array.isArray(state.cabinet.pool)) state.cabinet.pool = [];
+    const pool = state.cabinet.pool;
+
+    for (const ministry of MINISTRIES) {
+      const count = pool.filter(
+        (c) => isRecord(c) && c.expertise === ministry.domain,
+      ).length;
+      const have = pool.filter(
+        (c) => isRecord(c) && c.expertise === ministry.domain,
+      );
+      const haveGenders = new Set(have.map((c) => c.gender));
+      const genders = [];
+      for (let i = count; i < POOL_PER_MINISTRY; i += 1)
+        genders.push(rng() < 0.5 ? "m" : "f");
+      if (!haveGenders.has("m") && !genders.includes("m")) genders[0] = "m";
+      if (!haveGenders.has("f") && !genders.includes("f"))
+        genders[genders.length - 1] = "f";
+      for (let i = 0; i < genders.length; i += 1) {
+        const used = new Set(
+          pool
+            .filter((c) => isRecord(c))
+            .map((c) => `${c.firstName} ${c.lastName}`),
+        );
+        pool.push(makeCandidate(count + i, ministry, used, rng, genders[i]));
+      }
+    }
+    return pool;
+  }
+
+  /** Bakanlığa atanmış aday id (yoksa null). */
+  function ministerOf(state, ministryId) {
+    const appointed = isRecord(state?.cabinet) ? state.cabinet.appointed : null;
+    if (!isRecord(appointed)) return null;
+    const id = appointed[ministryId];
+    return typeof id === "string" ? id : null;
+  }
+
+  /** Adayın şu anda görevde olduğu bakanlık (yoksa null). */
+  function ministryOf(state, candidateId) {
+    const appointed = isRecord(state?.cabinet) ? state.cabinet.appointed : null;
+    if (!isRecord(appointed) || typeof candidateId !== "string") return null;
+    for (const [ministryId, id] of Object.entries(appointed))
+      if (id === candidateId) return ministryId;
+    return null;
+  }
+
+  /**
+   * Bir bakanlık için sunulan adaylar: uzmanlığı eşleşen ve boştaki
+   * adaylar; asgari sayı sağlanamazsa en yüksek uyumlulardan tamamlanır.
+   */
+  function candidatesFor(state, ministryId) {
+    const ministry = ministryById(ministryId);
+    if (!ministry || !isRecord(state)) return [];
+    const pool = ensurePool(state);
+    const taken = new Set(Object.values(state.cabinet?.appointed ?? {}));
+    const free = pool.filter(
+      (c) => isRecord(c) && typeof c.id === "string" && !taken.has(c.id),
+    );
+    const matched = free.filter((c) => c.expertise === ministry.domain);
+    const others = free
+      .filter((c) => c.expertise !== ministry.domain)
+      .sort((a, b) => fitScore(b, ministryId) - fitScore(a, ministryId));
+
+    const list = [...matched];
+    if (list.length < POOL_PER_MINISTRY)
+      list.push(...others.slice(0, POOL_PER_MINISTRY - list.length));
+    return list;
+  }
+
+  /** Geçmişe kayıt (en yeni başta, sınır korunarak). */
+  function pushHistory(state, entry) {
+    if (!Array.isArray(state.ministerHistory)) state.ministerHistory = [];
+    state.ministerHistory.unshift(entry);
+    if (state.ministerHistory.length > HISTORY_LIMIT)
+      state.ministerHistory.length = HISTORY_LIMIT;
+  }
+
+  /** Adayı bakanlığa atar; aday başka görevdeyse önce oradan alınır. */
+  function appoint(state, ministryId, candidateId) {
+    if (!isRecord(state) || state.ended)
+      return { ok: false, error: state?.ended ? "ended" : "state" };
+    const ministry = ministryById(ministryId);
+    if (!ministry) return { ok: false, error: "ministry" };
+    const pool = ensurePool(state);
+    const candidate = pool.find((c) => isRecord(c) && c.id === candidateId);
+    if (!candidate) return { ok: false, error: "candidate" };
+    if (!isRecord(state.cabinet.appointed)) state.cabinet.appointed = {};
+
+    const previous = ministryOf(state, candidateId);
+    if (previous === ministryId) return { ok: false, error: "sameMinistry" };
+    // Aynı aday tek bakanlık: önceki görevden alınır.
+    if (previous) delete state.cabinet.appointed[previous];
+
+    const replaced = ministerOf(state, ministryId);
+    state.cabinet.appointed[ministryId] = candidateId;
+
+    pushHistory(state, {
+      day: Number.isInteger(state.day) ? state.day : 0,
+      type: "appoint",
+      ministryId,
+      candidateId,
+      name: `${candidate.firstName} ${candidate.lastName}`,
+      replaced: replaced ?? null,
+      from: previous ?? null,
+    });
+    return {
+      ok: true,
+      ministryId,
+      candidateId,
+      previous,
+      replaced,
+      name: `${candidate.firstName} ${candidate.lastName}`,
+      toast: t("ministry.appointedToast").replace(
+        "{n}",
+        `${candidate.firstName} ${candidate.lastName}`,
+      ),
+    };
+  }
+
+  /** Bakanlıktan görevden alma (aday havuzda kalır, yeniden atanabilir). */
+  function dismiss(state, ministryId) {
+    if (!isRecord(state)) return { ok: false, error: "state" };
+    const ministry = ministryById(ministryId);
+    if (!ministry) return { ok: false, error: "ministry" };
+    const candidateId = ministerOf(state, ministryId);
+    if (!candidateId) return { ok: false, error: "notAppointed" };
+
+    delete state.cabinet.appointed[ministryId];
+    const pool = Array.isArray(state.cabinet.pool) ? state.cabinet.pool : [];
+    const candidate = pool.find((c) => isRecord(c) && c.id === candidateId);
+    const name = candidate
+      ? `${candidate.firstName} ${candidate.lastName}`
+      : candidateId;
+
+    pushHistory(state, {
+      day: Number.isInteger(state.day) ? state.day : 0,
+      type: "dismiss",
+      ministryId,
+      candidateId,
+      name,
+    });
+    return {
+      ok: true,
+      ministryId,
+      candidateId,
+      name,
+      toast: t("ministry.dismissedToast").replace("{n}", name),
+    };
+  }
+
+  /** Atanmış tüm bakanlar (bakanlık sırasıyla). */
+  function cabinet(state) {
+    const out = [];
+    for (const ministry of MINISTRIES) {
+      const candidateId = ministerOf(state, ministry.id);
+      const candidate = candidateId
+        ? (state.cabinet?.pool ?? []).find(
+            (c) => isRecord(c) && c.id === candidateId,
+          )
+        : null;
+      out.push({ ministry, candidate: candidate ?? null });
+    }
+    return out;
+  }
+
+  /** Eksik/bozuk kayıtları tamamlar (kayıt sürümü geçişi). */
+  function normalizeState(state, rng = Math.random) {
+    if (!isRecord(state)) return state;
+    if (!isRecord(state.cabinet)) state.cabinet = {};
+    if (!Array.isArray(state.cabinet.pool)) state.cabinet.pool = [];
+    if (!isRecord(state.cabinet.appointed)) state.cabinet.appointed = {};
+    ensurePool(state, rng);
+
+    // Atamalar: yalnız geçerli aday kimlikleri; tek aday tek bakanlık.
+    const seen = new Set();
+    for (const ministry of MINISTRIES) {
+      const id = state.cabinet.appointed[ministry.id];
+      const valid =
+        typeof id === "string" &&
+        state.cabinet.pool.some((c) => isRecord(c) && c.id === id) &&
+        !seen.has(id);
+      if (valid) {
+        state.cabinet.appointed[ministry.id] = id;
+        seen.add(id);
+      } else {
+        delete state.cabinet.appointed[ministry.id];
+      }
+    }
+    for (const key of Object.keys(state.cabinet.appointed))
+      if (!ministryById(key)) delete state.cabinet.appointed[key];
+
+    if (!Array.isArray(state.ministerHistory)) state.ministerHistory = [];
+    else if (state.ministerHistory.length > HISTORY_LIMIT)
+      state.ministerHistory.length = HISTORY_LIMIT;
+    state.ministerHistory = state.ministerHistory.filter(
+      (entry) => isRecord(entry) && typeof entry.type === "string",
+    );
+
+    if (!Array.isArray(state.cabinetProposals)) state.cabinetProposals = [];
+    else if (state.cabinetProposals.length > PROPOSAL_LIMIT)
+      state.cabinetProposals.length = PROPOSAL_LIMIT;
+    state.cabinetProposals = state.cabinetProposals.filter(isRecord);
+
+    return state;
+  }
+
+  data.ministers = {
+    MINISTRIES,
+    POOL_PER_MINISTRY,
+    HISTORY_LIMIT,
+    EDUCATION,
+    hueOf,
+    portraitFor,
+    ministryById,
+    domainOf,
+    fitScore,
+    generatePool,
+    ensurePool,
+    ministerOf,
+    ministryOf,
+    candidatesFor,
+    appoint,
+    dismiss,
+    cabinet,
+    normalizeState,
+  };
+})(globalThis);

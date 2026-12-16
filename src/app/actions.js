@@ -24,6 +24,9 @@ function startGame() {
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
     taxHistory: [],
+    cabinet: { pool: [], appointed: {} },
+    ministerHistory: [],
+    cabinetProposals: [],
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -970,6 +973,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.crises.normalizeState(state);
   globalThis.YeniUfuklarData.theme?.setPalette(state.countryId);
   globalThis.YeniUfuklarData.tutorial.normalizeState(state);
+  globalThis.YeniUfuklarData.ministers.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (
