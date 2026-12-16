@@ -39,12 +39,13 @@ node tests/e2e/faz2.js       # zafer/yenilgi koşulları, araştırma, diplomasi
 node tests/e2e/faz3.js       # veri bütünlüğü, başarımlar, dönüm noktaları, rakip AI
 node tests/e2e/faz4.js       # ses, kayıt göstergesi, sonuç ekranı, PWA
 node tests/e2e/final.js      # tam oyun akışı ve kayıt bozulmaları
-node tests/e2e/ozellikler.js # "Madde N/16" özellik listesi (savaş, mobil, i18n ...)
+node tests/e2e/ozellikler.js # "Madde N/20" özellik listesi (20 faz paketi imza kontrolleri)
 node tests/e2e/a11y.js       # axe-core: kurulum/oyun/rekor ekranı (ciddi ihlal yok)
 node tests/e2e/electron-smoke.js # Electron GUI dumanı (başlatılamazsa atlanır)
+node tests/e2e/gorsel.js     # görsel regresyon:5 ekran PNG + determinism (yerel; CI'da yok)
 ```
 
-Her dosya kendi kontrol sayısını raporlar; **güncel toplam ve ayrıntılar CI çıktısında görünür**. `ozellikler.js` her yeni özellik için "Madde N/16" bloğu ile büyür.
+Her dosya kendi kontrol sayısını raporlar; **güncel toplam ve ayrıntılar CI çıktısında görünür**. `ozellikler.js` her yeni özellik için "Madde N/20" bloğu ile büyür; `gorsel.js` yerel görsel regresyonu CI dışı koşar.
 
 ### CI
 
@@ -93,13 +94,22 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 - **Sonsuz (varsayılan):** Gün sınırsız akar; zafer yok. Anlık hedef liderlik tablosunda 1. sıraya yükselmektir ve hedef panelinde canlı gösterilir. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda krallık istatistikleri (rekorlar) ekranı açılır.
 - **Challenge:** Eski 60 günlük dönem — 60 gün içinde 220 güç puanı ve 1. sıra ile zafer; yenilgi yok.
 - **Sandbox:** Sonsuz ve yenilgisiz serbest oyun.
+- **Hikâye:** 30 günlük kampanya — gün limiti dolunca "Hikâye tamamlandı" sonucu; yenilgi koşulları aktif.
+- **Hayatta kalma:** Sonsuz mod +15. günden sonra düzenli istikrar baskısı (her 3 günde −2); yenilgi koşulları aktif.
 - Tüm modlarda 30/60/100/150/200. gün dönüm noktaları ödül verir; gün ilerledikçe rakip AI hızı ve olay şiddeti artar.
 
-## Yeni özellikler (0.5.0 özeti)
+## Yeni özellikler (0.5.0 özeti —20 faz paketi)
 
-- **Oyun modları, yenilgi/rekorlar ekranı, dönüm noktaları, artan zorluk ve 120 günlük tarihçe** main dalında geliştirildi.
-- **Savaş sistemi, rakip kişilikleri, 16 ulusal olay, mobil sekmeler, otomatik yuva, hile önlemi, çift dilli kabuk, sonuç ekranı, ses/müzik, PWA ikonları, klavye kısayolları, strateji danışmanı ve 10 başarım** korunur.
-- **Denetim turu (0.5.0):** klavye kısayolu `3` hatası, kapatırken son dakika kaydı, service-worker network-first güncelleme, CSP `style-src 'self'`, CI lint kapısı, geç-oyun denge eşitlemesi ve Electron'da asenkron IPC.
+- **Kronik paneli + bildirimler:** olay/kriz/savaş günlüğü, filtreler, susturulabilir uyarılar.
+- **Casusluk, hizipler, ticaret rotaları, krizler:** istihbarat şeridi,4 bakanlı hizip sistemi, gelir rotaları, dönemsel kriz mekaniği.
+- **Dashboard:** dönem trendleri, hizip/rakip listeleri, grafik performans kısıtı.
+- **Tema/paletler (6 ülke), öğretici paneli,25 başarım (kategori/gizli maskeli), challenge + rekor profili, başlangıç senaryoları (kriz/zengin).**
+- **Çift dilli içerik (TR+EN):** olay, başarım, danışman, araştırma ve proje metinleri; sonuç ekranı/durum çubuğu dahil arayüz i18n.
+- **Telemetri:** yerel hata günlüğü (varsayılan kapalı, ağ yok) + profil üzerinden dışa aktarma.
+- **PWA:** net önbellek stratejisi, "yeni sürüm hazır" bildirimi, çevrimdışı açılış testi.
+- **Modlar (5):** sonsuz, challenge, sandbox, **hikâye (30 gün)**, **hayatta kalma (istihbarat baskısı)**.
+- **Kayıt:** v3 şema + imza; v1/v2 sorunsuz göç (kronik dahil); `tests/e2e/gorsel.js` görsel regresyon.
+- **Denetim turu (0.5.0):** klavye kısayolu `3` hatası, kapatırken son dakika kaydı, CSP `style-src 'self'`, CI lint kapısı ve Electron'da asenkron IPC korunur.
 
 Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 

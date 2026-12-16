@@ -264,7 +264,7 @@ function advanceDay() {
         "Küresel liderlik sağlandı",
         "Ekonomik ve teknolojik hedefe ulaştın.",
       );
-      showToast("Tebrikler! Dünya lideri oldun.");
+      showToast(globalThis.YeniUfuklarData.i18n.t("result.toastWin"));
     } else if (state.day >= DAY_LIMIT) {
       state.ended = true;
       const winner = ranking[0];
@@ -274,14 +274,14 @@ function advanceDay() {
           "60 günlük dönem tamamlandı",
           "Ülken dünya liderliğini korudu.",
         );
-        showToast("Dönem tamamlandı — dünya lideri sensin.");
+        showToast(globalThis.YeniUfuklarData.i18n.t("result.toastWinTerm"));
       } else {
         addEvent(
           "⌁",
           "60 günlük dönem tamamlandı",
           `${winner?.name ?? "Bir rakip"} liderliği aldı. Yeni stratejiyle tekrar dene.`,
         );
-        showToast("Dönem tamamlandı. Yeni bir strateji deneyebilirsin.", true);
+        showToast(globalThis.YeniUfuklarData.i18n.t("result.toastEnd"), true);
       }
     }
   } else if (mode === "story" && state.day >= STORY_DAY_LIMIT) {
@@ -298,23 +298,11 @@ function advanceDay() {
   if (MODES[mode].allowsDefeat && mode !== "challenge" && !state.ended) {
     // Sonsuz/hikâye/hayatta kalma yenilgi koşulları (sandbox hariç)
     if (state.stability <= 0) {
-      endDefeat(
-        "collapse",
-        "Devlet çöktü",
-        "İstikrar sıfıra düştü; ülke yönetimini kaybettin.",
-      );
+      endDefeat("collapse");
     } else if (state.treasuryZeroDays >= 7) {
-      endDefeat(
-        "bankruptcy",
-        "Hazine iflası",
-        "Yedi gün boyunca hazine boş kaldı; devlet ödemeleri durdu.",
-      );
+      endDefeat("bankruptcy");
     } else if (state.unrestDays >= 7) {
-      endDefeat(
-        "uprising",
-        "Halk ayaklanması",
-        "Haftalarca süren istikrarsızlık halkı sokağa döktü.",
-      );
+      endDefeat("uprising");
     }
   }
 
@@ -1103,22 +1091,18 @@ async function importGame(file) {
   }
 }
 
-const DEFEAT_LABELS = {
-  collapse: {
-    title: "Devlet çöktü",
-    summary: "İstikrar sıfıra düştü; ülke yönetimini kaybettin.",
-  },
-  bankruptcy: {
-    title: "Hazine iflası",
-    summary: "Yedi gün boyunca hazine boş kaldı; devlet ödemeleri durdu.",
-  },
-  uprising: {
-    title: "Halk ayaklanması",
-    summary: "Haftalarca süren istikrarsızlık halkı sokağa döktü.",
-  },
+// Denetim P1-1: yenilgi metinleri i18n'den okunur (TR/EN).
+const DEFEAT_KEYS = {
+  collapse: "defeat.collapse",
+  bankruptcy: "defeat.bankruptcy",
+  uprising: "defeat.uprising",
 };
 
-function endDefeat(reason, title, summary) {
+function endDefeat(reason) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const base = DEFEAT_KEYS[reason] ?? reason;
+  const title = i18n.t(`${base}.title`);
+  const summary = i18n.t(`${base}.summary`);
   state.ended = true;
   state.endReason = reason;
   addEvent("✖", title, summary, "sistem");
@@ -1143,43 +1127,63 @@ function showResultScreen() {
     achievements: unlocked,
     won,
   });
-  const defeat = state.endReason ? DEFEAT_LABELS[state.endReason] : null;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const statRow = (labelKey, value) =>
+    `<div><span>${escapeHtml(i18n.t(labelKey))}</span><strong>${value}</strong></div>`;
+  const coreStats = `
+      ${statRow("result.statRank", `${playerRank}. / ${ranking.length}`)}
+      ${statRow("result.statScore", formatNumber(scoreFor(state)))}
+      ${statRow("result.statDay", String(state.day))}
+      ${statRow(
+        "result.statAchievements",
+        `${unlocked}/${achievements.length}`,
+      )}
+    `;
+  const defeat = state.endReason
+    ? {
+        title: i18n.t(
+          `${DEFEAT_KEYS[state.endReason] ?? state.endReason}.title`,
+        ),
+        summary: i18n.t(
+          `${DEFEAT_KEYS[state.endReason] ?? state.endReason}.summary`,
+        ),
+      }
+    : null;
   if (defeat) {
-    // Krallık istatistikleri / rekorlar ekranı (sonsuz mod yenilgisi)
-    elements.resultKicker.textContent = "REKORLAR";
+    // Krallık istatistikleri / rekorlar ekranı (yenilgi)
+    elements.resultKicker.textContent = i18n.t("result.kickerRecords");
     elements.resultTitle.textContent = defeat.title;
     elements.resultSummary.textContent = defeat.summary;
     elements.resultStats.innerHTML = `
-      <div><span>En yüksek güç puanı</span><strong>${formatNumber(state.recordScore ?? 0)}</strong></div>
-      <div><span>En uzun liderlik</span><strong>${state.leadershipDays ?? 0} gün</strong></div>
-      <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
-      <div><span>Gün</span><strong>${state.day}</strong></div>
+      ${statRow("result.bestScore", formatNumber(state.recordScore ?? 0))}
+      ${statRow(
+        "result.bestLeadership",
+        i18n
+          .t("result.daysUnit")
+          .replace("{n}", String(state.leadershipDays ?? 0)),
+      )}
+      ${statRow(
+        "result.statAchievements",
+        `${unlocked}/${achievements.length}`,
+      )}
+      ${statRow("result.statDay", String(state.day))}
     `;
   } else if (state.storyCompleted) {
-    const i18n = globalThis.YeniUfuklarData.i18n;
     elements.resultKicker.textContent = i18n.t("story.kicker");
     elements.resultTitle.textContent = i18n.t("story.doneTitle");
     elements.resultSummary.textContent = i18n.t("story.doneDetail");
-    elements.resultStats.innerHTML = `
-      <div><span>Sıralama</span><strong>${playerRank}. / ${ranking.length}</strong></div>
-      <div><span>Güç puanı</span><strong>${formatNumber(scoreFor(state))}</strong></div>
-      <div><span>Gün</span><strong>${state.day}</strong></div>
-      <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
-    `;
+    elements.resultStats.innerHTML = coreStats;
   } else {
-    elements.resultKicker.textContent = won ? "ZAFER" : "DÖNEM BİTTİ";
+    elements.resultKicker.textContent = won
+      ? i18n.t("result.kickerWin")
+      : i18n.t("result.kickerEnd");
     elements.resultTitle.textContent = won
-      ? "Dünya lideri sensin"
-      : "Dönem tamamlandı";
+      ? i18n.t("result.winTitle")
+      : i18n.t("result.title");
     elements.resultSummary.textContent = won
-      ? `${state.shortName} 60 günlük dönemde rakiplerini geride bıraktı.`
-      : `${ranking[0]?.name ?? "Bir rakip"} liderliği aldı. Yeni bir stratejiyle tekrar dene.`;
-    elements.resultStats.innerHTML = `
-      <div><span>Sıralama</span><strong>${playerRank}. / ${ranking.length}</strong></div>
-      <div><span>Güç puanı</span><strong>${formatNumber(scoreFor(state))}</strong></div>
-      <div><span>Gün</span><strong>${state.day}</strong></div>
-      <div><span>Başarım</span><strong>${unlocked}/${achievements.length}</strong></div>
-    `;
+      ? i18n.t("result.winSummary").replace("{name}", state.shortName)
+      : i18n.t("result.loseSummary").replace("{name}", ranking[0]?.name ?? "—");
+    elements.resultStats.innerHTML = coreStats;
   }
   if (recordOutcome.improved.length) {
     elements.resultStats.insertAdjacentHTML(

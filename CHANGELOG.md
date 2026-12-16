@@ -6,6 +6,18 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **20 faz paketi (F1–F20) tamamlandı:** kronik paneli + bildirimler (F1-2),
+  casusluk (F3), hizipler (F4), ticaret rotaları (F5), araştırma dalları
+  (F6), krizler (F7), dashboard (F8), tema/paletler (F9), öğretici (F10),
+ 25 başarım (F11), challenge/rekor profili (F12-13), başlangıç senaryoları
+  (F14), test genişletimi + görsel regresyon (F15), v3 migration düzeltmesi
+  (F16), yerel telemetri (F17), çift dilli içerik + EN uyarısı kaldırma
+  (F18), PWA güncelleme bildirimi (F19), hikâye + hayatta kalma modları
+  (F20). Tüm gate'ler yeşil: lint, birim, faz1-4, ozellikler (Madde N/20),
+  a11y, final, gorsel, format:check.
+- **Denetim P1-1:** sonuç ekranı, durum çubuğu, yenilgi etiketleri ve
+  challenge bitiş toast'ları i18n'e taşındı (TR/EN; `result.*`,
+  `defeat.*`, `status.*`).
 - **FAZ19 PWA:** "yeni sürüm hazır" oyun içi bildirimi (pwa.js güncelleme
   yakalama → CustomEvent → toast), çevrimdışı açılış testleri (faz4 +
   ozellikler madde19), README'de önbellek stratejisi netleştirildi.

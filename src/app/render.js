@@ -1034,7 +1034,12 @@ function render() {
   );
   elements.pauseButton.title = state.paused ? "Devam et" : "Duraklat";
   elements.status.classList.toggle("live", !state.paused && !state.ended);
-  elements.status.innerHTML = `<i></i> ${state.ended ? "DÖNEM BİTTİ" : state.paused ? "DURAKLATILDI" : "CANLI"}`;
+  const statusText = state.ended
+    ? i18nApiT("status.ended")
+    : state.paused
+      ? i18nApiT("status.paused")
+      : i18nApiT("status.live");
+  elements.status.innerHTML = `<i></i> ${escapeHtml(statusText)}`;
   elements.profileFlag.textContent = country.flag;
   elements.profileCountry.textContent = country.shortName;
   elements.profileCapital.textContent = country.capital;

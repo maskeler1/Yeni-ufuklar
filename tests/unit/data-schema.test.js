@@ -927,9 +927,25 @@ test("sonsuz mod yenilgi koşulları ve rekorlar kodda tanımlı", () => {
     game,
     /state\.leadershipDays = \(state\.leadershipDays \?\? 0\) \+ 1/,
   );
-  assert.match(game, /REKORLAR/);
-  assert.match(game, /En yüksek güç puanı/);
-  assert.match(game, /En uzun liderlik/);
+  assert.match(game, /result\.kickerRecords/);
+  assert.match(game, /result\.bestScore/);
+  assert.match(game, /result\.bestLeadership/);
+  assert.match(game, /DEFEAT_KEYS/);
+  // Denetim P1-1: yenilgi/durum metinleri i18n'de TR+EN
+  for (const key of [
+    "defeat.collapse.title",
+    "defeat.collapse.summary",
+    "defeat.bankruptcy.title",
+    "defeat.uprising.title",
+    "status.live",
+    "status.paused",
+    "status.ended",
+    "result.kickerWin",
+    "result.winTitle",
+  ]) {
+    assert.equal(typeof data.i18n.DICT.tr[key], "string", key);
+    assert.equal(typeof data.i18n.DICT.en[key], "string", key);
+  }
   assert.match(game, /moneyAtStart = state\.money/);
 });
 
