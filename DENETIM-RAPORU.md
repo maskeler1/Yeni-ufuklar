@@ -5,7 +5,9 @@
 **Yöntem:** spesifikasyona karşı taze tam test turu, kod taraması, GitHub CI
 durumu.
 
-**Bu rapor uygulama değildir.** Düzeltmeler onayınızdan sonra sırayla alınır.
+**Güncelleme (aynı gün):** "tamamıyla uygula" onayı alındı → P2-1…4
+**uygulandı** (commit `b1e1eca`; gate'ler yeşil). Aşağıdaki maddeler
+uygulama durumuyla işaretlidir; P3 maddeleri not olarak kaldı.
 
 ---
 
@@ -47,9 +49,9 @@ durumu.
 
 ## 2. Kalan eksikler — öncelik sırası ve somut düzeltmeler
 
-### P2 — Görünürlük / tutarlılık (öneri: onayla, sırayla uygulayayım)
+### P2 — Görünürlük / tutarlılık ✅ uygulandı (madde1–4, `b1e1eca`)
 
-1. **`docs/ARCHITECTURE.md` bayat.**
+1. **✅ `docs/ARCHITECTURE.md` bayat.**
    - "Mod sistemi" bölümü hâlâ `MODES = { endless, challenge, sandbox }`
      diyor — **5 mod** var (story/survival + `dayLimitFor` farkı).
    - "Çekirdek" modül listesinde12 yeni modül yok (chronicle, alerts,
@@ -60,14 +62,14 @@ durumu.
    - **Fix:**4 bölümü güncellemek (~30 satır); kapı: `format:check` + docs
      testi yok, review yeterli.
 
-2. **`CONTRIBUTING.md` güncellenmemiş.**
+2. **✅ `CONTRIBUTING.md` güncellenmemiş.**
    - "Kapı sırası" e2e listesinde `gorsel.js` yok, "Madde N/16" referansı
      kalmış olabilir; yeni modül eklerken `STATE_KEYS` + test32 script
      sırası kuralı yazılmalı.
    - **Fix:** kapı sırasına `gorsel.js` (yerel) notu + "yeni core modülü
      eklerken"3 maddelik checklist.
 
-3. **SFX tutarsızlığı (yeni olaylar).**
+3. **✅ SFX tutarsızlığı (yeni olaylar).**
    - Doğal krizler `playSfx("error")` çalıyor; **hizip krizleri**
      (grev/ayaklanma/darbe, `actions.js:322` döngüsü) ve **casusluk
      sonuçları** (`resolveDue` döngüsü) ses çalmıyor — yalnız toast.
@@ -75,7 +77,7 @@ durumu.
      success→`success`, fail/caught→`error`; kapı: lint + unit + faz2 +
      ozellikler + elle tetikleme.
 
-4. **2 kalan statik Türkçe metin.**
+4. **✅ 2 kalan statik Türkçe metin.**
    - `actions.js:910` "Kayıt hatası" (saveIndicator), `render.js:80`
      "Ülkeni seç" (startButton) i18n'den geçmiyor.
    - **Fix:** `save.errorLabel` + `setup.pickCountry` anahtarları (TR/EN),
@@ -106,5 +108,6 @@ durumu.
 | 3 | Madde1 — ARCHITECTURE güncelle | docs/ARCHITECTURE.md | format:check |
 | 4 | Madde2 — CONTRIBUTING güncelle | CONTRIBUTING.md | format:check |
 
-**Onay:**4 maddenin tamamı uygulansın mı, yoksa belirli birini/kaçını
-istiyorsunuz?
+**Sonuç:**4 madde uygulandı ve gate'lerden geçti (`b1e1eca`). Push için
+ayrı onay + kimlik gerekir; P3 maddeleri (xvfb, gorsel-CI, Node20 notu,
+denge ayarı) bilinçli olarak bekletildi.
