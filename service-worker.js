@@ -1,6 +1,11 @@
 "use strict";
 
-const CACHE_NAME = "yeni-ufuklar-static-v1";
+// Güncelleme stratejisi (denetim P2): çevrimiçiysen ÖNCE AĞ — her yüklemede
+// güncel HTML/JS gelir; çevrimdışıysan önbellek. Önbellek adı index.html
+// içeriğinden türetilir: HTML değişince install yeni adla kurulur, activate
+// eskisini siler (elle sürüm artışı gerekmez).
+const CACHE_PREFIX = "yeni-ufuklar-static-";
+const FALLBACK_CACHE = CACHE_PREFIX + "fallback";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -25,33 +30,81 @@ const APP_ASSETS = [
   "./src/core/sfx.js",
   "./src/core/war.js",
   "./src/core/save-validation.js",
+  "./src/core/save-integrity.js",
+  "./src/core/chronicle.js",
+  "./src/core/alerts.js",
+  "./src/core/espionage.js",
+  "./src/core/factions.js",
+  "./src/core/routes.js",
+  "./src/core/crises.js",
+  "./src/core/theme.js",
+  "./src/core/tutorial.js",
+  "./src/core/challenge.js",
+  "./src/core/records.js",
+  "./src/core/scenarios.js",
+  "./src/core/telemetry.js",
   "./src/core/i18n.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
 ];
 
+let activeCacheName = null;
+
+function hashText(text) {
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1)
+    hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(16);
+}
+
+async function computeCacheName() {
+  try {
+    const response = await fetch("./index.html", { cache: "no-store" });
+    if (!response.ok) return FALLBACK_CACHE;
+    return CACHE_PREFIX + hashText(await response.text());
+  } catch (error) {
+    return FALLBACK_CACHE;
+  }
+}
+
+async function currentCacheName() {
+  if (activeCacheName) return activeCacheName;
+  const keys = await caches.keys();
+  const existing = keys.filter((key) => key.startsWith(CACHE_PREFIX));
+  if (existing.length === 1) {
+    activeCacheName = existing[0];
+    return activeCacheName;
+  }
+  activeCacheName = await computeCacheName();
+  return activeCacheName;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)),
+    (async () => {
+      activeCacheName = await computeCacheName();
+      const cache = await caches.open(activeCacheName);
+      await cache.addAll(APP_ASSETS);
+      await self.skipWaiting();
+    })(),
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter(
-              (key) => key.startsWith("yeni-ufuklar-") && key !== CACHE_NAME,
-            )
-            .map((key) => caches.delete(key)),
-        ),
-      ),
+    (async () => {
+      if (!activeCacheName) activeCacheName = await computeCacheName();
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter(
+            (key) => key.startsWith(CACHE_PREFIX) && key !== activeCacheName,
+          )
+          .map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+    })(),
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
@@ -63,20 +116,27 @@ self.addEventListener("fetch", (event) => {
     return;
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (response.ok && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => {
-          if (request.mode === "navigate") return caches.match("./index.html");
-          throw new Error("Bu içerik çevrimdışı önbellekte bulunamadı.");
-        });
-    }),
+    (async () => {
+      // Çevrimiçi: önce ağ (tazelik) + önbelleği arka planda güncelle.
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          const name = await currentCacheName();
+          const cache = await caches.open(name);
+          await cache.put(request, copy);
+        }
+        return response;
+      } catch (error) {
+        // Çevrimdışı: önbellek; navigasyonda index.html yedeği.
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === "navigate") {
+          const fallback = await caches.match("./index.html");
+          if (fallback) return fallback;
+        }
+        throw error;
+      }
+    })(),
   );
 });

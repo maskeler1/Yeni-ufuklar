@@ -5,8 +5,11 @@
   const researchTopics = [
     {
       id: "smart-grid",
-      name: "Akıllı şebeke",
-      description: "Enerji üretimini kalıcı olarak %20 artırır.",
+      name: { tr: "Akıllı şebeke", en: "Smart grid" },
+      description: {
+        tr: "Enerji üretimini kalıcı olarak %20 artırır.",
+        en: "Permanently increases energy production by 20%.",
+      },
       cost: 45,
       money: 120,
       icon: "ϟ",
@@ -16,8 +19,11 @@
     },
     {
       id: "precision-farming",
-      name: "Hassas tarım",
-      description: "Gıda üretimini kalıcı olarak %25 artırır.",
+      name: { tr: "Hassas tarım", en: "Precision farming" },
+      description: {
+        tr: "Gıda üretimini kalıcı olarak %25 artırır.",
+        en: "Permanently increases food production by 25%.",
+      },
       cost: 55,
       money: 140,
       icon: "✳",
@@ -27,8 +33,11 @@
     },
     {
       id: "logistics",
-      name: "Lojistik ağı",
-      description: "Sanayi ve ticaret gelirini kalıcı olarak %15 artırır.",
+      name: { tr: "Lojistik ağı", en: "Logistics network" },
+      description: {
+        tr: "Sanayi ve ticaret gelirini kalıcı olarak %15 artırır.",
+        en: "Permanently increases industry and trade income by 15%.",
+      },
       cost: 40,
       money: 110,
       icon: "⇄",
@@ -38,8 +47,11 @@
     },
     {
       id: "automation",
-      name: "Endüstriyel otomasyon",
-      description: "Sanayi gelirini kalıcı olarak %25 artırır.",
+      name: { tr: "Endüstriyel otomasyon", en: "Industrial automation" },
+      description: {
+        tr: "Sanayi gelirini kalıcı olarak %25 artırır.",
+        en: "Permanently increases industry income by 25%.",
+      },
       cost: 75,
       money: 190,
       icon: "↗",
@@ -49,8 +61,11 @@
     },
     {
       id: "renewables",
-      name: "Yenilenebilir kaynaklar",
-      description: "Enerji üretimini kalıcı olarak %25 artırır.",
+      name: { tr: "Yenilenebilir kaynaklar", en: "Renewable sources" },
+      description: {
+        tr: "Enerji üretimini kalıcı olarak %25 artırır.",
+        en: "Permanently increases energy production by 25%.",
+      },
       cost: 60,
       money: 150,
       icon: "☀",
@@ -60,8 +75,11 @@
     },
     {
       id: "greenhouse",
-      name: "Sera teknolojileri",
-      description: "Gıda üretimini kalıcı olarak %20 artırır.",
+      name: { tr: "Sera teknolojileri", en: "Greenhouse tech" },
+      description: {
+        tr: "Gıda üretimini kalıcı olarak %20 artırır.",
+        en: "Permanently increases food production by 20%.",
+      },
       cost: 65,
       money: 155,
       icon: "❀",
@@ -71,8 +89,11 @@
     },
     {
       id: "open-science",
-      name: "Açık bilim ağı",
-      description: "Bilim üretimini kalıcı olarak %30 artırır.",
+      name: { tr: "Açık bilim ağı", en: "Open science network" },
+      description: {
+        tr: "Bilim üretimini kalıcı olarak %30 artırır.",
+        en: "Permanently increases science production by 30%.",
+      },
       cost: 90,
       money: 220,
       icon: "⌬",
@@ -82,8 +103,11 @@
     },
     {
       id: "robotics",
-      name: "Robotik üretim",
-      description: "Sanayi gelirini kalıcı olarak %25 artırır.",
+      name: { tr: "Robotik üretim", en: "Robotics production" },
+      description: {
+        tr: "Sanayi gelirini kalıcı olarak %25 artırır.",
+        en: "Permanently increases industry income by 25%.",
+      },
       cost: 95,
       money: 230,
       icon: "⚙",
@@ -93,8 +117,11 @@
     },
     {
       id: "nuclear",
-      name: "Nükleer enerji",
-      description: "Enerji üretimini kalıcı olarak %30 artırır.",
+      name: { tr: "Nükleer enerji", en: "Nuclear energy" },
+      description: {
+        tr: "Enerji üretimini kalıcı olarak %30 artırır.",
+        en: "Permanently increases energy production by 30%.",
+      },
       cost: 120,
       money: 260,
       icon: "☢",
@@ -104,8 +131,11 @@
     },
     {
       id: "data-center",
-      name: "Ulusal veri merkezi",
-      description: "Bilim üretimini kalıcı olarak %25 artırır.",
+      name: { tr: "Ulusal veri merkezi", en: "National data center" },
+      description: {
+        tr: "Bilim üretimini kalıcı olarak %25 artırır.",
+        en: "Permanently increases science production by 25%.",
+      },
       cost: 100,
       money: 240,
       icon: "▤",
@@ -115,4 +145,28 @@
     },
   ];
   data.researchTopics = researchTopics;
+
+  // FAZ6 — Geri dönüşsüz dal seçimleri: aynı ebeveyni paylaşan çiftler.
+  const researchBranches = [
+    ["automation", "renewables"],
+    ["greenhouse", "open-science"],
+  ];
+
+  function branchPartner(topicId) {
+    for (const pair of researchBranches) {
+      if (pair[0] === topicId) return pair[1];
+      if (pair[1] === topicId) return pair[0];
+    }
+    return null;
+  }
+
+  function branchLocked(topicId, researched) {
+    if (!Array.isArray(researched) || researched.includes(topicId))
+      return false;
+    const partner = branchPartner(topicId);
+    return Boolean(partner) && researched.includes(partner);
+  }
+
+  data.researchBranches = researchBranches;
+  data.research = { branchPartner, branchLocked };
 })(globalThis);

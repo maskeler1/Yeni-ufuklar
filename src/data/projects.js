@@ -4,7 +4,7 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
   const projects = {
     industry: {
-      name: "Sanayi bölgesi",
+      name: { tr: "Sanayi bölgesi", en: "Industrial zone" },
       symbol: "↗",
       money: 240,
       energy: 30,
@@ -13,7 +13,7 @@
       },
     },
     power: {
-      name: "Enerji santrali",
+      name: { tr: "Enerji santrali", en: "Power plant" },
       symbol: "ϟ",
       money: 180,
       energy: 10,
@@ -22,7 +22,7 @@
       },
     },
     farm: {
-      name: "Akıllı tarım",
+      name: { tr: "Akıllı tarım", en: "Smart farming" },
       symbol: "✳",
       money: 160,
       energy: 20,
@@ -31,7 +31,7 @@
       },
     },
     lab: {
-      name: "Araştırma merkezi",
+      name: { tr: "Araştırma merkezi", en: "Research center" },
       symbol: "⌬",
       money: 280,
       energy: 35,

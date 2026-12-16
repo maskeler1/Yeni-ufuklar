@@ -4,6 +4,26 @@
 
 ## Dağıtılmamış (main)
 
+_Yeni değişiklikler bu başlık altında birikir._
+
+- **20 faz paketi (F1–F20) tamamlandı:** kronik paneli + bildirimler (F1-2),
+  casusluk (F3), hizipler (F4), ticaret rotaları (F5), araştırma dalları
+  (F6), krizler (F7), dashboard (F8), tema/paletler (F9), öğretici (F10),
+ 25 başarım (F11), challenge/rekor profili (F12-13), başlangıç senaryoları
+  (F14), test genişletimi + görsel regresyon (F15), v3 migration düzeltmesi
+  (F16), yerel telemetri (F17), çift dilli içerik + EN uyarısı kaldırma
+  (F18), PWA güncelleme bildirimi (F19), hikâye + hayatta kalma modları
+  (F20). Tüm gate'ler yeşil: lint, birim, faz1-4, ozellikler (Madde N/20),
+  a11y, final, gorsel, format:check.
+- **Denetim P1-1:** sonuç ekranı, durum çubuğu, yenilgi etiketleri ve
+  challenge bitiş toast'ları i18n'e taşındı (TR/EN; `result.*`,
+  `defeat.*`, `status.*`).
+- **FAZ19 PWA:** "yeni sürüm hazır" oyun içi bildirimi (pwa.js güncelleme
+  yakalama → CustomEvent → toast), çevrimdışı açılış testleri (faz4 +
+  ozellikler madde19), README'de önbellek stratejisi netleştirildi.
+
+## 0.5.0 — 2026-12-12
+
 - **Oyun modları:** Varsayılan sonsuz mod; challenge (eski 60 gün / 220 puan zaferi) ve sandbox (yenilgi yok) modları. Mod seçimi kurulum menüsünde yapılır, tercih tarayıcıda ve kayıt dosyasında saklanır.
 - **Zafer/yenilgi yeniden tanımı:** Sonsuz modda zafer yok — anlık hedef liderlik tablosunda 1. sıraya yükselmektir. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması). Sonuç ekranı "REKORLAR" (krallık istatistikleri): en yüksek güç puanı, en uzun liderlik, başarım ve gün.
 - **Dönüm noktaları:** 30/60/100/150/200. gün ödülleri (hazine/istikrar/bilim + olay).
@@ -15,6 +35,11 @@
 - **Electron duman testi:** `npm run test:electron` açılış/mod/kaydet/yükle/auto akışını GUI üzerinde koşar; başlatılamayan ortamlarda sessizce atlar ve README elle adımlarına düşer. Ana süreç kayıt doğrulaması `electron/save-bridge.cjs`'e taşındı (v1+v2, GUI'siz birim testi).
 - **Kayıt hijyeni:** Gelecek günlü olaylar kayıt/yükleme sırasında ayıklanır; zafer/yenilgi e2e kontrolleri challenge moduna bağlandı.
 - **Kayıt bütünlüğü:** Kayıtlar `version: 2` + istemci tarafı checksum ile imzalanır (otomatik yuva dâhil); dışa aktarma da imzalıdır. Bozuk/imzasız kayıt nazikçe reddedilir ve mümkünse otomatik yuvadaki son geçerli kayda düşülür. Eski `version: 1` kayıtları kabul edilir, `mode` yoksa challenge yorumlanır ve sonraki kayıtta imzalanır. Anahtar istemcidedir — dürüst sınır README'de belirtilir.
+
+- **Denetim P2 (dikkatli grup):** service-worker tüm same-origin GET'lerde network-first (eski HTML/JS servis riski kalktı); önbellek adı `index.html` hash'inden türetilir, eski sürümler activate'te silinir; CSP `style-src 'self'` (`unsafe-inline` kaldırıldı); build workflow'larına `npm run lint` adımı.
+- **Geç-oyun denge (500 günlük simülasyonla doğrulandı):** oyuncu money+science geliri rakiplerle simetrik `1 + gün/300` ile büyür; bilim→teknoloji dönüşümü toplu (rakip `while` ile simetrik) ve bilimde999 tavanı yok; 200. günden sonra her50 günde tekrarlayan mini-dönüm (+3000 hazine, +25 bilim). Aktif oyuncu100-500. günler arasında liderlik tablosunda1. sırada kalıyor.
+- **Electron IPC asenkron:** kayıt/yükleme `ipcMain.handle` + `invoke` (ana süreç bloklanmıyor); `pagehide` için acil senkron hattı (`game-save-sync`) ve render döngüsüyle senkron ucuz varlık yoklaması (`game-has`); bridge'in asenkron varyantları atomik (tmp+rename).
+- **Sürüm:** `package.json` `0.5.0`.
 
 ## 0.4.0
 

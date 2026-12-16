@@ -78,17 +78,17 @@ async function runFlow() {
   );
 
   // Kaydet (v2 + imza)
-  const saved = await page.evaluate(() => {
-    persistGame(false);
+  const saved = await page.evaluate(async () => {
+    await persistGame(false);
     return { day: state.day };
   });
   add("Kaydet", typeof saved.day === "number", JSON.stringify(saved));
   await page.waitForTimeout(200);
 
   // Yükle → gün geri gelir, mod korunur
-  const loaded = await page.evaluate(() => {
+  const loaded = await page.evaluate(async () => {
     state.day += 5;
-    loadGame();
+    await loadGame();
     return { day: state.day, mode: state.mode, paused: state.paused };
   });
   add(
@@ -103,11 +103,11 @@ async function runFlow() {
   );
 
   // Farklı yuva + auto: auto aynası ve yükleme
-  const auto = await page.evaluate(() => {
+  const auto = await page.evaluate(async () => {
     document.querySelector("#save-slot").value = "2";
-    persistGame(false);
+    await persistGame(false);
     document.querySelector("#save-slot").value = "auto";
-    loadGame();
+    await loadGame();
     return {
       mode: state.mode,
       selector: document.querySelector("#save-slot").value,

@@ -1,7 +1,8 @@
 "use strict";
 
-// Özelliik doğrulamaları — madde madde büyür (1/16 savaş, 2/16 rakip etkileşimi, ...)
-// Her madde tamamlandığında ilgili kontroller buraya eklenir.
+// Özellik doğrulamaları — madde madde büyür (1/20 kronik, 2/20 bildirim, ...).
+// 20 faz paketi: her faz bittiğinde "Madde N/20" kontrolü buraya eklenir.
+// (16–20. maddeler ilgili fazlar tamamlandıkça eklenecek.)
 
 const { openGame, report } = require("./harness");
 
@@ -322,7 +323,10 @@ const { openGame, report } = require("./harness");
     ),
     panelsVisible: [
       ...document.querySelectorAll(".side-column .panel[data-group]"),
-    ].every((panel) => panel.offsetParent !== null),
+    ]
+      // Öğretici paneli tamamlayınca/atlantınca bilinçli olarak gizlenir (FAZ10)
+      .filter((panel) => panel.id !== "tutorial-panel")
+      .every((panel) => panel.offsetParent !== null),
   }));
   add(
     "Masaüstünde sekmeler gizli, tüm paneller açık",
@@ -393,9 +397,9 @@ const { openGame, report } = require("./harness");
     JSON.stringify(sanitize),
   );
 
-  const persistSanitized = await page.evaluate(() => {
+  const persistSanitized = await page.evaluate(async () => {
     state.money = 123456789;
-    persistGame(false);
+    await persistGame(false);
     const saved = JSON.parse(
       localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
     );
@@ -438,14 +442,14 @@ const { openGame, report } = require("./harness");
     JSON.stringify(garbage),
   );
 
-  const stripped = await page.evaluate(() => {
+  const stripped = await page.evaluate(async () => {
     const saved = JSON.parse(
       localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
     );
     saved.state.çöpAnahtarı = "sil";
     saved.state.rivals[0].çöp = 1;
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", JSON.stringify(saved));
-    loadGame();
+    await loadGame();
     return {
       garbage: "çöpAnahtarı" in state,
       rivalGarbage: "çöp" in state.rivals[0],
@@ -458,8 +462,8 @@ const { openGame, report } = require("./harness");
   );
 
   // ---- 14/16 Otomatik yuva ----
-  const autoSave = await page.evaluate(() => {
-    persistGame(false);
+  const autoSave = await page.evaluate(async () => {
+    await persistGame(false);
     const raw = localStorage.getItem("yeni-ufuklar-save-v1-slot-auto");
     if (!raw) return { exists: false };
     const parsed = JSON.parse(raw);
@@ -476,14 +480,14 @@ const { openGame, report } = require("./harness");
     JSON.stringify(autoSave),
   );
 
-  const autoLoad = await page.evaluate(() => {
+  const autoLoad = await page.evaluate(async () => {
     // Farklı bir durum üret → auto yuvasından yükle
     // (day değiştirilmez: birikmiş olaylar event.day <= day şartını zorlar)
     state.money = 777;
-    persistGame(false); // auto kopyası da güncellendi
+    await persistGame(false); // auto kopyası da güncellendi
     state.money = 1;
     document.querySelector("#save-slot").value = "auto";
-    loadGame();
+    await loadGame();
     const restored = {
       money: state.money,
       valid: globalThis.YeniUfuklarData.validateSave(
@@ -508,8 +512,19 @@ const { openGame, report } = require("./harness");
       lang: document.documentElement.lang,
       stored: localStorage.getItem("yeni-ufuklar-lang"),
       button: document.querySelector("#lang-button").textContent,
-      noticeHidden: document.querySelector("#lang-notice").hidden,
-      noticeText: document.querySelector("#lang-notice").textContent,
+      noticeGone: document.querySelector("#lang-notice") === null,
+      contentTitle: globalThis.YeniUfuklarData.i18n.pick(
+        globalThis.YeniUfuklarData.randomEvents[0].title,
+      ),
+      contentAchievement: globalThis.YeniUfuklarData.i18n.pick(
+        globalThis.YeniUfuklarData.achievements[0].title,
+      ),
+      contentResearch: globalThis.YeniUfuklarData.i18n.pick(
+        globalThis.YeniUfuklarData.researchTopics[0].name,
+      ),
+      contentProject: globalThis.YeniUfuklarData.i18n.pick(
+        globalThis.YeniUfuklarData.projects.industry.name,
+      ),
     });
     const before = read();
     document.querySelector("#lang-button").click();
@@ -529,16 +544,30 @@ const { openGame, report } = require("./harness");
     JSON.stringify(i18n.after),
   );
   add(
-    "EN modda 'oyun içeriği Türkçe' uyarısı net görünüyor",
-    i18n.before.noticeHidden === true &&
-      i18n.after.noticeHidden === false &&
-      i18n.after.noticeText.length > 10 &&
-      i18n.back.noticeHidden === true,
+    "Madde 18/20 — etkinlik içerikleri çift dilli + 'uyarı' kaldırıldı (olay/başarım/araştırma/proje)",
+    i18n.before.noticeGone === true &&
+      i18n.after.noticeGone === true &&
+      i18n.before.contentTitle === "Kuraklık tehdidi" &&
+      i18n.after.contentTitle === "Drought threat" &&
+      i18n.before.contentAchievement === "İlk Beş Gün" &&
+      i18n.after.contentAchievement === "First Five Days" &&
+      i18n.before.contentResearch === "Akıllı şebeke" &&
+      i18n.after.contentResearch === "Smart grid" &&
+      i18n.before.contentProject === "Sanayi bölgesi" &&
+      i18n.after.contentProject === "Industrial zone",
     JSON.stringify({
-      before: i18n.before.noticeHidden,
-      after: i18n.after.noticeHidden,
-      text: i18n.after.noticeText,
-      back: i18n.back.noticeHidden,
+      before: {
+        event: i18n.before.contentTitle,
+        ach: i18n.before.contentAchievement,
+        res: i18n.before.contentResearch,
+        proj: i18n.before.contentProject,
+      },
+      after: {
+        event: i18n.after.contentTitle,
+        ach: i18n.after.contentAchievement,
+        res: i18n.after.contentResearch,
+        proj: i18n.after.contentProject,
+      },
     }),
   );
 
@@ -550,6 +579,267 @@ const { openGame, report } = require("./harness");
       i18n.back.stored === "tr" &&
       i18n.back.title === i18n.before.title,
     JSON.stringify(i18n.back),
+  );
+
+  // ---- Madde N/20:20 faz paketi imza kontrolleri ----
+  const madde = await page.evaluate(() => {
+    const g = globalThis.YeniUfuklarData;
+    return {
+      kronik:
+        Boolean(g.chronicle) &&
+        Boolean(document.querySelector("#chronicle-list")),
+      bildirim:
+        Boolean(g.alerts) && Boolean(document.querySelector("#alerts-list")),
+      casusluk:
+        Boolean(g.espionage) && Boolean(document.querySelector(".spy-strip")),
+      hizipler:
+        Boolean(g.factions) &&
+        Boolean(document.querySelector("#factions-list")),
+      rotalar:
+        Boolean(g.routes) && Boolean(document.querySelector("#routes-list")),
+      arastirmaDallari:
+        Boolean(g.research?.branchPartner) &&
+        document.querySelectorAll(".branch-group").length >= 2,
+      krizler: Boolean(g.crises) && g.crises.CRISIS_TYPES.length === 3,
+      dashboard:
+        Boolean(g.theme) &&
+        Boolean(document.querySelector('[data-tab="panel"]')) &&
+        Boolean(document.querySelector("#dash-trends")),
+      tema:
+        Boolean(g.theme) && Boolean(document.querySelector("#theme-button")),
+      ogretici:
+        Boolean(g.tutorial) &&
+        Boolean(document.querySelector("#tutorial-panel")),
+      basarim25: g.achievements.length === 25,
+      challenge:
+        Boolean(g.challenge) &&
+        Boolean(document.querySelector("#chal-daily-start")),
+      rekorlar:
+        Boolean(g.records) &&
+        Boolean(document.querySelector("#profile-dialog")),
+      senaryolar:
+        Boolean(g.scenarios) &&
+        Boolean(document.querySelector('[data-scenario="kriz"]')),
+      i18n:
+        g.i18n.t("tab.panel") === "Panel" &&
+        g.i18n.t("scen.kriz") === "Krizde Ülke",
+    };
+  });
+  const maddeAdlari = {
+    kronik: "1/20 Oyun Kroniği",
+    bildirim: "2/20 Bildirim/uyarı",
+    casusluk: "3/20 Casusluk",
+    hizipler: "4/20 Hizipler",
+    rotalar: "5/20 Ticaret rotaları",
+    arastirmaDallari: "6/20 Araştırma dallanması",
+    krizler: "7/20 Büyük krizler",
+    dashboard: "8/20 Gösterge paneli",
+    tema: "9/20 Tema",
+    ogretici: "10/20 Öğretici",
+    basarim25: "11/20 Başarım10→25",
+    challenge: "12/20 Günlük/haftalık challenge",
+    rekorlar: "13/20 Rekorlar/profil",
+    senaryolar: "14/20 Senaryolar",
+    i18n: "18/20 i18n içerik",
+  };
+  for (const [key, label] of Object.entries(maddeAdlari)) {
+    add(`Madde ${label}`, madde[key], JSON.stringify(madde[key]));
+  }
+  // Madde17/20 — Telemetri: yerel hata logu + dışa aktarma + varsayılan kapalı
+  const telemetry = await (async () => {
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.clear();
+      globalThis.YeniUfuklarData.telemetry.setEnabled(false);
+    });
+    const off = await page.evaluate(() => ({
+      enabled: globalThis.YeniUfuklarData.telemetry.isEnabled(),
+      recorded: globalThis.YeniUfuklarData.telemetry.record("error", "deneme"),
+      length: globalThis.YeniUfuklarData.telemetry.log().length,
+    }));
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.setEnabled(true);
+      globalThis.YeniUfuklarData.telemetry.record("error", "açık kayıt");
+      globalThis.YeniUfuklarData.telemetry.record("rejection", "reddetme");
+    });
+    const on = await page.evaluate(() => {
+      const t = globalThis.YeniUfuklarData.telemetry;
+      const stored = JSON.parse(localStorage.getItem(t.STORAGE_KEY) || "{}");
+      return {
+        enabled: t.isEnabled(),
+        length: t.log().length,
+        storedEntries: stored.entries?.length,
+        exportEntries: t.exportLog().entries.length,
+      };
+    });
+    await page.evaluate(() => {
+      if (!document.getElementById("profile-dialog").open)
+        document.getElementById("profile-button").click();
+    });
+    await page.waitForTimeout(80);
+    const ui = await page.evaluate(() => ({
+      toggle: Boolean(document.getElementById("telemetry-toggle")),
+      exportButton: Boolean(document.getElementById("telemetry-export")),
+    }));
+    await page.evaluate(() => document.getElementById("profile-done")?.click());
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.setEnabled(false);
+    });
+    const closed = await page.evaluate(() => ({
+      recorded: globalThis.YeniUfuklarData.telemetry.record("error", "yok"),
+      length: globalThis.YeniUfuklarData.telemetry.log().length,
+    }));
+    await page.evaluate(() => globalThis.YeniUfuklarData.telemetry.clear());
+    return { off, on, ui, closed };
+  })();
+  add(
+    "Madde 17/20 Telemetri (yerel log + dışa aktarma + kapalı varsayılan)",
+    telemetry.off.enabled === false &&
+      telemetry.off.recorded === false &&
+      telemetry.off.length === 0 &&
+      telemetry.on.enabled === true &&
+      telemetry.on.length === 2 &&
+      telemetry.on.storedEntries === 2 &&
+      telemetry.on.exportEntries === 2 &&
+      telemetry.ui.toggle &&
+      telemetry.ui.exportButton &&
+      telemetry.closed.recorded === false,
+    JSON.stringify(telemetry),
+  );
+
+  // Madde16/20 — v1 kaydı yükle → tüm sistemler + v3'e göç
+  const v1Raw = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "..", "fixtures", "save-v1.json"),
+    "utf8",
+  );
+  const migration = await (async () => {
+    await page.evaluate((raw) => {
+      localStorage.setItem("yeni-ufuklar-save-v1-slot-1", raw);
+    }, v1Raw);
+    await page.evaluate(() => {
+      document.querySelector("#save-slot").value = "1";
+    });
+    await page.evaluate(() => loadGame());
+    await page.waitForTimeout(150);
+    return page.evaluate(async () => {
+      await persistGame(false);
+      const saved = JSON.parse(
+        localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),
+      );
+      const chronicle = Array.isArray(saved.chronicle)
+        ? saved.chronicle.length
+        : Array.isArray(saved.state.chronicle)
+          ? saved.state.chronicle.length
+          : -1;
+      return {
+        version: saved.version,
+        chronicle,
+        factions: Boolean(state.factions?.sanayiciler),
+        spy: Boolean(globalThis.YeniUfuklarData.espionage),
+        routes: Array.isArray(state.routes),
+        tutorial: typeof state.tutorialStep === "number",
+        scenario: state.scenario,
+        challenge: state.challenge ?? null,
+        counterIntel: state.counterIntel,
+      };
+    });
+  })();
+  add(
+    "Madde 16/20 v3 migration (v1 → tüm sistemler + v3)",
+    migration.version === 3 &&
+      migration.chronicle >= 1 &&
+      migration.factions &&
+      migration.spy &&
+      migration.routes &&
+      migration.tutorial &&
+      migration.scenario === "none" &&
+      migration.challenge === null &&
+      Number.isFinite(migration.counterIntel),
+    JSON.stringify(migration),
+  );
+
+  // Madde15/20 Test genişletimi — Node tarafı: görsel e2e + birim kapsamı
+  const fsMod = require("node:fs");
+  const pathMod = require("node:path");
+  const e2eFiles = fsMod
+    .readdirSync(pathMod.join(__dirname))
+    .filter((name) => name.endsWith(".js") && name !== "harness.js");
+  const unitFiles = fsMod
+    .readdirSync(pathMod.join(__dirname, "..", "unit"))
+    .filter((name) => name.endsWith(".test.js"));
+  add(
+    "Madde 15/20 Test genişletimi",
+    e2eFiles.includes("gorsel.js") &&
+      e2eFiles.length >= 9 &&
+      unitFiles.length >= 8,
+    `e2e=${e2eFiles.length}, unit=${unitFiles.length}, gorsel=${e2eFiles.includes("gorsel.js")}`,
+  );
+
+  // Madde19/20 — PWA: çevrimdışı + "yeni sürüm hazır" bildirimi
+  const pwa = await (async () => {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    const contract = await page.evaluate(() => ({
+      toastText: globalThis.YeniUfuklarData.i18n.t("pwa.updateReady"),
+      toastEn: globalThis.YeniUfuklarData.i18n.DICT.en["pwa.updateReady"],
+      swScript: typeof navigator.serviceWorker.register === "function",
+      controlled: Boolean(navigator.serviceWorker.controller),
+    }));
+    await page.context().setOffline(true);
+    const offline = { ok: false };
+    try {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      offline.ok = await page.evaluate(
+        () =>
+          Boolean(document.querySelector("#page-title")) &&
+          document.title.length > 0,
+      );
+    } finally {
+      await page.context().setOffline(false);
+    }
+    return { contract, offlineOk: offline.ok };
+  })();
+  // Madde20/20 — Modlar: hikâye + hayatta kalma
+  const modes = await page.evaluate(() => {
+    const select = document.querySelector("#mode-select");
+    const g = globalThis.YeniUfuklarData;
+    return {
+      options: [...select.options].map((option) => option.value),
+      storyLabel: g.i18n.t("mode.story"),
+      survivalLabel: g.i18n.t("mode.survival"),
+      storyEn: g.i18n.DICT.en["mode.story"],
+      survivalEn: g.i18n.DICT.en["mode.survival"],
+      storyDayLimit: g.config.dayLimitFor("story"),
+      storyFlags: g.config.MODES.story,
+      survivalFlags: g.config.MODES.survival,
+      storyDoneTitle: g.i18n.t("story.doneTitle"),
+    };
+  });
+  add(
+    "Madde 20/20 Modlar (hikâye + hayatta kalma,5 mod,30 gün)",
+    modes.options.length === 5 &&
+      modes.options.includes("story") &&
+      modes.options.includes("survival") &&
+      modes.storyLabel === "Hikâye" &&
+      modes.survivalLabel === "Hayatta kalma" &&
+      modes.storyEn === "Story" &&
+      modes.survivalEn === "Survival" &&
+      modes.storyDayLimit === 30 &&
+      modes.storyFlags.endsByDay === true &&
+      modes.storyFlags.allowsDefeat === true &&
+      modes.survivalFlags.endsByDay === false &&
+      modes.survivalFlags.allowsDefeat === true &&
+      modes.storyDoneTitle.length > 0,
+    JSON.stringify(modes),
+  );
+
+  add(
+    "Madde 19/20 PWA (çevrimdışı açılış + güncelleme bildirimi)",
+    pwa.offlineOk === true &&
+      pwa.contract.controlled === true &&
+      pwa.contract.swScript === true &&
+      pwa.contract.toastText.length > 10 &&
+      typeof pwa.contract.toastEn === "string" &&
+      pwa.contract.toastEn.length > 10,
+    JSON.stringify(pwa),
   );
 
   add(

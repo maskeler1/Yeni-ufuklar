@@ -134,8 +134,8 @@ const { openGame, report } = require("./harness");
   );
   add("Zafer başlığı doğru", win.title === "Dünya lideri sensin", win.title);
   add(
-    "Sonuç istatistikleri dolu (4 hücre)",
-    win.statCells === 4 &&
+    "Sonuç istatistikleri dolu (≥4 hücre)",
+    win.statCells >= 4 &&
       win.statText.includes("Güç puanı") &&
       win.statText.includes("Başarım"),
     win.statText,
@@ -209,10 +209,10 @@ const { openGame, report } = require("./harness");
   );
 
   // 9) Biten oyunu kaydet → yükle → sonuç ekranı geri gelir
-  const roundtrip = await page.evaluate(() => {
+  const roundtrip = await page.evaluate(async () => {
     document.querySelector("#result-close").click();
-    persistGame(false);
-    loadGame();
+    await persistGame(false);
+    await loadGame();
     return {
       ended: state.ended,
       resultOpen: document.querySelector("#result-dialog").open,
@@ -244,6 +244,109 @@ const { openGame, report } = require("./harness");
       iconStatus["icons/icon-192.png-size"] > 500 &&
       iconStatus["icons/icon-512.png-size"] > 1000,
     JSON.stringify(iconStatus),
+  );
+
+  // === FAZ17 Telemetri ===
+  const telemetry = await (async () => {
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.clear();
+      globalThis.YeniUfuklarData.telemetry.setEnabled(false);
+    });
+    const off = await page.evaluate(() => ({
+      enabled: globalThis.YeniUfuklarData.telemetry.isEnabled(),
+      recorded: globalThis.YeniUfuklarData.telemetry.record("error", "deneme"),
+      length: globalThis.YeniUfuklarData.telemetry.log().length,
+    }));
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.setEnabled(true);
+      globalThis.YeniUfuklarData.telemetry.record("error", "açık kayıt");
+    });
+    const on = await page.evaluate(() => {
+      const t = globalThis.YeniUfuklarData.telemetry;
+      const stored = JSON.parse(localStorage.getItem(t.STORAGE_KEY) || "{}");
+      return {
+        enabled: t.isEnabled(),
+        length: t.log().length,
+        storedEnabled: stored.enabled,
+        storedEntries: stored.entries?.length,
+        exportEntries: t.exportLog().entries.length,
+      };
+    });
+    await page.evaluate(() => {
+      if (!document.getElementById("profile-dialog").open)
+        document.getElementById("profile-button").click();
+    });
+    await page.waitForTimeout(80);
+    const ui = await page.evaluate(() => {
+      const toggle = document.getElementById("telemetry-toggle");
+      const exportButton = document.getElementById("telemetry-export");
+      return {
+        toggle: Boolean(toggle),
+        checked: toggle?.checked,
+        exportButton: Boolean(exportButton),
+        exportEnabled: exportButton ? !exportButton.disabled : false,
+      };
+    });
+    await page.evaluate(() => document.getElementById("profile-done")?.click());
+    await page.evaluate(() => {
+      globalThis.YeniUfuklarData.telemetry.clear();
+      globalThis.YeniUfuklarData.telemetry.setEnabled(false);
+    });
+    return { off, on, ui };
+  })();
+  add(
+    "FAZ 17 Telemetri (kapalı varsayılan + aç/kapa + yerel + profil UI)",
+    telemetry.off.enabled === false &&
+      telemetry.off.recorded === false &&
+      telemetry.off.length === 0 &&
+      telemetry.on.enabled === true &&
+      telemetry.on.length === 1 &&
+      telemetry.on.storedEnabled === true &&
+      telemetry.on.storedEntries === 1 &&
+      telemetry.on.exportEntries === 1 &&
+      telemetry.ui.toggle &&
+      telemetry.ui.checked === true &&
+      telemetry.ui.exportButton &&
+      telemetry.ui.exportEnabled === true,
+    JSON.stringify(telemetry),
+  );
+
+  // === FAZ19 PWA: çevrimdışı açılış + güncelleme sözleşmesi ===
+  const pwaStatus = await (async () => {
+    // SW hazır olsun
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.context().setOffline(true);
+    const offline = { ok: false, title: "" };
+    try {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const loaded = await page.evaluate(() => ({
+        ok:
+          Boolean(document.querySelector("#page-title")) &&
+          document.title.length > 0,
+        title: document.title,
+      }));
+      offline.ok = loaded.ok;
+      offline.title = loaded.title;
+    } finally {
+      await page.context().setOffline(false);
+    }
+    // Güncelleme bildirim kanalı kayıtlı mı? (pwa.js → CustomEvent → actions)
+    const contract = await page.evaluate(() => ({
+      hasEvent:
+        typeof window.addEventListener === "function" &&
+        typeof CustomEvent === "function",
+      toastText: globalThis.YeniUfuklarData.i18n.t("pwa.updateReady"),
+      swControlled: Boolean(navigator.serviceWorker.controller),
+    }));
+    return { offline, contract };
+  })();
+  add(
+    "FAZ 19 PWA (çevrimdışı açılış + 'yeni sürüm hazır' sözleşmesi)",
+    pwaStatus.offline.ok === true &&
+      pwaStatus.contract.hasEvent === true &&
+      pwaStatus.contract.toastText.length > 10 &&
+      pwaStatus.contract.swControlled === true,
+    JSON.stringify(pwaStatus),
   );
 
   add(

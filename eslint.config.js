@@ -15,7 +15,7 @@ function collectAppGlobals() {
     .filter((name) => name.endsWith(".js"))) {
     const source = fs.readFileSync(path.join(appDir, file), "utf8");
     for (const match of source.matchAll(
-      /^(?:const|let|function)\s+([A-Za-z_$][\w$]*)/gm,
+      /^(?:const|let|function|async\s+function)\s+([A-Za-z_$][\w$]*)/gm,
     )) {
       names.add(match[1]);
     }

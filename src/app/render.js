@@ -1,5 +1,14 @@
 "use strict";
 
+// FAZ18 — çift dilli içerik seçici kısayolu (uygulama anında aktif dil).
+function i18nApiPick(value) {
+  return globalThis.YeniUfuklarData.i18n.pick(value);
+}
+
+function i18nApiT(key) {
+  return globalThis.YeniUfuklarData.i18n.t(key);
+}
+
 // Performans ölçümü (FAZ 8): render/tarihçe süreleri ve sayaçlar.
 // Konsolda: YeniUfuklarData.perf
 const perfStats = {
@@ -43,6 +52,7 @@ function chooseCountry(id) {
   const country = countryById(id);
   if (!country) return;
   selectedCountryId = id;
+  globalThis.YeniUfuklarData.theme?.setPalette(id);
   elements.countryPicker
     .querySelectorAll(".country-option")
     .forEach((button) => {
@@ -67,12 +77,13 @@ function setDialog(open) {
     if (selectedCountryId) chooseCountry(selectedCountryId);
     else {
       elements.startButton.disabled = true;
-      elements.startButton.textContent = "Ülkeni seç";
+      elements.startButton.textContent = i18nApiT("setup.pickCountry");
       document.querySelectorAll(".country-option").forEach((button) => {
         button.classList.remove("selected");
         button.setAttribute("aria-pressed", "false");
       });
     }
+    renderChallengeBox();
     elements.setup.showModal();
   } else if (elements.setup.open) {
     elements.setup.close();
@@ -113,33 +124,139 @@ function renderRegions() {
 }
 
 function renderResearch() {
+  const i18nApi = globalThis.YeniUfuklarData.i18n;
+  const i18nEmpty = () => i18nApi.t("sci.empty");
+  const i18nLevel0 = () => i18nApi.t("sci.level0");
+  const i18nLevel = (a, b) =>
+    i18nApi.t("sci.level").replace("{a}", String(a)).replace("{b}", String(b));
   if (!state) {
-    elements.researchList.innerHTML =
-      '<div class="leaderboard-empty">Araştırmalar oyuna başladıktan sonra açılır.</div>';
-    elements.researchLevel.textContent = "SEVİYE 0";
+    elements.researchList.innerHTML = `<div class="leaderboard-empty">${escapeHtml(
+      i18nEmpty(),
+    )}</div>`;
+    elements.researchLevel.textContent = i18nLevel0();
     return;
   }
-  elements.researchLevel.textContent = `SEVİYE ${state.researched.length}/${researchTopics.length}`;
-  elements.researchList.innerHTML = researchTopics
-    .map((topic) => {
-      const complete = state.researched.includes(topic.id);
-      const unlocked =
-        !topic.prerequisite || state.researched.includes(topic.prerequisite);
-      const affordable =
-        state.science >= topic.cost && state.money >= topic.money;
-      return `<div class="research-card${complete ? " complete" : ""}">
+  elements.researchLevel.textContent = i18nLevel(
+    state.researched.length,
+    researchTopics.length,
+  );
+  const researchApi = globalThis.YeniUfuklarData.research;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const depthOf = (topic) => {
+    let depth = 0;
+    let current = topic;
+    while (current.prerequisite) {
+      const parent = researchTopics.find(
+        (entry) => entry.id === current.prerequisite,
+      );
+      if (!parent) break;
+      depth += 1;
+      current = parent;
+    }
+    return depth;
+  };
+  const renderCard = (topic) => {
+    const complete = state.researched.includes(topic.id);
+    const hasPartner = researchApi.branchPartner(topic.id) !== null;
+    const branchLocked =
+      !complete && researchApi.branchLocked(topic.id, state.researched);
+    const unlocked =
+      !topic.prerequisite || state.researched.includes(topic.prerequisite);
+    const affordable =
+      state.science >= topic.cost && state.money >= topic.money;
+    const classes = ["research-card"];
+    if (complete) classes.push("complete");
+    if (branchLocked) classes.push("branch-locked");
+    if (complete && hasPartner) classes.push("branch-chosen");
+    const badge =
+      complete && hasPartner
+        ? `<span class="branch-badge">${escapeHtml(i18n.t("sci.branchChosen"))}</span>`
+        : "";
+    const buttonLabel = complete
+      ? i18n.t("sci.complete")
+      : branchLocked
+        ? i18n.t("sci.branchLocked")
+        : unlocked
+          ? i18n.t("sci.research")
+          : i18n.t("sci.locked");
+    const disabled =
+      complete || branchLocked || !unlocked || !affordable || state.ended;
+    return `<div class="${classes.join(" ")}">
       <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
-      <span><strong>${escapeHtml(topic.name)}</strong><small>${escapeHtml(topic.description)} · ${topic.cost} bilim / ¤ ${topic.money}</small></span>
-      <button type="button" data-research="${escapeHtml(topic.id)}" ${complete || !unlocked || !affordable || state.ended ? "disabled" : ""}>${complete ? "Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
+      <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${topic.cost} ${escapeHtml(i18n.t("res.sciUnit"))} / ¤ ${topic.money}</small>${badge}</span>
+      <button type="button" data-research="${escapeHtml(topic.id)}" ${disabled ? "disabled" : ""}>${escapeHtml(buttonLabel)}</button>
     </div>`;
-    })
-    .join("");
+  };
+  const tiers = new Map();
+  for (const topic of researchTopics) {
+    const depth = depthOf(topic);
+    if (!tiers.has(depth)) tiers.set(depth, []);
+    tiers.get(depth).push(topic);
+  }
+  const renderTier = (depth, topics) => {
+    const used = new Set();
+    const parts = [];
+    for (const topic of topics) {
+      if (used.has(topic.id)) continue;
+      const partnerId = researchApi.branchPartner(topic.id);
+      const partner =
+        partnerId && topics.find((entry) => entry.id === partnerId);
+      if (partner) {
+        used.add(topic.id);
+        used.add(partner.id);
+        parts.push(
+          `<div class="branch-group"><span class="branch-label">⑂ ${escapeHtml(i18n.t("sci.branchLabel"))}</span><div class="branch-cards">${renderCard(topic)}${renderCard(partner)}</div></div>`,
+        );
+      } else {
+        used.add(topic.id);
+        parts.push(renderCard(topic));
+      }
+    }
+    return `<div class="research-tier" data-tier="${depth}">
+      <span class="tier-label">${escapeHtml(i18n.t(`sci.tier${depth}`))}</span>
+      <div class="tier-cards">${parts.join("")}</div>
+    </div>`;
+  };
+  elements.researchList.innerHTML = `<div class="research-tree">${[
+    ...tiers.entries(),
+  ]
+    .sort((a, b) => a[0] - b[0])
+    .map(([depth, topics]) => renderTier(depth, topics))
+    .join("")}</div>`;
 }
 
 function renderDiplomacy() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const esp = globalThis.YeniUfuklarData.espionage;
+  const renderSpyStrip = () => {
+    if (elements.spyCounterLevel) {
+      elements.spyCounterLevel.textContent = t("spy.counterLevel").replace(
+        "{n}",
+        String(state?.counterIntel ?? 0),
+      );
+      elements.spyCounterBuy.disabled =
+        !state || (state.counterIntel ?? 0) >= esp.COUNTER_MAX || state.ended;
+    }
+    if (elements.spyPending) {
+      const ops = Array.isArray(state?.spyOps) ? state.spyOps : [];
+      elements.spyPending.textContent = ops.length
+        ? ops
+            .map((op) =>
+              t("spy.pendingItem")
+                .replace(
+                  "{n}",
+                  countryById(op.targetId)?.shortName ?? op.targetId,
+                )
+                .replace("{d}", String(op.returnDay)),
+            )
+            .join(" · ")
+        : t("spy.pendingNone");
+    }
+  };
   if (!state) {
     elements.diplomacyList.innerHTML =
       '<div class="leaderboard-empty">Diplomasi için önce ülkeni seç.</div>';
+    renderSpyStrip();
     return;
   }
   elements.diplomacyList.innerHTML = state.diplomacy
@@ -152,23 +269,39 @@ function renderDiplomacy() {
           : relation.trade
             ? "Ticaret ortağı"
             : "Bağımsız ilişki";
+      const intel = state.intel?.[country.id];
+      const intelLine = intel
+        ? `<small class="diplomacy-intel">${escapeHtml(
+            t("spy.intelDay").replace("{n}", String(intel.day)),
+          )} · 💰${intel.money} · 🏭${intel.industry} · ⚡${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}</small>`
+        : "";
       return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
-      <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
+      <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
         <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (¤150 · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
       </div>
     </article>`;
     })
     .join("");
+  renderSpyStrip();
+  renderRoutes();
 }
 
-function addEvent(symbol, title, detail) {
+function addEvent(symbol, title, detail, type = "olay") {
   events.unshift({ symbol, title, detail, day: state?.day ?? 1 });
   events = events.slice(0, 4);
+  if (state) {
+    globalThis.YeniUfuklarData.chronicle.append(state, {
+      type,
+      title,
+      detail,
+    });
+  }
   renderEvents();
 }
 
@@ -178,8 +311,9 @@ function renderEvents() {
     "0",
   );
   if (!events.length) {
-    elements.eventList.innerHTML =
-      '<div class="empty-event"><span class="event-symbol">✦</span><span>Ülkeni seç ve ilk kararını ver.</span></div>';
+    elements.eventList.innerHTML = `<div class="empty-event"><span class="event-symbol">✦</span><span>${escapeHtml(
+      i18nApiT("evt.emptyFirst"),
+    )}</span></div>`;
     return;
   }
   elements.eventList.innerHTML = events
@@ -208,6 +342,492 @@ function escapeHtml(value) {
         "'": "&#39;",
       })[character],
   );
+}
+
+function renderChronicle() {
+  if (activeSideTab !== "kronik" || !elements.kronikList) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const all = Array.isArray(state?.chronicle) ? state.chronicle : [];
+  const allLabel = i18n.t("kronik.all");
+  const present = data.chronicle.TYPES.filter((type) =>
+    all.some((entry) => entry.type === type),
+  );
+  const optionSignature = present.join("|");
+  if (
+    elements.kronikType.dataset.signature !== optionSignature ||
+    elements.kronikType.options[0]?.textContent !== allLabel
+  ) {
+    elements.kronikType.dataset.signature = optionSignature;
+    const keep = elements.kronikType.value;
+    const options = [new Option(allLabel, "all")];
+    for (const type of present)
+      options.push(new Option(i18n.t(`kronik.type.${type}`), type));
+    elements.kronikType.replaceChildren(...options);
+    elements.kronikType.value =
+      keep === "all" || present.includes(keep) ? keep : "all";
+  }
+  const typeFilter = chronicleFilter.type;
+  const rawDay = Number(chronicleFilter.day);
+  const dayFilter =
+    chronicleFilter.day === "" || !Number.isFinite(rawDay) ? null : rawDay;
+  const shown = all.filter(
+    (entry) =>
+      (typeFilter === "all" || entry.type === typeFilter) &&
+      (dayFilter === null || entry.day === dayFilter),
+  );
+  const signature = `${shown
+    .map(
+      (entry) =>
+        `${entry.day}|${entry.type}|${entry.title}|${entry.detail}|${entry.result}`,
+    )
+    .join("\u241f")}\u241f${typeFilter}\u241f${dayFilter}\u241f${allLabel}`;
+  if (elements.kronikList.dataset.signature !== signature) {
+    elements.kronikList.dataset.signature = signature;
+    elements.kronikList.replaceChildren(
+      ...shown.map((entry) => {
+        const item = document.createElement("li");
+        item.className = "chronicle-item";
+        item.dataset.type = entry.type;
+        const day = document.createElement("span");
+        day.className = "chronicle-day";
+        day.textContent = i18n
+          .t("kronik.dayLabel")
+          .replace("{n}", String(entry.day));
+        const type = document.createElement("span");
+        type.className = `chronicle-type chronicle-type--${entry.type}`;
+        type.textContent = i18n.t(`kronik.type.${entry.type}`);
+        const body = document.createElement("div");
+        body.className = "chronicle-body";
+        const title = document.createElement("strong");
+        title.textContent = entry.title;
+        body.append(title);
+        if (entry.detail) {
+          const detail = document.createElement("p");
+          detail.textContent = entry.detail;
+          body.append(detail);
+        }
+        if (entry.result) {
+          const result = document.createElement("p");
+          result.className = "chronicle-result";
+          result.textContent = `→ ${entry.result}`;
+          body.append(result);
+        }
+        item.append(day, type, body);
+        return item;
+      }),
+    );
+  }
+  elements.kronikCount.textContent = i18n
+    .t("kronik.count")
+    .replace("{n}", String(shown.length));
+  const isEmpty = shown.length === 0;
+  elements.kronikEmpty.hidden = !isEmpty;
+  elements.kronikList.hidden = isEmpty;
+}
+
+function renderProfile() {
+  if (!elements.profileStats) return;
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const records = globalThis.YeniUfuklarData.records.load();
+  const chal = globalThis.YeniUfuklarData.challenge;
+  const dailyBest = chal.getBest("daily");
+  const weeklyBest = chal.getBest("weekly");
+  const rows = [
+    [t("prof.games"), String(records.games)],
+    [t("prof.wins"), String(records.wins)],
+    [t("prof.bestScore"), formatNumber(records.bestScore)],
+    [t("prof.bestDay"), String(records.bestDay)],
+    [t("prof.bestMoney"), formatNumber(records.bestMoney)],
+    [t("prof.bestTech"), String(records.bestTech)],
+    [
+      t("prof.bestAchievements"),
+      `${records.bestAchievements}/${achievements.length}`,
+    ],
+    [t("chal.daily"), dailyBest === null ? "—" : formatNumber(dailyBest)],
+    [t("chal.weekly"), weeklyBest === null ? "—" : formatNumber(weeklyBest)],
+    [
+      t("prof.current"),
+      state
+        ? `${state.flag ?? ""} ${state.shortName} · GÜN ${state.day} · ${formatNumber(scoreFor(state))}`
+        : t("prof.noGame"),
+    ],
+    [
+      t("prof.achievements"),
+      `${state?.achievements?.length ?? 0}/${achievements.length}`,
+    ],
+  ];
+  elements.profileStats.innerHTML = rows
+    .map(
+      ([label, value]) =>
+        `<div class="profile-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`,
+    )
+    .join("");
+  // FAZ17 — telemetri satırı durumu
+  const telemetry = globalThis.YeniUfuklarData.telemetry;
+  const toggle = document.getElementById("telemetry-toggle");
+  const exportButton = document.getElementById("telemetry-export");
+  if (toggle && telemetry) toggle.checked = telemetry.isEnabled();
+  if (exportButton && telemetry) exportButton.disabled = !telemetry.isEnabled();
+}
+
+function renderChallengeBox() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const chal = globalThis.YeniUfuklarData.challenge;
+  for (const kind of ["daily", "weekly"]) {
+    const scenarioElement =
+      kind === "daily"
+        ? elements.chalDailyScenario
+        : elements.chalWeeklyScenario;
+    const bestElement =
+      kind === "daily" ? elements.chalDailyBest : elements.chalWeeklyBest;
+    if (!scenarioElement || !bestElement) continue;
+    const { scenario } = chal.current(kind);
+    const country = countryById(scenario.countryId);
+    const diffLabel = t(`diff.${scenario.difficulty}`);
+    const money =
+      scenario.moneyMod === 0
+        ? "¤±0"
+        : `¤${scenario.moneyMod > 0 ? "+" : ""}${scenario.moneyMod}`;
+    const stab = `⚖${scenario.stabilityMod > 0 ? "+" : ""}${scenario.stabilityMod}`;
+    scenarioElement.textContent = `${country?.flag ?? ""} ${country?.shortName ?? scenario.countryId} · ${diffLabel} · ${money} ${stab}`;
+    const best = chal.getBest(kind);
+    bestElement.textContent =
+      best === null
+        ? t("chal.noBest")
+        : t("chal.best").replace("{n}", String(best));
+  }
+}
+
+function renderTutorial() {
+  if (!elements.tutPanel) return;
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  if (!state) {
+    elements.tutPanel.hidden = true;
+    return;
+  }
+  const tut = globalThis.YeniUfuklarData.tutorial;
+  tut.normalizeState(state);
+  if (tut.isFinished(state)) {
+    elements.tutPanel.hidden = true;
+    return;
+  }
+  const step = tut.STEPS[state.tutorialStep] ?? tut.STEPS[0];
+  elements.tutPanel.hidden = false;
+  elements.tutProgress.textContent = t("tut.progress")
+    .replace("{n}", String(state.tutorialStep + 1))
+    .replace("{m}", String(tut.STEPS.length));
+  elements.tutIcon.textContent = step.icon;
+  elements.tutStepTitle.textContent = t(`tut.s${state.tutorialStep}.title`);
+  elements.tutStepDetail.textContent = t(`tut.s${state.tutorialStep}.detail`);
+  elements.tutPrimary.hidden = state.tutorialStep !== 0;
+}
+
+let dashboardPeriod = 30;
+let dashboardSignature = null;
+
+function renderDashboard() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  if (!state) {
+    if (elements.dashTrends)
+      elements.dashTrends.innerHTML =
+        '<div class="leaderboard-empty">Panel için oyuna başla.</div>';
+    if (elements.dashFactionsList) elements.dashFactionsList.innerHTML = "";
+    if (elements.dashRivalsList) elements.dashRivalsList.innerHTML = "";
+    dashboardSignature = null;
+    return;
+  }
+  const factionValues = Object.values(state.factions ?? {}).join(",");
+  const rivalScores = (state.rivals ?? []).map((r) => r.score).join(",");
+  const signature = `${dashboardPeriod}|${state.day}|${state.history?.length ?? 0}|${state.money}|${state.stability}|${factionValues}|${rivalScores}|${t("dash.eyebrow")}`;
+  if (signature === dashboardSignature) return;
+  dashboardSignature = signature;
+
+  // Dönem düğmeleri
+  if (elements.dashPeriods) {
+    elements.dashPeriods.querySelectorAll("[data-period]").forEach((button) => {
+      button.classList.toggle(
+        "active",
+        Number(button.dataset.period) === dashboardPeriod,
+      );
+    });
+  }
+
+  // Trenler: pencere içindeki seri + yön oku
+  const trends = [
+    { key: "money", label: "HAZİNE", icon: "$" },
+    { key: "food", label: "GIDA", icon: "✳" },
+    { key: "science", label: "BİLİM", icon: "⌬" },
+    { key: "stability", label: "İSTİKRAR", icon: "⚖" },
+  ];
+  if (elements.dashTrends) {
+    elements.dashTrends.innerHTML = trends
+      .map((trend) => {
+        const series = historySeries(state.history, trend.key).slice(
+          -dashboardPeriod,
+        );
+        if (!series.length)
+          return `<div class="dash-trend"><span class="dash-trend-label"><i aria-hidden="true">${trend.icon}</i>${trend.label}</span><span class="dash-trend-delta">—</span></div>`;
+        const first = series[0];
+        const latest = series[series.length - 1];
+        const delta = latest - first;
+        const dir = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+        const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "＝";
+        const points = sparklinePoints(series, 150, 36);
+        return `<div class="dash-trend">
+          <span class="dash-trend-label"><i aria-hidden="true">${trend.icon}</i>${trend.label}</span>
+          <svg class="dash-spark ${dir}" viewBox="0 0 150 36" preserveAspectRatio="none" role="img" aria-label="${trend.label} ${dashboardPeriod} günlük eğilim"><polyline points="${points}" vector-effect="non-scaling-stroke"></polyline></svg>
+          <span class="dash-trend-meta"><strong>${formatNumber(latest)}</strong><span class="dash-trend-delta ${dir}">${arrow} ${formatNumber(Math.abs(delta))}</span></span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  // Hizip özeti
+  if (elements.dashFactionsList) {
+    const factions = globalThis.YeniUfuklarData.factions;
+    elements.dashFactionsList.innerHTML = factions.FACTIONS.map((faction) => {
+      const value = Math.round(state.factions?.[faction.id] ?? 50);
+      const tone =
+        value >= factions.BONUS_THRESHOLD
+          ? "good"
+          : value <= factions.STRIKE_THRESHOLD
+            ? "bad"
+            : "mid";
+      return `<div class="dash-faction-row">
+        <span class="dash-faction-name">${faction.icon} ${escapeHtml(t(`fac.${faction.id}`))}</span>
+        <span class="dash-faction-bar"><i class="${tone}" data-value="${value}"></i></span>
+        <strong class="dash-faction-value ${tone}">${value}%</strong>
+      </div>`;
+    }).join("");
+    // Genişlikler CSSOM ile (CSP style-src 'self' → HTML style öznitesi yasak)
+    elements.dashFactionsList
+      .querySelectorAll(".dash-faction-bar i[data-value]")
+      .forEach((fill) => {
+        fill.style.width = `${fill.dataset.value}%`;
+      });
+  }
+
+  // Rakip karşılaştırması (oyuncu + rakipler)
+  if (elements.dashRivalsList) {
+    const rows = [
+      {
+        flag: state.flag ?? "🏳",
+        name: t("dash.you"),
+        score: scoreFor(state),
+        money: state.money,
+        tech: state.tech,
+        you: true,
+      },
+      ...(state.rivals ?? []).map((rival) => ({
+        flag: rival.flag ?? "🏳",
+        name: rival.name ?? rival.id,
+        score: Math.round(rival.score ?? 0),
+        money: Math.round(rival.money ?? 0),
+        tech: rival.tech ?? 0,
+        you: false,
+      })),
+    ].sort((a, b) => b.score - a.score);
+    elements.dashRivalsList.innerHTML = rows
+      .map(
+        (row, index) => `<div class="dash-rival-row${row.you ? " you" : ""}">
+        <span class="dash-rival-rank">${index + 1}</span>
+        <span class="dash-rival-name">${escapeHtml(row.flag)} ${escapeHtml(row.name)}</span>
+        <span class="dash-rival-score">${formatNumber(row.score)}</span>
+        <span class="dash-rival-sub">¤${formatNumber(row.money)} · ⚙${row.tech}</span>
+      </div>`,
+      )
+      .join("");
+  }
+}
+
+function renderRoutes() {
+  if (!state || !elements.routesList) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  data.routes.normalizeState(state);
+  const signature = `${state.routes
+    .map(
+      (route) =>
+        `${route.countryId}:${route.active}:${route.protected}:${route.warCut}`,
+    )
+    .join("|")}|${state.day}|${i18n.t("route.label")}`;
+  if (elements.routesList.dataset.signature === signature) return;
+  elements.routesList.dataset.signature = signature;
+  const makeButton = (route, action, label) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ghost-button";
+    button.dataset.route = route.countryId;
+    button.dataset.routeAction = action;
+    button.textContent = label;
+    return button;
+  };
+  elements.routesList.replaceChildren(
+    ...state.routes.map((route) => {
+      const country = countryById(route.countryId);
+      const war = data.routes.atWar(state, route.countryId);
+      const row = document.createElement("div");
+      row.className = "route-row";
+      const name = document.createElement("span");
+      name.className = "route-name";
+      name.textContent = `${country?.flag ?? ""} ${country?.shortName ?? route.countryId}`;
+      const status = document.createElement("span");
+      const statusKind = route.protected
+        ? "protected"
+        : route.active
+          ? "active"
+          : "cut";
+      status.className = `route-status route-status--${statusKind}`;
+      status.textContent = route.protected
+        ? i18n.t("route.protected")
+        : route.active
+          ? i18n.t("route.active")
+          : war && route.warCut
+            ? i18n.t("route.warCut")
+            : i18n.t("route.cut");
+      const actions = document.createElement("span");
+      actions.className = "route-actions";
+      if (route.protected) {
+        actions.append(makeButton(route, "cut", i18n.t("route.cutBtn")));
+      } else if (war && !route.active) {
+        actions.append(
+          makeButton(route, "protect", i18n.t("route.protectBtn")),
+        );
+      } else if (route.active) {
+        actions.append(makeButton(route, "cut", i18n.t("route.cutBtn")));
+      } else {
+        actions.append(makeButton(route, "open", i18n.t("route.openBtn")));
+      }
+      row.append(name, status, actions);
+      return row;
+    }),
+  );
+}
+
+function renderFactions() {
+  if (!state || !elements.factionsList) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  data.factions.normalizeState(state);
+  const signature = `${data.factions.FACTIONS.map(
+    (faction) => `${faction.id}:${state.factions[faction.id]}`,
+  ).join("|")}|${i18n.t("fac.title")}`;
+  if (elements.factionsList.dataset.signature !== signature) {
+    elements.factionsList.dataset.signature = signature;
+    elements.factionsList.replaceChildren(
+      ...data.factions.FACTIONS.map((faction) => {
+        const value = Math.round(state.factions[faction.id]);
+        const row = document.createElement("div");
+        row.className = "faction-row";
+        row.dataset.faction = faction.id;
+        const label = document.createElement("span");
+        label.className = "faction-name";
+        label.textContent = `${faction.icon} ${i18n.t(`fac.${faction.id}`)}`;
+        const bar = document.createElement("div");
+        bar.className = "faction-bar";
+        bar.setAttribute("role", "img");
+        bar.setAttribute(
+          "aria-label",
+          `${i18n.t(`fac.${faction.id}`)} ${value}%`,
+        );
+        const fill = document.createElement("i");
+        fill.style.width = `${value}%`;
+        if (value >= data.factions.BONUS_THRESHOLD)
+          fill.className = "faction-bar--bonus";
+        else if (value <= data.factions.STRIKE_THRESHOLD)
+          fill.className = "faction-bar--risk";
+        bar.append(fill);
+        const num = document.createElement("strong");
+        num.className = "faction-value";
+        num.textContent = `${value}%`;
+        row.append(label, bar, num);
+        return row;
+      }),
+    );
+  }
+  const selector = elements.facMinister;
+  if (selector) {
+    const options = [...selector.options];
+    if (options.length !== data.factions.FACTIONS.length) {
+      selector.replaceChildren(
+        ...data.factions.FACTIONS.map(
+          (faction) => new Option(i18n.t(`fac.${faction.id}`), faction.id),
+        ),
+      );
+    } else {
+      options.forEach((option, index) => {
+        option.textContent = i18n.t(`fac.${data.factions.FACTIONS[index].id}`);
+      });
+    }
+  }
+  const can = data.factions.canAppoint(state);
+  elements.facAppoint.disabled = !can;
+  elements.facAppointNote.textContent = can
+    ? i18n.t("fac.appointReady")
+    : i18n
+        .t("fac.appointNext")
+        .replace(
+          "{n}",
+          String(state.ministerDay + data.factions.MINISTER_INTERVAL),
+        );
+}
+
+function renderAlerts() {
+  if (activeSideTab !== "kronik" || !elements.alertsList) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const muteLabel = i18n.t("alerts.muteLabel");
+  const mutesSignature = `${data.alerts.TYPES.map(
+    (type) => `${type}:${data.alerts.isMuted(type)}`,
+  ).join("|")}|${muteLabel}`;
+  if (elements.alertsMutes.dataset.signature !== mutesSignature) {
+    elements.alertsMutes.dataset.signature = mutesSignature;
+    elements.alertsMutes.replaceChildren(
+      ...data.alerts.TYPES.map((type) => {
+        const label = document.createElement("label");
+        label.className = "alert-mute";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.dataset.alertType = type;
+        box.checked = data.alerts.isMuted(type);
+        const text = document.createElement("span");
+        text.textContent = i18n.t(`alerts.type.${type}`);
+        label.append(box, text);
+        return label;
+      }),
+    );
+  }
+  const entries = data.alerts.getHistory();
+  const signature = `${entries
+    .map((entry) => `${entry.day}|${entry.type}|${entry.param}`)
+    .join("\u241f")}|${i18n.t("alerts.title")}`;
+  if (elements.alertsList.dataset.signature !== signature) {
+    elements.alertsList.dataset.signature = signature;
+    elements.alertsList.replaceChildren(
+      ...entries
+        .slice()
+        .reverse()
+        .map((entry) => {
+          const item = document.createElement("li");
+          item.className = `alerts-item alerts-item--${entry.type}`;
+          const day = document.createElement("span");
+          day.className = "chronicle-day";
+          day.textContent = i18n
+            .t("kronik.dayLabel")
+            .replace("{n}", String(entry.day));
+          const text = document.createElement("span");
+          text.textContent = i18n
+            .t(`alerts.${entry.type}`)
+            .replace("{n}", String(entry.param ?? ""));
+          item.append(day, text);
+          return item;
+        }),
+    );
+  }
+  const isEmpty = entries.length === 0;
+  elements.alertsEmpty.hidden = !isEmpty;
+  elements.alertsList.hidden = isEmpty;
 }
 
 function renderHistory() {
@@ -268,27 +888,42 @@ function syncAchievements() {
     if (achievement)
       addEvent(
         achievement.icon,
-        `Başarım: ${achievement.title}`,
-        achievement.description,
+        i18nApiT("ach.prefix").replace(
+          "{title}",
+          i18nApiPick(achievement.title),
+        ),
+        i18nApiPick(achievement.description),
       );
   });
   const latest = achievementById(fresh[fresh.length - 1]);
   if (latest) {
-    showToast(`Yeni başarım açıldı: ${latest.icon} ${latest.title}`);
+    showToast(
+      i18nApiT("ach.newUnlocked")
+        .replace("{icon}", latest.icon)
+        .replace("{title}", i18nApiPick(latest.title)),
+    );
     playSfx("achievement");
   }
   renderAchievements();
 }
 
 function renderAchievements() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const unlocked = Array.isArray(state?.achievements) ? state.achievements : [];
   elements.achievementCount.textContent = `${unlocked.length}/${achievements.length}`;
   elements.achievementList.innerHTML = achievements
     .map((achievement) => {
       const owned = unlocked.includes(achievement.id);
-      return `<div class="achievement-chip${owned ? " unlocked" : ""}" title="${escapeHtml(achievement.description)}">
+      const masked = Boolean(achievement.hidden) && !owned;
+      const title = masked
+        ? t("ach.hiddenTitle")
+        : i18nApiPick(achievement.title);
+      const description = masked
+        ? t("ach.hiddenDesc")
+        : i18nApiPick(achievement.description);
+      return `<div class="achievement-chip${owned ? " unlocked" : ""}${masked ? " hidden-achievement" : ""}" title="${escapeHtml(description)}">
       <span class="achievement-icon" aria-hidden="true">${owned ? achievement.icon : "🔒"}</span>
-      <span class="achievement-copy"><strong>${escapeHtml(achievement.title)}</strong><small>${escapeHtml(achievement.description)}</small></span>
+      <span class="achievement-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></span>
     </div>`;
     })
     .join("");
@@ -303,7 +938,7 @@ function renderAdvisor() {
   }
   elements.advisorTip.innerHTML = `<div class="advisor-card">
     <span class="advisor-icon" aria-hidden="true">${tip.icon}</span>
-    <span class="advisor-copy"><strong>${escapeHtml(tip.title)}</strong><small>${escapeHtml(tip.detail)}</small></span>
+    <span class="advisor-copy"><strong>${escapeHtml(i18nApiPick(tip.title))}</strong><small>${escapeHtml(i18nApiPick(tip.detail))}</small></span>
   </div>`;
 }
 
@@ -380,6 +1015,12 @@ function render() {
     renderHistory();
     renderAchievements();
     renderAdvisor();
+    renderFactions();
+    renderRoutes();
+    renderDashboard();
+    renderTutorial();
+    renderChronicle();
+    renderAlerts();
     return;
   }
   const country = countryById(state.countryId);
@@ -394,7 +1035,12 @@ function render() {
   );
   elements.pauseButton.title = state.paused ? "Devam et" : "Duraklat";
   elements.status.classList.toggle("live", !state.paused && !state.ended);
-  elements.status.innerHTML = `<i></i> ${state.ended ? "DÖNEM BİTTİ" : state.paused ? "DURAKLATILDI" : "CANLI"}`;
+  const statusText = state.ended
+    ? i18nApiT("status.ended")
+    : state.paused
+      ? i18nApiT("status.paused")
+      : i18nApiT("status.live");
+  elements.status.innerHTML = `<i></i> ${escapeHtml(statusText)}`;
   elements.profileFlag.textContent = country.flag;
   elements.profileCountry.textContent = country.shortName;
   elements.profileCapital.textContent = country.capital;
@@ -435,6 +1081,12 @@ function render() {
   renderHistory();
   renderAchievements();
   renderAdvisor();
+  renderFactions();
+  renderRoutes();
+  renderDashboard();
+  renderTutorial();
+  renderChronicle();
+  renderAlerts();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {

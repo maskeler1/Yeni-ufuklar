@@ -4,10 +4,35 @@ const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
-const { writeSave: writeSaveFile, readSave: readSaveFile } = require("./electron/save-bridge.cjs");
+const {
+  writeSave: writeSaveFile,
+  saveFileFor,
+  writeSaveAsync,
+  readSaveAsync,
+} = require("./electron/save-bridge.cjs");
+const fs = require("node:fs");
 
 const saveDirectory = () => path.join(app.getPath("userData"), "saves");
-ipcMain.on("game-save", (event, slot, payload) => {
+// Denetim P2: kayıt/yükleme asenkron invoke (ana süreci bloklamaz).
+ipcMain.handle("game-save", async (_event, slot, payload) => {
+  try {
+    await writeSaveAsync(saveDirectory(), slot, payload);
+    return { ok: true };
+  } catch (error) {
+    console.error("Game save failed:", error);
+    return { ok: false, error: error.message };
+  }
+});
+ipcMain.handle("game-load", async (_event, slot) => {
+  try {
+    return await readSaveAsync(saveDirectory(), slot);
+  } catch (error) {
+    console.error("Game load failed:", error);
+    return null;
+  }
+});
+// Acil senkron kayıt (pagehide): invoke sayfa kapanışına yetişmez.
+ipcMain.on("game-save-sync", (event, slot, payload) => {
   try {
     writeSaveFile(saveDirectory(), slot, payload);
     event.returnValue = { ok: true };
@@ -16,12 +41,12 @@ ipcMain.on("game-save", (event, slot, payload) => {
     event.returnValue = { ok: false, error: error.message };
   }
 });
-ipcMain.on("game-load", (event, slot) => {
+// Render döngüsüyle senkron varlık sorusu — yalnızca existsSync (ucuz).
+ipcMain.on("game-has", (event, slot) => {
   try {
-    event.returnValue = readSaveFile(saveDirectory(), slot);
-  } catch (error) {
-    console.error("Game load failed:", error);
-    event.returnValue = null;
+    event.returnValue = fs.existsSync(saveFileFor(saveDirectory(), slot));
+  } catch {
+    event.returnValue = false;
   }
 });
 function createWindow() {

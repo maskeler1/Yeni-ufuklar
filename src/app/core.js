@@ -10,6 +10,10 @@ const {
   SAVE_KEY,
   difficultySettings,
   MODES,
+  STORY_DAY_LIMIT,
+  SURVIVAL_PRESSURE_START,
+  SURVIVAL_PRESSURE_EVERY,
+  SURVIVAL_PRESSURE_HIT,
   DEFAULT_MODE,
   LEGACY_MODE,
   isMode,
@@ -64,6 +68,49 @@ const elements = {
   difficulty: document.querySelector("#difficulty-select"),
   modeSelect: document.querySelector("#mode-select"),
   taxPolicy: document.querySelector("#tax-policy"),
+  kronikType: document.querySelector("#kronik-type"),
+  kronikDay: document.querySelector("#kronik-day"),
+  kronikClear: document.querySelector("#kronik-clear"),
+  kronikList: document.querySelector("#chronicle-list"),
+  kronikEmpty: document.querySelector("#chronicle-empty"),
+  kronikCount: document.querySelector("#kronik-count"),
+  alertsMutes: document.querySelector("#alerts-mutes"),
+  alertsList: document.querySelector("#alerts-list"),
+  alertsEmpty: document.querySelector("#alerts-empty"),
+  alertsClear: document.querySelector("#alerts-clear"),
+  spyCounterLevel: document.querySelector("#spy-counter-level"),
+  spyCounterBuy: document.querySelector("#spy-counter-buy"),
+  spyPending: document.querySelector("#spy-pending"),
+  factionsList: document.querySelector("#factions-list"),
+  facMinister: document.querySelector("#fac-minister"),
+  facAppoint: document.querySelector("#fac-appoint"),
+  facAppointNote: document.querySelector("#fac-appoint-note"),
+  routesList: document.querySelector("#routes-list"),
+  dashPeriods: document.querySelector(".dash-periods"),
+  themeButton: document.querySelector("#theme-button"),
+  tutPanel: document.querySelector("#tutorial-panel"),
+  chalDailyScenario: document.querySelector("#chal-daily-scenario"),
+  profileButton: document.querySelector("#profile-button"),
+  scenarioPicker: document.querySelector("#scenario-picker"),
+  profileDialog: document.querySelector("#profile-dialog"),
+  profileClose: document.querySelector("#profile-close"),
+  profileDone: document.querySelector("#profile-done"),
+  profileStats: document.querySelector("#profile-stats"),
+  chalDailyBest: document.querySelector("#chal-daily-best"),
+  chalDailyStart: document.querySelector("#chal-daily-start"),
+  chalWeeklyScenario: document.querySelector("#chal-weekly-scenario"),
+  chalWeeklyBest: document.querySelector("#chal-weekly-best"),
+  chalWeeklyStart: document.querySelector("#chal-weekly-start"),
+  tutProgress: document.querySelector("#tut-progress"),
+  tutIcon: document.querySelector("#tut-icon"),
+  tutStepTitle: document.querySelector("#tut-step-title"),
+  tutStepDetail: document.querySelector("#tut-step-detail"),
+  tutPrimary: document.querySelector("#tut-primary"),
+  tutSkip: document.querySelector("#tut-skip"),
+  themeIcon: document.querySelector("#theme-icon"),
+  dashTrends: document.querySelector("#dash-trends"),
+  dashFactionsList: document.querySelector("#dash-factions-list"),
+  dashRivalsList: document.querySelector("#dash-rivals-list"),
   policyDescription: document.querySelector("#policy-description"),
   newGame: document.querySelector("#new-game-button"),
   countryPill: document.querySelector("#country-pill"),
@@ -143,12 +190,17 @@ let currentEvent = null;
 let currentChoices = [];
 let saveWarningShown = false;
 let resultShown = false;
+let activeSideTab = "yonetim";
+let chronicleFilter = { type: "all", day: "" };
 
 // Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
 // seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).
 const eventFallbackChoice = {
-  title: "Beklemeyi seç",
-  detail: "Olayı izle; karar bir sonraki güne ertelenir.",
+  title: { tr: "Beklemeyi seç", en: "Choose to wait" },
+  detail: {
+    tr: "Olayı izle; karar bir sonraki güne ertelenir.",
+    en: "Watch the event; the decision is postponed to the next day.",
+  },
   effect: {},
 };
 
@@ -189,30 +241,53 @@ const fiscalPolicies = {
   },
 };
 
+// FAZ5: rota bazlı ticaret akışı — kesik rota0, koruma savaşta0.5.
+function routeIncome(game, treaties) {
+  const routesApi = globalThis.YeniUfuklarData?.routes;
+  if (!routesApi) return treaties.filter((entry) => entry.trade).length;
+  return treaties.reduce(
+    (sum, entry) =>
+      entry.trade ? sum + routesApi.flowFactor(game, entry.countryId) : sum,
+    0,
+  );
+}
+
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   const incomeMultiplier = game.multipliers?.money ?? 1;
   const energyMultiplier = game.multipliers?.energy ?? 1;
   const foodMultiplier = game.multipliers?.food ?? 1;
   const scienceMultiplier = game.multipliers?.science ?? 1;
+  // Denge (sonsuz mod): oyuncu geliri ve bilimi de rakiplerle aynı gün
+  // hızlanmasıyla büyür (1 + gün/300); yoksa ileri oyunda liderlik
+  // hiçbir stratejiyle ulaşılamaz (simülasyonla doğrulandı).
+  const daySpeed =
+    1 + (Number.isFinite(game.day) ? game.day : 1) / RIVAL_SPEED_DAY_FACTOR;
+  // FAZ4: memnun hizip bonusları (sanayiciler gelir, çiftçiler gıda,
+  // aydınlar bilim).
+  const factionBonus = globalThis.YeniUfuklarData.factions?.incomeBonus
+    ? globalThis.YeniUfuklarData.factions.incomeBonus(game)
+    : { money: 1, food: 1, science: 1 };
   return {
     money: Math.floor(
-      (20 +
-        game.industry * 13 +
-        treaties.filter((entry) => entry.trade).length * 5) *
+      (20 + game.industry * 13 + routeIncome(game, treaties) * 5) *
         incomeMultiplier *
+        daySpeed *
+        factionBonus.money *
         (difficultySettings[game.difficulty]?.playerIncome ?? 1) *
         (fiscalPolicies[game.taxPolicy]?.income ?? 1),
     ),
     energy: Math.floor(
       (game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier,
     ),
-    food: Math.floor((game.farms * 8 - 7) * foodMultiplier),
+    food: Math.floor((game.farms * 8 - 7) * foodMultiplier * factionBonus.food),
     science: Math.floor(
       (game.labs * 2 +
         game.tech +
         treaties.filter((entry) => entry.alliance).length * 3) *
-        scienceMultiplier,
+        scienceMultiplier *
+        daySpeed *
+        factionBonus.science,
     ),
   };
 }

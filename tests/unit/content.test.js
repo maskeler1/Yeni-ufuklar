@@ -45,10 +45,10 @@ const ALLOWED_EFFECTS = [
 ];
 const ALLOWED_EVENT_KEYS = ["money", "energy", "food", "science", "stability"];
 
-test("içerik hacmi genişletildi: 16 olay, 10 araştırma, 10 başarım", () => {
+test("içerik hacmi genişletildi: 16 olay, 10 araştırma, 25 başarım", () => {
   assert.equal(data.randomEvents.length, 16);
   assert.equal(data.researchTopics.length, 10);
-  assert.equal(data.achievements.length, 10);
+  assert.equal(data.achievements.length, 25);
 });
 
 test("araştırma ağacı bağlantılı, dengeli ve etki alanları geçerli", () => {
@@ -92,9 +92,16 @@ test("araştırma ağacı bağlantılı, dengeli ve etki alanları geçerli", ()
       true,
       `${topic.id} maliyeti pozitif olmalı`,
     );
-    assert.equal(typeof topic.name === "string" && topic.name.length > 0, true);
     assert.equal(
-      typeof topic.description === "string" && topic.description.length > 10,
+      typeof topic.name === "object" &&
+        topic.name.tr.length > 0 &&
+        topic.name.en.length > 0,
+      true,
+    );
+    assert.equal(
+      typeof topic.description === "object" &&
+        topic.description.tr.length > 10 &&
+        topic.description.en.length > 10,
       true,
     );
     maxDepth = Math.max(maxDepth, depthOf(topic));
@@ -113,43 +120,51 @@ test("araştırma ağacı bağlantılı, dengeli ve etki alanları geçerli", ()
 test("rastgele olaylar iki seçenekli ve etkileri izinli anahtarlarda", () => {
   for (const event of data.randomEvents) {
     assert.equal(
-      typeof event.title === "string" && event.title.length > 0,
+      typeof event.title === "object" &&
+        event.title.tr.length > 0 &&
+        event.title.en.length > 0,
       true,
     );
     assert.equal(
-      typeof event.description === "string" && event.description.length > 10,
+      typeof event.description === "object" &&
+        event.description.tr.length > 10 &&
+        event.description.en.length > 10,
       true,
     );
     assert.equal(
       event.choices.length >= 2,
       true,
-      `${event.title} en az 2 seçim sunmalı`,
+      `${event.title.tr} en az 2 seçim sunmalı`,
     );
     for (const choice of event.choices) {
       assert.equal(
-        typeof choice.title === "string" && choice.title.length > 0,
+        typeof choice.title === "object" &&
+          choice.title.tr.length > 0 &&
+          choice.title.en.length > 0,
         true,
       );
       assert.equal(
-        typeof choice.detail === "string" && choice.detail.length > 0,
+        typeof choice.detail === "object" &&
+          choice.detail.tr.length > 0 &&
+          choice.detail.en.length > 0,
         true,
       );
       const keys = Object.keys(choice.effect);
       assert.ok(
         keys.length > 0,
-        `${event.title}/${choice.title} etki içermeli`,
+        `${event.title.tr}/${choice.title.tr} etki içermeli`,
       );
       for (const key of keys) {
         assert.equal(
           ALLOWED_EVENT_KEYS.includes(key),
           true,
-          `${event.title}/${choice.title} geçersiz etki anahtarı: ${key}`,
+          `${event.title.tr}/${choice.title.tr} geçersiz etki anahtarı: ${key}`,
         );
         assert.equal(Number.isFinite(choice.effect[key]), true);
         assert.equal(
           Math.abs(choice.effect[key]) <= 200,
           true,
-          `${event.title}/${choice.title} etki sınırı aşıyor`,
+          `${event.title.tr}/${choice.title.tr} etki sınırı aşıyor`,
         );
       }
     }
@@ -184,7 +199,9 @@ test("başarım listesi 10 öğeli ve koşulları fonksiyon", () => {
       true,
     );
     assert.equal(
-      typeof achievement.title === "string" && achievement.title.length > 0,
+      typeof achievement.title === "object" &&
+        achievement.title.tr.length > 0 &&
+        achievement.title.en.length > 0,
       true,
     );
   }

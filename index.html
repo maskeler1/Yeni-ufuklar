@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="theme-color" content="#101815">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="description" content="Gerçek zamanlı ülke yönetimi ve strateji oyunu.">
@@ -23,8 +23,20 @@
     <script src="src/core/advisor.js" defer></script>
     <script src="src/core/sfx.js" defer></script>
     <script src="src/core/war.js" defer></script>
+    <script src="src/core/chronicle.js" defer></script>
+    <script src="src/core/alerts.js" defer></script>
+    <script src="src/core/espionage.js" defer></script>
+    <script src="src/core/factions.js" defer></script>
+    <script src="src/core/routes.js" defer></script>
+    <script src="src/core/crises.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="src/core/save-integrity.js" defer></script>
+    <script src="src/core/theme.js" defer></script>
+    <script src="src/core/tutorial.js" defer></script>
+    <script src="src/core/challenge.js" defer></script>
+    <script src="src/core/records.js" defer></script>
+    <script src="src/core/scenarios.js" defer></script>
+    <script src="src/core/telemetry.js" defer></script>
     <script src="src/core/i18n.js" defer></script>
     <script src="src/app/core.js" defer></script>
     <script src="src/app/render.js" defer></script>
@@ -62,7 +74,12 @@
             <span id="music-icon" aria-hidden="true">🎵</span>
           </button>
           <button class="small-action" id="lang-button" type="button" title="Dil" data-i18n-attr="title:lang.title">EN</button>
-          <span id="lang-notice" class="lang-notice" data-i18n="lang.contentNotice" role="status" aria-live="polite" hidden>Oyun içeriği Türkçe kalır</span>
+          <button class="icon-button" id="profile-button" type="button" aria-label="Profili aç" title="Profili aç" data-i18n-attr="aria-label:prof.openAria;title:prof.openAria">
+            <span aria-hidden="true">👤</span>
+          </button>
+          <button class="icon-button" id="theme-button" type="button" aria-label="Tema: koyu — açık moda geç" title="Tema: koyu — açık moda geç" data-i18n-attr="aria-label:theme.ariaDark;title:theme.ariaDark">
+            <span id="theme-icon" aria-hidden="true">☀</span>
+          </button>
           <label class="speed-control save-slot-control"><span class="eyebrow" data-i18n="save.label">KAYIT</span><select id="save-slot" aria-label="Kayıt yuvası" data-i18n-attr="aria-label:save.slotAria"><option value="1" data-i18n="slot.1">1. yuva</option><option value="2" data-i18n="slot.2">2. yuva</option><option value="3" data-i18n="slot.3">3. yuva</option><option value="auto" data-i18n="slot.auto">Otomatik</option></select></label>
           <button class="small-action" id="export-button" type="button" data-i18n="action.export">Dışa aktar</button>
           <button class="small-action" id="import-button" type="button" data-i18n="action.import">İçe aktar</button>
@@ -206,8 +223,29 @@
           <nav class="side-tabs" role="tablist" aria-label="Panel grupları" data-i18n-attr="aria-label:tabs.aria">
             <button class="side-tab active" type="button" role="tab" data-tab="yonetim" aria-selected="true" data-i18n="tab.yonetim">Yönetim</button>
             <button class="side-tab" type="button" role="tab" data-tab="gelism" aria-selected="false" data-i18n="tab.gelism">Gelişim</button>
+            <button class="side-tab" type="button" role="tab" data-tab="panel" aria-selected="false" data-i18n="tab.panel">Panel</button>
             <button class="side-tab" type="button" role="tab" data-tab="dunya" aria-selected="false" data-i18n="tab.dunya">Dünya</button>
+            <button class="side-tab" type="button" role="tab" data-tab="kronik" aria-selected="false" data-i18n="tab.kronik">Kronik</button>
           </nav>
+          <section class="panel tutorial-panel" data-group="yonetim" id="tutorial-panel" hidden>
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow" data-i18n="tut.eyebrow">ÖĞRETİCİ</p><h2 data-i18n="tut.title">İlk adımlar</h2></div>
+              <span class="tech-badge" id="tut-progress">1 / 5</span>
+            </div>
+            <div class="tutorial-body">
+              <span class="tutorial-icon" id="tut-icon" aria-hidden="true">👋</span>
+              <div class="tutorial-copy">
+                <strong id="tut-step-title">—</strong>
+                <small id="tut-step-detail">—</small>
+              </div>
+            </div>
+            <div class="tutorial-actions">
+              <button type="button" class="small-action" id="tut-primary" hidden data-i18n="tut.start">Başla</button>
+              <button type="button" class="ghost-button" id="tut-skip" data-i18n="tut.skip">Atla</button>
+            </div>
+            <span class="tutorial-note" id="tut-note" aria-live="polite" data-i18n="tut.note">Hedef: ilk10 gün içinde tamamla.</span>
+          </section>
+
           <section class="panel nation-panel" data-group="yonetim">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="profile.label">ULUS PROFİLİ</p><h2 data-i18n="profile.title">Yönetim merkezi</h2></div><span class="status-badge" id="status-badge"><i></i> <span data-i18n="profile.ready">HAZIR</span></span></div>
             <div class="nation-identity">
@@ -232,6 +270,17 @@
             </div>
           </section>
 
+          <section class="panel factions-panel" data-group="yonetim">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="fac.label">İÇ SİYASET</p><h2 data-i18n="fac.title">Hizipler</h2></div><span class="leader-icon" aria-hidden="true">⚖</span></div>
+            <div class="factions-list" id="factions-list"></div>
+            <div class="minister-row">
+              <label for="fac-minister" data-i18n="fac.appointLabel">Bakan atama</label>
+              <select id="fac-minister"></select>
+              <button type="button" class="ghost-button" id="fac-appoint" data-i18n="fac.appoint">Ata</button>
+              <span class="minister-note" id="fac-appoint-note" aria-live="polite"></span>
+            </div>
+          </section>
+
           <section class="panel advisor-panel" data-group="yonetim">
             <div class="panel-heading compact-heading">
               <div><p class="eyebrow" data-i18n="adv.label">STRATEJİ DANIŞMANI</p><h2 data-i18n="adv.title">Günün önerisi</h2></div>
@@ -246,26 +295,26 @@
             <div class="project-list">
               <button class="project-card" type="button" data-project="industry">
                 <span class="project-icon industry-icon">↗</span>
-                <span class="project-copy"><strong>Sanayi bölgesi</strong><small>Günlük gelirini artır</small><span class="project-cost">¤ 240 <i>·</i> ⚡ 30</span></span>
+                <span class="project-copy"><strong data-i18n="proj.industry.name">Sanayi bölgesi</strong><small data-i18n="proj.industry.sub">Günlük gelirini artır</small><span class="project-cost">¤ 240 <i>·</i> ⚡ 30</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
               <button class="project-card" type="button" data-project="power">
                 <span class="project-icon power-icon">ϟ</span>
-                <span class="project-copy"><strong>Enerji santrali</strong><small>Enerji üretimini artır</small><span class="project-cost">¤ 180 <i>·</i> ⚡ 10</span></span>
+                <span class="project-copy"><strong data-i18n="proj.power.name">Enerji santrali</strong><small data-i18n="proj.power.sub">Enerji üretimini artır</small><span class="project-cost">¤ 180 <i>·</i> ⚡ 10</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
               <button class="project-card" type="button" data-project="farm">
                 <span class="project-icon farm-icon">✳</span>
-                <span class="project-copy"><strong>Akıllı tarım</strong><small>Gıda üretimini artır</small><span class="project-cost">¤ 160 <i>·</i> ⚡ 20</span></span>
+                <span class="project-copy"><strong data-i18n="proj.farm.name">Akıllı tarım</strong><small data-i18n="proj.farm.sub">Gıda üretimini artır</small><span class="project-cost">¤ 160 <i>·</i> ⚡ 20</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
               <button class="project-card" type="button" data-project="lab">
                 <span class="project-icon lab-icon">⌬</span>
-                <span class="project-copy"><strong>Araştırma merkezi</strong><small>Bilim üretimini artır</small><span class="project-cost">¤ 280 <i>·</i> ⚡ 35</span></span>
+                <span class="project-copy"><strong data-i18n="proj.lab.name">Araştırma merkezi</strong><small data-i18n="proj.lab.sub">Bilim üretimini artır</small><span class="project-cost">¤ 280 <i>·</i> ⚡ 35</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
             </div>
-            <div class="investment-note"><span>ⓘ</span> Yatırımlar her gün kaynak üretir.</div>
+            <div class="investment-note"><span>ⓘ</span> <span data-i18n="proj.note">Yatırımlar her gün kaynak üretir.</span></div>
           </section>
 
           <section class="panel regions-panel" data-group="gelism">
@@ -281,10 +330,44 @@
             <div class="research-list" id="research-list"></div>
           </section>
 
+          <section class="panel dashboard-panel" data-group="panel">
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow" data-i18n="dash.eyebrow">GÖSTERGE PANELİ</p><h2 data-i18n="dash.title">Panel</h2></div>
+              <div class="dash-periods" role="group" data-i18n-attr="aria-label:dash.periodsAria">
+                <button type="button" class="dash-period active" data-period="30" data-i18n="dash.d30">30 gün</button>
+                <button type="button" class="dash-period" data-period="60" data-i18n="dash.d60">60 gün</button>
+                <button type="button" class="dash-period" data-period="120" data-i18n="dash.d120">120 gün</button>
+              </div>
+            </div>
+            <div class="dash-trends" id="dash-trends"></div>
+            <div class="dash-columns">
+              <div class="dash-block">
+                <span class="eyebrow" data-i18n="dash.factions">HİZİPLER</span>
+                <div class="dash-factions" id="dash-factions-list"></div>
+              </div>
+              <div class="dash-block">
+                <span class="eyebrow" data-i18n="dash.rivals">RAKİPLER</span>
+                <div class="dash-rivals" id="dash-rivals-list"></div>
+              </div>
+            </div>
+          </section>
+
           <section class="panel diplomacy-panel" data-group="dunya">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="dip.label">DIŞ İLİŞKİLER</p><h2 data-i18n="dip.title">Diplomasi masası</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
             <p class="panel-intro">Ticaret, güven ve bilim ortaklıkları kur.</p>
             <div class="diplomacy-list" id="diplomacy-list"></div>
+            <div class="spy-strip">
+              <div class="spy-counter">
+                <span data-i18n="spy.counter">Karşı istihbarat</span>
+                <strong id="spy-counter-level">—</strong>
+                <button type="button" class="ghost-button" id="spy-counter-buy" data-i18n="spy.counterBuy">Yatırım (¤200)</button>
+              </div>
+              <p class="spy-pending" id="spy-pending" aria-live="polite">Bekleyen operasyon yok.</p>
+            </div>
+            <div class="routes-strip">
+              <span class="eyebrow" data-i18n="route.label">TİCARET ROTALARI</span>
+              <div class="routes-list" id="routes-list"></div>
+            </div>
           </section>
 
           <section class="panel achievements-panel" data-group="gelism">
@@ -303,6 +386,31 @@
             <div class="leaderboard-footer"><span data-i18n="lb.powerIndex">GÜÇ ENDEKSİ</span><span><span data-i18n="lb.liveRanking">CANLI SIRALAMA</span> <i></i></span></div>
           </section>
 
+          <section class="panel chronicle-panel" data-group="kronik">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="kronik.label">OYUN KRONİĞİ</p><h2 data-i18n="kronik.title">Kronik</h2></div><span class="leader-icon" aria-hidden="true">📜</span></div>
+            <p class="panel-intro" data-i18n="kronik.intro">Olaylar, kararlar ve sonuçları kronolojik olarak.</p>
+            <div class="chronicle-filters">
+              <label class="chronicle-filter" for="kronik-type"><span data-i18n="kronik.filterType">Tür</span>
+                <select id="kronik-type"><option value="all" data-i18n="kronik.all">Tümü</option></select>
+              </label>
+              <label class="chronicle-filter" for="kronik-day"><span data-i18n="kronik.filterDay">Gün</span>
+                <input id="kronik-day" type="number" min="1" inputmode="numeric" placeholder="—" data-i18n-attr="placeholder:kronik.dayPlaceholder">
+              </label>
+              <button type="button" class="ghost-button" id="kronik-clear" data-i18n="kronik.clear">Temizle</button>
+              <span class="chronicle-count" id="kronik-count" aria-live="polite"></span>
+            </div>
+            <ol class="chronicle-list" id="chronicle-list"></ol>
+            <div class="chronicle-empty" id="chronicle-empty" data-i18n="kronik.empty">Henüz kayıt yok — oyun oynadıkça buraya düşer.</div>
+          </section>
+
+          <section class="panel alerts-panel" data-group="kronik">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="alerts.label">BİLDİRİMLER</p><h2 data-i18n="alerts.title">Uyarılar</h2></div><span class="leader-icon" aria-hidden="true">🔔</span></div>
+            <div class="alerts-mutes" id="alerts-mutes" role="group" data-i18n-attr="aria-label:alerts.muteLabel" aria-label="Uyarı susturma"></div>
+            <ol class="alerts-list" id="alerts-list"></ol>
+            <div class="alerts-empty" id="alerts-empty" data-i18n="alerts.empty">Henüz uyarı yok.</div>
+            <button type="button" class="ghost-button" id="alerts-clear" data-i18n="alerts.clear">Geçmişi temizle</button>
+          </section>
+
           <div class="shortcut-hint" role="note" aria-label="Klavye kısayolları" data-i18n-attr="aria-label:kb.aria">
             <span class="eyebrow" data-i18n="kb.label">KISAYOLLAR</span>
             <span><kbd>Boşluk</kbd> <span data-i18n="kb.pause">duraklat</span></span>
@@ -311,7 +419,7 @@
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
 
-          <div class="side-footer"><span><span data-i18n="brand.name">YENİ UFUKLAR</span> <b>0.4.0</b></span><span data-i18n="foot.tagline">Stratejini kur. Geleceği şekillendir.</span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">YENİ UFUKLAR</span> <b>0.5.0</b></span><span data-i18n="foot.tagline">Stratejini kur. Geleceği şekillendir.</span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -334,8 +442,31 @@
             <option value="endless" selected data-i18n="mode.endless">Sonsuz</option>
             <option value="challenge" data-i18n="mode.challenge">Meydan okuma</option>
             <option value="sandbox" data-i18n="mode.sandbox">Sandbox</option>
+            <option value="story" data-i18n="mode.story">Hikâye</option>
+            <option value="survival" data-i18n="mode.survival">Hayatta kalma</option>
           </select>
         </label>
+        <div class="scenario-picker" id="scenario-picker" role="group" aria-label="Başlangıç senaryosu" data-i18n-attr="aria-label:scen.aria">
+          <span class="eyebrow" data-i18n="scen.label">SENARYO</span>
+          <div class="scenario-options">
+            <button type="button" class="scenario-chip active" data-scenario="none" aria-pressed="true" data-i18n="scen.none">Yok</button>
+            <button type="button" class="scenario-chip" data-scenario="kriz" aria-pressed="false" data-i18n="scen.kriz">Krizde Ülke</button>
+            <button type="button" class="scenario-chip" data-scenario="zengin" aria-pressed="false" data-i18n="scen.zengin">Zengin İstikrarsız</button>
+          </div>
+        </div>
+        <div class="challenge-box" id="challenge-box">
+          <span class="eyebrow" data-i18n="chal.label">MEYDAN OKUMALAR</span>
+          <div class="challenge-row">
+            <div class="challenge-info"><strong id="chal-daily-name" data-i18n="chal.daily">Günlük</strong><small id="chal-daily-scenario">—</small></div>
+            <span class="challenge-best" id="chal-daily-best">—</span>
+            <button type="button" class="ghost-button" id="chal-daily-start" data-i18n="chal.start">Başla</button>
+          </div>
+          <div class="challenge-row">
+            <div class="challenge-info"><strong id="chal-weekly-name" data-i18n="chal.weekly">Haftalık</strong><small id="chal-weekly-scenario">—</small></div>
+            <span class="challenge-best" id="chal-weekly-best">—</span>
+            <button type="button" class="ghost-button" id="chal-weekly-start" data-i18n="chal.start">Başla</button>
+          </div>
+        </div>
         <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint" data-i18n-dynamic>Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı</span></span><button class="start-button" id="start-button" type="button" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
       </form>
     </dialog>
@@ -345,6 +476,22 @@
         <h2 id="event-title" data-i18n="event.title">Yeni bir gelişme</h2>
         <p id="event-description"></p>
         <div class="event-choices" id="event-choices"></div>
+      </div>
+    </dialog>
+    <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-dialog-title">
+      <div class="profile-shell">
+        <div class="setup-topline"><span class="setup-logo">N</span><span class="eyebrow" data-i18n="prof.eyebrow">OYUNCU PROFİLİ</span><button class="dialog-close" id="profile-close" type="button" aria-label="Pencereyi kapat" data-i18n-attr="aria-label:a11y.closeWindow">×</button></div>
+        <div class="setup-heading"><p class="eyebrow">★ <span class="heading-dot">·</span> <span data-i18n="prof.kicker">KARİYER VE REKORLAR</span></p><h2 id="profile-dialog-title" data-i18n="prof.title">Kariyerin</h2></div>
+        <div class="profile-stats" id="profile-stats"></div>
+        <div class="prof-telemetry">
+          <label class="choice">
+            <input type="checkbox" id="telemetry-toggle" />
+            <span id="telemetry-label" data-i18n="prof.telemetry">Hata günlüğü (yerel)</span>
+          </label>
+          <p class="choice-note" id="telemetry-desc" data-i18n="prof.telemetryDesc">Yerel kayıtlar; hiçbir veri ağa gönderilmez.</p>
+          <button class="small-action" id="telemetry-export" type="button" data-i18n="prof.telemetryExport" disabled>Günlüğü indir</button>
+        </div>
+        <div class="setup-footer"><button class="small-action" id="profile-done" type="button" data-i18n="action.close">Kapat</button></div>
       </div>
     </dialog>
     <dialog class="result-dialog" id="result-dialog" aria-labelledby="result-title" aria-describedby="result-summary" aria-modal="true">

@@ -8,7 +8,7 @@ const game = readGameBundle();
 
 test("olay penceresi soft-lock önleyici yedek seçeneğe sahip", () => {
   assert.match(game, /const eventFallbackChoice = \{/);
-  assert.match(game, /title: "Beklemeyi seç"/);
+  assert.match(game, /title: \{ tr: "Beklemeyi seç"/);
   assert.match(game, /effect: \{\}/);
   assert.match(
     game,

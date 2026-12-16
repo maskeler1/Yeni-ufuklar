@@ -1,0 +1,136 @@
+"use strict";
+
+// FAZ7 — Büyük krizler: rastgele olay katmanının ÜSTÜNDE seyrek, ağır
+// olaylar (deprem / salgın / ekonomik kriz). Yatırımları (bina seviyeleri)
+// doğrudan azaltır, istikrar/hazine/gıda-bilim vurur.30 gün bekleme +
+// %4 tetik olasılığı (15. günden itibaren).
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+
+  const TRIGGER_DAY = 15;
+  const COOLDOWN = 30;
+  const CHANCE = 0.04;
+  const BUILDING_CAP = 6;
+
+  const CRISIS_TYPES = [
+    {
+      id: "deprem",
+      icon: "🌍",
+      title: "Büyük deprem",
+      detail:
+        "Sanayi ve enerji altyapısı hasar gördü; acil yardım harcamaları hazineyi zorladı.",
+      toast: "Deprem oldu: altyapı hasarı ve acil harcama!",
+      effects: {
+        stability: -12,
+        money: -150,
+        food: -40,
+        buildings: { industry: -1, power: -1 },
+      },
+    },
+    {
+      id: "salgin",
+      icon: "🦠",
+      title: "Salgın",
+      detail:
+        "Salgın gıda stoklarını ve laboratuvarları vurdu; üretim yavaşladı.",
+      toast: "Salgın: gıda ve bilim üretimi çöktü!",
+      effects: {
+        stability: -10,
+        science: -40,
+        food: -60,
+        buildings: { farms: -1, labs: -1 },
+      },
+    },
+    {
+      id: "kriz",
+      icon: "📉",
+      title: "Ekonomik kriz",
+      detail: "Finansal çöküş hazineyi ve sanayiyi eritti; güven sarsıldı.",
+      toast: "Ekonomik kriz: hazine ve sanayi eridi!",
+      effects: {
+        stability: -15,
+        moneyPct: 0.15,
+        buildings: { industry: -1 },
+      },
+    },
+  ];
+
+  const isRecord = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+
+  function normalizeState(state) {
+    if (!isRecord(state)) return state;
+    if (!Number.isFinite(state.crisisLastDay) || state.crisisLastDay < 0)
+      state.crisisLastDay = 0;
+    return state;
+  }
+
+  function applyEffects(state, effects) {
+    const result = {
+      stabilityDelta: effects.stability ?? 0,
+      moneyDelta: effects.money ?? 0,
+      foodDelta: effects.food ?? 0,
+      scienceDelta: effects.science ?? 0,
+      buildings: {},
+    };
+    if (effects.moneyPct) {
+      result.moneyDelta -= Math.round(state.money * effects.moneyPct);
+    }
+    state.stability = Math.max(
+      0,
+      Math.min(100, state.stability + result.stabilityDelta),
+    );
+    state.money = Math.max(0, state.money + result.moneyDelta);
+    state.food = Math.max(0, (state.food ?? 0) + result.foodDelta);
+    state.science = Math.max(0, (state.science ?? 0) + result.scienceDelta);
+    for (const [key, delta] of Object.entries(effects.buildings ?? {})) {
+      if (!Number.isFinite(state[key])) continue;
+      const before = state[key];
+      state[key] = Math.max(0, Math.min(BUILDING_CAP, before + delta));
+      result.buildings[key] = state[key] - before;
+    }
+    return result;
+  }
+
+  // Tetik: gün ≥15, son krizden ≥30 gün, %4 olasılık. rng test için verilebilir.
+  function advance(state, rng = Math.random) {
+    if (!isRecord(state) || state.ended) return null;
+    const day = Number.isFinite(state.day) ? state.day : 1;
+    if (day < TRIGGER_DAY) return null;
+    const lastDay = Number.isFinite(state.crisisLastDay)
+      ? state.crisisLastDay
+      : 0;
+    // lastDay0 = henüz kriz olmadı → yalnız ilk eşik (15) geçerli;
+    // ilk krizden sonra30 gün bekleme uygulanır.
+    if (lastDay > 0 && day - lastDay < COOLDOWN) return null;
+    if (rng() >= CHANCE) return null;
+    const roll = rng();
+    const type =
+      CRISIS_TYPES[
+        Math.min(
+          CRISIS_TYPES.length - 1,
+          Math.floor(roll * CRISIS_TYPES.length),
+        )
+      ];
+    const outcome = applyEffects(state, type.effects);
+    state.crisisLastDay = day;
+    return {
+      kind: type.id,
+      icon: type.icon,
+      title: type.title,
+      detail: type.detail,
+      toast: type.toast,
+      ...outcome,
+    };
+  }
+
+  data.crises = {
+    TRIGGER_DAY,
+    COOLDOWN,
+    CHANCE,
+    CRISIS_TYPES,
+    normalizeState,
+    applyEffects,
+    advance,
+  };
+})(globalThis);

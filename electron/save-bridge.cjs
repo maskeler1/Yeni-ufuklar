@@ -21,7 +21,9 @@ function assertPayload(payload) {
   const parsed = JSON.parse(payload);
   if (
     !parsed ||
-    (parsed.version !== 1 && parsed.version !== 2) ||
+    (parsed.version !== 1 &&
+      parsed.version !== 2 &&
+      parsed.version !== 3) ||
     !parsed.state
   )
     throw new Error("Invalid save data");
@@ -43,4 +45,34 @@ function readSave(directory, slot) {
   return fs.existsSync(target) ? fs.readFileSync(target, "utf8") : null;
 }
 
-module.exports = { VALID_SLOTS, MAX_PAYLOAD, saveFileFor, assertPayload, writeSave, readSave };
+// Denetim P2: ana süreçte bloklayıcı olmayan asenkron varyantlar.
+async function writeSaveAsync(directory, slot, payload) {
+  assertPayload(payload);
+  await fs.promises.mkdir(directory, { recursive: true });
+  const target = saveFileFor(directory, slot);
+  const temporary = target + ".tmp";
+  await fs.promises.writeFile(temporary, payload, "utf8");
+  await fs.promises.rename(temporary, target);
+  return target;
+}
+
+async function readSaveAsync(directory, slot) {
+  const target = saveFileFor(directory, slot);
+  try {
+    return await fs.promises.readFile(target, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+module.exports = {
+  VALID_SLOTS,
+  MAX_PAYLOAD,
+  saveFileFor,
+  assertPayload,
+  writeSave,
+  readSave,
+  writeSaveAsync,
+  readSaveAsync,
+};

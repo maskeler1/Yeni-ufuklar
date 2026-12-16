@@ -56,16 +56,35 @@ function baseState(overrides = {}) {
 }
 
 test("başarım tanımları eksiksiz ve benzersizdir", () => {
-  assert.equal(data.achievements.length, 10);
+  assert.equal(data.achievements.length, 25);
   const ids = data.achievements.map((achievement) => achievement.id);
   assert.equal(new Set(ids).size, ids.length);
 
   for (const achievement of data.achievements) {
-    assert.equal(typeof achievement.title, "string");
-    assert.equal(typeof achievement.description, "string");
+    // FAZ18: çift dilli içerik — her iki dil de dolu olmalı
+    assert.equal(typeof achievement.title, "object");
+    assert.equal(typeof achievement.description, "object");
+    assert.ok(achievement.title.tr.length > 0);
+    assert.ok(achievement.title.en.length > 0);
+    assert.ok(achievement.description.tr.length > 0);
+    assert.ok(achievement.description.en.length > 0);
     assert.equal(typeof achievement.icon, "string");
     assert.equal(typeof achievement.check, "function");
-    assert.ok(achievement.title.length > 0);
+  }
+  // FAZ11 kategori dağılımı: mod/zorluk/gizli en azlarından zengin
+  const byCategory = (category) =>
+    data.achievements.filter(
+      (achievement) => achievement.category === category,
+    );
+  assert.ok(byCategory("mod").length >= 3, "en az3 mod başarımı");
+  assert.ok(byCategory("zorluk").length >= 3, "en az3 zorluk başarımı");
+  const hidden = data.achievements.filter(
+    (achievement) => achievement.hidden === true,
+  );
+  assert.ok(hidden.length >= 4, "en az4 gizli başarım");
+  for (const achievement of hidden) {
+    assert.equal(achievement.category, "gizli");
+    assert.equal(typeof achievement.check, "function");
   }
 });
 
