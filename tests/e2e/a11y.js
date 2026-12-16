@@ -52,6 +52,25 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
     JSON.stringify(gameViolations),
   );
 
+  // Denetim P1: açık temada da kontrast korunur (tara ve geri dön).
+  await page.click("#theme-button");
+  await page.waitForTimeout(150);
+  const lightTheme = await page.evaluate(
+    () => document.documentElement.dataset.theme,
+  );
+  const lightViolations = await scan();
+  add(
+    "Açık temada ciddi/kritik axe ihlali yok",
+    lightTheme === "light" && serious(lightViolations).length === 0,
+    `tema=${lightTheme} ${JSON.stringify(lightViolations)}`,
+  );
+  await page.click("#theme-button");
+  await page.waitForTimeout(150);
+  const restoredTheme = await page.evaluate(
+    () => document.documentElement.dataset.theme,
+  );
+  add("Tema koyuya geri döndü", restoredTheme === "dark", `=${restoredTheme}`);
+
   // Mod seçimi + rekor ekranı ARIA
   const aria = await page.evaluate(() => ({
     modeDescribedby: document

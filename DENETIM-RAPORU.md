@@ -111,3 +111,33 @@ uygulama durumuyla işaretlidir; P3 maddeleri not olarak kaldı.
 **Sonuç:**4 madde uygulandı ve gate'lerden geçti (`b1e1eca`). Push için
 ayrı onay + kimlik gerekir; P3 maddeleri (xvfb, gorsel-CI, Node20 notu,
 denge ayarı) bilinçli olarak bekletildi.
+
+
+---
+
+## 3. TUR — Arayüz yenilemesi + altın palet sonrası (aynı gün)
+
+Yenileme (`0a38c5b` neon/cam + `e3a2305` altın palet) sonrası taze
+doğrulama: **lint · unit143 · faz1-4 (30/21/20/19) · final21 ·
+ozellikler55 (Madde…20/20) · a11y6 · gorsel13 · format:check** — hepsi
+yeşil. Ek taramalar: SW (ağ-öncelikli + hash önbellek + güncelleme
+bildirimi ✔), STATE_KEYS story/survival ✔, save-bridge v1+v2+v3 ✔,
+CI set = spec set (final.js CI'da en sonda) ✔, upload-artifact7
+workflow'da ✔, README'de görsel yok (eski arayüz riski yok) ✔,
+statik TR metin0 ✔.
+
+### Tespitler (öncelik sırası)
+
+| # | Öncelik | Bulgu | Somut düzeltme |
+|---|---|---|---|
+| 1 | **P1** | **Açık temada oyun ekranı6 ciddi kontrast ihlali** (axe: `color-contrast`, ilk `#save-button`) + **h1 gradyanı beyaz üzerinde soluk** (görsel kanıt: `ekran-acik-tema.png`). Nedeni: yenilemede sabit açık renkler (`#c6d1ec`, `#dce6ff`, `#cbd6ef`…) açık zeminde kayboldu; h1 gradyanı koyu için tasarlandı. a11y e2e **yalnız koyu** temayı tarıyor — açık tema kapsam dışı. | (a) `:root[data-theme="light"]` bloğuna ihlal eden kurallar için koyu metin eşdeğerleri + h1 için açık tema gradyanı (koyu mürekkep→koyu teal). (b) `a11y.js`'e tema döngüsü: tara → `#theme-button` → tekrar tara → geri al (kalıcı koruma). ~30 satır. |
+| 2 | **P1 (aksiyon)** | **2 commit push bekliyor** (`0a38c5b`, `e3a2305`); CI yenileme üzerinde hiç koşmadı (son yeşil CI redesign öncesi). | Kullanıcı onayı + taze PAT (`repo`+`workflow`) ile push; CI (e2e+build×2+audit) izlenir. |
+| 3 | P2 | `gorsel.js` CI'da koşmuyor (bilinçli "yerel" kararı dokümante). | İstenirse: baseline'ları repo'ya commit + `e2e.yml`'e adım + Linux font farkı için SSIM/pixel toleransı; ya da karar kalıcıleştirilir. |
+| 4 | P3 | Mobil performans: `background-attachment: fixed` (aurora) +17 `backdrop-filter` — düşük güçlü cihazda kaydırma boyaması. | `@media (max-width:6000px)` yerine600px'de `background-attachment: scroll`; mobilde blur `6px`e düşür veya yalnız büyük panellerde tut. |
+| 5 | P3 | Yerel Node **v20.20.2**, `engines`22+ (CI22 ✔; testler20'de yeşil). | Yerel Node22+ kur veya README/CONTRIBUTING'e "yerel20'de de geçer" notu. |
+| 6 | P3 | CI'da `final.js` spec sırasından farklı yerde (en sonda özet kapı). Set aynı. | İstenirse `e2e.yml`'de final'i faz4'ün sonrasına taşı. |
+| 7 | P3 | Oynanış dengesi (kriz/hizip/casusluk frekansları) —2. tur P3-8, onaylanmadı. |100-gün simsülasyon log'u + frekans raporu → eşik ayarı. |
+| 8 | P3 | README'de yeni arayüz görseli yok (opsiyonel). | `ekran-gorseli.png`'yi `docs/`a alıp README'ye bağla. |
+
+**Onay bekleyenler:** #1 (P1 düzeltme) ve #2 (push) — sırayla ya da
+birlikte uygulanabilir; P3'ler bilinçli olarak bekletildi.

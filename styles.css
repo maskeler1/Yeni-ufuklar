@@ -1351,6 +1351,36 @@ h1 {
     var(--bg);
 }
 
+/* ——— Denetim P1: yenilemeden gelen sabit açık metinler açık temada
+   koyu mürekkebe döner (axe color-contrast + görsel okunabilirlik). ——— */
+:root[data-theme="light"] h1 {
+  background: linear-gradient(100deg, #16233f 15%, #0e7a70 55%, #8a5a00 95%);
+}
+:root[data-theme="light"] .small-action {
+  color: #33415e;
+}
+:root[data-theme="light"] .small-action:hover:not(:disabled) {
+  color: var(--green-deep);
+}
+:root[data-theme="light"] .resource-caption b {
+  color: #33415e;
+}
+:root[data-theme="light"] .nation-stats strong {
+  color: #1c2942;
+}
+:root[data-theme="light"] .project-cost {
+  color: #33415e;
+}
+:root[data-theme="light"] .leader-country {
+  color: #2c3a58;
+}
+:root[data-theme="light"] .leader-score {
+  color: #1c2942;
+}
+:root[data-theme="light"] .side-footer b {
+  color: #55637f;
+}
+
 /* Ülke paletleri — birincil vurgu (--green ailesi) ülkeye göre kayar.
    Açık temada ayrıca kontrastlı varyantları zorunlu. */
 :root[data-palette="turkiye"] {
