@@ -1825,7 +1825,10 @@ test("FAZ9 — tema: açık/koyu, ülke paletleri, tarayıcı saklama", () => {
   assert.match(css, /:root\[data-theme="light"\]/);
   assert.match(css, /:root\[data-palette="turkiye"\]/);
   assert.match(css, /:root\[data-theme="light"\]\[data-palette="brezilya"\]/);
-  assert.match(css, /--orange: #eb9a5e/);
+  // Kök palet tüm vurgu değişkenlerini içerir (değer yenilenbilir)
+  for (const token of ["--orange", "--green", "--mint", "--amber", "--red"]) {
+    assert.match(css, new RegExp(`${token}: #[0-9a-f]{6}`), `${token} hex`);
+  }
   // storage anahtarı tutarlı
   assert.equal(theme.STORAGE_KEY, "yeni-ufuklar-theme");
 });
