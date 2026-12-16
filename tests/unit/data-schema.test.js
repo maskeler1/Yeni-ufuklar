@@ -1050,7 +1050,7 @@ test("performans: tarihçe çizim throttling ve ölçüm sayaçları", () => {
   assert.match(game, /historySignature/);
   assert.match(
     game,
-    /Number\(elements\.speed\.value\) === 4 && state\.day >= 200/,
+    /Number\(elements\.speed\.value\) === 2 && state\.day >= 200/,
   );
   assert.match(game, /now - historyDrawAt < 2000/);
   assert.match(

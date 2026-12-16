@@ -157,9 +157,17 @@ const { openGame, report } = require("./harness");
   );
 
   // 6) Hız kontrolü
-  await page.selectOption("#speed-select", "4");
+  await page.selectOption("#speed-select", "2");
   const speed = await page.inputValue("#speed-select");
-  add("Hız kontrolü çalışıyor", speed === "4", speed);
+  add("Hız kontrolü çalışıyor (yalnız1×/2×)", speed === "2", speed);
+  const speedOptions = await page.$$eval("#speed-select option", (os) =>
+    os.map((o) => o.value),
+  );
+  add(
+    "Hız seçenekleri yalnız1× ve2×",
+    JSON.stringify(speedOptions) === '["1","2"]',
+    JSON.stringify(speedOptions),
+  );
 
   // 7) Kamera/görünüm: tüm paneller render edildi mi
   const panels = await page.evaluate(() => ({
@@ -232,9 +240,12 @@ const { openGame, report } = require("./harness");
     JSON.stringify(invest),
   );
 
-  // 9) Hız kısayolları:1/2/3 kademe seçer (3 → 4×); odak düğmedeyken
-  // kısayol tetiklenmez, blur sonrası4× gelir ve oyun donmaz.
+  // 9) Hız kısayolları: 1/2 kademe seçer; 3 artık hız seçmez (oyun donmaz).
   await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("2");
+  const speedAfter2 = await page.evaluate(
+    () => document.querySelector("#speed-select").value,
+  );
   await page.keyboard.press("3");
   const speedAfter3 = await page.evaluate(
     () => document.querySelector("#speed-select").value,
@@ -244,8 +255,13 @@ const { openGame, report } = require("./harness");
     () => document.querySelector("#speed-select").value,
   );
   add(
-    "Hız kısayolu 3 → 4× seçiyor (oyun donmuyor)",
-    speedAfter3 === "4",
+    "Hız kısayolu 2 → 2× seçiyor",
+    speedAfter2 === "2",
+    `=${JSON.stringify(speedAfter2)}`,
+  );
+  add(
+    "Hız kısayolu 3 → hızı değiştirmez (kademe yalnız 1/2)",
+    speedAfter3 === "2",
     `=${JSON.stringify(speedAfter3)}`,
   );
   add(

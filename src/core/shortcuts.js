@@ -8,7 +8,7 @@
     Spacebar: "toggle-pause",
     1: "speed-1",
     2: "speed-2",
-    3: "speed-4", // 3. kademe4× (seçenekler1/2/4 — "3" select.value'ı "" yapıyordu)
+    // Yalnız1× ve2× kademesi var; "3" artık hız seçmez (oyun hızı1/2).
     s: "save",
     S: "save",
     l: "load",

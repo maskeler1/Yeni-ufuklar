@@ -4,6 +4,8 @@ let selectedScenarioId = "none";
 
 function startGame() {
   if (!selectedCountryId) return;
+  // Yeni oyun her zaman1× hızda başlar (ekgeçici: kullanıcı hızı sonra seçer).
+  elements.speed.value = "1";
   const country = countryById(selectedCountryId);
   state = {
     ...country,
@@ -978,9 +980,7 @@ function applyLoadedGame(saved) {
     saved.events,
     state.day,
   );
-  elements.speed.value = ["1", "2", "4"].includes(saved.speed)
-    ? saved.speed
-    : "1";
+  elements.speed.value = ["1", "2"].includes(saved.speed) ? saved.speed : "1";
   elements.difficulty.value = state.difficulty;
   selectedCountryId = state.countryId;
   currentEvent = null;
@@ -1331,9 +1331,11 @@ function applyShortcut(action) {
     const nextSpeed = action.slice("speed-".length);
     // Yalnızca select'te var olan kademe yazılır (geçersiz değer
     // select.value'ı "" yapar ve ticker'ı durdururdu).
-    if (!["1", "2", "4"].includes(nextSpeed)) return;
+    if (!["1", "2"].includes(nextSpeed)) return;
     elements.speed.value = nextSpeed;
-    showToast(`Oyun hızı ${elements.speed.value}× olarak ayarlandı.`);
+    showToast(
+      `${globalThis.YeniUfuklarData.i18n.t("speed.set")} ${elements.speed.value}×`,
+    );
     return;
   }
   if (action === "save") {

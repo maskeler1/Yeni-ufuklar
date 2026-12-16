@@ -842,8 +842,8 @@ function renderHistory() {
   const lastEntry = state.history[state.history.length - 1];
   const signature = `${state.history.length}:${lastEntry?.day}:${lastEntry?.money}:${lastEntry?.score}`;
   if (signature === historySignature) return;
-  // Ağır rejim: 4× hız ve 200+ gün boyunca grafik çizimi2 sn'de bire kısıtlanır.
-  const heavyRegime = Number(elements.speed.value) === 4 && state.day >= 200;
+  // Ağır rejim: 2× (en yüksek hız) ve 200+ gün boyunca grafik çizimi2 sn'de bire kısıtlanır.
+  const heavyRegime = Number(elements.speed.value) === 2 && state.day >= 200;
   const now = Date.now();
   if (heavyRegime && now - historyDrawAt < 2000) return;
   historyDrawAt = now;
@@ -1029,11 +1029,23 @@ function render() {
   elements.day.textContent = String(state.day).padStart(2, "0");
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
-  elements.pauseButton.setAttribute(
-    "aria-label",
-    state.paused ? "Oyuna devam et" : "Oyunu duraklat",
-  );
-  elements.pauseButton.title = state.paused ? "Devam et" : "Duraklat";
+  // Duraklat/Devam et düğmesi: etiket + aria duruma göre değişsin.
+  const pauseBtn = elements.pauseButton;
+  const wantAttr = state.paused
+    ? "aria-label:action.resumeAria;title:action.resumeTitle"
+    : "aria-label:action.pauseAria;title:action.pauseTitle";
+  if (pauseBtn.dataset.i18nAttr !== wantAttr) {
+    pauseBtn.dataset.i18nAttr = wantAttr;
+    const dict = globalThis.YeniUfuklarData.i18n;
+    pauseBtn.setAttribute(
+      "aria-label",
+      dict.t(state.paused ? "action.resumeAria" : "action.pauseAria"),
+    );
+    pauseBtn.setAttribute(
+      "title",
+      dict.t(state.paused ? "action.resumeTitle" : "action.pauseTitle"),
+    );
+  }
   elements.status.classList.toggle("live", !state.paused && !state.ended);
   const statusText = state.ended
     ? i18nApiT("status.ended")
