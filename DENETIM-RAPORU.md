@@ -130,8 +130,8 @@ statik TR metin0 ✔.
 
 | # | Öncelik | Bulgu | Somut düzeltme |
 |---|---|---|---|
-| 1 | **P1** | **Açık temada oyun ekranı6 ciddi kontrast ihlali** (axe: `color-contrast`, ilk `#save-button`) + **h1 gradyanı beyaz üzerinde soluk** (görsel kanıt: `ekran-acik-tema.png`). Nedeni: yenilemede sabit açık renkler (`#c6d1ec`, `#dce6ff`, `#cbd6ef`…) açık zeminde kayboldu; h1 gradyanı koyu için tasarlandı. a11y e2e **yalnız koyu** temayı tarıyor — açık tema kapsam dışı. | (a) `:root[data-theme="light"]` bloğuna ihlal eden kurallar için koyu metin eşdeğerleri + h1 için açık tema gradyanı (koyu mürekkep→koyu teal). (b) `a11y.js`'e tema döngüsü: tara → `#theme-button` → tekrar tara → geri al (kalıcı koruma). ~30 satır. |
-| 2 | **P1 (aksiyon)** | **2 commit push bekliyor** (`0a38c5b`, `e3a2305`); CI yenileme üzerinde hiç koşmadı (son yeşil CI redesign öncesi). | Kullanıcı onayı + taze PAT (`repo`+`workflow`) ile push; CI (e2e+build×2+audit) izlenir. |
+| 1 | **P1 ✅ uygulandı** (`ed2b6dc`) | **Açık temada oyun ekranı6 ciddi kontrast ihlali** (axe: `color-contrast`, ilk `#save-button`) + **h1 gradyanı beyaz üzerinde soluk** (görsel kanıt: `ekran-acik-tema.png`). Nedeni: yenilemede sabit açık renkler (`#c6d1ec`, `#dce6ff`, `#cbd6ef`…) açık zeminde kayboldu; h1 gradyanı koyu için tasarlandı. a11y e2e **yalnız koyu** temayı tarıyor — açık tema kapsam dışı. | (a) `:root[data-theme="light"]` bloğuna ihlal eden kurallar için koyu metin eşdeğerleri + h1 için açık tema gradyanı (koyu mürekkep→koyu teal). (b) `a11y.js`'e tema döngüsü: tara → `#theme-button` → tekrar tara → geri al (kalıcı koruma). ~30 satır. |
+| 2 | **P1 (aksiyon)** | **4 commit push bekliyor** (`0a38c5b`, `e3a2305`, `ed2b6dc`, `a040ab8`); CI yenileme üzerinde hiç koşmadı (son yeşil CI redesign öncesi). | Kullanıcı onayı + taze PAT (`repo`+`workflow`) ile push; CI (e2e+build×2+audit) izlenir. |
 | 3 | P2 | `gorsel.js` CI'da koşmuyor (bilinçli "yerel" kararı dokümante). | İstenirse: baseline'ları repo'ya commit + `e2e.yml`'e adım + Linux font farkı için SSIM/pixel toleransı; ya da karar kalıcıleştirilir. |
 | 4 | P3 | Mobil performans: `background-attachment: fixed` (aurora) +17 `backdrop-filter` — düşük güçlü cihazda kaydırma boyaması. | `@media (max-width:6000px)` yerine600px'de `background-attachment: scroll`; mobilde blur `6px`e düşür veya yalnız büyük panellerde tut. |
 | 5 | P3 | Yerel Node **v20.20.2**, `engines`22+ (CI22 ✔; testler20'de yeşil). | Yerel Node22+ kur veya README/CONTRIBUTING'e "yerel20'de de geçer" notu. |
@@ -139,5 +139,7 @@ statik TR metin0 ✔.
 | 7 | P3 | Oynanış dengesi (kriz/hizip/casusluk frekansları) —2. tur P3-8, onaylanmadı. |100-gün simsülasyon log'u + frekans raporu → eşik ayarı. |
 | 8 | P3 | README'de yeni arayüz görseli yok (opsiyonel). | `ekran-gorseli.png`'yi `docs/`a alıp README'ye bağla. |
 
-**Onay bekleyenler:** #1 (P1 düzeltme) ve #2 (push) — sırayla ya da
-birlikte uygulanabilir; P3'ler bilinçli olarak bekletildi.
+**Durum:** #1 uygulandı (`ed2b6dc` — açık tema kontrast + axe tema
+döngüsü, a11y8/8). #2 (push) onay bekliyor. Ek olarak ek geliştirme
+FAZ A (oyun hızı1×/2×) `a040ab8` ile tamamlandı; FAZ B (vergi sistemi)
+sıradaki faz.
