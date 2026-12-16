@@ -7,6 +7,7 @@ function startGame() {
   // Yeni oyun her zaman1× hızda başlar (ekgeçici: kullanıcı hızı sonra seçer).
   elements.speed.value = "1";
   taxDraft = null;
+  openMinistry = null;
   const country = countryById(selectedCountryId);
   state = {
     ...country,
@@ -209,6 +210,21 @@ function advanceDay() {
   if (taxImpact.money) state.money = Math.max(0, state.money + taxImpact.money);
   if (taxImpact.stability)
     state.stability = clampStability(state.stability + taxImpact.stability);
+
+  // FAZ B3 — bakan performansı: günlük rapor, itibar kayması ve büyük
+  // proje/önemli politika önerileri (oyuncu onayına sunulur).
+  const cabinetOutcome =
+    globalThis.YeniUfuklarData.ministers.advanceDaily(state);
+  for (const proposal of cabinetOutcome.proposals) {
+    const i18n = globalThis.YeniUfuklarData.i18n;
+    const ministryName = i18n.t(`ministry.${proposal.ministryId}`);
+    addEvent(
+      "\u{1f4cb}",
+      i18n.t("proposal.label"),
+      i18n.t(`proposal.title.${proposal.kind}`).replace("{n}", ministryName),
+      "sistem",
+    );
+  }
 
   // Denge: oyuncu da rakipler gibi aynı gün BÜTÜN fazla bilimi
   // tek adımda teknolojiye çevirir (günde+1 tech ile yarış
@@ -1014,6 +1030,7 @@ function applyLoadedGame(saved) {
 
 async function loadGame() {
   taxDraft = null;
+  openMinistry = null;
   const slot = elements.saveSlot.value;
   let outcome;
   try {
@@ -1689,6 +1706,102 @@ elements.taxReset.addEventListener("click", () => {
   taxDraft = { ...globalThis.YeniUfuklarData.taxes.defaultRates() };
   syncTaxPanel();
   showToast(globalThis.YeniUfuklarData.i18n.t("taxrate.resetDone"));
+});
+
+// FAZ B3 — bakanlık paneli: satırı aç/kapat, adayı ata, bakanı al.
+elements.ministryList?.addEventListener("click", (event) => {
+  if (!state) return;
+  const ministers = globalThis.YeniUfuklarData.ministers;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const actionEl = event.target.closest("[data-action]");
+  if (!actionEl) return;
+  const row = actionEl.closest(".ministry-row");
+  const ministryId = row?.dataset.ministry;
+  const action = actionEl.dataset.action;
+
+  if (action === "toggle" && ministryId) {
+    openMinistry = openMinistry === ministryId ? null : ministryId;
+    syncMinistryPanel();
+    return;
+  }
+  if (!ministryId) return;
+
+  if (action === "appoint") {
+    const card = actionEl.closest("[data-candidate]");
+    const candidateId = card?.dataset.candidate;
+    if (!candidateId) return;
+    const outcome = ministers.appoint(state, ministryId, candidateId);
+    showToast(outcome.toast ?? i18n.t(outcome.error ?? ""), !outcome.ok);
+    if (outcome.ok) {
+      addEvent(
+        "\u{1f3db}\ufe0f",
+        i18n.t("ministry.appoint"),
+        `${outcome.name} — ${i18n.t(`ministry.${ministryId}`)}`,
+        "sistem",
+      );
+      render();
+    }
+    return;
+  }
+
+  if (action === "dismiss") {
+    const outcome = ministers.dismiss(state, ministryId);
+    showToast(outcome.toast ?? i18n.t(outcome.error ?? ""), !outcome.ok);
+    if (outcome.ok) {
+      addEvent(
+        "\u{1f3db}\ufe0f",
+        i18n.t("ministry.dismiss"),
+        `${outcome.name} — ${i18n.t(`ministry.${ministryId}`)}`,
+        "sistem",
+      );
+      render();
+    }
+  }
+});
+
+// FAZ B3 — bekleyen öneriyi onayla / reddet.
+elements.proposalList?.addEventListener("click", (event) => {
+  if (!state) return;
+  const ministers = globalThis.YeniUfuklarData.ministers;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  const card = button.closest("[data-proposal]");
+  const proposalId = card?.dataset.proposal;
+  if (!proposalId) return;
+
+  const outcome =
+    button.dataset.action === "approve"
+      ? ministers.approveProposal(state, proposalId)
+      : ministers.rejectProposal(state, proposalId);
+
+  if (!outcome.ok && outcome.error === "money") {
+    const proposal = ministers
+      .pendingProposals(state)
+      .find((entry) => entry.id === proposalId);
+    showToast(
+      i18n.t("proposal.errMoney").replace("{n}", String(proposal?.cost ?? 0)),
+      true,
+    );
+    return;
+  }
+  showToast(outcome.toast ?? i18n.t(outcome.error ?? ""), !outcome.ok);
+  if (outcome.ok) {
+    const ministryName = i18n.t(`ministry.${outcome.proposal.ministryId}`);
+    const titleKey =
+      outcome.proposal.status === "approved"
+        ? "proposal.approved"
+        : "proposal.rejected";
+    addEvent(
+      "\u{1f4cb}",
+      i18n.t(titleKey),
+      `${ministryName} — ${i18n
+        .t(`proposal.title.${outcome.proposal.kind}`)
+        .replace("{n}", ministryName)}`,
+      "sistem",
+    );
+    render();
+  }
 });
 
 elements.routesList.addEventListener("click", (event) => {

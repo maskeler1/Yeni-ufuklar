@@ -35,6 +35,11 @@
   const HISTORY_LIMIT = 80;
   const PROPOSAL_LIMIT = 30;
 
+  // Günlük performans eşikleri: uyum + gürültü bu değerin üstündeyse
+  // bakan başarılı sayılır ve itibarı artar; altındaysa düşer.
+  const SUCCESS_THRESHOLD = 65;
+  const PROPOSAL_CHANCE = 0.05; // bakan başına günlük öneri olasılığı
+
   const AGE_MIN = 24;
   const AGE_MAX = 68;
   const ABILITY_MIN = 30;
@@ -197,6 +202,13 @@
     "Erdem",
     "Güneş",
     "Toprak",
+  ];
+
+  // Büyük proje / önemli politika türleri: oyuncu onayı gerekir.
+  const PROPOSAL_KINDS = [
+    { kind: "project", cost: [800, 2600], benefit: { stability: 4 } },
+    { kind: "policy", cost: [300, 1400], benefit: { popularity: 6 } },
+    { kind: "reform", cost: [1600, 4200], benefit: { science: 18 } },
   ];
 
   const isRecord = (value) =>
@@ -488,6 +500,145 @@
     return out;
   }
 
+  /**
+   * Günlük bakan performansı: uyum + rastgelelikle başarı puanı ve halk
+   * itibarı kayar; sorun tespit edilir; bakan başına düşük olasılıkla
+   * büyük proje/önemli politika önerisi üretilir (oyuncu onayı bekler).
+   */
+  function advanceDaily(state, rng = Math.random) {
+    if (!isRecord(state)) return { reports: [], proposals: [] };
+    normalizeState(state, rng);
+    const pool = state.cabinet.pool;
+    const reports = [];
+    const proposals = [];
+
+    for (const ministry of MINISTRIES) {
+      const candidateId = state.cabinet.appointed[ministry.id];
+      if (!candidateId) continue;
+      const candidate = pool.find((c) => isRecord(c) && c.id === candidateId);
+      if (!candidate) continue;
+
+      const fit = fitScore(candidate, ministry.id);
+      const score = fit + (rng() - 0.5) * 30;
+      const success = score >= SUCCESS_THRESHOLD;
+
+      // Başarı puanı (30–95): başarılı bakan yükselir, başarısız düşer.
+      const abilityDelta = clamp((score - 72) / 22, -1.5, 1.5);
+      candidate.ability = Math.round(
+        clamp(candidate.ability + abilityDelta, ABILITY_MIN, ABILITY_MAX),
+      );
+      // Halk itibarı başarıyı izler.
+      const repDelta = success ? 0.4 + rng() * 0.9 : -(0.4 + rng() * 0.9);
+      candidate.popularity = Math.round(
+        clamp(candidate.popularity + repDelta, POPULARITY_MIN, 100),
+      );
+      // Sadakat: performans ve görevde kalma süresiyle yavaşça kayar.
+      const loyaltyDelta = success ? rng() * 0.5 : -rng() * 0.7;
+      candidate.loyalty = Math.round(
+        clamp(candidate.loyalty + loyaltyDelta, LOYALTY_MIN, 100),
+      );
+
+      // Günlük rapor: sorun tespiti ya da sorunsuz durum.
+      const problem = !success && rng() < 0.55;
+      candidate.lastReport = {
+        day: Number.isInteger(state.day) ? state.day : 0,
+        kind: problem ? "problem" : "ok",
+        score: Math.round(clamp(score, 0, 150)),
+      };
+      reports.push({
+        ministryId: ministry.id,
+        candidateId,
+        name: `${candidate.firstName} ${candidate.lastName}`,
+        kind: candidate.lastReport.kind,
+        score: candidate.lastReport.score,
+      });
+
+      // Büyük proje / önemli politika → oyuncu onayına sunulur.
+      if (rng() < PROPOSAL_CHANCE) {
+        const spec = PROPOSAL_KINDS[Math.floor(rng() * PROPOSAL_KINDS.length)];
+        const cost = Math.round(
+          spec.cost[0] + rng() * (spec.cost[1] - spec.cost[0]),
+        );
+        const proposal = {
+          id: `p-${ministry.id}-${state.day}-${Math.floor(rng() * 1e6).toString(36)}`,
+          day: Number.isInteger(state.day) ? state.day : 0,
+          ministryId: ministry.id,
+          candidateId,
+          name: `${candidate.firstName} ${candidate.lastName}`,
+          kind: spec.kind,
+          cost,
+          benefit: { ...spec.benefit },
+          status: "pending",
+        };
+        state.cabinetProposals.unshift(proposal);
+        proposals.push(proposal);
+      }
+    }
+
+    if (state.cabinetProposals.length > PROPOSAL_LIMIT)
+      state.cabinetProposals.length = PROPOSAL_LIMIT;
+    return { reports, proposals };
+  }
+
+  /** Oyuncunun onayladığı öneri: maliyet düşer, fayda uygulanır. */
+  function approveProposal(state, proposalId) {
+    if (!isRecord(state)) return { ok: false, error: "state" };
+    const proposal = (state.cabinetProposals ?? []).find(
+      (p) => isRecord(p) && p.id === proposalId,
+    );
+    if (!proposal) return { ok: false, error: "missing" };
+    if (proposal.status !== "pending")
+      return { ok: false, error: "alreadyDecided" };
+    const cost = Number(proposal.cost) || 0;
+    if ((Number(state.money) || 0) < cost) return { ok: false, error: "money" };
+
+    state.money = Math.max(0, (Number(state.money) || 0) - cost);
+    const applied = {};
+    for (const [key, value] of Object.entries(proposal.benefit ?? {})) {
+      if (!Number.isFinite(Number(state[key]))) continue;
+      const next = Number(state[key]) + Number(value);
+      applied[key] =
+        key === "stability" || key === "popularity"
+          ? clamp(next, 0, 100)
+          : Math.max(0, next);
+      state[key] = applied[key];
+    }
+    proposal.status = "approved";
+    proposal.resolvedDay = Number.isInteger(state.day) ? state.day : 0;
+    return {
+      ok: true,
+      proposal,
+      cost,
+      applied,
+      toast: t("proposal.approvedToast").replace(
+        "{n}",
+        cost.toLocaleString("tr-TR"),
+      ),
+    };
+  }
+
+  /** Öneriyi reddeder (kayıt geçmişte kalır, etkisi uygulanmaz). */
+  function rejectProposal(state, proposalId) {
+    if (!isRecord(state)) return { ok: false, error: "state" };
+    const proposal = (state.cabinetProposals ?? []).find(
+      (p) => isRecord(p) && p.id === proposalId,
+    );
+    if (!proposal) return { ok: false, error: "missing" };
+    if (proposal.status !== "pending")
+      return { ok: false, error: "alreadyDecided" };
+    proposal.status = "rejected";
+    proposal.resolvedDay = Number.isInteger(state.day) ? state.day : 0;
+    return { ok: true, proposal, toast: t("proposal.rejectedToast") };
+  }
+
+  /** Bekleyen öneriler (en yeni başta). */
+  function pendingProposals(state) {
+    if (!isRecord(state) || !Array.isArray(state.cabinetProposals)) return [];
+    return state.cabinetProposals.filter(
+      (p) => isRecord(p) && p.status === "pending",
+    );
+  }
+
   /** Eksik/bozuk kayıtları tamamlar (kayıt sürümü geçişi). */
   function normalizeState(state, rng = Math.random) {
     if (!isRecord(state)) return state;
@@ -547,6 +698,11 @@
     appoint,
     dismiss,
     cabinet,
+    advanceDaily,
+    approveProposal,
+    rejectProposal,
+    pendingProposals,
+    PROPOSAL_KINDS,
     normalizeState,
   };
 })(globalThis);

@@ -92,6 +92,10 @@ const elements = {
   taxReset: document.querySelector("#tax-reset"),
   taxNote: document.querySelector("#tax-note"),
   taxHistoryList: document.querySelector("#tax-history-list"),
+  ministryList: document.querySelector("#ministry-list"),
+  ministryHistoryList: document.querySelector("#ministry-history-list"),
+  proposalBlock: document.querySelector("#proposal-block"),
+  proposalList: document.querySelector("#proposal-list"),
   routesList: document.querySelector("#routes-list"),
   dashPeriods: document.querySelector(".dash-periods"),
   themeButton: document.querySelector("#theme-button"),
@@ -201,6 +205,8 @@ let activeSideTab = "yonetim";
 let chronicleFilter = { type: "all", day: "" };
 // FAZ B1 — vergi taslağı: onaylanana kadar değişiklikler burada durur.
 let taxDraft = null;
+// FAZ B3 — açık bakanlık satırı (aday listesi hangisi açıksa).
+let openMinistry = null;
 
 // Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
 // seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).

@@ -892,6 +892,195 @@ const { openGame, report } = require("./harness");
     JSON.stringify(taxReset),
   );
 
+  // ---- FAZ B3 — Bakanlık sistemi (Devlet Yönetimi) ----
+  const ministry = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll("#ministry-list .ministry-row")];
+    const first = rows[0];
+    first.querySelector(".ministry-head").click();
+    const body = first.querySelector('[data-role="body"]');
+    const cards = [...body.querySelectorAll(".candidate-card")];
+    const stats = cards[0]
+      ? [...cards[0].querySelectorAll(".cand-stats > div")]
+      : [];
+    return {
+      rowCount: rows.length,
+      ids: rows.map((row) => row.dataset.ministry),
+      open: !body.hidden,
+      expanded: first
+        .querySelector(".ministry-head")
+        .getAttribute("aria-expanded"),
+      candidateCount: cards.length,
+      firstName: cards[0]?.querySelector(".cand-who strong")?.textContent ?? "",
+      sub: cards[0]?.querySelector(".cand-sub")?.textContent ?? "",
+      statCount: stats.length,
+      statLabels: stats.map((row) => row.querySelector("dt")?.textContent),
+      portrait: cards[0]?.querySelector(".cand-portrait")?.textContent ?? "",
+      appointBtn: Boolean(cards[0]?.querySelector('[data-action="appoint"]')),
+      badge: first.querySelector('[data-role="minister"]').textContent,
+      report: body.querySelector(".minister-report")?.textContent ?? "",
+      historyEmpty: document.querySelector("#ministry-history-list")
+        .textContent,
+    };
+  });
+  add(
+    "FAZ B3 Bakanlık paneli12 bakanlık ve her biri için aday listesi sunar",
+    ministry.rowCount === 12 &&
+      new Set(ministry.ids).size === 12 &&
+      ministry.open === true &&
+      ministry.expanded === "true" &&
+      ministry.candidateCount >= 4 &&
+      ministry.firstName.length > 3 &&
+      ministry.firstName.includes(" ") &&
+      /\d{2}/.test(ministry.sub) &&
+      ministry.statCount >= 7 &&
+      ministry.appointBtn === true &&
+      ministry.portrait.length >= 2 &&
+      ministry.historyEmpty.includes("Henüz"),
+    JSON.stringify(ministry),
+  );
+
+  // Aday ataması: rozet dolar, geçmişe yazar, aday listeden çıkar
+  const appoint = await page.evaluate(() => {
+    const row = document.querySelector("#ministry-list .ministry-row");
+    const body = row.querySelector('[data-role="body"]');
+    const name = body.querySelector(".cand-who strong").textContent;
+    body.querySelector('.candidate-card [data-action="appoint"]').click();
+    return {
+      name,
+      badge: row.querySelector('[data-role="minister"]').textContent,
+      historyLen: state.ministerHistory.length,
+      appointed: Object.keys(state.cabinet.appointed).length,
+      historyText: document.querySelector("#ministry-history-list").textContent,
+      report: row.querySelector(".minister-report")?.textContent ?? "",
+      currentCard: Boolean(
+        body.querySelector(".minister-current .candidate-card"),
+      ),
+      dismissBtn: Boolean(body.querySelector('[data-action="dismiss"]')),
+    };
+  });
+  add(
+    "FAZ B3 Aday ataması bakanı göreve getirir, geçmişe ve rapora yazar",
+    appoint.badge === appoint.name &&
+      appoint.historyLen >= 1 &&
+      appoint.appointed >= 1 &&
+      appoint.historyText.includes("atandı") &&
+      appoint.currentCard === true &&
+      appoint.dismissBtn === true &&
+      appoint.report.includes("Günlük Rapor"),
+    JSON.stringify(appoint),
+  );
+
+  // Görevden alma: rozet boşalır, geçmişe yazar
+  const dismiss = await page.evaluate(() => {
+    const row = document.querySelector("#ministry-list .ministry-row");
+    row.querySelector('[data-action="dismiss"]').click();
+    return {
+      badge: row.querySelector('[data-role="minister"]').textContent,
+      appointed: Object.keys(state.cabinet.appointed).length,
+      historyLen: state.ministerHistory.length,
+      historyText: document.querySelector("#ministry-history-list").textContent,
+      emptyShown: row
+        .querySelector(".minister-current")
+        .textContent.includes("henüz kimse"),
+    };
+  });
+  add(
+    "FAZ B3 Görevden alma bakanlığı boşaltır ve geçmişe yazar",
+    dismiss.badge === "Boş" &&
+      dismiss.historyLen >= 2 &&
+      dismiss.historyText.includes("görevden alındı") &&
+      dismiss.emptyShown === true,
+    JSON.stringify(dismiss),
+  );
+
+  // Öneri akışı: öneri üret → panelde göster → onayla
+  const proposal = await page.evaluate(() => {
+    const M = globalThis.YeniUfuklarData.ministers;
+    // Kurulum: tüm bakanlık boşsa API ile atanır (UI ataması yukarıda sınandı)
+    for (const ministry of M.MINISTRIES) {
+      if (M.ministerOf(state, ministry.id)) continue;
+      const candidate = M.candidatesFor(state, ministry.id)[0];
+      if (candidate) M.appoint(state, ministry.id, candidate.id);
+    }
+    state.money = 90000;
+    for (let i = 0; i < 600 && M.pendingProposals(state).length === 0; i += 1) {
+      state.day += 1;
+      M.advanceDaily(state);
+    }
+    render();
+
+    const block = document.querySelector("#proposal-block");
+    const card = document.querySelector(".proposal-card");
+    const pre = {
+      pending: M.pendingProposals(state).length,
+      blockVisible: Boolean(block && !block.hidden),
+      cardCount: document.querySelectorAll(".proposal-card").length,
+      title: card?.querySelector("strong")?.textContent ?? "",
+      detail: card?.querySelector(".proposal-detail")?.textContent ?? "",
+      hasCost: (
+        card?.querySelector(".proposal-meta")?.textContent ?? ""
+      ).includes("Maliyet"),
+      moneyBefore: state.money,
+    };
+
+    const approve = card?.querySelector('[data-action="approve"]');
+    if (approve) approve.click();
+
+    return {
+      ...pre,
+      moneyAfter: state.money,
+      pendingAfter: M.pendingProposals(state).length,
+      cardsAfter: document.querySelectorAll(".proposal-card").length,
+    };
+  });
+  add(
+    "FAZ B3 Bakan önerisi panelde görünür ve onaylayınca uygulanır",
+    proposal.pending >= 1 &&
+      proposal.blockVisible === true &&
+      proposal.cardCount >= 1 &&
+      proposal.title.length > 5 &&
+      proposal.detail.includes("\u00a4") &&
+      proposal.hasCost === true &&
+      proposal.moneyAfter < proposal.moneyBefore &&
+      proposal.pendingAfter === proposal.pending - 1 &&
+      proposal.cardsAfter === proposal.cardCount - 1,
+    JSON.stringify(proposal),
+  );
+
+  // Performans: günlük döngüde bakanların itibarı değişir
+  const perf = await page.evaluate(() => {
+    const M = globalThis.YeniUfuklarData.ministers;
+    for (const ministry of M.MINISTRIES) {
+      if (M.ministerOf(state, ministry.id)) continue;
+      const candidate = M.candidatesFor(state, ministry.id)[0];
+      if (candidate) M.appoint(state, ministry.id, candidate.id);
+    }
+    const pick = M.cabinet(state).filter((entry) => entry.candidate);
+    const before = pick.map((entry) => entry.candidate.popularity);
+    for (let i = 0; i < 60; i += 1) {
+      state.day += 1;
+      M.advanceDaily(state);
+    }
+    const after = pick.map((entry) => entry.candidate.popularity);
+    return {
+      count: pick.length,
+      changed: after.filter((value, i) => value !== before[i]).length,
+      rangeOk: after.every((value) => value >= 25 && value <= 100),
+      reportDays: pick.filter((entry) => entry.candidate.lastReport).length,
+      abilityChanged: pick.filter(
+        (entry, i) => entry.candidate.ability !== before[i],
+      ).length,
+    };
+  });
+  add(
+    "FAZ B3 Bakan performansı zamanla değişir, itibar aralıkta kalır",
+    perf.count >= 12 &&
+      perf.changed >= 1 &&
+      perf.rangeOk === true &&
+      perf.reportDays === perf.count,
+    JSON.stringify(perf),
+  );
+
   // Madde19/20 — PWA: çevrimdışı + "yeni sürüm hazır" bildirimi
   const pwa = await (async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);

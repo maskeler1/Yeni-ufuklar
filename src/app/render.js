@@ -928,6 +928,391 @@ function renderTaxes() {
   syncTaxPanel();
 }
 
+// FAZ B3 — Bakanlık paneli: yapısal kurulum (12 satır) bir kez yapılır;
+// her render'da yalnız değerler/gövde senkronize edilir.
+function ensureMinistryRows() {
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const ministers = data.ministers;
+  if (!elements.ministryList) return;
+  const structure = `${ministers.MINISTRIES.map((m) => m.id).join(",")}|${i18n.t("ministry.title")}`;
+  if (elements.ministryList.dataset.structure === structure) return;
+  elements.ministryList.dataset.structure = structure;
+  elements.ministryList.replaceChildren(
+    ...ministers.MINISTRIES.map((ministry) => {
+      const row = document.createElement("div");
+      row.className = "ministry-row";
+      row.dataset.ministry = ministry.id;
+
+      const head = document.createElement("button");
+      head.type = "button";
+      head.className = "ministry-head";
+      head.dataset.action = "toggle";
+      head.setAttribute("aria-expanded", "false");
+
+      const name = document.createElement("span");
+      name.className = "ministry-name";
+      name.textContent = i18n.t(`ministry.${ministry.id}`);
+
+      const badge = document.createElement("span");
+      badge.className = "minister-badge";
+      badge.dataset.role = "minister";
+
+      const chevron = document.createElement("span");
+      chevron.className = "ministry-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.textContent = "\u25be";
+
+      head.append(name, badge, chevron);
+
+      const body = document.createElement("div");
+      body.className = "ministry-body";
+      body.hidden = true;
+      body.dataset.role = "body";
+
+      row.append(head, body);
+      return row;
+    }),
+  );
+}
+
+/** Aday kartı: portre + kimlik + yetkinlik istatistikleri. */
+function candidateCard(candidate, options = {}) {
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const card = document.createElement("div");
+  card.className = "candidate-card";
+  card.dataset.candidate = candidate.id;
+
+  const head = document.createElement("div");
+  head.className = "cand-head";
+
+  const portrait = document.createElement("span");
+  portrait.className = "cand-portrait";
+  portrait.style.setProperty("--hue", String(candidate.portrait.hue));
+  portrait.textContent = candidate.portrait.initials;
+  portrait.setAttribute("aria-hidden", "true");
+
+  const who = document.createElement("div");
+  who.className = "cand-who";
+  const strong = document.createElement("strong");
+  strong.textContent = `${candidate.firstName} ${candidate.lastName}`;
+  const sub = document.createElement("span");
+  sub.className = "cand-sub";
+  sub.textContent = `${i18n.t("cand.age")} ${candidate.age} · ${i18n.t(`cand.gender.${candidate.gender}`)}`;
+  who.append(strong, sub);
+  head.append(portrait, who);
+
+  if (options.ministryId) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "small-action";
+    button.dataset.action = "appoint";
+    button.textContent = i18n.t("ministry.appoint");
+    button.setAttribute(
+      "aria-label",
+      `${candidate.firstName} ${candidate.lastName} — ${i18n.t("ministry.appointAria")}`,
+    );
+    head.append(button);
+  }
+  card.append(head);
+
+  const stats = document.createElement("dl");
+  stats.className = "cand-stats";
+  const rows = [
+    ["cand.education", i18n.t(`cand.education.${candidate.education}`)],
+    ["cand.profession", candidate.profession],
+    ["cand.expertise", i18n.t(`expertise.${candidate.expertise}`)],
+    [
+      "cand.experience",
+      i18n.t("cand.years").replace("{n}", String(candidate.experience)),
+    ],
+    ["cand.ability", String(candidate.ability)],
+    ["cand.popularity", String(candidate.popularity)],
+    ["cand.loyalty", String(candidate.loyalty)],
+  ];
+  for (const [labelKey, value] of rows) {
+    const item = document.createElement("div");
+    const term = document.createElement("dt");
+    term.textContent = i18n.t(labelKey);
+    const detail = document.createElement("dd");
+    detail.textContent = value;
+    item.append(term, detail);
+    stats.append(item);
+  }
+  card.append(stats);
+  return card;
+}
+
+/** Bakanın günlük raporu (sorun tespiti / sorunsuz). */
+function ministerReport(candidate) {
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const box = document.createElement("div");
+  box.className = "minister-report";
+  const title = document.createElement("strong");
+  title.textContent = i18n.t("report.title");
+  const report = candidate.lastReport;
+  const line = document.createElement("span");
+  if (!report || !Number.isInteger(report.day)) {
+    line.textContent = i18n.t("report.none");
+    line.dataset.state = "none";
+  } else {
+    const score = i18n.t("report.score");
+    line.textContent =
+      report.kind === "problem"
+        ? `${i18n.t("report.problem")} · ${score} ${report.score}`
+        : `${i18n.t("report.ok")} · ${score} ${report.score}`;
+    line.dataset.state = report.kind;
+  }
+  box.append(title, line);
+  return box;
+}
+
+/** Oyuncu onayı bekleyen büyük proje / önemli politika önerileri. */
+function syncProposals() {
+  const block = elements.proposalBlock;
+  const list = elements.proposalList;
+  if (!block || !list) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const ministers = data.ministers;
+
+  if (!state) {
+    block.hidden = true;
+    list.replaceChildren();
+    delete list.dataset.signature;
+    return;
+  }
+  ministers.normalizeState(state);
+  const pending = ministers.pendingProposals(state);
+  const signature = `${pending.length}|${pending[0]?.id ?? ""}|${i18n.t("proposal.label")}`;
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+
+  block.hidden = pending.length === 0;
+  if (!pending.length) {
+    list.replaceChildren();
+    return;
+  }
+
+  list.replaceChildren(
+    ...pending.slice(0, 6).map((proposal) => {
+      const card = document.createElement("div");
+      card.className = "proposal-card";
+      card.dataset.proposal = proposal.id;
+
+      const title = document.createElement("strong");
+      const ministryName = i18n.t(`ministry.${proposal.ministryId}`);
+      title.textContent = i18n
+        .t(`proposal.title.${proposal.kind}`)
+        .replace("{n}", ministryName);
+
+      const detail = document.createElement("p");
+      detail.className = "proposal-detail";
+      detail.textContent = i18n
+        .t(`proposal.detail.${proposal.kind}`)
+        .replace("{m}", proposal.name)
+        .replace("{c}", String(proposal.cost));
+
+      const meta = document.createElement("div");
+      meta.className = "proposal-meta";
+      const cost = document.createElement("span");
+      cost.textContent = `${i18n.t("proposal.cost")}: \u00a4${proposal.cost}`;
+      meta.append(cost);
+      for (const [key, value] of Object.entries(proposal.benefit ?? {})) {
+        const benefit = document.createElement("span");
+        benefit.className = "proposal-benefit";
+        benefit.textContent = `+${value} ${i18n.t(`benefit.${key}`)}`;
+        meta.append(benefit);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "proposal-actions";
+      const approve = document.createElement("button");
+      approve.type = "button";
+      approve.className = "small-action";
+      approve.dataset.action = "approve";
+      approve.textContent = i18n.t("proposal.approve");
+      approve.setAttribute(
+        "aria-label",
+        `${i18n.t("proposal.approve")}: ${title.textContent}`,
+      );
+      const reject = document.createElement("button");
+      reject.type = "button";
+      reject.className = "ghost-button";
+      reject.dataset.action = "reject";
+      reject.textContent = i18n.t("proposal.reject");
+      reject.setAttribute(
+        "aria-label",
+        `${i18n.t("proposal.reject")}: ${title.textContent}`,
+      );
+      actions.append(approve, reject);
+
+      card.append(title, detail, meta, actions);
+      return card;
+    }),
+  );
+}
+
+/** Açık bakanlığın gövdesi: mevcut bakan + aday listesi. */
+function syncMinistryBody(body, ministryId) {
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const ministers = data.ministers;
+  const appointed = Object.values(state.cabinet.appointed).join(",");
+  const pool = state.cabinet.pool;
+  const currentId = ministers.ministerOf(state, ministryId);
+  const current = currentId
+    ? pool.find((entry) => entry && entry.id === currentId)
+    : null;
+  // state.day + rapor damgası imzada: günlük rapor aynı gün içinde de
+  // (advanceDaily çağrısının ardından) tazelenir.
+  const report = current?.lastReport;
+  const stamp = report ? `${report.day}:${report.kind}:${report.score}` : "-";
+  const signature = `${ministryId}|${state.cabinet.pool.length}|${appointed}|${state.day}|${stamp}|${i18n.t("ministry.candidates")}`;
+  if (body.dataset.signature === signature) return;
+  body.dataset.signature = signature;
+  body.replaceChildren();
+
+  const currentBox = document.createElement("div");
+  currentBox.className = "minister-current";
+  if (current) {
+    currentBox.append(candidateCard(current));
+    currentBox.append(ministerReport(current));
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.className = "ghost-button";
+    dismiss.dataset.action = "dismiss";
+    dismiss.textContent = i18n.t("ministry.dismiss");
+    dismiss.setAttribute(
+      "aria-label",
+      `${i18n.t("ministry.dismissAria")}: ${current.firstName} ${current.lastName}`,
+    );
+    currentBox.append(dismiss);
+  } else {
+    const empty = document.createElement("p");
+    empty.className = "ministry-empty";
+    empty.textContent = i18n.t("ministry.empty");
+    currentBox.append(empty);
+  }
+  body.append(currentBox);
+
+  const title = document.createElement("h3");
+  title.className = "ministry-subtitle";
+  title.textContent = i18n.t("ministry.candidates");
+  body.append(title);
+
+  const list = document.createElement("div");
+  list.className = "candidate-list";
+  const candidates = ministers.candidatesFor(state, ministryId);
+  if (!candidates.length) {
+    const none = document.createElement("p");
+    none.className = "ministry-empty";
+    none.textContent = i18n.t("ministry.noCandidates");
+    list.append(none);
+  } else {
+    for (const candidate of candidates)
+      list.append(candidateCard(candidate, { ministryId }));
+  }
+  body.append(list);
+}
+
+function syncMinistryHistory() {
+  const list = elements.ministryHistoryList;
+  if (!list || !state) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const ministers = data.ministers;
+  const history = Array.isArray(state.ministerHistory)
+    ? state.ministerHistory
+    : [];
+  const signature = `${history.length}|${history[0]?.day ?? 0}|${history[0]?.type ?? ""}|${i18n.t("ministry.historyTitle")}`;
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+
+  if (!history.length) {
+    const empty = document.createElement("li");
+    empty.className = "ministry-empty";
+    empty.textContent = i18n.t("ministry.historyEmpty");
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(
+    ...history.slice(0, 10).map((entry) => {
+      const item = document.createElement("li");
+      const ministry = ministers.ministryById(entry.ministryId);
+      const ministryName = ministry
+        ? i18n.t(`ministry.${ministry.id}`)
+        : entry.ministryId;
+      const verb =
+        entry.type === "appoint"
+          ? i18n.t("ministry.histAppoint")
+          : i18n.t("ministry.histDismiss");
+      item.textContent = `${i18n.t("ministry.historyDay")} ${entry.day}: ${ministryName} · ${entry.name} (${verb})`;
+      return item;
+    }),
+  );
+}
+
+function syncMinistryPanel() {
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const ministers = data.ministers;
+  if (!elements.ministryList) return;
+
+  if (!state) {
+    elements.ministryList.replaceChildren();
+    delete elements.ministryList.dataset.structure;
+    if (elements.ministryHistoryList) {
+      elements.ministryHistoryList.replaceChildren();
+      delete elements.ministryHistoryList.dataset.signature;
+    }
+    openMinistry = null;
+    syncProposals();
+    return;
+  }
+  ministers.normalizeState(state);
+  if (openMinistry && !ministers.ministryById(openMinistry))
+    openMinistry = null;
+
+  const pool = state.cabinet.pool;
+  for (const row of elements.ministryList.children) {
+    const ministryId = row.dataset.ministry;
+    const candidateId = ministers.ministerOf(state, ministryId);
+    const candidate = candidateId
+      ? pool.find((entry) => entry && entry.id === candidateId)
+      : null;
+    const badge = row.querySelector('[data-role="minister"]');
+    if (badge) {
+      badge.textContent = candidate
+        ? `${candidate.firstName} ${candidate.lastName}`
+        : i18n.t("ministry.none");
+      badge.dataset.filled = candidate ? "yes" : "no";
+    }
+    const open = openMinistry === ministryId;
+    const head = row.querySelector(".ministry-head");
+    const body = row.querySelector('[data-role="body"]');
+    if (head) head.setAttribute("aria-expanded", open ? "true" : "false");
+    if (body) {
+      body.hidden = !open;
+      if (open) syncMinistryBody(body, ministryId);
+      else {
+        body.replaceChildren();
+        delete body.dataset.signature;
+      }
+    }
+  }
+  syncMinistryHistory();
+  syncProposals();
+}
+
+function renderMinistries() {
+  if (!elements.ministryList) return;
+  ensureMinistryRows();
+  syncMinistryPanel();
+}
+
 function renderAlerts() {
   if (activeSideTab !== "kronik" || !elements.alertsList) return;
   const data = globalThis.YeniUfuklarData;
@@ -1172,6 +1557,7 @@ function render() {
     renderAdvisor();
     renderFactions();
     renderTaxes();
+    renderMinistries();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1251,6 +1637,7 @@ function render() {
   renderAdvisor();
   renderFactions();
   renderTaxes();
+  renderMinistries();
   renderRoutes();
   renderDashboard();
   renderTutorial();

@@ -327,6 +327,134 @@ test("normalizeState eksik alanları tamamlar, bozuk atamaları temizler", () =>
   assert.equal(state.ministerHistory.length, M.HISTORY_LIMIT);
 });
 
+test("advanceDaily günlük rapor, performans kayması ve öneri üretir", () => {
+  const state = baseState({ day: 3, money: 60000 });
+  M.ensurePool(state, seeded(21));
+
+  // Önce tüm bakanları atayalım
+  for (const ministry of M.MINISTRIES) {
+    const candidate = M.candidatesFor(state, ministry.id)[0];
+    assert.equal(M.appoint(state, ministry.id, candidate.id).ok, true);
+  }
+
+  const before = M.cabinet(state).map(({ candidate }) => ({
+    ability: candidate.ability,
+    popularity: candidate.popularity,
+  }));
+
+  // Günlük döngü: raporlar oluşur, performans kayar, öneri eninde sonunda gelir
+  let proposals = [];
+  for (let i = 0; i < 400 && proposals.length === 0; i += 1) {
+    state.day += 1;
+    const outcome = M.advanceDaily(state, seeded(1000 + i));
+    proposals = outcome.proposals;
+  }
+
+  // Rapor: her atanan bakan için günlük kayıt var
+  for (const { candidate } of M.cabinet(state)) {
+    assert.ok(candidate.lastReport, "günlük rapor eksik");
+    assert.equal(candidate.lastReport.day, state.day);
+    assert.ok(
+      candidate.lastReport.kind === "ok" ||
+        candidate.lastReport.kind === "problem",
+      `geçersiz rapor türü: ${candidate.lastReport.kind}`,
+    );
+    assert.ok(Number.isFinite(candidate.lastReport.score));
+  }
+
+  // Performans zamanla değişir (başarı → itibar artar, başarısız → düşer)
+  const after = M.cabinet(state).map(({ candidate }) => ({
+    ability: candidate.ability,
+    popularity: candidate.popularity,
+  }));
+  assert.ok(
+    after.some((entry, i) => entry.popularity !== before[i].popularity),
+    "itibar hiç değişmedi",
+  );
+
+  // Öneri: bekleyen kayıt, geçerli yapı
+  assert.ok(proposals.length >= 1, "öneri üretilmedi");
+  const proposal = proposals[0];
+  assert.equal(proposal.status, "pending");
+  assert.ok(M.PROPOSAL_KINDS.some((k) => k.kind === proposal.kind));
+  assert.ok(proposal.cost > 0);
+  assert.ok(Object.keys(proposal.benefit).length > 0);
+  assert.ok(proposal.name && proposal.ministryId);
+  assert.ok(
+    M.pendingProposals(state).some((entry) => entry.id === proposal.id),
+    "bekleyen listede olmalı",
+  );
+});
+
+test("öneri onayı maliyeti düşer faydayı uygular; red etkisiz bırakır", () => {
+  const state = baseState({ day: 9, money: 5000, stability: 50, science: 10 });
+  M.ensurePool(state, seeded(31));
+
+  // Doğrudan öneri enjekte et (havuz yolu yerine yapı doğruluğu sınanır)
+  state.cabinetProposals = [
+    {
+      id: "p-test-1",
+      day: 9,
+      ministryId: "hazine",
+      candidateId: "x",
+      name: "Deney Örnek",
+      kind: "project",
+      cost: 1200,
+      benefit: { stability: 4 },
+      status: "pending",
+    },
+    {
+      id: "p-test-2",
+      day: 9,
+      ministryId: "egitim",
+      candidateId: "y",
+      name: "Deney İkinci",
+      kind: "reform",
+      cost: 900,
+      benefit: { science: 18 },
+      status: "pending",
+    },
+  ];
+
+  const approved = M.approveProposal(state, "p-test-1");
+  assert.equal(approved.ok, true);
+  assert.equal(state.money, 3800);
+  assert.equal(state.stability, 54);
+  assert.equal(state.cabinetProposals[0].status, "approved");
+  assert.equal(state.cabinetProposals[0].resolvedDay, 9);
+  // İkinci kez reddedilir
+  assert.equal(M.approveProposal(state, "p-test-1").ok, false);
+
+  const rejected = M.rejectProposal(state, "p-test-2");
+  assert.equal(rejected.ok, true);
+  assert.equal(state.cabinetProposals[1].status, "rejected");
+  assert.equal(state.science, 10, "ret bilimi değiştirmemeli");
+
+  // Hazine yetersizse onaylanmaz
+  state.money = 100;
+  state.cabinetProposals.push({
+    id: "p-test-3",
+    day: 9,
+    ministryId: "sanayi",
+    candidateId: "z",
+    name: "Pahalı",
+    kind: "reform",
+    cost: 5000,
+    benefit: { science: 5 },
+    status: "pending",
+  });
+  const poor = M.approveProposal(state, "p-test-3");
+  assert.equal(poor.ok, false);
+  assert.equal(poor.error, "money");
+  assert.equal(state.cabinetProposals[2].status, "pending");
+  assert.equal(state.money, 100);
+
+  // Bekleyenler yalnız pending döner
+  const pending = M.pendingProposals(state).map((entry) => entry.id);
+  assert.deepEqual(plain(pending), ["p-test-3"]);
+  assert.equal(M.approveProposal(state, "yok-boyle-bir-id").ok, false);
+});
+
 test("STATE_KEYS bakanlık alanlarını içerir ve startGame ile eşleşir", () => {
   const saveSource = readProjectFile("src/core/save-validation.js");
   const keysBlock = saveSource.slice(
