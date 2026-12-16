@@ -324,6 +324,7 @@ function advanceDay() {
       state.money = Math.max(0, state.money + crisis.moneyDelta);
       addEvent("⚠", crisis.title, crisis.detail, "hizip");
       showToast(crisis.toast, true);
+      playSfx("error");
       renderFactions();
     }
   }
@@ -355,6 +356,7 @@ function advanceDay() {
         "casusluk",
       );
       showToast(outcome.toast, outcome.caught || !outcome.success);
+      playSfx(outcome.success && !outcome.caught ? "success" : "error");
       renderAlerts();
     }
   }
@@ -907,12 +909,10 @@ async function persistGame(showNotice = true) {
     return true;
   } catch (error) {
     console.error("Oyun kaydedilemedi.", error);
-    elements.saveIndicator.textContent = "Kayıt hatası";
+    elements.saveIndicator.textContent =
+      globalThis.YeniUfuklarData.i18n.t("save.errorLabel");
     if (!saveWarningShown || showNotice)
-      showToast(
-        "Kayıt başarısız. Tarayıcı depolama alanı kullanılamıyor.",
-        true,
-      );
+      showToast(globalThis.YeniUfuklarData.i18n.t("save.errorToast"), true);
     saveWarningShown = true;
     return false;
   }

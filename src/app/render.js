@@ -77,7 +77,7 @@ function setDialog(open) {
     if (selectedCountryId) chooseCountry(selectedCountryId);
     else {
       elements.startButton.disabled = true;
-      elements.startButton.textContent = "Ülkeni seç";
+      elements.startButton.textContent = i18nApiT("setup.pickCountry");
       document.querySelectorAll(".country-option").forEach((button) => {
         button.classList.remove("selected");
         button.setAttribute("aria-pressed", "false");
@@ -311,8 +311,9 @@ function renderEvents() {
     "0",
   );
   if (!events.length) {
-    elements.eventList.innerHTML =
-      '<div class="empty-event"><span class="event-symbol">✦</span><span>Ülkeni seç ve ilk kararını ver.</span></div>';
+    elements.eventList.innerHTML = `<div class="empty-event"><span class="event-symbol">✦</span><span>${escapeHtml(
+      i18nApiT("evt.emptyFirst"),
+    )}</span></div>`;
     return;
   }
   elements.eventList.innerHTML = events

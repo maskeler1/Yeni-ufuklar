@@ -1,110 +1,110 @@
-# Bütünsel Denetim Raporu — 20 Faz Paketi (main @ `31515df`)
+# Bütünsel Denetim Raporu — Yeni Ufuklar (2. Tur)
 
-**Tarih:** 2026-12-12 · **Kapsam:** güvenlik · UI/oynanış · kartlar · performans ·
-ses · kaydetme · kod · doküman · diğer · **Yöntem:** kod okuması, tam test turu
-(lint,143 birim, faz1-4/ozellikler/a11y/final/gorsel e2e, `format:check`), CI
-sırasının yerel doğrulaması.
+**Tarih:** 2026-12-12 · **Dal:** `feature/20-ozellik` @ `1cfd6ce` ·
+**main:** `51cf9ff` (origin ile eşit) · **Kapsam:** spec'in9 denetim alanı ·
+**Yöntem:** spesifikasyona karşı taze tam test turu, kod taraması, GitHub CI
+durumu.
 
-**Güncelleme (aynı gün):** kullanıcı onayı alındı → P1-1 (sonuç ekranı +
-durum çubuğu + yenilgi metinleri i18n), P1-2 (README), P1-3 (bu raporun
-yenilenmesi) ve P3-9 (CHANGELOG özeti) **uygulandı**. P2-4/5/6 (branch,
-push/PAT, Dependabot) **karar + kimlik bekliyor**; P3-7/8/10/11 not olarak
-kaldı.
+**Bu rapor uygulama değildir.** Düzeltmeler onayınızdan sonra sırayla alınır.
 
 ---
 
-## 1. Yeşil olanlar (doğrulandı, değişiklik gerekmiyor)
+## 1. Durum:20 faz + FİNAL tamamlandı (yeniden doğrulandı)
 
-| Alan | Durum |
+| Aşama | Durum |
 | --- | --- |
-| Lint / biçim | `eslint` ✅ · `prettier --check` ✅ "All matched files use Prettier code style" |
-| Birim test | **143/143** |
-| E2e (CI sırası) | faz1 **30/30** · faz2 **21/21** · faz3 **20/20** · faz4 **19/19** · ozellikler **55/55** · a11y **6/6** · final **21/21** |
-| Görsel regresyon | gorsel **13/13** (yerel; CI'da yok — bilinçli) |
-| Electron duman | yerelde **atlandı** (GUI ortamı yok — modül tasarım gereği sessiz atlar); CI'da koşar |
-| Güvenlik | CSP sürekliliği (dış kaynak yok), tüm dinamik HTML `escapeHtml` (34+3 kullanım), kayıt imzalama/verify (`signPayload`/`verifyPayload`), import boyut+şekil denetimi, **dış ağ çağrısı yok** (telemetry hariç — o da yalnız `localStorage`) |
-| Kaydetme | v3 + imza; v1/v2 sorunsuz göç (üst düzey kronik taşınması FAZ16'da düzeltildi); rekorlar/ Challenge/ senaryo anahtarları STATE_KEYS'te; otomatik yuva yedekleme |
-| Telemetri | **varsayılan kapalı**, yerel,100 giriş halkası, ağ yok |
-| PWA | önbellek stratejisi net (önce ağ + arka plan güncelleme; çevrimdışı önbellek; ad `index.html` türünden), "yeni sürüm hazır" bildirimi, çevrimdışı açılış testli |
-| Çift dil | olay/başarım/danışman/araştırma/proje içerikleri TR+EN; `#lang-notice` uyarısı kaldırıldı |
-| Modlar |5 mod (sonsuz/meydan okuma/sandbox/hikâye/hayatta kalma); hikâye30. gün sonu + sonuç ekranı, hayatta kalma15+ her3 gün istikrar −2 (testli) |
+| Faz F1–F20 | ✅ hepsi commit'li (`1b0fcd8`…`31515df`), faz kapıları faz sırasında yeşil |
+| FİNAL KONTROL | ✅ lint · unit **143/143** · faz1 **30** · faz2 **21** · faz3 **20** · faz4 **19** · final **21** · ozellikler **55** (Madde N/20) · a11y **6** · `format:check` ✅ · gorsel **13** (yerel) |
+| electron-smoke | ⚪ yerelde GUI olmadığı için atlandı; **GitHub CI'da `completed success`** |
+| CI (e2e.yml sırası) | ✅ `feature/20-ozellik`: e2e + build(linux) + build(windows) yeşil · `main`: e2e yeşil |
+| Repo yönetimi | ✅ `feature/20-ozellik` push'lu (CI tetikleyen ad) · Dependabot **#2/#3/#4** birleşti · açık PR **0** |
+
+### Denetim alanı bulguları (yeşil)
+
+- **Güvenlik:** tüm yeni alanlar `STATE_KEYS`'te (kronik/hizipler/casusluk/
+  rotalar/kriz/tutorial/challenge/senaryo/hikâye/hayatta kalma) ✅ · kayıt
+  imzası `sign/verifyPayload` ✅ · v3 kronik şekil denetimi ✅ · dış ağ çağrısı
+  yok (telemetri yalnız `localStorage`) ✅ · auto yuva her kayıtta yedekli ✅.
+- **UI/UX:**5 mod + senaryo + öğretici + tema + profil + kronik/bildirim/
+  casusluk panelleri e2e ile korunuyor · a11y **6/6** · mobil6 sekme · TR/EN
+  içerik + sonuç ekranı/durum çubuğu i18n (2. tur P1-1).
+- **Oynanış:** yenilgi koşulları challenge dışı modlarda korunuyor; hikâye
+ 30. gün sonu ve hayatta kalma baskısı testli; challenge zaferi değişmedi.
+- **Kartlar/İçerik:**25 başarım (gizli maske),16 olay + kriz katmanı,
+ 10 araştırma konusu + dal seçimi, hizip/diplomasi kartları — hepsi veri
+  testlerinde.
+- **Performans:** dashboard trend önbelleği +2 sn kısıtı, tarihçe sparkline
+  throttle, `YeniUfuklarData.perf` sayacı.
+- **Kaydetme:** v3 migration (madde16: v1→tüm sistemler + v3), bozuk kayıt
+  otomatik yuvaya düşme, Electron köprüsü birim testi.
+- **Kod:**12 yeni `src/core` modülü ayrık (chronicle/alerts/espionage/
+  factions/routes/crises/theme/tutorial/challenge/records/scenarios/
+  telemetry),143 birim +9 e2e dosyası.
+- **Diğer:** PWA güncelleme bildirimi ✅ · CI artifact (build-linux/windows/
+  release `upload-artifact`) ✅ · Dependabot güncel ✅.
 
 ---
 
-## 2. Eksikler — öncelik sırasıyla (onay bekliyor)
+## 2. Kalan eksikler — öncelik sırası ve somut düzeltmeler
 
-### P1 — İşlevsel boşluklar ✅ uygulandı (P1-1/2/3)
+### P2 — Görünürlük / tutarlılık (öneri: onayla, sırayla uygulayayım)
 
-1. **Sonuç ekranı ve durum çubuğu metinleri statik Türkçe.**
-   `showResultScreen` "ZAFER"/"DÖNEM BİTTİ"/"Dünya lideri sensin"/"Sıralama"/
-   "Güç puanı"/"Başarım"/"Gün" satırları, `DEFEAT_LABELS` ("Devlet çöktü"…) ve
-   durum çubuğu "CANLI/DURAKLATILDI/DÖNEM BİTTİ" i18n'den geçmiyor (i18n'de
-   `result.title` anahtarları VAR ama actions kullanmıyor).
-   **Öneri:** `result.kickerZafer/kickerEnd/winTitle/winLose/statRank/statScore/
-   statDay/statAchievements`, `defeat.collapse/bankruptcy/uprising`, `status.live/
-   paused/ended` anahtarları (TR+EN) + `DEFEAT_LABELS` karşılıkları; ilgili
-   satırlar `i18n.t` ile; gate: faz2/final + madde genişletmesi.
+1. **`docs/ARCHITECTURE.md` bayat.**
+   - "Mod sistemi" bölümü hâlâ `MODES = { endless, challenge, sandbox }`
+     diyor — **5 mod** var (story/survival + `dayLimitFor` farkı).
+   - "Çekirdek" modül listesinde12 yeni modül yok (chronicle, alerts,
+     espionage, factions, routes, crises, theme, tutorial, challenge,
+     records, scenarios, telemetry).
+   - i18n tanımı "TR/EN kabuk" — artık içerik de çift dilli; kayıt hattı
+     v3 migration'ı yansıtmıyor.
+   - **Fix:**4 bölümü güncellemek (~30 satır); kapı: `format:check` + docs
+     testi yok, review yeterli.
 
-2. **README "Yeni özellikler (0.5.0 özeti)" bölümü20 fazı yansıtmıyor.**
-   Kronik paneli, bildirimler, casusluk, hizipler, ticaret rotaları, krizler,
-   dashboard, tema/paletler, öğretici,25 başarım, challenge/rekor profili,
-   başlangıç senaryoları, çift dilli içerik, telemetri, PWA bildirimi,
-   hikâye/hayatta kalma modları listelenmiyor.
-   **Öneri:** bölümü16–20 satırlık güncel listeyle yenile + "Doğrulama"
-   bölümüne `gorsel.js` satırını ekle.
+2. **`CONTRIBUTING.md` güncellenmemiş.**
+   - "Kapı sırası" e2e listesinde `gorsel.js` yok, "Madde N/16" referansı
+     kalmış olabilir; yeni modül eklerken `STATE_KEYS` + test32 script
+     sırası kuralı yazılmalı.
+   - **Fix:** kapı sırasına `gorsel.js` (yerel) notu + "yeni core modülü
+     eklerken"3 maddelik checklist.
 
-3. **`DENETIM-RAPORU.md` eski pakete ait** (main @ `dfa5d3e`,116 birim) —
-   bugünkü143 birim/20 faz gerçeğini yansıtmıyor.
-   **Öneri:** bu raporla değiştir (arşiv olarak `DENETIM-RAPORU-eski.md`
-   yapılabilir).
+3. **SFX tutarsızlığı (yeni olaylar).**
+   - Doğal krizler `playSfx("error")` çalıyor; **hizip krizleri**
+     (grev/ayaklanma/darbe, `actions.js:322` döngüsü) ve **casusluk
+     sonuçları** (`resolveDue` döngüsü) ses çalmıyor — yalnız toast.
+   - **Fix:** hizip kriz döngüsüne `playSfx("error")`; casuslukta
+     success→`success`, fail/caught→`error`; kapı: lint + unit + faz2 +
+     ozellikler + elle tetikleme.
 
-### P2 — Süreclilik / repo yönetimi ⏳ karar + PAT bekliyor
+4. **2 kalan statik Türkçe metin.**
+   - `actions.js:910` "Kayıt hatası" (saveIndicator), `render.js:80`
+     "Ülkeni seç" (startButton) i18n'den geçmiyor.
+   - **Fix:** `save.errorLabel` + `setup.pickCountry` anahtarları (TR/EN),
+     `i18n.t` ile; kapı: lint + unit + final.
 
-4. **Branch kararı uygulanmadı:** `feat/20-ozellik` hiç oluşturulmadı;
-   F1–F20 commit'leri (24 adet) `main` üzerinde.
-   **Öneri (seçenek A):** main'de kalsın, karardan vazgeçildi olarak
-   kayıtla. **(seçenek B):** `git branch feat/20-ozellik` ile mevcut
-   commit'lere retro branch aç, main'i `origin/main`'a taşı (push onayıyla).
+### P3 — Düşük öncelik (not)
 
-5. **Push yok:** yerel `main` origin/main önünde **24 commit**; yeni PAT
-   verilmedi. Onay + geçerli token gelmeden push yapılmaz (askpass ile,
-   ortama yazılmaz, işlem sonrası silinir).
-
-6. **Dependabot PR #1/#2/#3** birleştirme onayı bekliyor.
-
-### P3 — Kalite / süreklilik (P3-9 ✅ uygulandı;7/8/10/11 not)
-
-7. **Electron duman testi yerelde atlandı** (GUI yok). CI koşar; yerelde
-   tam doğrulama istenirse `xvfb-run npm run test:electron` denenebilir.
-
-8. **`gorsel.js` CI'da koşmuyor** (yalnız yerel). OS/font bağımlı
-   determinism riski nedeniyle bilinçli karar; istenirse e2e.yml'e eklenebilir
-   (önerim: eklenmesin, yerel kalsın).
-
-9. **CHANGELOG "Dağıtılmış" bölümü yalnız FAZ19 notu içeriyor** — F1–F18 ve
-   F20 için tek satırlık özet yok.
-   **Öneri:** paket başlığı altında10–12 maddelik özet ekle.
-
-10. **Bazı küçük etiketler hâlâ statik TR:** yatırım notu altındaki
-    "Başarım" span'leri (actions sonuç ekranı,2 yer), olay-penceresi
-    "karar" buton metni i18n'de (✅) fakat `describeEffect` kalıbı hariç
-    kronik filtre etiketlerinin bir kısmı (`#kronik-type` option metinleri
-    data-i18n ile ✅ — doğrulandı). Kalan: sonuç ekranı satırları (madde1).
-
-11. **Kozmetik:** FAZ20 commit mesajında "istihar" yazım hatası (geçmişte,
-    kod etkisi yok).
+5. **electron-smoke yerelde atlanıyor** (GUI yok) — CI'da yeşil. Tam yerel
+   doğrulama istenirse: `xvfb-run npm run test:electron`.
+6. **`gorsel.js` CI'da koşmuyor** — OS/font bağımlılığı nedeniyle bilinçli
+   karar; istenirse e2e.yml'e eklenebilir (önerim: eklenmesin).
+7. **Yerel Node v20.20.2** — README ön koşulu22+; CI zaten22 kullanıyor,
+   testler20'de de geçiyor. Yerel ortam notu.
+8. **Denge ince ayarı (tasarım, kod değil):** hayatta kalma baskısı
+   (15+ her3 gün −2), kriz eşiği, casusluk maliyeti/cezası ilk oyun
+   oturumlarından sonra gözden geçirilebilir. **Fix önerisi:** oynanış
+   sonrası karar; şimdilik test edilmiş değerler korunur.
+9. **Kozmetik:** FAZ20 commit mesajında "istihar" yazım hatası (geçmişte).
 
 ---
 
-## 3. Önerilen uygulama sırası (onayınızla)
+## 3. Önerilen uygulama sırası (onay bekliyor)
 
 | Sıra | İş | Kapsam | Gate |
 | --- | --- | --- | --- |
-| 1 | P1-1 sonuç ekranı/durum çubuğu i18n | i18n + actions + `DEFEAT_LABELS` | lint + unit + faz2 + final |
-| 2 | P1-2 README güncelle | README | format:check |
-| 3 | P1-3 rapor tazele | bu dosya → `DENETIM-RAPORU.md` | — |
-| 4 | P3-9 CHANGELOG özeti | CHANGELOG | — |
-| 5 | P2-4/5/6 branch + push + Dependabot | sizin kararınız + PAT | push onayı |
+| 1 | Madde3 — hizip/casusluk SFX | actions.js2 döngü | lint + unit + faz2 + ozellikler |
+| 2 | Madde4 —2 statik metin i18n | i18n + actions + render | lint + unit + final |
+| 3 | Madde1 — ARCHITECTURE güncelle | docs/ARCHITECTURE.md | format:check |
+| 4 | Madde2 — CONTRIBUTING güncelle | CONTRIBUTING.md | format:check |
 
-**Onay:** sıradaki1–5'i uygulamamı ister misiniz (hangileri)? Yoksa yalnız
-belirli maddeleri mi alalım?
+**Onay:**4 maddenin tamamı uygulansın mı, yoksa belirli birini/kaçını
+istiyorsunuz?
