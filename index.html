@@ -27,6 +27,7 @@
     <script src="src/core/alerts.js" defer></script>
     <script src="src/core/espionage.js" defer></script>
     <script src="src/core/factions.js" defer></script>
+    <script src="src/core/taxes.js" defer></script>
     <script src="src/core/routes.js" defer></script>
     <script src="src/core/crises.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
@@ -278,6 +279,35 @@
               <button type="button" class="ghost-button" id="fac-appoint" data-i18n="fac.appoint">Ata</button>
               <span class="minister-note" id="fac-appoint-note" aria-live="polite"></span>
             </div>
+          </section>
+
+          <section class="panel tax-panel" data-group="yonetim" id="tax-panel">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="eyebrow" data-i18n="taxrate.label">VERGİ YÖNETİMİ</p>
+                <h2 data-i18n="taxrate.title">Vergi oranları</h2>
+              </div>
+              <span class="leader-icon" aria-hidden="true">%</span>
+            </div>
+            <p class="panel-intro" data-i18n="taxrate.intro">
+              Oranları ayarla, etkileri önizle, onayla.
+            </p>
+            <div class="tax-list" id="tax-list"></div>
+            <div class="tax-summary" id="tax-summary" aria-live="polite"></div>
+            <div class="tax-effects" id="tax-effects"></div>
+            <div class="tax-actions">
+              <button type="button" class="ghost-button" id="tax-reset" data-i18n="taxrate.reset">
+                Sıfırla
+              </button>
+              <button type="button" class="small-action" id="tax-apply" data-i18n="taxrate.apply">
+                Uygula
+              </button>
+            </div>
+            <p class="tax-note" id="tax-note" aria-live="polite"></p>
+            <details class="tax-history">
+              <summary data-i18n="taxrate.historyTitle">Vergi politikası geçmişi</summary>
+              <ul id="tax-history-list"></ul>
+            </details>
           </section>
 
           <section class="panel advisor-panel" data-group="yonetim">

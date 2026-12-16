@@ -6,6 +6,7 @@ function startGame() {
   if (!selectedCountryId) return;
   // Yeni oyun her zaman1× hızda başlar (ekgeçici: kullanıcı hızı sonra seçer).
   elements.speed.value = "1";
+  taxDraft = null;
   const country = countryById(selectedCountryId);
   state = {
     ...country,
@@ -20,6 +21,9 @@ function startGame() {
       ? elements.modeSelect.value
       : DEFAULT_MODE,
     taxPolicy: "balanced",
+    // FAZ B1 — vergi sistemi başlangıç değerleri
+    taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
+    taxHistory: [],
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -195,6 +199,13 @@ function advanceDay() {
   state.stability = clampStability(
     state.stability + (fiscalPolicies[state.taxPolicy]?.stability ?? 0),
   );
+
+  // FAZ B1 — vergi göstergelerinin günlük etkileri: enflasyon geliri
+  // eritir, işsizlik istikrarı düşürür, büyüme destek verir.
+  const taxImpact = globalThis.YeniUfuklarData.taxes.advanceImpact(state);
+  if (taxImpact.money) state.money = Math.max(0, state.money + taxImpact.money);
+  if (taxImpact.stability)
+    state.stability = clampStability(state.stability + taxImpact.stability);
 
   // Denge: oyuncu da rakipler gibi aynı gün BÜTÜN fazla bilimi
   // tek adımda teknolojiye çevirir (günde+1 tech ile yarış
@@ -998,6 +1009,7 @@ function applyLoadedGame(saved) {
 }
 
 async function loadGame() {
+  taxDraft = null;
   const slot = elements.saveSlot.value;
   let outcome;
   try {
@@ -1648,6 +1660,31 @@ elements.facAppoint.addEventListener("click", () => {
   );
   showToast(outcome.toast ?? outcome.error, !outcome.ok);
   if (outcome.ok) render();
+});
+
+// FAZ B1 — vergi paneli: taslağı uygula / sıfırla.
+elements.taxApply.addEventListener("click", () => {
+  if (!state) return;
+  const taxes = globalThis.YeniUfuklarData.taxes;
+  const outcome = taxes.apply(state, taxDraft ?? state.taxRates);
+  showToast(outcome.toast ?? outcome.error, !outcome.ok);
+  if (outcome.ok) {
+    taxDraft = { ...state.taxRates };
+    addEvent(
+      "%",
+      "Vergi politikası değişti",
+      `${outcome.changes.length} oran güncellendi (günlük ${outcome.dailyDelta >= 0 ? "+" : ""}${outcome.dailyDelta} gelir).`,
+      "ekonomi",
+    );
+    render();
+  }
+});
+
+elements.taxReset.addEventListener("click", () => {
+  if (!state) return;
+  taxDraft = { ...globalThis.YeniUfuklarData.taxes.defaultRates() };
+  syncTaxPanel();
+  showToast(globalThis.YeniUfuklarData.i18n.t("taxrate.resetDone"));
 });
 
 elements.routesList.addEventListener("click", (event) => {

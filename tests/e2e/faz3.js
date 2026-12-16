@@ -170,6 +170,11 @@ const { openGame, report } = require("./harness");
     state.day = 29;
     state.nextEventDay = 999;
     events.length = 0; // olay akışı temizlensin (modül seviyesi liste)
+    // Kriz izolasyonu: bakanlık krizleri (grev/ayaklanma/darbe) rastgele
+    // milestone ödülünü bozar. Eşikler (grev≤30, kriz≤10) üzerine çıkarılır,
+    // adım sonunda orijinal değerler geri alınır.
+    const factionBackup = { ...state.factions };
+    for (const key of Object.keys(state.factions)) state.factions[key] = 60;
     const moneyBefore = state.money;
     const stabilityBefore = state.stability;
     advanceDay();
@@ -179,6 +184,7 @@ const { openGame, report } = require("./harness");
       stabilityGained: state.stability - stabilityBefore,
       hasEvent: events.some((e) => e.title.includes("30. gün")),
     };
+    Object.assign(state.factions, factionBackup);
 
     // b) Tarihçe halkası: 130 gün ilerlet →120 girişe taşar
     state.stability = 60;

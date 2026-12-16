@@ -774,6 +774,124 @@ const { openGame, report } = require("./harness");
     `e2e=${e2eFiles.length}, unit=${unitFiles.length}, gorsel=${e2eFiles.includes("gorsel.js")}`,
   );
 
+  // ---- FAZ B1 — Vergi sistemi (8 kalem, önizleme → onay → geçmiş) ----
+  const tax = await page.evaluate(() => {
+    const panel = document.querySelector("#tax-panel");
+    const rows = [...document.querySelectorAll("#tax-list .tax-row")];
+    const kdvRow = document.querySelector('#tax-list .tax-row[data-tax="kdv"]');
+    const slider = kdvRow
+      ? kdvRow.querySelector('input[data-role="rate"]')
+      : null;
+    const valueEl = kdvRow ? kdvRow.querySelector('[data-role="value"]') : null;
+    const applyBtn = document.querySelector("#tax-apply");
+    const out = {
+      panel: Boolean(panel),
+      panelVisible: Boolean(panel && panel.offsetParent !== null),
+      rowCount: rows.length,
+      ids: rows.map((row) => row.dataset.tax),
+      slider: Boolean(slider),
+      applyInitiallyDisabled: applyBtn ? applyBtn.disabled : null,
+      valueBefore: valueEl ? valueEl.textContent : "",
+      summary: "",
+      effects: "",
+      draftOnly: null,
+    };
+    if (!slider) return out;
+
+    // Oran değiştirilir → yalnız taslak güncellenir, oyun durumu değişmez
+    slider.value = "18";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    out.applyAfterChange = applyBtn ? !applyBtn.disabled : false;
+    out.valueAfterChange = valueEl ? valueEl.textContent : "";
+    out.summary = document.querySelector("#tax-summary").textContent;
+    out.effects = document.querySelector("#tax-effects").textContent;
+    out.draftOnly = state.taxRates.kdv; // henüz onaylanmadı
+    out.historyBefore = state.taxHistory.length;
+    return out;
+  });
+  add(
+    "FAZ B1 Vergi paneli 8 kalemi ayrı oranla gösterir",
+    tax.panel === true &&
+      tax.panelVisible === true &&
+      tax.rowCount === 8 &&
+      tax.ids.join(",") ===
+        "kdv,gelir,kurumlar,tuketim,ithalat,ihracat,gumruk,emlak" &&
+      tax.slider === true &&
+      tax.applyInitiallyDisabled === true &&
+      tax.valueBefore.includes("20"),
+    JSON.stringify(tax),
+  );
+  add(
+    "FAZ B1 Oran değişikliği önizleme üretir (özet + efektler, uygulama açılır)",
+    tax.applyAfterChange === true &&
+      tax.valueAfterChange.includes("18") &&
+      tax.summary.includes("\u2192") &&
+      tax.summary.includes("Günlük") &&
+      tax.effects.length > 10 &&
+      tax.draftOnly === 20 &&
+      tax.historyBefore === 0,
+    JSON.stringify({
+      apply: tax.applyAfterChange,
+      value: tax.valueAfterChange,
+      summary: tax.summary,
+      summaryHasArrow: tax.summary.includes("\u2192"),
+      summaryHasGunluk: tax.summary.includes("Günlük"),
+      effectsLen: tax.effects.length,
+      draftOnly: tax.draftOnly,
+      historyBefore: tax.historyBefore,
+    }),
+  );
+
+  // Onay → oran kalıcı, geçmişe düşer
+  await page.click("#tax-apply");
+  await page.waitForTimeout(80);
+  const taxApplied = await page.evaluate(() => {
+    const entry = state.taxHistory[0];
+    const names = (entry?.changes ?? [])
+      .map((change) => `${change.id}:${change.from}->${change.to}`)
+      .join(",");
+    return {
+      rate: state.taxRates.kdv,
+      other: state.taxRates.gelir,
+      historyLen: state.taxHistory.length,
+      day: entry?.day ?? null,
+      names,
+      listText: document.querySelector("#tax-history-list").textContent,
+      applyDisabled: document.querySelector("#tax-apply").disabled,
+      summary: document.querySelector("#tax-summary").textContent,
+    };
+  });
+  add(
+    "FAZ B1 Onay sonrası oran uygulanır ve vergi politikası geçmişine yazılır",
+    taxApplied.rate === 18 &&
+      taxApplied.other === 20 &&
+      taxApplied.historyLen === 1 &&
+      taxApplied.day >= 1 &&
+      taxApplied.names === "kdv:20->18" &&
+      taxApplied.listText.includes("20") &&
+      taxApplied.applyDisabled === true &&
+      taxApplied.summary.includes("179"),
+    JSON.stringify(taxApplied),
+  );
+
+  // Sıfırla → taslak varsayılana döner, uygulama yeniden kapanır
+  await page.click("#tax-reset");
+  await page.waitForTimeout(60);
+  const taxReset = await page.evaluate(() => ({
+    rate: state.taxRates.kdv, // uygulanmış oran korunur
+    draftValue: document.querySelector(
+      '#tax-list .tax-row[data-tax="kdv"] [data-role="value"]',
+    ).textContent,
+    applyDisabled: document.querySelector("#tax-apply").disabled,
+  }));
+  add(
+    "FAZ B1 Sıfırla yalnız taslağı varsayılana alır, uygulanan oran korunur",
+    taxReset.rate === 18 &&
+      taxReset.draftValue.includes("20") &&
+      taxReset.applyDisabled === false,
+    JSON.stringify(taxReset),
+  );
+
   // Madde19/20 — PWA: çevrimdışı + "yeni sürüm hazır" bildirimi
   const pwa = await (async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);

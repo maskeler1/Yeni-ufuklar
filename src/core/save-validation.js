@@ -320,6 +320,8 @@
     "science",
     "stability",
     "taxPolicy",
+    "taxRates",
+    "taxHistory",
     "industry",
     "power",
     "farms",
@@ -466,6 +468,10 @@
         )
         .slice(-limit);
     }
+
+    // FAZ B1 — vergi oranları/geçmişi: eski kayıtlarda eksik ya da bozuk
+    // olabilir; modül normalizeState ile tamamlar (kayıt sürümü geçişi).
+    if (data.taxes?.normalizeState) data.taxes.normalizeState(state);
 
     if (Array.isArray(state.achievements)) {
       const known = new Set(

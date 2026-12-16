@@ -85,6 +85,13 @@ const elements = {
   facMinister: document.querySelector("#fac-minister"),
   facAppoint: document.querySelector("#fac-appoint"),
   facAppointNote: document.querySelector("#fac-appoint-note"),
+  taxList: document.querySelector("#tax-list"),
+  taxSummary: document.querySelector("#tax-summary"),
+  taxEffects: document.querySelector("#tax-effects"),
+  taxApply: document.querySelector("#tax-apply"),
+  taxReset: document.querySelector("#tax-reset"),
+  taxNote: document.querySelector("#tax-note"),
+  taxHistoryList: document.querySelector("#tax-history-list"),
   routesList: document.querySelector("#routes-list"),
   dashPeriods: document.querySelector(".dash-periods"),
   themeButton: document.querySelector("#theme-button"),
@@ -192,6 +199,8 @@ let saveWarningShown = false;
 let resultShown = false;
 let activeSideTab = "yonetim";
 let chronicleFilter = { type: "all", day: "" };
+// FAZ B1 — vergi taslağı: onaylanana kadar değişiklikler burada durur.
+let taxDraft = null;
 
 // Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
 // seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).
@@ -275,7 +284,9 @@ function ratesFor(game) {
         daySpeed *
         factionBonus.money *
         (difficultySettings[game.difficulty]?.playerIncome ?? 1) *
-        (fiscalPolicies[game.taxPolicy]?.income ?? 1),
+        (fiscalPolicies[game.taxPolicy]?.income ?? 1) *
+        // FAZ B1 — vergi oranları geliri çarpanla (taban oranlarda1.0)
+        (globalThis.YeniUfuklarData.taxes?.incomeMultiplier(game) ?? 1),
     ),
     energy: Math.floor(
       (game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier,

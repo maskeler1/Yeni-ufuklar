@@ -773,6 +773,161 @@ function renderFactions() {
         );
 }
 
+// FAZ B1 — vergi paneli: oran satırları (yapısal kurulum + değer
+// senkronizasyonu ayrı), gelir özeti, gösterge etkileri, politika
+// geçmişi. Slider sürüklenirken yeniden kurulmaz (odak kaybı olmaz).
+function ensureTaxRows() {
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const taxes = data.taxes;
+  const structure = `${taxes.TAXES.map((tax) => tax.id).join(",")}|${i18n.t("taxrate.title")}`;
+  if (elements.taxList.dataset.structure === structure) return;
+  elements.taxList.dataset.structure = structure;
+  elements.taxList.replaceChildren(
+    ...taxes.TAXES.map((tax) => {
+      const row = document.createElement("div");
+      row.className = "tax-row";
+      row.dataset.tax = tax.id;
+
+      const head = document.createElement("div");
+      head.className = "tax-row-head";
+      const label = document.createElement("span");
+      label.className = "tax-name";
+      label.textContent = i18n.t(`taxrate.${tax.id}`);
+      const value = document.createElement("strong");
+      value.className = "tax-value";
+      value.dataset.role = "value";
+      head.append(label, value);
+
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = String(taxes.RATE_MIN);
+      input.max = String(taxes.RATE_MAX);
+      input.step = "1";
+      input.dataset.role = "rate";
+      input.setAttribute(
+        "aria-label",
+        `${i18n.t(`taxrate.${tax.id}`)} — ${i18n.t("taxrate.ariaRate")}`,
+      );
+      input.addEventListener("input", () => {
+        if (!state) return;
+        taxDraft = {
+          ...(taxDraft ?? state.taxRates),
+          [tax.id]: Number(input.value),
+        };
+        syncTaxPanel();
+      });
+
+      row.append(head, input);
+      return row;
+    }),
+  );
+}
+
+function syncTaxPanel() {
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const taxes = data.taxes;
+  if (!state || !elements.taxList) {
+    if (elements.taxList) {
+      // Satırları temizle + yapı imzasını sıfırla (state gelince yeniden kur).
+      elements.taxList.replaceChildren();
+      delete elements.taxList.dataset.structure;
+    }
+    if (elements.taxSummary) elements.taxSummary.textContent = "";
+    if (elements.taxEffects) elements.taxEffects.replaceChildren();
+    if (elements.taxHistoryList) elements.taxHistoryList.replaceChildren();
+    return;
+  }
+  taxes.normalizeState(state);
+  if (!taxDraft) taxDraft = { ...state.taxRates };
+  const preview = taxes.preview(state, taxDraft);
+
+  // Satır değerleri + slider konumu
+  for (const row of elements.taxList.children) {
+    const id = row.dataset.tax;
+    const current = state.taxRates[id];
+    const next = preview.rates[id];
+    const valueEl = row.querySelector('[data-role="value"]');
+    const input = row.querySelector('[data-role="rate"]');
+    if (valueEl) {
+      valueEl.textContent =
+        next === current ? `${current}%` : `${current}% → ${next}%`;
+      valueEl.classList.toggle("tax-value--changed", next !== current);
+    }
+    if (input && Number(input.value) !== next) input.value = String(next);
+  }
+
+  // Gelir özeti (günlük / aylık / yıllık — mevcut → önerilen)
+  if (elements.taxSummary) {
+    const fmt = (n) => n.toLocaleString("tr-TR");
+    const sign = (n) => (n > 0 ? `+${fmt(n)}` : fmt(n));
+    const parts = [
+      `${i18n.t("taxrate.daily")}: ${fmt(preview.before.daily)} → ${fmt(preview.after.daily)} (${sign(preview.dailyDelta)})`,
+      `${i18n.t("taxrate.monthly")}: ${fmt(preview.before.monthly)} → ${fmt(preview.after.monthly)}`,
+      `${i18n.t("taxrate.yearly")}: ${fmt(preview.before.yearly)} → ${fmt(preview.after.yearly)}`,
+    ];
+    const text = parts.join(" · ");
+    // Yalnız içerik değişince yaz (gereksiz DOM yazımını önle).
+    if (elements.taxSummary.textContent !== text)
+      elements.taxSummary.textContent = text;
+  }
+
+  // Gösterge etkileri
+  if (elements.taxEffects) {
+    const signature = `${JSON.stringify(preview.deltas)}|${i18n.t("taxrate.effectsTitle")}`;
+    if (elements.taxEffects.dataset.signature !== signature) {
+      elements.taxEffects.dataset.signature = signature;
+      elements.taxEffects.replaceChildren(
+        ...taxes.INDICATORS.map((key) => {
+          const delta = preview.deltas[key];
+          const cell = document.createElement("span");
+          cell.className = "tax-effect";
+          cell.dataset.state = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+          cell.title = i18n.t(`taxrate.ind.${key}`);
+          cell.textContent = `${i18n.t(`taxrate.ind.${key}`)} ${delta > 0 ? "+" : ""}${delta}`;
+          return cell;
+        }),
+      );
+    }
+  }
+
+  // Geçmiş
+  if (elements.taxHistoryList) {
+    const historySignature = `${state.taxHistory.length}|${state.taxHistory[0]?.day ?? 0}|${i18n.t("taxrate.historyTitle")}`;
+    if (elements.taxHistoryList.dataset.signature !== historySignature) {
+      elements.taxHistoryList.dataset.signature = historySignature;
+      elements.taxHistoryList.replaceChildren(
+        ...state.taxHistory.slice(0, 8).map((entry) => {
+          const item = document.createElement("li");
+          const names = (entry.changes ?? [])
+            .map(
+              (change) =>
+                `${i18n.t(`taxrate.${change.id}`)} ${change.from}%→${change.to}%`,
+            )
+            .join(", ");
+          item.textContent = `${i18n.t("taxrate.historyDay")} ${entry.day}: ${names} (${entry.dailyDelta >= 0 ? "+" : ""}${entry.dailyDelta})`;
+          return item;
+        }),
+      );
+      if (!state.taxHistory.length) {
+        const empty = document.createElement("li");
+        empty.className = "tax-history-empty";
+        empty.textContent = i18n.t("taxrate.historyEmpty");
+        elements.taxHistoryList.append(empty);
+      }
+    }
+  }
+
+  if (elements.taxApply) elements.taxApply.disabled = !preview.changed;
+}
+
+function renderTaxes() {
+  if (!elements.taxList) return;
+  ensureTaxRows();
+  syncTaxPanel();
+}
+
 function renderAlerts() {
   if (activeSideTab !== "kronik" || !elements.alertsList) return;
   const data = globalThis.YeniUfuklarData;
@@ -1016,6 +1171,7 @@ function render() {
     renderAchievements();
     renderAdvisor();
     renderFactions();
+    renderTaxes();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1094,6 +1250,7 @@ function render() {
   renderAchievements();
   renderAdvisor();
   renderFactions();
+  renderTaxes();
   renderRoutes();
   renderDashboard();
   renderTutorial();
