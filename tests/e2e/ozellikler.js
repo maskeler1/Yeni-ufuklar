@@ -1081,6 +1081,78 @@ const { openGame, report } = require("./harness");
     JSON.stringify(perf),
   );
 
+  // ---- FAZ B4 — Tamamlanma kriteri (tek akışta üç koşul) ----
+  const done = await page.evaluate(() => {
+    const M = globalThis.YeniUfuklarData.ministers;
+    const T = globalThis.YeniUfuklarData.taxes;
+    const rows = [...document.querySelectorAll("#ministry-list .ministry-row")];
+    const open = (r) => {
+      const head = r.querySelector(".ministry-head");
+      if (head.getAttribute("aria-expanded") !== "true") head.click();
+    };
+
+    //1) Vergi oranı değiştirebilme: taslak → önizleme → onay
+    const slider = document.querySelector(
+      '#tax-list .tax-row[data-tax="kdv"] input[data-role="rate"]',
+    );
+    if (slider) {
+      slider.value = "17";
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector("#tax-apply").click();
+    }
+    const taxChanged = state.taxRates.kdv === 17;
+    const taxPreviewSeen = Boolean(
+      document.querySelector("#tax-summary").textContent.includes("17"),
+    );
+
+    //2) Rastgele isim/yaşlı adayları inceleyebilme (satır kapalıysa aç)
+    open(rows[0]);
+    const cards = [...rows[0].querySelectorAll(".candidate-card")];
+    const inspected =
+      cards.length >= 4 &&
+      cards.every((card) => {
+        const name = card.querySelector(".cand-who strong")?.textContent ?? "";
+        const sub = card.querySelector(".cand-sub")?.textContent ?? "";
+        const stats = card.querySelectorAll(".cand-stats > div").length;
+        return name.includes(" ") && /\d{2}/.test(sub) && stats >= 7;
+      });
+
+    //3) Tüm bakanları atayabilme (boş olanlar UI ile doldurulur)
+    let appointedAll = true;
+    for (const r of rows) {
+      const ministryId = r.dataset.ministry;
+      if (M.ministerOf(state, ministryId)) continue; // zaten dolu
+      open(r);
+      const btn = r.querySelector('[data-role="body"] [data-action="appoint"]');
+      if (btn) btn.click();
+      if (!M.ministerOf(state, ministryId)) appointedAll = false;
+    }
+    const filled = M.MINISTRIES.filter((m) => M.ministerOf(state, m.id)).length;
+
+    return {
+      taxChanged,
+      taxPreviewSeen,
+      candidateCount: cards.length,
+      inspected,
+      appointedAll,
+      filled,
+      total: M.MINISTRIES.length,
+      rate: T.preview(state, state.taxRates).changed === false,
+    };
+  });
+  add(
+    "FAZ B Tamamlanma kriteri: vergi değişir · aday incelenir · tüm bakanlar atanır",
+    done.taxChanged === true &&
+      done.taxPreviewSeen === true &&
+      done.candidateCount >= 4 &&
+      done.inspected === true &&
+      done.appointedAll === true &&
+      done.filled === done.total &&
+      done.total === 12 &&
+      done.rate === true,
+    JSON.stringify(done),
+  );
+
   // Madde19/20 — PWA: çevrimdışı + "yeni sürüm hazır" bildirimi
   const pwa = await (async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
