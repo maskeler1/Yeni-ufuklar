@@ -10,6 +10,7 @@
     <title>Yeni Ufuklar — Ülke Yönetim Simülatörü</title>
     <link rel="stylesheet" href="styles.css">
     <script src="src/data/countries.js" defer></script>
+    <script src="src/data/world.js" defer></script>
     <script src="src/data/projects.js" defer></script>
     <script src="src/data/research.js" defer></script>
     <script src="src/data/regions.js" defer></script>
@@ -41,6 +42,7 @@
     <script src="src/core/telemetry.js" defer></script>
     <script src="src/core/i18n.js" defer></script>
     <script src="src/app/core.js" defer></script>
+    <script src="src/app/worldmap.js" defer></script>
     <script src="src/app/render.js" defer></script>
     <script src="src/app/actions.js" defer></script>
     <script src="pwa.js" defer></script>
@@ -149,41 +151,251 @@
             </div>
             <div class="map-canvas" id="map-canvas">
               <div class="map-lines" aria-hidden="true"></div>
-              <svg class="world-art" viewBox="0 0 900 440" role="img" aria-label="Ülkelerin yaklaşık konumlarını gösteren stilize dünya haritası" data-i18n-attr="aria-label:map.artAria">
-                <defs>
-                  <pattern id="map-dots" width="8" height="8" patternUnits="userSpaceOnUse">
-                    <circle cx="1" cy="1" r="1" fill="#86a996" opacity=".22"></circle>
-                  </pattern>
-                </defs>
-                <g fill="url(#map-dots)" stroke="#6a907a" stroke-width="1.25" stroke-linejoin="round" opacity=".88">
-                  <path d="M92 83 126 62 174 59 197 72 231 69 249 84 273 87 289 110 279 127 252 132 241 150 220 157 211 181 190 185 178 206 151 211 137 197 124 196 111 177 97 170 93 148 76 139 78 117 68 105Z"></path>
-                  <path d="M225 190 248 194 263 211 259 234 276 249 271 276 258 293 255 321 238 349 228 381 212 397 200 376 203 348 191 328 195 303 184 285 190 256 179 235 190 215Z"></path>
-                  <path d="M390 91 419 82 443 91 462 84 483 96 492 114 481 129 459 131 448 145 427 140 415 153 394 144 380 126 369 113 375 99Z"></path>
-                  <path d="M432 155 464 148 491 158 505 179 500 205 487 225 483 252 464 271 448 262 437 241 424 223 420 198 408 180 415 164Z"></path>
-                  <path d="M464 83 486 68 521 63 546 71 569 67 587 80 616 78 641 92 669 91 696 106 721 112 737 130 727 148 707 152 695 167 673 162 656 177 637 168 623 184 600 179 587 193 563 183 546 187 529 170 505 172 493 154 475 144 471 124 458 112Z"></path>
-                  <path d="M669 239 693 228 720 232 741 246 749 267 739 289 719 303 694 297 676 283 664 262Z"></path>
-                  <path d="M758 181 782 172 801 184 796 204 775 213 758 201Z"></path>
-                  <path d="M331 117 341 111 348 119 342 128 333 127Z"></path>
-                  <path d="M536 201 548 198 557 204 554 214 543 217 536 210Z"></path>
-                  <path d="M616 222 628 217 637 222 634 232 622 234Z"></path>
-                </g>
-                <g class="map-grid-lines" fill="none" stroke="#71917e" stroke-width=".7" opacity=".18">
-                  <path d="M30 110H870M30 220H870M30 330H870"></path>
-                  <path d="M225 24V416M450 24V416M675 24V416"></path>
-                  <ellipse cx="450" cy="220" rx="360" ry="180"></ellipse>
-                </g>
-              </svg>
-              <div class="map-marker marker-usa" data-country="abd"><span class="marker-pulse"></span><span class="marker-label">ABD</span></div>
-              <div class="map-marker marker-brazil" data-country="brezilya"><span class="marker-pulse"></span><span class="marker-label">BREZİLYA</span></div>
-              <div class="map-marker marker-germany" data-country="almanya"><span class="marker-pulse"></span><span class="marker-label">ALMANYA</span></div>
-              <div class="map-marker marker-turkey" data-country="turkiye"><span class="marker-pulse"></span><span class="marker-label">TÜRKİYE</span></div>
-              <div class="map-marker marker-india" data-country="hindistan"><span class="marker-pulse"></span><span class="marker-label">HİNDİSTAN</span></div>
-              <div class="map-marker marker-japan" data-country="japonya"><span class="marker-pulse"></span><span class="marker-label">JAPONYA</span></div>
-              <div class="map-overlay-note"><span class="live-dot"></span> CANLI STRATEJİ HARİTASI</div>
-              <div class="map-coordinates">E 28° 58′ &nbsp; N 41° 00′</div>
-              <div class="map-country-card" id="map-country-card" hidden>
-                <span class="map-card-flag" id="map-card-flag">🌐</span>
-                <span><strong id="map-card-name">Ülke</strong><small id="map-card-detail">Başkent</small></span>
+                            <div class="map-zoomable" id="map-zoomable">
+                <svg
+                  class="world-art"
+                  id="world-svg"
+                  viewBox="0 0 1000 520"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="Dünya ülke sınırlarını gösteren harita"
+                  data-i18n-attr="aria-label:map.artAria"
+                >
+                  <defs>
+                    <pattern
+                      id="map-dots"
+                      width="8"
+                      height="8"
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <circle
+                        cx="1"
+                        cy="1"
+                        r="1"
+                        fill="#86a996"
+                        opacity=".14"
+                      ></circle>
+                    </pattern>
+                  </defs>
+                  <rect
+                    x="0"
+                    y="0"
+                    width="1000"
+                    height="520"
+                    fill="url(#map-dots)"
+                  ></rect>
+                  <g
+                    class="map-grid-lines"
+                    fill="none"
+                    stroke="#71917e"
+                    stroke-width=".7"
+                    opacity=".15"
+                  >
+                    <path
+                      d="M0 74H1000M0 148H1000M0 222H1000M0 296H1000M0 370H1000M0 444H1000"
+                    ></path>
+                    <path
+                      d="M125 0V520M250 0V520M375 0V520M500 0V520M625 0V520M750 0V520M875 0V520"
+                    ></path>
+                  </g>
+                  <g id="world-countries" class="world-countries"></g>
+                </svg>
+                <div
+                  class="map-marker marker-usa"
+                  data-country="abd"
+                  data-iso="USA"
+                  role="button"
+                  tabindex="0"
+                >
+                  <span class="marker-pulse"></span
+                  ><span class="marker-label">ABD</span>
+                </div>
+                <div
+                  class="map-marker marker-brazil"
+                  data-country="brezilya"
+                  data-iso="BRA"
+                  role="button"
+                  tabindex="0"
+                >
+                  <span class="marker-pulse"></span
+                  ><span class="marker-label">BREZİLYA</span>
+                </div>
+                <div
+                  class="map-marker marker-germany"
+                  data-country="almanya"
+                  data-iso="DEU"
+                  role="button"
+                  tabindex="0"
+                >
+                  <span class="marker-pulse"></span
+                  ><span class="marker-label">ALMANYA</span>
+                </div>
+                <div
+                  class="map-marker marker-turkey"
+                  data-country="turkiye"
+                  data-iso="TUR"
+                  role="button"
+                  tabindex="0"
+                >
+                  <span class="marker-pulse"></span
+                  ><span class="marker-label">TÜRKİYE</span>
+                </div>
+                <div
+                  class="map-marker marker-india"
+                  data-country="hindistan"
+                  data-iso="IND"
+                  role="button"
+                  tabindex="0"
+                >
+                  <span class="marker-pulse"></span
+                  ><span class="marker-label">HİNDİSTAN</span>
+                </div>
+                <div
+                  class="map-marker marker-japan"
+                  data-country="japonya"
+                  data-iso="JPN"
+                  role="button"
+                  tabindex="0"
+                >
+                  <span class="marker-pulse"></span
+                  ><span class="marker-label">JAPONYA</span>
+                </div>
+              </div>
+              <div
+                class="map-zoom-controls"
+                role="group"
+                aria-label="Harita görünümü"
+                data-i18n-attr="aria-label:world.zoomGroup"
+              >
+                <button
+                  type="button"
+                  id="zoom-in"
+                  aria-label="+ Yakınlaştır"
+                  title="Yakınlaştır"
+                  data-i18n-attr="aria-label:world.zoomIn;title:world.zoomIn"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  id="zoom-out"
+                  aria-label="− Uzaklaştır"
+                  title="Uzaklaştır"
+                  data-i18n-attr="aria-label:world.zoomOut;title:world.zoomOut"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  id="zoom-reset"
+                  aria-label="⟳ Sıfırla"
+                  title="Görünümü sıfırla"
+                  data-i18n-attr="aria-label:world.zoomReset;title:world.zoomReset"
+                >
+                  ⟳
+                </button>
+              </div>
+              <div class="map-overlay-note">
+                <span class="live-dot"></span> CANLI STRATEJİ HARİTASI
+              </div>
+              <div class="map-coordinates" id="map-coordinates">
+                E 28° 58′ &nbsp; N 41° 00′
+              </div>
+              <div
+                class="map-country-card"
+                id="map-country-card"
+                hidden
+                role="region"
+                aria-label="Ülke bilgi paneli"
+                data-i18n-attr="aria-label:world.panelAria"
+              >
+                <button
+                  class="map-card-close"
+                  id="map-card-close"
+                  type="button"
+                  aria-label="× Kapat"
+                  title="Kapat"
+                  data-i18n-attr="aria-label:world.close;title:world.close"
+                >
+                  ×
+                </button>
+                <div class="map-card-head">
+                  <span class="map-card-flag" id="map-card-flag">🌐</span>
+                  <span class="map-card-titles">
+                    <strong id="map-card-name">Ülke</strong>
+                    <small id="map-card-detail">Başkent</small>
+                  </span>
+                </div>
+                <dl class="map-card-grid">
+                  <div>
+                    <dt data-i18n="world.pop">Nüfus</dt>
+                    <dd id="map-stat-pop">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.area">Alan</dt>
+                    <dd id="map-stat-area">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.capital">Başkent</dt>
+                    <dd id="map-stat-capital">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.lang">Diller</dt>
+                    <dd id="map-stat-lang">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.religion">Din</dt>
+                    <dd id="map-stat-religion">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.gov">Yönetim</dt>
+                    <dd id="map-stat-gov">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.leader">Devlet başkanı</dt>
+                    <dd id="map-stat-leader">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.gdp">GSYİH</dt>
+                    <dd id="map-stat-gdp">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.pc">Kişi başı gelir</dt>
+                    <dd id="map-stat-pc">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.inflation">Enflasyon</dt>
+                    <dd id="map-stat-inflation">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.unemp">İşsizlik</dt>
+                    <dd id="map-stat-unemp">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.budget">Devlet bütçesi</dt>
+                    <dd id="map-stat-budget">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.soldiers">Asker sayısı</dt>
+                    <dd id="map-stat-soldiers">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.milpower">Askerî güç</dt>
+                    <dd id="map-stat-milpower">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.defense">Savunma bütçesi</dt>
+                    <dd id="map-stat-defense">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.tech">Teknoloji</dt>
+                    <dd id="map-stat-tech">—</dd>
+                  </div>
+                  <div class="map-stat-wide">
+                    <dt data-i18n="world.relations">Diplomatik ilişkiler</dt>
+                    <dd id="map-stat-relations">—</dd>
+                  </div>
+                </dl>
               </div>
             </div>
             <div class="map-footer">

@@ -1496,14 +1496,21 @@ function setResource(id, value, rate, capacity = 1000) {
 }
 
 function renderMap(country) {
-  document.querySelectorAll(".map-marker").forEach((marker) => {
-    marker.classList.toggle("home", marker.dataset.country === country.id);
-    marker.classList.remove("selected");
-  });
-  elements.mapCardFlag.textContent = country.flag;
-  elements.mapCardName.textContent = country.name;
-  elements.mapCardDetail.textContent = `${country.capital} · Başkent`;
-  elements.mapCard.hidden = false;
+  const worldMap = globalThis.YeniUfuklarData?.worldMap;
+  if (worldMap) {
+    worldMap.refreshHighlights();
+    const iso = worldMap.playerIsoFor(country.id);
+    if (iso) worldMap.showCountryIfIdle(iso);
+  } else {
+    document.querySelectorAll(".map-marker").forEach((marker) => {
+      marker.classList.toggle("home", marker.dataset.country === country.id);
+      marker.classList.remove("selected");
+    });
+    elements.mapCardFlag.textContent = country.flag;
+    elements.mapCardName.textContent = country.name;
+    elements.mapCardDetail.textContent = `${country.capital} · Başkent`;
+    elements.mapCard.hidden = false;
+  }
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
   elements.countryPill.hidden = false;
   elements.countryFlag.textContent = country.flag;

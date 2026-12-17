@@ -1,0 +1,692 @@
+"use strict";
+
+// FAZ C1 — Gerçek dünya haritası:167 ülkenin Mercator sınırları, yakınlaştırma
+// ve sürükleme, ülkeye tıklayıp bilgi panelini açma.
+// Veri: YeniUfuklarData.world (tools/build-world.mjs ile üretilir).
+//
+// Erişim: globalThis.YeniUfuklarData.worldMap
+
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const W = 1000;
+  const H = 520;
+  const LAT_MAX = 83;
+  const MIN_K = 1;
+  const MAX_K = 6;
+
+  const els = {
+    canvas: null,
+    zoomable: null,
+    group: null,
+    card: null,
+    coords: null,
+  };
+  const view = { k: 1, tx: 0, ty: 0 };
+  const powerTiers = new Map();
+  let built = false;
+  let selectedIso = null;
+  let autoShow = true;
+  let drag = null;
+  const warSet = new Set();
+  const occupiedSet = new Set();
+
+  // İngilizce dil adı → Türkçe (mledoze yalnız İngilizce sunar)
+  const LANG_TR = {
+    English: "İngilizce",
+    French: "Fransızca",
+    Spanish: "İspanyolca",
+    Arabic: "Arapça",
+    Russian: "Rusça",
+    Portuguese: "Portekizce",
+    Swahili: "Sawahili",
+    Tswana: "Tsvana",
+    German: "Almanca",
+    Guaraní: "Guarani",
+    Dutch: "Felemenkçe",
+    Tamil: "Tamilce",
+    Chinese: "Çince",
+    Kikongo: "Kikongo",
+    Lingala: "Lingala",
+    Turkish: "Türkçe",
+    Afrikaans: "Afrikanca",
+    Swazi: "Sisvati",
+    Tsonga: "Tsonga",
+    Venda: "Venda",
+    Xhosa: "Kosaca",
+    Italian: "İtalyanca",
+    Korean: "Korece",
+    Turkmen: "Türkmence",
+    Berber: "Berberice",
+    Malay: "Malayca",
+    Aymara: "Aymerice",
+    Quechua: "Keçuva",
+    Chewa: "Çeva",
+    Sotho: "Sesotho",
+    Slovak: "Slovakça",
+    Swedish: "İsveççe",
+    Greek: "Yunanca",
+    Serbian: "Sırpça",
+    Croatian: "Hırvatça",
+    Hindi: "Hintçe",
+    Indonesian: "Endonezce",
+    Urdu: "Urduca",
+    Bengali: "Bengalce",
+    Amharic: "Amharca",
+    Japanese: "Japonca",
+    Filipino: "Filipince",
+    Vietnamese: "Vietnamca",
+    "Persian (Farsi)": "Farsça",
+    Thai: "Tayca",
+    Ukrainian: "Ukraynaca",
+    Uzbek: "Özbekçe",
+    Polish: "Lehçe",
+    Nepali: "Nepalce",
+    Sinhala: "Sinhala",
+    Kazakh: "Kazakça",
+    Somali: "Somalice",
+    Romanian: "Romence",
+    Khmer: "Khmerce",
+    Czech: "Çekçe",
+    Tajik: "Tacikçe",
+    Azerbaijani: "Azerice",
+    Hebrew: "İbranice",
+    Hungarian: "Macarca",
+    Belarusian: "Belarusça",
+    Lao: "Laoca",
+    Kyrgyz: "Kırgızca",
+    Bulgarian: "Bulgarca",
+    Danish: "Danca",
+    Finnish: "Fince",
+    Georgian: "Gürcüce",
+    Tigrinya: "Tigrinya",
+    Mongolian: "Moğolca",
+    Bosnian: "Boşnakça",
+    Armenian: "Ermenice",
+    Lithuanian: "Litvanca",
+    Albanian: "Arnavutça",
+    Slovene: "Slovence",
+    Latvian: "Letonça",
+    Macedonian: "Makedonca",
+    Estonian: "Estonca",
+    Icelandic: "İzlandaca",
+    "Norwegian Bokmål": "Norveççe (Bokmål)",
+    "Norwegian Nynorsk": "Norveççe (Nynorsk)",
+    Sami: "Sami",
+    Māori: "Maorice",
+    Irish: "İrlandaca",
+    Welsh: "Gallerce",
+    Basque: "Baskça",
+    Catalan: "Katalanca",
+    Galician: "Galiçyaca",
+    Latin: "Latince",
+    Esperanto: "Esperanto",
+    "Haitian Creole": "Haiti Kreyolu",
+    Javanese: "Cava",
+    Sundanese: "Sunda",
+    Tagalog: "Tagalog",
+    Cebuano: "Cebuano",
+    Malagasy: "Malgaşça",
+    Maltese: "Maltaca",
+    "Northern Sotho": "Kuzey Sotho",
+    "Southern Sotho": "Güney Sotho",
+    "Southern Ndebele": "Güney Ndebele",
+    "Northern Ndebele": "Kuzey Ndebele",
+    Shona: "Shona",
+    Ndonga: "Ndonga",
+    Lozi: "Lozi",
+    Herero: "Herero",
+    Khoekhoe: "Khoekhoe",
+    Kwangali: "Kwangali",
+    Kinyarwanda: "Kinyarwanda",
+    Kirundi: "Kirundi",
+    Sango: "Sango",
+    "Upper Guinea Creole": "Yukarı Gine Kreyolu",
+    Hassaniya: "Hassaniya",
+    Aramaic: "Aramice",
+    Sorani: "Sorani",
+    Dari: "Dari",
+    Pashto: "Peştuce",
+    Tshiluba: "Tshiluba",
+    Tonga: "Tonga",
+    "Zimbabwean Sign Language": "Zimbabve İşaret Dili",
+    "New Zealand Sign Language": "Yeni Zelanda İşaret Dili",
+    "Fiji Hindi": "Fiji Hintçesi",
+    Fijian: "Fijice",
+    Dzongkha: "Dzongkha",
+    Tetum: "Tetum",
+    "Hiri Motu": "Hiri Motu",
+    "Tok Pisin": "Tok Pisin",
+    Moldavian: "Moldovaca",
+    "Austro-Bavarian German": "Bavyera Almancası",
+    "Swiss German": "İsviçre Almancası",
+    Romansh: "Romanşça",
+    "Jamaican Patois": "Jamaika Patoisi",
+    "Belizean Creole": "Belize Kreyolu",
+    Chibarwe: "Chibarwe",
+    Kalanga: "Kalanga",
+    Khoisan: "Khoisan",
+    Ndau: "Ndau",
+  };
+
+  // Bölge adları → Türkçe
+  const REGION_TR = {
+    Asia: "Asya",
+    Americas: "Amerika",
+    Africa: "Afrika",
+    Europe: "Avrupa",
+    Oceania: "Okyanusya",
+    Antarctic: "Antarktika",
+    "Southern Asia": "Güney Asya",
+    "Eastern Asia": "Doğu Asya",
+    "North America": "Kuzey Amerika",
+    "South America": "Güney Amerika",
+    "South-Eastern Asia": "Güneydoğu Asya",
+    "Western Africa": "Batı Afrika",
+    "Eastern Europe": "Doğu Avrupa",
+    "Eastern Africa": "Doğu Afrika",
+    "Northern Africa": "Kuzey Afrika",
+    "Middle Africa": "Orta Afrika",
+    "Western Asia": "Batı Asya",
+    "Western Europe": "Batı Avrupa",
+    "Northern Europe": "Kuzey Avrupa",
+    "Southern Africa": "Güney Afrika",
+    "Southern Europe": "Güney Avrupa",
+    "Central Asia": "Orta Asya",
+    "Central Europe": "Orta Avrupa",
+    "Australia and New Zealand": "Avustralya ve Yeni Zelanda",
+    "Southeast Europe": "Güneydoğu Avrupa",
+    "Central America": "Orta Amerika",
+    Caribbean: "Karayipler",
+    Melanesia: "Melanezya",
+  };
+
+  function isTr() {
+    try {
+      return data.i18n?.getLang?.() === "tr";
+    } catch {
+      return true;
+    }
+  }
+
+  function countryLabel(country) {
+    return isTr() ? country.nameTR || country.name : country.name;
+  }
+
+  function regionLabel(country) {
+    const raw = country.subregion || country.region || "";
+    if (!isTr()) return raw;
+    return REGION_TR[raw] || REGION_TR[country.region] || raw;
+  }
+
+  function languageLabel(list) {
+    const names = Array.isArray(list) ? list : [];
+    if (!isTr()) return names.join(", ");
+    return names.map((n) => LANG_TR[n] || n).join(", ");
+  }
+
+  function t(key) {
+    try {
+      const api = data.i18n;
+      if (api && typeof api.t === "function") return api.t(key);
+    } catch {
+      /* i18n yoksa anahtarın kendisi */
+    }
+    return key;
+  }
+
+  function worldData() {
+    return data.world;
+  }
+
+  function countryByIso(iso) {
+    const list = worldData()?.COUNTRIES;
+    if (!Array.isArray(list) || !iso) return null;
+    return list.find((c) => c.id === iso) ?? null;
+  }
+
+  function cacheEls() {
+    els.canvas = document.getElementById("map-canvas");
+    els.zoomable = document.getElementById("map-zoomable");
+    els.group = document.getElementById("world-countries");
+    els.card = document.getElementById("map-country-card");
+    els.coords = document.getElementById("map-coordinates");
+  }
+
+  // --- Biçimlendirme -------------------------------------------------------
+  function round1(v) {
+    return Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
+  }
+
+  function int(v) {
+    if (!Number.isFinite(v)) return "—";
+    try {
+      return new Intl.NumberFormat("tr-TR", {
+        maximumFractionDigits: 0,
+      }).format(v);
+    } catch {
+      return String(Math.round(v));
+    }
+  }
+
+  function money(v) {
+    if (!Number.isFinite(v)) return "—";
+    const abs = Math.abs(v);
+    if (abs >= 1e12) return `$${(v / 1e12).toFixed(2)} ${t("world.unitT")}`;
+    if (abs >= 1e9) return `$${(v / 1e9).toFixed(1)} ${t("world.unitB")}`;
+    if (abs >= 1e6) return `$${(v / 1e6).toFixed(1)} ${t("world.unitM")}`;
+    return `$${int(v)}`;
+  }
+
+  function religionText(religion) {
+    if (!religion || typeof religion !== "object") return "—";
+    return Object.entries(religion)
+      .sort((a, b) => b[1] - a[1])
+      .filter(([, v]) => v >= 0.1)
+      .map(([name, v]) => `${name} %${round1(v)}`)
+      .join(" · ");
+  }
+
+  // --- Askerî güç kademesi (bir kez hesaplanır) ----------------------------
+  function powerScore(c) {
+    const m = c.military;
+    return (
+      m.total * 0.5 +
+      m.tanks * 10 +
+      m.aircraft * 15 +
+      m.ships * 30 +
+      m.techLevel * 80000 +
+      Math.sqrt(Math.max(0, m.defenseBudget)) * 1800
+    );
+  }
+
+  function buildPowerTiers() {
+    if (powerTiers.size) return;
+    const list = worldData()?.COUNTRIES;
+    if (!Array.isArray(list)) return;
+    const ranked = [...list].sort((a, b) => powerScore(b) - powerScore(a));
+    ranked.forEach((c, index) => {
+      const ratio = index / ranked.length;
+      const tier =
+        ratio < 0.02
+          ? 0
+          : ratio < 0.1
+            ? 1
+            : ratio < 0.25
+              ? 2
+              : ratio < 0.5
+                ? 3
+                : 4;
+      powerTiers.set(c.id, tier);
+    });
+  }
+
+  function powerTierText(iso) {
+    buildPowerTiers();
+    const tier = powerTiers.get(iso);
+    return tier == null ? "—" : t(`world.power${tier}`);
+  }
+
+  // --- Diplomatik ilişki metni --------------------------------------------
+  function relationText(iso) {
+    const st = state;
+    if (!st) return t("world.relNone");
+    const playerIso = playerIsoFor(st.countryId);
+    if (playerIso && iso === playerIso) return t("world.relHome");
+    const entry = Array.isArray(st.diplomacy)
+      ? st.diplomacy.find((e) => e && e.countryId === iso)
+      : null;
+    if (entry) {
+      const flags = [
+        entry.trade ? t("world.flagTrade") : "",
+        entry.pact ? t("world.flagPact") : "",
+        entry.alliance ? t("world.flagAlliance") : "",
+      ].filter(Boolean);
+      const score = `${int(entry.relation)}/100`;
+      return flags.length ? `${score} · ${flags.join(" · ")}` : score;
+    }
+    const rival = Array.isArray(st.rivals)
+      ? st.rivals.find((r) => r && (r.id === iso || r.countryId === iso))
+      : null;
+    if (rival) return t("world.relRival");
+    return t("world.relNeutral");
+  }
+
+  // Eski oyun ülke kimliği (ör. "turkiye") → ISO3 ("TUR")
+  function playerIsoFor(playerId) {
+    if (!playerId) return null;
+    const marker = document.querySelector(
+      `.map-marker[data-country="${playerId}"]`,
+    );
+    return marker?.dataset?.iso ?? null;
+  }
+
+  // --- Ülke yollarını bir kez üret ----------------------------------------
+  function buildPaths() {
+    if (built || !els.group || !worldData()) return;
+    const frag = document.createDocumentFragment();
+    for (const c of worldData().COUNTRIES) {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", c.path);
+      path.setAttribute("id", `wc-${c.id}`);
+      path.setAttribute("class", "wc");
+      // axe `aria-prohibited-attr`: path rolü etiketlamayı yasaklar → img rolü
+      path.setAttribute("role", "img");
+      path.setAttribute("aria-label", countryLabel(c));
+      path.dataset.iso = c.id;
+      frag.appendChild(path);
+    }
+    els.group.appendChild(frag);
+    built = true;
+  }
+
+  // İşaretçileri gerçek merkez koordinatlarına taşı
+  function positionMarkers() {
+    document.querySelectorAll(".map-marker[data-iso]").forEach((marker) => {
+      const c = countryByIso(marker.dataset.iso);
+      if (!c || !c.centroid) return;
+      marker.style.left = `${(c.centroid[0] / W) * 100}%`;
+      marker.style.top = `${(c.centroid[1] / H) * 100}%`;
+    });
+  }
+
+  // --- Yakınlaştırma / sürükleme ------------------------------------------
+  function applyView() {
+    if (!els.zoomable) return;
+    els.zoomable.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.k})`;
+  }
+
+  function clampView() {
+    if (!els.canvas) return;
+    const rect = els.canvas.getBoundingClientRect();
+    const cw = rect.width || 1;
+    const ch = rect.height || 1;
+    view.tx = Math.min(0, Math.max(cw * (1 - view.k), view.tx));
+    view.ty = Math.min(0, Math.max(ch * (1 - view.k), view.ty));
+  }
+
+  function zoomAt(px, py, factor) {
+    const next = Math.min(MAX_K, Math.max(MIN_K, view.k * factor));
+    if (next === view.k) return;
+    const ratio = next / view.k;
+    view.tx = px - (px - view.tx) * ratio;
+    view.ty = py - (py - view.ty) * ratio;
+    view.k = next;
+    if (next === MIN_K) {
+      view.tx = 0;
+      view.ty = 0;
+    }
+    clampView();
+    applyView();
+  }
+
+  function resetView() {
+    view.k = 1;
+    view.tx = 0;
+    view.ty = 0;
+    applyView();
+  }
+
+  function mercY(lat) {
+    const l = Math.max(-LAT_MAX, Math.min(LAT_MAX, lat));
+    return Math.log(Math.tan(Math.PI / 4 + (l * Math.PI) / 360));
+  }
+
+  function updateCoords(px, py) {
+    if (!els.coords || !els.canvas) return;
+    const rect = els.canvas.getBoundingClientRect();
+    const ux = (px - view.tx) / view.k;
+    const uy = (py - view.ty) / view.k;
+    const fx = ux / (rect.width || 1);
+    const fy = uy / (rect.height || 1);
+    if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return;
+    const lon = -180 + fx * 360;
+    const yTop = mercY(LAT_MAX);
+    const yBot = mercY(-LAT_MAX);
+    const my = yTop - fy * (yTop - yBot);
+    const lat = ((2 * Math.atan(Math.exp(my)) - Math.PI / 2) * 180) / Math.PI;
+    const ns = lat >= 0 ? "N" : "S";
+    const ew = lon >= 0 ? "E" : "W";
+    els.coords.textContent = `${ew} ${Math.abs(lon).toFixed(2)}°  ${ns} ${Math.abs(lat).toFixed(2)}°`;
+  }
+
+  // --- Bilgi paneli --------------------------------------------------------
+  function setStat(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+
+  function renderDossier(country) {
+    if (!els.card || !country) return;
+    const m = country.military;
+    setStat("map-card-flag", country.flag || "🌐");
+    setStat("map-card-name", countryLabel(country));
+    setStat("map-card-detail", `${country.capital} · ${regionLabel(country)}`);
+    setStat("map-stat-pop", int(country.population));
+    setStat("map-stat-area", `${int(country.area)} km²`);
+    setStat("map-stat-capital", country.capital);
+    setStat("map-stat-lang", languageLabel(country.languages) || "—");
+    setStat("map-stat-religion", religionText(country.religion));
+    setStat("map-stat-gov", country.government || "—");
+    setStat("map-stat-leader", country.leader || "—");
+    setStat("map-stat-gdp", money(country.gdp));
+    setStat("map-stat-pc", money(country.gdpPerCapita));
+    setStat(
+      "map-stat-inflation",
+      Number.isFinite(country.inflation)
+        ? `%${round1(country.inflation)}`
+        : "—",
+    );
+    setStat(
+      "map-stat-unemp",
+      Number.isFinite(country.unemployment)
+        ? `%${round1(country.unemployment)}`
+        : "—",
+    );
+    setStat("map-stat-budget", money(country.budgetRevenue));
+    setStat("map-stat-soldiers", int(m.total));
+    setStat("map-stat-milpower", powerTierText(country.id));
+    setStat("map-stat-defense", money(m.defenseBudget));
+    setStat("map-stat-tech", `${m.techLevel}/10`);
+    setStat("map-stat-relations", relationText(country.id));
+    els.card.hidden = false;
+    els.card.dataset.iso = country.id;
+  }
+
+  function hideDossier() {
+    if (els.card) {
+      els.card.hidden = true;
+      delete els.card.dataset.iso;
+    }
+    selectedIso = null;
+    autoShow = false; // kullanıcı kapattıysa render kendiliğinden yeniden açmasın
+    refreshHighlights();
+  }
+
+  // Render sırasında çağrılır: kullanıcı bir seçim yapmadıysa ülkeyi göster
+  function showCountryIfIdle(iso) {
+    if (!autoShow || selectedIso) return;
+    selectCountry(iso);
+  }
+
+  function selectCountry(iso) {
+    const country = countryByIso(iso);
+    if (!country) return false;
+    selectedIso = iso;
+    renderDossier(country);
+    refreshHighlights();
+    return true;
+  }
+
+  // --- Vurgular ------------------------------------------------------------
+  function refreshHighlights() {
+    if (!els.group) return;
+    const st = state;
+    const home = st ? playerIsoFor(st.countryId) : null;
+    els.group.querySelectorAll("path.wc").forEach((path) => {
+      const iso = path.dataset.iso;
+      path.classList.toggle("home", Boolean(home) && iso === home);
+      path.classList.toggle("selected", iso === selectedIso);
+      path.classList.toggle("war", warSet.has(iso));
+      path.classList.toggle("occupied", occupiedSet.has(iso));
+    });
+    document.querySelectorAll(".map-marker").forEach((marker) => {
+      const iso = marker.dataset.iso;
+      marker.classList.toggle("home", Boolean(home) && iso === home);
+      marker.classList.toggle("selected", iso === selectedIso);
+    });
+  }
+
+  // --- Kurulum -------------------------------------------------------------
+  function bindEvents() {
+    if (!els.canvas || els.canvas.dataset.worldBound === "1") return;
+    els.canvas.dataset.worldBound = "1";
+
+    els.canvas.addEventListener(
+      "wheel",
+      (event) => {
+        if (!els.canvas.contains(event.target)) return;
+        event.preventDefault();
+        const rect = els.canvas.getBoundingClientRect();
+        zoomAt(
+          event.clientX - rect.left,
+          event.clientY - rect.top,
+          event.deltaY < 0 ? 1.22 : 0.82,
+        );
+      },
+      { passive: false },
+    );
+
+    els.canvas.addEventListener("pointerdown", (event) => {
+      if (
+        event.target.closest(
+          ".map-zoom-controls, .map-country-card, .map-marker",
+        )
+      )
+        return;
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: 0,
+        // setPointerCapture yüzünden pointerup hedefi yol olmaz; başlangıçta kaydet
+        path: event.target.closest?.("path[data-iso]") ?? null,
+      };
+      els.canvas.classList.add("dragging");
+      try {
+        els.canvas.setPointerCapture(event.pointerId);
+      } catch {
+        /* yakalama desteklenmiyorsa yok say */
+      }
+    });
+
+    els.canvas.addEventListener("pointermove", (event) => {
+      const rect = els.canvas.getBoundingClientRect();
+      if (drag && drag.id === event.pointerId) {
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        drag.moved += Math.abs(dx) + Math.abs(dy);
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        view.tx += dx;
+        view.ty += dy;
+        clampView();
+        applyView();
+        return;
+      }
+      updateCoords(event.clientX - rect.left, event.clientY - rect.top);
+    });
+
+    const endDrag = (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const { moved, path } = drag;
+      drag = null;
+      els.canvas.classList.remove("dragging");
+      if (moved <= 6 && path) selectCountry(path.dataset.iso);
+    };
+    els.canvas.addEventListener("pointerup", endDrag);
+    els.canvas.addEventListener("pointercancel", () => {
+      drag = null;
+      els.canvas.classList.remove("dragging");
+    });
+
+    const zoomBtn = (id, factor) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        const rect = els.canvas.getBoundingClientRect();
+        zoomAt(rect.width / 2, rect.height / 2, factor);
+      });
+    };
+    zoomBtn("zoom-in", 1.35);
+    zoomBtn("zoom-out", 1 / 1.35);
+    document.getElementById("zoom-reset")?.addEventListener("click", resetView);
+
+    document
+      .getElementById("map-card-close")
+      ?.addEventListener("click", hideDossier);
+
+    // İşaretçi tıklaması — oyun başlamadıysa kuruluma, başladıysa bilgi paneline
+    document.querySelectorAll(".map-marker[data-iso]").forEach((marker) => {
+      const open = () => {
+        if (state) selectCountry(marker.dataset.iso);
+      };
+      marker.addEventListener("click", open);
+      marker.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      clampView();
+      applyView();
+    });
+  }
+
+  function init() {
+    cacheEls();
+    buildPaths();
+    positionMarkers();
+    bindEvents();
+    refreshHighlights();
+  }
+
+  data.worldMap = {
+    init,
+    buildPaths,
+    selectCountry,
+    showCountryIfIdle,
+    hideDossier,
+    refreshHighlights,
+    resetView,
+    // FAZ C4 için: savaş hâlindeki / işgal edilmiş ülkeleri boyar
+    setWarCountries(list) {
+      warSet.clear();
+      (list || []).forEach((iso) => warSet.add(iso));
+      refreshHighlights();
+    },
+    setOccupiedCountries(list) {
+      occupiedSet.clear();
+      (list || []).forEach((iso) => occupiedSet.add(iso));
+      refreshHighlights();
+    },
+    getSelected: () => selectedIso,
+    getView: () => ({ ...view }),
+    countryByIso,
+    playerIsoFor,
+  };
+})(globalThis);
+
+// Harita kurulumu (defer betiği — DOM bu noktada hazır).
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    () => globalThis.YeniUfuklarData.worldMap.init(),
+    { once: true },
+  );
+} else {
+  globalThis.YeniUfuklarData.worldMap.init();
+}

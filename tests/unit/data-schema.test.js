@@ -10,6 +10,7 @@ const vm = require("node:vm");
 const root = path.join(__dirname, "../..");
 const dataFiles = [
   "src/data/countries.js",
+  "src/data/world.js",
   "src/data/projects.js",
   "src/data/research.js",
   "src/data/regions.js",
@@ -198,7 +199,12 @@ test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () =
     ...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g),
   ].map((match) => match[1]);
 
-  assert.deepEqual(scriptPaths, [...dataFiles, ...gameFiles, "pwa.js"]);
+  // worldmap.js tarayıcı DOM'u kullanır; vm paketine (readGameBundle) girmez,
+  // yalnız tarayıcı betik sırasında core.js'den hemen sonra yer alır.
+  const orderedGameFiles = gameFiles.flatMap((file) =>
+    file === "src/app/core.js" ? [file, "src/app/worldmap.js"] : [file],
+  );
+  assert.deepEqual(scriptPaths, [...dataFiles, ...orderedGameFiles, "pwa.js"]);
   for (const file of scriptPaths) {
     assert.equal(
       fs.existsSync(path.join(root, file)),

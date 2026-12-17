@@ -97,6 +97,20 @@ module.exports = [
     },
   },
   {
+    // Geliştirme araçları (veri üretici betikleri) Node ortamında çalışır
+    files: ["tools/**/*.mjs", "tools/**/*.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      "no-unused-vars": noUnusedVars,
+    },
+  },
+  {
     // E2E dosyalarındaki evaluate geri çağrıları tarayıcı bağlamında çalışır
     files: ["tests/e2e/**/*.js"],
     languageOptions: {
