@@ -2164,3 +2164,32 @@ h1 {
     font-size: 9.5px;
   }
 }
+
+/* ===== FAZ C2 — Dünya ekonomisi göstergeleri ===== */
+.oil-readout {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--muted);
+}
+.oil-readout strong {
+  color: #ffd68c;
+  font-family: var(--display);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+.oil-readout small {
+  color: var(--faint);
+  font-size: 7.5px;
+}
+.oil-dot {
+  width: 6px;
+  height: 6px;
+  border: 1px solid rgba(255, 200, 87, 0.55);
+  border-radius: 50%;
+  background: #f0a94f;
+  box-shadow: 0 0 7px rgba(240, 169, 79, 0.7);
+}
+.map-stat-live {
+  color: #7dffe0;
+}

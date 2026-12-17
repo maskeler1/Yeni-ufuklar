@@ -28,6 +28,8 @@ function startGame() {
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
     cabinetProposals: [],
+    // FAZ C2 — dünya ekonomileri (ensure() ile kurulur)
+    worldEcon: null,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -225,6 +227,11 @@ function advanceDay() {
       "sistem",
     );
   }
+
+  // FAZ C2 — dünya ekonomileri:167 ülkenin günlük simülasyonu
+  // (petrol, büyüme, enflasyon, işsizlik, bütçe, borç, ticaret, üretim).
+  globalThis.YeniUfuklarData.worldEcon.tickDaily(state);
+  globalThis.YeniUfuklarData.worldEcon.syncPlayer(state);
 
   // Denge: oyuncu da rakipler gibi aynı gün BÜTÜN fazla bilimi
   // tek adımda teknolojiye çevirir (günde+1 tech ile yarış
@@ -990,6 +997,9 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.theme?.setPalette(state.countryId);
   globalThis.YeniUfuklarData.tutorial.normalizeState(state);
   globalThis.YeniUfuklarData.ministers.normalizeState(state);
+  // FAZ C2 — dünya ekonomisi kaydı yoksa statik veriden kur (eski v1/v2/v3
+  // kayıtları bozulmadan yüklenir; alan STATE_KEYS'te).
+  globalThis.YeniUfuklarData.worldEcon?.ensure(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (

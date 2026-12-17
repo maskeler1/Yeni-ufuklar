@@ -271,11 +271,15 @@
 
   function money(v) {
     if (!Number.isFinite(v)) return "—";
+    const sign = v < 0 ? "\u2212" : ""; // tire değil, gerçek eksi işareti
     const abs = Math.abs(v);
-    if (abs >= 1e12) return `$${(v / 1e12).toFixed(2)} ${t("world.unitT")}`;
-    if (abs >= 1e9) return `$${(v / 1e9).toFixed(1)} ${t("world.unitB")}`;
-    if (abs >= 1e6) return `$${(v / 1e6).toFixed(1)} ${t("world.unitM")}`;
-    return `$${int(v)}`;
+    if (abs >= 1e12)
+      return `${sign}$${(abs / 1e12).toFixed(2)} ${t("world.unitT")}`;
+    if (abs >= 1e9)
+      return `${sign}$${(abs / 1e9).toFixed(1)} ${t("world.unitB")}`;
+    if (abs >= 1e6)
+      return `${sign}$${(abs / 1e6).toFixed(1)} ${t("world.unitM")}`;
+    return `${sign}$${int(abs)}`;
   }
 
   function religionText(religion) {
@@ -451,44 +455,110 @@
   }
 
   // --- Bilgi paneli --------------------------------------------------------
-  function setStat(id, value) {
+  function setStat(id, value, live) {
     const el = document.getElementById(id);
-    if (el) el.textContent = value;
+    if (!el) return;
+    el.textContent = value;
+    el.classList.toggle("map-stat-live", Boolean(live));
+  }
+
+  // FAZ C2 — canlı dünya ekonomisi (state.worldEcon) varsa statik veriyi ezer
+  function liveOf(iso) {
+    try {
+      if (typeof state === "undefined" || !state) return null;
+      return data.worldEcon?.snapshot(state, iso) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   function renderDossier(country) {
     if (!els.card || !country) return;
     const m = country.military;
-    setStat("map-card-flag", country.flag || "🌐");
+    const live = liveOf(country.id);
+    setStat("map-card-flag", country.flag || "\u{1f310}");
     setStat("map-card-name", countryLabel(country));
-    setStat("map-card-detail", `${country.capital} · ${regionLabel(country)}`);
+    setStat(
+      "map-card-detail",
+      `${country.capital} \u00b7 ${regionLabel(country)}`,
+    );
     setStat("map-stat-pop", int(country.population));
-    setStat("map-stat-area", `${int(country.area)} km²`);
+    setStat("map-stat-area", `${int(country.area)} km\u00b2`);
     setStat("map-stat-capital", country.capital);
-    setStat("map-stat-lang", languageLabel(country.languages) || "—");
+    setStat("map-stat-lang", languageLabel(country.languages) || "\u2014");
     setStat("map-stat-religion", religionText(country.religion));
-    setStat("map-stat-gov", country.government || "—");
-    setStat("map-stat-leader", country.leader || "—");
-    setStat("map-stat-gdp", money(country.gdp));
-    setStat("map-stat-pc", money(country.gdpPerCapita));
+    setStat("map-stat-gov", country.government || "\u2014");
+    setStat("map-stat-leader", country.leader || "\u2014");
+    // Ekonomi: canlı dünya simülasyonu varsa onu göster
+    setStat(
+      "map-stat-gdp",
+      money(live ? live.gdp : country.gdp),
+      Boolean(live),
+    );
+    setStat(
+      "map-stat-pc",
+      money((live ? live.gdp : country.gdp) / Math.max(1, country.population)),
+      Boolean(live),
+    );
     setStat(
       "map-stat-inflation",
-      Number.isFinite(country.inflation)
-        ? `%${round1(country.inflation)}`
-        : "—",
+      Number.isFinite(live ? live.inflation : country.inflation)
+        ? `%${round1(live ? live.inflation : country.inflation)}`
+        : "\u2014",
+      Boolean(live),
     );
     setStat(
       "map-stat-unemp",
-      Number.isFinite(country.unemployment)
-        ? `%${round1(country.unemployment)}`
-        : "—",
+      Number.isFinite(live ? live.unemployment : country.unemployment)
+        ? `%${round1(live ? live.unemployment : country.unemployment)}`
+        : "\u2014",
+      Boolean(live),
     );
-    setStat("map-stat-budget", money(country.budgetRevenue));
+    setStat(
+      "map-stat-budget",
+      money(live ? live.budgetRevenue : country.budgetRevenue),
+      Boolean(live),
+    );
     setStat("map-stat-soldiers", int(m.total));
     setStat("map-stat-milpower", powerTierText(country.id));
     setStat("map-stat-defense", money(m.defenseBudget));
     setStat("map-stat-tech", `${m.techLevel}/10`);
     setStat("map-stat-relations", relationText(country.id));
+    // FAZ C2 — canlı ekonomi alanları
+    if (live) {
+      setStat(
+        "map-stat-growth",
+        `${live.growth >= 0 ? "+" : ""}${round1(live.growth)}%`,
+        true,
+      );
+      setStat(
+        "map-stat-policy",
+        t(`world.policy.${live.policy}`) || live.policy,
+        true,
+      );
+      setStat("map-stat-debt", money(live.debt), true);
+      setStat("map-stat-reserves", money(live.reserves), true);
+      setStat("map-stat-exports", money(live.exports), true);
+      setStat("map-stat-imports", money(live.imports), true);
+      setStat("map-stat-tradebal", money(live.tradeBalance), true);
+      setStat(
+        "map-stat-daily",
+        `${money(live.dailyIncome)} / ${money(live.dailyExpense)}`,
+        true,
+      );
+    } else {
+      setStat("map-stat-growth", "\u2014");
+      setStat("map-stat-policy", "\u2014");
+      setStat("map-stat-debt", money(country.debt));
+      setStat("map-stat-reserves", money(country.forexReserves));
+      setStat("map-stat-exports", money(country.exports));
+      setStat("map-stat-imports", money(country.imports));
+      setStat("map-stat-tradebal", money(country.tradeBalance));
+      setStat(
+        "map-stat-daily",
+        `${money(country.dailyIncome)} / ${money(country.dailyExpense)}`,
+      );
+    }
     els.card.hidden = false;
     els.card.dataset.iso = country.id;
   }

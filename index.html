@@ -32,6 +32,7 @@
     <script src="src/core/ministers.js" defer></script>
     <script src="src/core/routes.js" defer></script>
     <script src="src/core/crises.js" defer></script>
+    <script src="src/core/world-economy.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="src/core/save-integrity.js" defer></script>
     <script src="src/core/theme.js" defer></script>
@@ -395,11 +396,49 @@
                     <dt data-i18n="world.relations">Diplomatik ilişkiler</dt>
                     <dd id="map-stat-relations">—</dd>
                   </div>
+                  <div>
+                    <dt data-i18n="world.growth">Büyüme</dt>
+                    <dd id="map-stat-growth">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.policy">Politika</dt>
+                    <dd id="map-stat-policy">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.debt">Borç</dt>
+                    <dd id="map-stat-debt">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.reserves">Döviz rezervi</dt>
+                    <dd id="map-stat-reserves">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.exports">İhracat</dt>
+                    <dd id="map-stat-exports">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.imports">İthalat</dt>
+                    <dd id="map-stat-imports">—</dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="world.tradeBal">Ticaret dengesi</dt>
+                    <dd id="map-stat-tradebal">—</dd>
+                  </div>
+                  <div class="map-stat-wide">
+                    <dt data-i18n="world.dailyFlow">Günlük gelir / gider</dt>
+                    <dd id="map-stat-daily">—</dd>
+                  </div>
                 </dl>
               </div>
             </div>
             <div class="map-footer">
               <span><span class="live-dot"></span> Dünya saati akıyor</span>
+              <span class="oil-readout"
+                ><span class="oil-dot" aria-hidden="true"></span
+                ><span data-i18n="world.oil">PETROL</span>
+                <strong id="oil-price">—</strong>
+                <small data-i18n="world.oilUnit">$/varil</small></span
+              >
               <span>Konumlar temsilidir <span class="footer-separator">·</span> Harita: Dünya</span>
             </div>
           </section>

@@ -344,6 +344,7 @@
     "counterIntel",
     "factions",
     "ministerDay",
+    "worldEcon",
     "routes",
     "crisisLastDay",
     "tutorialStep",

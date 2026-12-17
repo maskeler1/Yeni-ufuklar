@@ -1635,6 +1635,11 @@ function render() {
   setResource("food", state.food, rates.food, 350);
   setResource("science", state.science, rates.science, 350);
   renderMap(country);
+  // FAZ C2 — petrol fiyatı göstergesi (dunya ekonomisi simülasyonu)
+  const oil = globalThis.YeniUfuklarData.worldEcon?.oilPrice(state);
+  const oilEl = document.getElementById("oil-price");
+  if (oilEl)
+    oilEl.textContent = Number.isFinite(oil) ? `$${oil.toFixed(1)}` : "—";
   renderLeaderboard();
   renderRegions();
   renderResearch();
