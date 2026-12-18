@@ -225,9 +225,21 @@
     const real = forcesOf(state, iso, countryId);
     const playerIso = isoFor(state.countryId);
 
-    // Casus raporu varsa güven artar (C5 köprüsü).
+    // Casus raporu varsa güven artar — ama raporun doğruluğu ve yanlış bilgi
+    // riski belirleyici (FAZ C5 köprüsü).
     const spyIntel = state.intel?.[iso] || state.intel?.[countryId] || null;
-    let confidence = spyIntel ? 0.8 : 0.45;
+    let confidence;
+    if (spyIntel) {
+      const acc = Number(spyIntel.accuracy);
+      const dis = Number(spyIntel.disinfo);
+      confidence = Number.isFinite(acc)
+        ? 0.55 +
+          Math.min(0.95, acc) * 0.35 -
+          (Number.isFinite(dis) ? dis : 0) * 0.5
+        : 0.8; // eski kayıt: doğruluk alanı yok → sabit yüksek güven
+    } else {
+      confidence = 0.45;
+    }
     // İlişki ne kadar iyiyse açık kaynak o kadar net.
     const rel = state.diplomacy?.find((d) => d.countryId === countryId);
     if (rel && rel.relation > 50) confidence += 0.08;

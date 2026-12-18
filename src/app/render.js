@@ -270,10 +270,27 @@ function renderDiplomacy() {
             ? "Ticaret ortağı"
             : "Bağımsız ilişki";
       const intel = state.intel?.[country.id];
+      // FAZ C5 — detaylı casus raporu: doğruluk, yanlış bilgi riski,
+      // güvenilirlik, tarih ve askerî derinlik (C3).
       const intelLine = intel
-        ? `<small class="diplomacy-intel">${escapeHtml(
-            t("spy.intelDay").replace("{n}", String(intel.day)),
-          )} · 💰${intel.money} · 🏭${intel.industry} · ⚡${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}</small>`
+        ? (() => {
+            const pct = (v) => `${Math.round((Number(v) || 0) * 100)}%`;
+            const relKey =
+              {
+                high: "spy.relHigh",
+                medium: "spy.relMedium",
+                low: "spy.relLow",
+              }[intel.reliabilityLabel] || "spy.relMedium";
+            const f = intel.forces;
+            const forcesLine = f
+              ? `<br>⚔ ${escapeHtml(t("spy.forces"))}: ${Number(f.ground).toLocaleString("tr-TR")} · ${Number(f.air).toLocaleString("tr-TR")} · ${Number(f.navy).toLocaleString("tr-TR")} · 🔧${f.techLevel}`
+              : "";
+            return `<small class="diplomacy-intel" title="${escapeHtml(
+              `${t("spy.reportTitle")} · ${t("spy.acc")} ${pct(intel.accuracy)} · ${t("spy.disinfo")} ${pct(intel.disinfo)}`,
+            )}">${escapeHtml(
+              t("spy.intelDay").replace("{n}", String(intel.day)),
+            )} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⚡${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
+          })()
         : "";
       return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>

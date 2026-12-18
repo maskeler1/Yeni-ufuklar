@@ -448,12 +448,22 @@ function advanceDay() {
       const relation = state.diplomacy.find(
         (entry) => entry.countryId === outcome.targetId,
       );
-      if (outcome.caught && relation)
+      // FAZ C5 — başarısızlığın diplomatik sonucu:
+      //  yakalanma → hedef −20 + tüm dünya −3 (skandal)
+      //  kaçış    → hedef −5 (şüphe, ispatlanmadı)
+      const espApi = globalThis.YeniUfuklarData.espionage;
+      if (relation && Number.isFinite(outcome.relationPenalty))
         relation.relation = Math.max(
           0,
-          relation.relation -
-            globalThis.YeniUfuklarData.espionage.RELATION_PENALTY,
+          relation.relation - outcome.relationPenalty,
         );
+      if (outcome.globalPenalty > 0 && Array.isArray(state.diplomacy)) {
+        for (const other of state.diplomacy) {
+          if (other.countryId === outcome.targetId) continue;
+          other.relation = Math.max(0, other.relation - outcome.globalPenalty);
+        }
+      }
+      void espApi;
       addEvent(
         outcome.caught ? "⚠" : outcome.success ? "🔍" : "✖",
         outcome.title,
