@@ -2193,3 +2193,86 @@ h1 {
 .map-stat-live {
   color: #7dffe0;
 }
+
+/* ===== FAZ C3 — Askeri güç paneli ===== */
+.mil-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px 8px;
+  margin-bottom: 10px;
+}
+.mil-stats > div {
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid rgba(255, 196, 110, 0.14);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.mil-stats dt {
+  color: var(--muted);
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mil-stats dd {
+  margin: 2px 0 0;
+  color: #e8eeff;
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mil-recruit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: flex-end;
+}
+.mil-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mil-field select,
+.mil-field input {
+  min-height: 32px;
+  padding: 4px 7px;
+  border: 1px solid rgba(255, 196, 110, 0.28);
+  border-radius: 6px;
+  background: rgba(8, 12, 22, 0.9);
+  color: var(--text);
+  font-size: 11px;
+}
+.mil-field input {
+  width: 92px;
+}
+.mil-recruit .ghost-button {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 34px;
+  padding: 4px 12px;
+}
+.mil-recruit .ghost-button small {
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.mil-note {
+  min-height: 14px;
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+.mil-note.ok {
+  color: var(--green);
+}
+.mil-note.err {
+  color: #ff9d9d;
+}
+@media (max-width: 700px) {
+  .mil-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mil-field input {
+    width: 78px;
+  }
+}

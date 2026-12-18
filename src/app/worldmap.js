@@ -519,9 +519,34 @@
       money(live ? live.budgetRevenue : country.budgetRevenue),
       Boolean(live),
     );
-    setStat("map-stat-soldiers", int(m.total));
-    setStat("map-stat-milpower", powerTierText(country.id));
-    setStat("map-stat-defense", money(m.defenseBudget));
+    // FAZ C3 — canlı askeri veri (dünya simülasyonu / oyuncu ordusu)
+    const milLive = (() => {
+      try {
+        if (typeof state === "undefined" || !state) return null;
+        return data.worldMil?.snapshot(state, country.id) ?? null;
+      } catch {
+        return null;
+      }
+    })();
+    setStat(
+      "map-stat-soldiers",
+      int(milLive ? milLive.active : m.total),
+      Boolean(milLive),
+    );
+    setStat(
+      "map-stat-milpower",
+      milLive
+        ? `${powerTierText(country.id)} · ${int(milLive.powerIndex)}`
+        : powerTierText(country.id),
+      Boolean(milLive),
+    );
+    setStat(
+      "map-stat-defense",
+      milLive && milLive.defenseBudget != null
+        ? money(milLive.defenseBudget)
+        : money(m.defenseBudget),
+      Boolean(milLive),
+    );
     setStat("map-stat-tech", `${m.techLevel}/10`);
     setStat("map-stat-relations", relationText(country.id));
     // FAZ C2 — canlı ekonomi alanları

@@ -33,6 +33,7 @@
     <script src="src/core/routes.js" defer></script>
     <script src="src/core/crises.js" defer></script>
     <script src="src/core/world-economy.js" defer></script>
+    <script src="src/core/world-military.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="src/core/save-integrity.js" defer></script>
     <script src="src/core/theme.js" defer></script>
@@ -582,6 +583,47 @@
               <summary data-i18n="ministry.historyTitle">Bakanlık Geçmişi</summary>
               <ul id="ministry-history-list"></ul>
             </details>
+          </section>
+
+          <section class="panel military-panel" data-group="yonetim" id="military-panel">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="eyebrow" data-i18n="mil.label">ASKERİ GÜÇ</p>
+                <h2 data-i18n="mil.title">Ordun</h2>
+              </div>
+              <span class="tech-badge" id="mil-power-badge" aria-live="polite">0</span>
+            </div>
+            <dl class="mil-stats" id="mil-stats">
+              <div><dt data-i18n="mil.active">Aktif</dt><dd id="mil-active">—</dd></div>
+              <div><dt data-i18n="mil.ground">Kara</dt><dd id="mil-ground">—</dd></div>
+              <div><dt data-i18n="mil.air">Hava</dt><dd id="mil-air">—</dd></div>
+              <div><dt data-i18n="mil.navy">Deniz</dt><dd id="mil-navy">—</dd></div>
+              <div><dt data-i18n="mil.reserve">Yedek</dt><dd id="mil-reserve">—</dd></div>
+              <div><dt data-i18n="mil.equip">Envanter</dt><dd id="mil-equip">—</dd></div>
+              <div><dt data-i18n="mil.readiness">Hazırlık</dt><dd id="mil-readiness">—</dd></div>
+              <div><dt data-i18n="mil.morale">Moral</dt><dd id="mil-morale">—</dd></div>
+              <div><dt data-i18n="mil.upkeep">Günlük gider</dt><dd id="mil-upkeep">—</dd></div>
+              <div><dt data-i18n="mil.pay">Aylık maaş</dt><dd id="mil-pay">—</dd></div>
+            </dl>
+            <form class="mil-recruit" id="mil-recruit-form">
+              <label class="mil-field">
+                <span class="eyebrow" data-i18n="mil.branch">Kol</span>
+                <select id="mil-branch" aria-label="Kuvvet kolu" data-i18n-attr="aria-label:mil.branchAria">
+                  <option value="ground" data-i18n="mil.ground">Kara</option>
+                  <option value="air" data-i18n="mil.air">Hava</option>
+                  <option value="navy" data-i18n="mil.navy">Deniz</option>
+                </select>
+              </label>
+              <label class="mil-field">
+                <span class="eyebrow" data-i18n="mil.count">Sayı</span>
+                <input id="mil-count" type="number" min="100" max="100000" step="100" value="1000" />
+              </label>
+              <button type="submit" class="ghost-button" id="mil-recruit-btn">
+                <span data-i18n="mil.recruit">Asker al</span>
+                <small id="mil-cost">—</small>
+              </button>
+            </form>
+            <p class="mil-note" id="mil-note" aria-live="polite"></p>
           </section>
 
           <section class="panel advisor-panel" data-group="yonetim">

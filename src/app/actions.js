@@ -30,6 +30,9 @@ function startGame() {
     cabinetProposals: [],
     // FAZ C2 — dünya ekonomileri (ensure() ile kurulur)
     worldEcon: null,
+    // FAZ C3 — ordu (ensure() ile kurulur)
+    military: null,
+    worldMil: null,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -232,6 +235,9 @@ function advanceDay() {
   // (petrol, büyüme, enflasyon, işsizlik, bütçe, borç, ticaret, üretim).
   globalThis.YeniUfuklarData.worldEcon.tickDaily(state);
   globalThis.YeniUfuklarData.worldEcon.syncPlayer(state);
+  // FAZ C3 — askeri güçler: oyuncu bakımı +167 ülkenin kuvvet değişimi
+  globalThis.YeniUfuklarData.worldMil.tickPlayer(state);
+  globalThis.YeniUfuklarData.worldMil.tickWorld(state);
 
   // Denge: oyuncu da rakipler gibi aynı gün BÜTÜN fazla bilimi
   // tek adımda teknolojiye çevirir (günde+1 tech ile yarış
@@ -1000,6 +1006,8 @@ function applyLoadedGame(saved) {
   // FAZ C2 — dünya ekonomisi kaydı yoksa statik veriden kur (eski v1/v2/v3
   // kayıtları bozulmadan yüklenir; alan STATE_KEYS'te).
   globalThis.YeniUfuklarData.worldEcon?.ensure(state);
+  // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
+  globalThis.YeniUfuklarData.worldMil?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (
@@ -1268,6 +1276,57 @@ function showToast(message, isError = false) {
     2600,
   );
 }
+
+// FAZ C3 — asker alımı: seçili kol ve sayıya göre maliyet düşülür,
+// kuvvet büyür, `state.power` yükselir (war.militaryStrength bunu kullanır).
+document
+  .getElementById("mil-recruit-form")
+  ?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const api = globalThis.YeniUfuklarData.worldMil;
+    if (!api || !state || state.ended) return;
+    const branch = document.getElementById("mil-branch").value;
+    const count = Number(document.getElementById("mil-count").value);
+    const outcome = api.recruit(state, branch, count);
+    const dict = globalThis.YeniUfuklarData.i18n;
+    const note = document.getElementById("mil-note");
+    if (!outcome.ok) {
+      if (note) {
+        note.textContent =
+          outcome.error === "no-money"
+            ? dict.t("mil.noMoney")
+            : dict.t("mil.badCount");
+        note.className = "mil-note err";
+        note.dataset.sticky = "1";
+      }
+      return;
+    }
+    const message = dict
+      .t("mil.recruited")
+      .replace("{n}", String(outcome.count))
+      .replace("{total}", String(outcome.active))
+      .replace("{cost}", String(outcome.cost));
+    if (note) {
+      note.textContent = message;
+      note.className = "mil-note ok";
+      note.dataset.sticky = "1";
+    }
+    showToast(message);
+    render();
+  });
+
+// Maliyet rozetini seçim değişince tazele
+["mil-branch", "mil-count"].forEach((id) =>
+  document.getElementById(id)?.addEventListener("input", () => {
+    const note = document.getElementById("mil-note");
+    if (note) {
+      delete note.dataset.sticky;
+      note.textContent = "";
+      note.className = "mil-note";
+    }
+    renderMilitary();
+  }),
+);
 
 elements.countryPicker.addEventListener("click", (event) => {
   const button = event.target.closest("[data-country]");

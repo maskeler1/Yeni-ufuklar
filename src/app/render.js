@@ -1565,6 +1565,7 @@ function render() {
     renderFactions();
     renderTaxes();
     renderMinistries();
+    renderMilitary();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1650,6 +1651,7 @@ function render() {
   renderFactions();
   renderTaxes();
   renderMinistries();
+  renderMilitary();
   renderRoutes();
   renderDashboard();
   renderTutorial();
@@ -1666,4 +1668,52 @@ function render() {
   });
   perfStats.renders += 1;
   perfStats.lastRenderMs = performance.now() - renderStartedAt;
+}
+
+// FAZ C3 — askerlik paneli: kuvvet dağılımı, envanter, hazırlık, moral,
+// günlük gider ve asker alımı maliyeti.
+function renderMilitary() {
+  const api = globalThis.YeniUfuklarData.worldMil;
+  if (!api || !state) return;
+  const mil = api.ensure(state);
+  if (!mil) return;
+  const upkeep = api.playerUpkeep(mil);
+  const total = api.totalForces(mil);
+  const put = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+  const int = (v) =>
+    Number.isFinite(v)
+      ? new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(
+          Math.round(v),
+        )
+      : "—";
+  put(
+    "mil-power-badge",
+    String(Math.max(0, Math.round(Number(state.power) || 0))),
+  );
+  put("mil-active", int(total));
+  put("mil-ground", int(mil.ground));
+  put("mil-air", int(mil.air));
+  put("mil-navy", int(mil.navy));
+  put("mil-reserve", int(mil.reserve));
+  put(
+    "mil-equip",
+    `${int(mil.tanks)} · ${int(mil.aircraft)} · ${int(mil.ships)}`,
+  );
+  put("mil-readiness", `%${Math.round(mil.readiness)}`);
+  put("mil-morale", `%${Math.round(mil.morale)}`);
+  put("mil-upkeep", `${upkeep.total.toFixed(1)} / gün`);
+  put("mil-pay", int(mil.monthlyPay));
+  const branch = document.getElementById("mil-branch")?.value ?? "ground";
+  const count = Math.max(
+    100,
+    Math.min(
+      100000,
+      Number(document.getElementById("mil-count")?.value) || 1000,
+    ),
+  );
+  const cost = Math.ceil(count * (api.RECRUIT_COST[branch] ?? 0.5));
+  put("mil-cost", `${cost} 💰`);
 }

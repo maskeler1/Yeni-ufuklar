@@ -33,6 +33,7 @@ const dataFiles = [
   "src/core/routes.js",
   "src/core/crises.js",
   "src/core/world-economy.js",
+  "src/core/world-military.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/theme.js",

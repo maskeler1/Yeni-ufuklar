@@ -345,6 +345,8 @@
     "factions",
     "ministerDay",
     "worldEcon",
+    "military",
+    "worldMil",
     "routes",
     "crisisLastDay",
     "tutorialStep",
