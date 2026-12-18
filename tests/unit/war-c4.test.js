@@ -36,6 +36,10 @@ const M = data.worldMil;
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
+// FAZ C6 — izinsiz savaş ilanı reddedilir; testler açık onay kullanır.
+const declareWarApproved = (state, countryId, rng, day) =>
+  W.declareWar(state, countryId, rng, day, { approved: true });
+
 function seeded(seed = 12345) {
   let s = seed >>> 0;
   return () => {
@@ -201,7 +205,7 @@ test("declareWar maliyet uygular, ilişkiyi çökertir ve savaş açar", () => {
   const rel = state.diplomacy.find((d) => d.countryId === "abd");
   const relBefore = rel.relation;
 
-  const res = W.declareWar(state, "abd", seeded(1), state.day);
+  const res = declareWarApproved(state, "abd", seeded(1), state.day);
   assert.equal(res.ok, true, JSON.stringify(res));
   assert.equal(state.wars.length, 1);
   assert.equal(state.money, before.money - W.WAR_CFG.DECLARE_COST.money);
@@ -223,42 +227,86 @@ test("declareWar maliyet uygular, ilişkiyi çökertir ve savaş açar", () => {
   assert.ok(war.log.length > 0, "savaş günlüğü tutuluyor");
 });
 
-test("declareWar geçersiz durumları reddeder", () => {
+test("declareWar geçersiz durumları reddeder (onaylı)", () => {
+  const ok = (st, id, rng, day) =>
+    W.declareWar(st, id, rng, day, { approved: true });
+
   const self = freshState();
-  assert.equal(W.declareWar(self, "turkiye").ok, false);
+  assert.equal(ok(self, "turkiye").ok, false);
 
   const poor = freshState();
   poor.money = 10;
-  assert.equal(W.declareWar(poor, "abd").error, "no-money");
+  assert.equal(ok(poor, "abd").error, "no-money");
 
   const noEnergy = freshState();
   noEnergy.energy = 5;
-  assert.equal(W.declareWar(noEnergy, "abd").error, "no-energy");
+  assert.equal(ok(noEnergy, "abd").error, "no-energy");
 
   const atWar = warReadyState();
-  W.declareWar(atWar, "abd", seeded(1), atWar.day);
-  assert.equal(
-    W.declareWar(atWar, "abd", seeded(1), atWar.day).error,
-    "already-at-war",
-  );
+  ok(atWar, "abd", seeded(1), atWar.day);
+  assert.equal(ok(atWar, "abd", seeded(1), atWar.day).error, "already-at-war");
 
   const many = warReadyState();
-  W.declareWar(many, "abd", seeded(1), many.day);
-  W.declareWar(many, "almanya", seeded(1), many.day);
-  assert.equal(
-    W.declareWar(many, "japonya", seeded(1), many.day).error,
-    "too-many-wars",
-  );
+  ok(many, "abd", seeded(1), many.day);
+  ok(many, "almanya", seeded(1), many.day);
+  assert.equal(ok(many, "japonya", seeded(1), many.day).error, "too-many-wars");
   assert.equal(W.activeWars(many).length, W.WAR_CFG.MAX_ACTIVE_WARS);
 
   const ended = freshState();
   ended.ended = true;
-  assert.equal(W.declareWar(ended, "abd").error, "ended");
+  assert.equal(ok(ended, "abd").error, "ended");
+});
+
+test("FAZ C6 — izinsiz savaş ilanı REDDEDİLİR (onay yoksa etki yok)", () => {
+  const state = warReadyState();
+  const before = {
+    money: state.money,
+    energy: state.energy,
+    wars: state.wars.length,
+    relation: state.diplomacy.find((d) => d.countryId === "abd").relation,
+  };
+
+  //1) Hiç opts yok
+  const r1 = W.declareWar(state, "abd", seeded(1), state.day);
+  assert.equal(r1.ok, false);
+  assert.equal(r1.error, "not-approved");
+  assert.equal(r1.unauthorized, true);
+
+  //2) approved:false
+  const r2 = W.declareWar(state, "abd", seeded(1), state.day, {
+    approved: false,
+  });
+  assert.equal(r2.ok, false);
+  assert.equal(r2.error, "not-approved");
+
+  //3) approved olmayan başka anahtar
+  const r3 = W.declareWar(state, "abd", seeded(1), state.day, {
+    confirm: true,
+  });
+  assert.equal(r3.ok, false);
+  assert.equal(r3.error, "not-approved");
+
+  // Hiçbir etki uygulanmadı
+  assert.equal(state.money, before.money, "hazine değişmedi");
+  assert.equal(state.energy, before.energy, "enerji değişmedi");
+  assert.equal(state.wars.length, before.wars, "savaş açılmadı");
+  assert.equal(
+    state.diplomacy.find((d) => d.countryId === "abd").relation,
+    before.relation,
+    "ilişki değişmedi",
+  );
+
+  // Onaylı çağrı çalışır
+  const r4 = W.declareWar(state, "abd", seeded(1), state.day, {
+    approved: true,
+  });
+  assert.equal(r4.ok, true, JSON.stringify(r4));
+  assert.equal(state.wars.length, before.wars + 1);
 });
 
 test("aynı ülkeyle ikinci savaş engellenir (warWith)", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(1), state.day);
+  declareWarApproved(state, "abd", seeded(1), state.day);
   assert.ok(W.warWith(state, "abd"), "savaş bulundu");
   assert.ok(W.warWith(state, "USA"), "ISO ile de bulundu");
   assert.equal(W.warWith(state, "almanya"), null, "savaş olmayan ülke null");
@@ -268,7 +316,7 @@ test("aynı ülkeyle ikinci savaş engellenir (warWith)", () => {
 
 test("tickWar günlük maliyet, kayıp, moral, lojistik ve cephe hareketi üretir", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(11), state.day);
+  declareWarApproved(state, "abd", seeded(11), state.day);
   const war = state.wars[0];
   const moneyBefore = state.money;
   const side = war.sides.TUR;
@@ -297,7 +345,7 @@ test("tickWar günlük maliyet, kayıp, moral, lojistik ve cephe hareketi üreti
 
 test("tickWar ödeme yapamayınca lojistiği eritir", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(5), state.day);
+  declareWarApproved(state, "abd", seeded(5), state.day);
   state.money = 0; // seferberlik sonrası hazine tamamen boş
   const war = state.wars[0];
   const side = war.sides.TUR;
@@ -312,7 +360,7 @@ test("tickWar ödeme yapamayınca lojistiği eritir", () => {
 
 test("tickWar uluslararası tepki saldırganın ilişkilerini düşürür", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(2), state.day);
+  declareWarApproved(state, "abd", seeded(2), state.day);
   const bystander = state.diplomacy.find((d) => d.countryId === "almanya");
   const before = bystander.relation;
   for (let i = 0; i < 10; i++) {
@@ -330,7 +378,7 @@ test("tickWar uluslararası tepki saldırganın ilişkilerini düşürür", () =
 
 test("tickWar teslimiyet eşiğini bildirir", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(8), state.day);
+  declareWarApproved(state, "abd", seeded(8), state.day);
   const war = state.wars[0];
   // Savunan kuvveti ve morali eşiğin altına çek.
   war.sides.USA.ground = 100;
@@ -346,7 +394,7 @@ test("tickWar teslimiyet eşiğini bildirir", () => {
 
 test("tickWar savaş yorgunluğunu bildirir", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(6), state.day);
+  declareWarApproved(state, "abd", seeded(6), state.day);
   state.day = state.wars[0].startDay + W.WAR_CFG.MAX_DURATION + 1;
   const { events } = W.tickWar(state, seeded(6), state.day);
   assert.equal(events[0].weariness, true, "yorgunluk eşiği aşıldı");
@@ -354,7 +402,7 @@ test("tickWar savaş yorgunluğunu bildirir", () => {
 
 test("uzun koşu kararlı:500 gün savaş, değerler sınırlı kalır", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(1), state.day);
+  declareWarApproved(state, "abd", seeded(1), state.day);
   const war = state.wars[0];
   const rng = seeded(2024);
   for (let i = 0; i < 500; i++) {
@@ -381,7 +429,7 @@ test("uzun koşu kararlı:500 gün savaş, değerler sınırlı kalır", () => {
 
 test("surrender ağır şartlar uygular ve asker devralmaz", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(3), state.day);
+  declareWarApproved(state, "abd", seeded(3), state.day);
   const war = state.wars[0];
   const troopKeys = [
     "ground",
@@ -422,7 +470,7 @@ test("surrender ağır şartlar uygular ve asker devralmaz", () => {
 
 test("peaceOptions savaşın durumunu raporlar", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(4), state.day);
+  declareWarApproved(state, "abd", seeded(4), state.day);
   const war = state.wars[0];
   state.day += 5;
   W.tickWar(state, seeded(12), state.day);
@@ -443,7 +491,7 @@ test("peaceOptions savaşın durumunu raporlar", () => {
 
 test("makePeace tazminat, toprak, esir ve toparlanmayı uygular", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(5), state.day);
+  declareWarApproved(state, "abd", seeded(5), state.day);
   const war = state.wars[0];
   // İşgal oluştur (cepheyi ilerlet).
   war.front = 80;
@@ -487,7 +535,7 @@ test("makePeace tazminat, toprak, esir ve toparlanmayı uygular", () => {
 
 test("makePeace toprakları yalnız işgal edilenlerle sınırlar", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(6), state.day);
+  declareWarApproved(state, "abd", seeded(6), state.day);
   const war = state.wars[0];
   const res = W.makePeace(state, war.id, {
     reparations: 0,
@@ -505,7 +553,7 @@ test("makePeace toprakları yalnız işgal edilenlerle sınırlar", () => {
 
 test("toparlanma süresi gün ilerledikçe azalır ve biter", () => {
   const state = warReadyState();
-  W.declareWar(state, "abd", seeded(7), state.day);
+  declareWarApproved(state, "abd", seeded(7), state.day);
   W.makePeace(state, state.wars[0].id, {
     reparations: 0,
     territory: [],

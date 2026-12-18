@@ -279,6 +279,9 @@ function advanceDay() {
     }
   }
 
+  // FAZ C6 —6 seviyeli günlük ilişki sürüklemesi (seviye ↔ ilişki döngüsü).
+  globalThis.YeniUfuklarData.diplomacy?.driftDaily?.(state, Math.random);
+
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
     const wm = globalThis.YeniUfuklarData.worldMil;
@@ -877,6 +880,58 @@ function conductDiplomacy(countryId, action) {
     // FAZ C4 — savaş öncesi istihbarat raporu açılır; savaş onayla başlar.
     openWarIntel(countryId);
     return;
+  } else if (action === "aid") {
+    // FAZ C6 — yardım yalnız açık onay dialogundan gönderilir.
+    openAid(countryId);
+    return;
+  } else if (action === "sanction") {
+    const dip = globalThis.YeniUfuklarData.diplomacy;
+    const res = dip.sanction(state, countryId, { cost: 100 });
+    if (!res.ok) return showToast(dipError(res.error), true);
+    addEvent(
+      "⛨",
+      `${country.shortName} ambargosu`,
+      `Ambargo uygulandı; −${res.drop} ilişki.`,
+      "diplomasi",
+    );
+    playSfx("achievement");
+    showToast(res.toast);
+    syncAchievements();
+    render();
+    persistGame(false);
+    return;
+  } else if (action === "ambassador") {
+    const dip = globalThis.YeniUfuklarData.diplomacy;
+    const res = dip.ambassador(state, countryId, { cost: 200 });
+    if (!res.ok) return showToast(dipError(res.error), true);
+    addEvent(
+      "🏛",
+      `${country.shortName} büyükelçisi`,
+      `Büyükelçi atandı; +${res.gain} ilişki.`,
+      "diplomasi",
+    );
+    playSfx("success");
+    showToast(res.toast);
+    syncAchievements();
+    render();
+    persistGame(false);
+    return;
+  } else if (action === "normalize") {
+    const dip = globalThis.YeniUfuklarData.diplomacy;
+    const res = dip.normalize(state, countryId, { cost: 150 });
+    if (!res.ok) return showToast(dipError(res.error), true);
+    addEvent(
+      "☮",
+      `${country.shortName} ile normalizasyon`,
+      `İlişkiler onarıldı; +${res.gain} ilişki.`,
+      "diplomasi",
+    );
+    playSfx("success");
+    showToast(res.toast);
+    syncAchievements();
+    render();
+    persistGame(false);
+    return;
   } else if (action === "attack") {
     const rival = state.rivals.find((entry) => entry.id === countryId);
     if (!rival) return;
@@ -1040,7 +1095,10 @@ function confirmDeclareWar() {
   const i18n = globalThis.YeniUfuklarData.i18n;
   if (!warApi || !state || !warIntelTarget) return;
   const target = warIntelTarget;
-  const result = warApi.declareWar(state, target, Math.random, state.day);
+  // FAZ C6 — İZİNSİZ SAVAŞ İLANI YOK: yalnız bu onaydialogu onaylı çağırır.
+  const result = warApi.declareWar(state, target, Math.random, state.day, {
+    approved: true,
+  });
   if (!result.ok) {
     const msgKey = {
       "already-at-war": "war.already",
@@ -1167,6 +1225,92 @@ function confirmSurrender() {
   showToast(
     i18n.t("war.surrenderDone").replace("{n}", String(res.terms.reparations)),
   );
+  render();
+  persistGame(false);
+}
+
+// ---- FAZ C6 — diplomasi yardımcıları ve yardım dialogu -------------------
+function dipError(errorKey) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const map = {
+    ended: "dip.errEnded",
+    "no-relation": "dip.errNoRelation",
+    "at-war": "dip.errAtWar",
+    "need-pact": "dip.errNeedPact",
+    "need-relation": "dip.errNeedRelation",
+    "too-close": "dip.errTooClose",
+    "already-good": "dip.errAlreadyGood",
+    level: "dip.errLevel",
+    insufficient: "dip.errInsufficient",
+    "not-approved": "dip.errNotApproved",
+    unknown: "dip.errUnknown",
+  };
+  return i18n.t(map[errorKey] || "dip.errUnknown");
+}
+
+let aidTargetCountryId = null;
+
+function openAid(countryId) {
+  const dip = globalThis.YeniUfuklarData.diplomacy;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!dip || !state) return;
+  const gate = dip.canOperate(state, countryId, "aid");
+  if (!gate.ok) return showToast(dipError(gate.error), true);
+  aidTargetCountryId = countryId;
+
+  const dialog = document.getElementById("aid-dialog");
+  const title = document.getElementById("aid-title");
+  const note = document.getElementById("aid-note");
+  const country = countryById(countryId);
+  if (title)
+    title.textContent = `${country?.flag || "🤝"} ${country?.shortName || countryId}`;
+  if (note) {
+    note.textContent = i18n.t("dip.aidNote");
+    note.className = "war-intel-note";
+  }
+  if (typeof dialog?.showModal === "function") dialog.showModal();
+  else dialog?.setAttribute("open", "");
+}
+
+function closeAid() {
+  const dialog = document.getElementById("aid-dialog");
+  if (!dialog) return;
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+  aidTargetCountryId = null;
+}
+
+function confirmAid() {
+  const dip = globalThis.YeniUfuklarData.diplomacy;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!dip || !state || !aidTargetCountryId) return;
+  const type =
+    document.querySelector('input[name="aid-type"]:checked')?.value || "money";
+  const tier =
+    document.querySelector('input[name="aid-tier"]:checked')?.value || "small";
+  const target = aidTargetCountryId;
+  // FAZ C6 — İZİNSIZ YARDIM YOK: yalnız bu açık onay çağrısı approved:true verir.
+  const res = dip.aid(state, target, { type, tier, approved: true });
+  if (!res.ok) {
+    const note = document.getElementById("aid-note");
+    if (note) {
+      note.textContent = dipError(res.error);
+      note.className = "war-intel-note err";
+    }
+    showToast(dipError(res.error), true);
+    return;
+  }
+  const country = countryById(target);
+  closeAid();
+  addEvent(
+    "🤝",
+    `${country?.shortName || target} yardımı`,
+    `${res.amount} ${i18n.t(res.type === "money" ? "dip.aidMoney" : res.type === "energy" ? "dip.aidEnergy" : "dip.aidFood")} gönderildi; +${res.gain} ilişki.`,
+    "diplomasi",
+  );
+  playSfx("success");
+  showToast(res.toast);
+  syncAchievements();
   render();
   persistGame(false);
 }
@@ -1309,6 +1453,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.worldMil?.normalizeState(state);
   // FAZ C4 — savaş kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
   globalThis.YeniUfuklarData.war?.normalizeState(state);
+  // FAZ C6 — diplomasi alanları (ilişki0-100, bayraklar)
+  globalThis.YeniUfuklarData.diplomacy?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (
@@ -2037,6 +2183,11 @@ elements.alertsClear.addEventListener("click", () => {
   globalThis.YeniUfuklarData.alerts.clearHistory();
   renderAlerts();
 });
+
+// ---- FAZ C6 — yardım dialogu dinleyicileri -------------------------------
+document.getElementById("aid-confirm")?.addEventListener("click", confirmAid);
+document.getElementById("aid-cancel")?.addEventListener("click", closeAid);
+document.getElementById("aid-close")?.addEventListener("click", closeAid);
 
 // ---- FAZ C4 — savaş/barış dinleyicileri ---------------------------------
 document

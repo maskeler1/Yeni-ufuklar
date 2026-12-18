@@ -310,7 +310,17 @@
     );
   }
 
-  function declareWar(state, countryId, rng = Math.random, day = state?.day) {
+  function declareWar(
+    state,
+    countryId,
+    rng = Math.random,
+    day = state?.day,
+    opts = {},
+  ) {
+    // FAZ C6 — İZİNSİZ SAVAŞ İLANI YOK: oyuncunun açık onayı olmadan
+    // hiçbir kod yolu savaş açamaz (UI onay dialogundan `approved:true` gelir).
+    if (opts && opts.approved !== true)
+      return { ok: false, error: "not-approved", unauthorized: true };
     if (!state || !countryId) return { ok: false, error: "bad-target" };
     if (state.countryId === countryId) return { ok: false, error: "self" };
     if (state.ended) return { ok: false, error: "ended" };

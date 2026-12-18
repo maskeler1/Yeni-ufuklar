@@ -2339,3 +2339,22 @@ h1 {
   .war-meta { grid-template-columns: 1fr; }
   .war-actions { flex-direction: column; }
 }
+
+/* ===== FAZ C6 — DİPLOMASİ SEVİYELERİ ===== */
+.diplomacy-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.dip-level {
+  display: inline-block; padding: 2px 6px; border-radius: 5px;
+  font-size: 8px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase;
+  border: 1px solid currentColor; background: rgba(255,255,255,.04);
+}
+.dip-level.lvl-war        { color: #ff6b60; background: rgba(255,107,96,.14); }
+.dip-level.lvl-hostile    { color: #ff8f6b; background: rgba(255,143,107,.12); }
+.dip-level.lvl-tense      { color: #ffc46e; background: rgba(255,196,110,.12); }
+.dip-level.lvl-neutral    { color: #e8dcae; background: rgba(232,220,174,.10); }
+.dip-level.lvl-friendly   { color: #9fe6bc; background: rgba(159,230,188,.12); }
+.dip-level.lvl-ally       { color: #7fd4ff; background: rgba(127,212,255,.14); }
+.dip-flags { color: var(--muted); font-size: 7.5px; }
+.diplomacy-actions button[data-action="aid"] { border-color: rgba(159,230,188,.35) !important; color: #9fe6bc !important; }
+.diplomacy-actions button[data-action="sanction"] { border-color: rgba(255,143,107,.35) !important; color: #ff8f6b !important; }
+.diplomacy-actions button[data-action="ambassador"] { border-color: rgba(127,212,255,.35) !important; color: #7fd4ff !important; }
+.diplomacy-actions button[data-action="normalize"] { border-color: rgba(232,220,174,.35) !important; color: #e8dcae !important; }

@@ -225,6 +225,13 @@ function renderResearch() {
     .join("")}</div>`;
 }
 
+// FAZ C6 — seviye kapısı: işlem mümkün mü (dip yoksa her zaman açık).
+function dipGate(dip, countryId, action) {
+  if (!dip) return true;
+  const check = dip.canOperate(state, countryId, action);
+  return check.ok;
+}
+
 function renderDiplomacy() {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const esp = globalThis.YeniUfuklarData.espionage;
@@ -262,13 +269,22 @@ function renderDiplomacy() {
   elements.diplomacyList.innerHTML = state.diplomacy
     .map((relation) => {
       const country = countryById(relation.countryId);
-      const status = relation.alliance
-        ? "İttifak"
-        : relation.pact
-          ? "Saldırmazlık paktı"
-          : relation.trade
-            ? "Ticaret ortağı"
-            : "Bağımsız ilişki";
+      // FAZ C6 —6 ilişki seviyesi + bayraklar (eski4 durumun yerini alır).
+      const dip = globalThis.YeniUfuklarData.diplomacy;
+      const lvl = dip ? dip.levelOf(state, country.id) : null;
+      const flags = [
+        relation.alliance ? t("dip.flagAlliance") : null,
+        relation.pact ? t("dip.flagPact") : null,
+        relation.trade ? t("dip.flagTrade") : null,
+        relation.embassy ? t("dip.flagEmbassy") : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const status = lvl
+        ? `<span class="dip-level lvl-${escapeHtml(lvl.id)}">${escapeHtml(
+            t(lvl.key),
+          )}</span>${flags ? ` <small class="dip-flags">${escapeHtml(flags)}</small>` : ""}`
+        : escapeHtml(t("dip.lvlNeutral"));
       const intel = state.intel?.[country.id];
       // FAZ C5 — detaylı casus raporu: doğruluk, yanlış bilgi riski,
       // güvenilirlik, tarih ve askerî derinlik (C3).
@@ -296,9 +312,13 @@ function renderDiplomacy() {
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
       <div class="diplomacy-actions">
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(t("dip.aidNote"))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < 200 || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(t("dip.ambTitle"))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(t("dip.sanctionTitle"))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < 150 || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(t("dip.normTitle"))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
         <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (¤150 · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
         <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>

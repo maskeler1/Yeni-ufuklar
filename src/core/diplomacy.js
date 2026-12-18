@@ -1,0 +1,357 @@
+"use strict";
+
+// FAZ C6 — Diplomasi:6 ilişki seviyesi, tüm diplomatik işlemler ve
+// İZİNSİZ YARDIM / SAVAŞ İLANI YOK koruması.
+//
+// Seviyeler işlemleri kapılar (gate) — her işlemin minimum seviyesi var.
+// Yardım ve savaş ilanı yalnız oyuncunun AÇIK ONAYI ile yapılabilir.
+
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+
+  const t = (key) => (data.i18n ? data.i18n.t(key) : key);
+
+  // ----6 ilişki seviyesi (düşükten yükseğe) -------------------------------
+  const LEVELS = [
+    { id: "war", key: "dip.lvlWar", min: -Infinity, color: "#ff6b60" },
+    { id: "hostile", key: "dip.lvlHostile", min: 0, color: "#ff8f6b" },
+    { id: "tense", key: "dip.lvlTense", min: 15, color: "#ffc46e" },
+    { id: "neutral", key: "dip.lvlNeutral", min: 35, color: "#e8dcae" },
+    { id: "friendly", key: "dip.lvlFriendly", min: 55, color: "#9fe6bc" },
+    { id: "ally", key: "dip.lvlAlly", min: 75, color: "#7fd4ff" },
+  ];
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const isRecord = (v) =>
+    v !== null && typeof v === "object" && !Array.isArray(v);
+
+  function relationOf(state, countryId) {
+    return state?.diplomacy?.find((d) => d.countryId === countryId) || null;
+  }
+
+  function atWar(state, countryId) {
+    return Boolean(data.war?.warWith?.(state, countryId));
+  }
+
+  // ---- Seviye -------------------------------------------------------------
+
+  // Aktif savaş varsa "war"; değilse ilişki skoruna göre6 seviyeden biri.
+  function levelOf(state, countryId) {
+    if (atWar(state, countryId)) return LEVELS[0];
+    const rel = relationOf(state, countryId);
+    const score = Number.isFinite(rel?.relation) ? rel.relation : 0;
+    let found = LEVELS[1];
+    for (const lvl of LEVELS.slice(1)) {
+      if (score >= lvl.min) found = lvl;
+    }
+    return found;
+  }
+
+  function levelIndex(state, countryId) {
+    return LEVELS.indexOf(levelOf(state, countryId));
+  }
+
+  function levelLabel(state, countryId) {
+    return t(levelOf(state, countryId).key);
+  }
+
+  // ---- İşlem kapıları -----------------------------------------------------
+  // Her işlemin gereken minimum seviyesi. "hostile" her zaman açıktır
+  // (düşmanca işlemler seviye beklemez); barışçıl işlemler seviye ister.
+  const OPS = {
+    trade: { min: 3, key: "dip.opTrade" }, // ≥Nötr
+    pact: { min: 3, key: "dip.opPact" }, // ≥Nötr
+    alliance: { min: 4, key: "dip.opAlliance" }, // ≥Dost
+    aid: { min: 4, key: "dip.opAid" }, // ≥Dost
+    ambassador: { min: 3, key: "dip.opAmbassador" }, // ≥Nötr
+    sanction: { min: 1, key: "dip.opSanction" }, // ≥Düşman (savaş dışı)
+    normalize: { min: 0, key: "dip.opNormalize" }, // her zaman (savaş sonrası)
+    spy: { min: 0, key: "dip.opSpy" },
+    attack: { min: 0, key: "dip.opAttack" },
+    "declare-war": { min: 0, key: "dip.opDeclare" },
+  };
+
+  // İşlem mümkün mü? Değilse neden (i18n anahtarı).
+  function canOperate(state, countryId, action) {
+    if (!state || state.ended) return { ok: false, error: "ended" };
+    const op = OPS[action];
+    if (!op) return { ok: false, error: "unknown" };
+
+    const rel = relationOf(state, countryId);
+    if (!rel) return { ok: false, error: "no-relation" };
+
+    const idx = levelIndex(state, countryId);
+    const war = atWar(state, countryId);
+
+    // Savaş halinde barışçıl işlemler kapalı (yalnız normalize/barış).
+    if (war && !["normalize", "spy", "attack", "declare-war"].includes(action))
+      return { ok: false, error: "at-war" };
+
+    if (action === "alliance" && !rel.pact)
+      return { ok: false, error: "need-pact" };
+    if (action === "alliance" && rel.relation < 55)
+      return { ok: false, error: "need-relation" };
+
+    // Ambargo müttefike uygulanamaz.
+    if (action === "sanction" && idx >= LEVELS.length - 1)
+      return { ok: false, error: "too-close" };
+
+    // Normalizasyon yalnız gerçekten bozuk ilişkide anlamlı.
+    if (action === "normalize" && idx >= 4 && !war)
+      return { ok: false, error: "already-good" };
+
+    if (idx < op.min) return { ok: false, error: "level" };
+    return { ok: true };
+  }
+
+  // Tüm işlemlerin seviye durumu (UI için).
+  function operations(state, countryId) {
+    return Object.keys(OPS).map((action) => {
+      const check = canOperate(state, countryId, action);
+      return {
+        action,
+        key: OPS[action].key,
+        min: OPS[action].min,
+        ok: check.ok,
+        error: check.ok ? null : check.error,
+      };
+    });
+  }
+
+  // ---- İZİNSİZ YARDIM / SAVAŞ İLANI YOK ----------------------------------
+  // Yalnız bu iki işlem açık onay ister. Onaysız çağrı hiçbir etki
+  // uygulamadan reddedilir (unauthorized: true).
+  // Dahili hata kodu döner (canOperate ile tutarlı); UI dipError ile
+  // i18n anahtarına çevirir.
+  function requireApproval(opts) {
+    if (opts && opts.approved === true) return null;
+    return { ok: false, error: "not-approved", unauthorized: true };
+  }
+
+  // ---- Yardım -------------------------------------------------------------
+  // Oyuncu seçer, onaylar. Onaysız ise REDDEDİLİR (izinsiz yardım YOK).
+  const AID_TYPES = {
+    money: { field: "money", key: "dip.aidMoney", scale: 1 },
+    energy: { field: "energy", key: "dip.aidEnergy", scale: 1 },
+    food: { field: "food", key: "dip.aidFood", scale: 1 },
+  };
+  const AID_TIERS = [
+    { id: "small", amount: 50, key: "dip.aidSmall" },
+    { id: "medium", amount: 150, key: "dip.aidMedium" },
+    { id: "large", amount: 300, key: "dip.aidLarge" },
+  ];
+
+  function aid(state, countryId, options = {}) {
+    const denied = requireApproval(options);
+    if (denied) return denied;
+
+    const gate = canOperate(state, countryId, "aid");
+    if (!gate.ok) return gate;
+
+    const type = AID_TYPES[options.type] ? options.type : "money";
+    const tier = AID_TIERS.find((x) => x.id === options.tier) || AID_TIERS[0];
+    const amount = clamp(
+      Math.round(Number(options.amount) || tier.amount),
+      1,
+      1000,
+    );
+
+    const field = AID_TYPES[type].field;
+    if (!Number.isFinite(state[field]) || state[field] < amount)
+      return { ok: false, error: "insufficient" };
+
+    state[field] -= amount;
+
+    // İlişki artışı: gönderilen kaynağın büyüklüğüne göre.
+    const rel = relationOf(state, countryId);
+    const gain = clamp(Math.round(amount / 25), 2, 15);
+    if (rel) rel.relation = clamp(rel.relation + gain, 0, 100);
+
+    // Hedef ülke refahı (rakip) — para/enerji/gıda doğrudan gider.
+    const rival = state.rivals?.find((r) => r.id === countryId);
+    if (rival) {
+      if (type === "money") rival.money = (rival.money || 0) + amount;
+      if (type === "energy")
+        rival.energy = Math.min(999, (rival.energy || 0) + amount);
+      if (type === "food")
+        rival.food = Math.min(999, (rival.food || 0) + amount);
+      rival.stability = Math.min(100, (rival.stability || 50) + 1);
+    }
+
+    return {
+      ok: true,
+      approved: true,
+      type,
+      amount,
+      gain,
+      field,
+      toast: t("dip.aidDone")
+        .replace("{n}", amount)
+        .replace("{t}", t(AID_TYPES[type].key)),
+    };
+  }
+
+  // ---- Ambargo ------------------------------------------------------------
+  function sanction(state, countryId, options = {}) {
+    // Onay koruması yalnız yardım ve savaş ilanında zorunlu (FAZ C6 şartı).
+    const gate = canOperate(state, countryId, "sanction");
+    if (!gate.ok) return gate;
+    if (Number.isFinite(options.cost) && state.money < options.cost)
+      return { ok: false, error: "insufficient" };
+
+    const cost = Number.isFinite(options.cost) ? options.cost : 100;
+    state.money -= cost;
+
+    const rel = relationOf(state, countryId);
+    const drop = 15;
+    if (rel) {
+      rel.relation = clamp(rel.relation - drop, 0, 100);
+      rel.trade = false;
+    }
+
+    const rival = state.rivals?.find((r) => r.id === countryId);
+    if (rival) {
+      rival.money = Math.max(0, (rival.money || 0) - 120);
+      rival.stability = Math.max(20, (rival.stability || 50) - 3);
+    }
+
+    return {
+      ok: true,
+      approved: true,
+      cost,
+      drop,
+      toast: t("dip.sanctionDone").replace("{n}", countryId),
+    };
+  }
+
+  // ---- Büyükelçi ----------------------------------------------------------
+  // Kalıcı ilişki yatırımı: hazine karşılığı +her gün küçük artış.
+  function ambassador(state, countryId, options = {}) {
+    // Onay koruması yalnız yardım ve savaş ilanında zorunlu (FAZ C6 şartı).
+    const gate = canOperate(state, countryId, "ambassador");
+    if (!gate.ok) return gate;
+
+    const cost = Number.isFinite(options.cost) ? options.cost : 200;
+    if (state.money < cost) return { ok: false, error: "insufficient" };
+    state.money -= cost;
+
+    const rel = relationOf(state, countryId);
+    const gain = 12;
+    if (rel) {
+      rel.relation = clamp(rel.relation + gain, 0, 100);
+      rel.embassy = true;
+      rel.embassyDay = state.day;
+    }
+
+    return {
+      ok: true,
+      approved: true,
+      cost,
+      gain,
+      toast: t("dip.ambassadorDone"),
+    };
+  }
+
+  // ---- Normalizasyon ------------------------------------------------------
+  // Savaş sonrası/bozuk ilişkiyi onaran işlem (toparlanma köprüsü).
+  function normalize(state, countryId, options = {}) {
+    // Onay koruması yalnız yardım ve savaş ilanında zorunlu (FAZ C6 şartı).
+    const gate = canOperate(state, countryId, "normalize");
+    if (!gate.ok) return gate;
+
+    const cost = Number.isFinite(options.cost) ? options.cost : 150;
+    if (state.money < cost) return { ok: false, error: "insufficient" };
+    state.money -= cost;
+
+    const rel = relationOf(state, countryId);
+    const gain = 25;
+    if (rel) {
+      rel.relation = clamp(rel.relation + gain, 0, 100);
+      rel.trade = false;
+      rel.pact = false;
+      rel.alliance = false;
+      rel.lastAttackDay = undefined;
+    }
+
+    return {
+      ok: true,
+      approved: true,
+      cost,
+      gain,
+      toast: t("dip.normalizeDone"),
+    };
+  }
+
+  // ---- Günlük ilişki sürüklemesi -----------------------------------------
+  // Seviye ilişkisi belirler, ilişki da seviyeyi — pozitif döngü.
+  function driftDaily(state, rng = Math.random) {
+    if (!state || !Array.isArray(state.diplomacy)) return [];
+    const changes = [];
+    const DRIFT = {
+      war: -0.3,
+      hostile: -0.12,
+      tense: -0.04,
+      neutral: 0,
+      friendly: 0.05,
+      ally: 0.12,
+    };
+    // Büyükelçilik varsa ilişkisi ısıtır.
+    const EMBASSY = 0.25;
+
+    for (const rel of state.diplomacy) {
+      const before = rel.relation;
+      const lvl = levelOf(state, rel.countryId);
+      let delta = DRIFT[lvl.id] ?? 0;
+      if (rel.embassy) delta += EMBASSY;
+      // Rastgele küçük diplomatik gürültü.
+      delta += (rng() - 0.5) * 0.2;
+      rel.relation = clamp(before + delta, 0, 100);
+      if (Math.abs(rel.relation - before) > 0.01)
+        changes.push({
+          countryId: rel.countryId,
+          from: before,
+          to: rel.relation,
+          level: lvl.id,
+        });
+    }
+    return changes;
+  }
+
+  // ---- Kayıt uyumu --------------------------------------------------------
+  function normalizeState(state) {
+    if (!isRecord(state)) return state;
+    if (!Array.isArray(state.diplomacy)) state.diplomacy = [];
+    for (const rel of state.diplomacy) {
+      if (!isRecord(rel)) continue;
+      if (!Number.isFinite(rel.relation))
+        rel.relation = clamp(Math.round(rel.relation) || 10, 0, 100);
+      rel.relation = clamp(rel.relation, 0, 100);
+      if (rel.embassy !== true) rel.embassy = false;
+      for (const flag of ["trade", "pact", "alliance"]) {
+        if (rel[flag] !== true) rel[flag] = false;
+      }
+    }
+    return state;
+  }
+
+  data.diplomacy = {
+    LEVELS,
+    OPS,
+    AID_TYPES,
+    AID_TIERS,
+    levelOf,
+    levelIndex,
+    levelLabel,
+    relationOf,
+    atWar,
+    canOperate,
+    operations,
+    requireApproval,
+    aid,
+    sanction,
+    ambassador,
+    normalize,
+    driftDaily,
+    normalizeState,
+  };
+})(globalThis);

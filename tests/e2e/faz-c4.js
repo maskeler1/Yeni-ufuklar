@@ -340,7 +340,9 @@ const { openGame, report } = require("./harness");
     const old = { day: 7, countryId: "turkiye", money: 500 };
     api.normalizeState(old);
     // Eski kayıtta savaş alanı yok → savaş başlatılamaz ama oyun çalışır.
-    const res = api.declareWar(old, "abd", Math.random, old.day);
+    const res = api.declareWar(old, "abd", Math.random, old.day, {
+      approved: true,
+    });
     return {
       wars: Array.isArray(old.wars),
       recovery: typeof old.warRecovery,
@@ -362,7 +364,9 @@ const { openGame, report } = require("./harness");
     rel.relation = 60;
     state.money = 9000;
     state.energy = 300;
-    const res = war.declareWar(state, "almanya", Math.random, state.day);
+    const res = war.declareWar(state, "almanya", Math.random, state.day, {
+      approved: true, // FAZ C6: izinsiz savaş ilanı reddedilir
+    });
     if (!res.ok) return { error: res.error };
     for (let i = 0; i < 60; i++) advanceDay();
     const w = state.wars.find((x) => x.phase === "active");

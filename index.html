@@ -24,6 +24,7 @@
     <script src="src/core/advisor.js" defer></script>
     <script src="src/core/sfx.js" defer></script>
     <script src="src/core/war.js" defer></script>
+    <script src="src/core/diplomacy.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
     <script src="src/core/alerts.js" defer></script>
     <script src="src/core/espionage.js" defer></script>
@@ -910,6 +911,43 @@
         <div class="setup-footer">
           <button class="small-action" id="peace-surrender" type="button" data-i18n="war.surrenderBtn">Teslim Ol</button>
           <button class="start-button" id="peace-confirm" type="button"><span data-i18n="war.makePeace">Barışı İmzala</span> <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="war-dialog" id="aid-dialog" aria-labelledby="aid-title">
+      <div class="war-dialog-shell">
+        <div class="setup-topline">
+          <span class="setup-logo">🤝</span>
+          <span class="eyebrow" data-i18n="dip.aidLabel">YARDIM GÖNDER</span>
+          <button class="dialog-close" id="aid-close" type="button" aria-label="Pencereyi kapat" data-i18n-attr="aria-label:a11y.closeWindow">×</button>
+        </div>
+        <div class="setup-heading">
+          <h2 id="aid-title">—</h2>
+          <p class="choice-note" data-i18n="dip.aidNote">Yardım yalnız senin açık onayınla gönderilir; otomatik gönderim yoktur.</p>
+        </div>
+        <form class="peace-form" id="aid-form">
+          <fieldset class="peace-field">
+            <legend data-i18n="dip.aidType">Yardım türü</legend>
+            <div class="peace-territory" id="aid-types">
+              <label class="peace-check"><input type="radio" name="aid-type" value="money" checked /> <span>💰 <span data-i18n="dip.aidMoney">Hazine</span></span></label>
+              <label class="peace-check"><input type="radio" name="aid-type" value="energy" /> <span>⚡ <span data-i18n="dip.aidEnergy">Enerji</span></span></label>
+              <label class="peace-check"><input type="radio" name="aid-type" value="food" /> <span>🌾 <span data-i18n="dip.aidFood">Gıda</span></span></label>
+            </div>
+          </fieldset>
+          <fieldset class="peace-field">
+            <legend data-i18n="dip.aidAmount">Miktar</legend>
+            <div class="peace-territory" id="aid-tiers">
+              <label class="peace-check"><input type="radio" name="aid-tier" value="small" checked /> <span>50</span></label>
+              <label class="peace-check"><input type="radio" name="aid-tier" value="medium" /> <span>150</span></label>
+              <label class="peace-check"><input type="radio" name="aid-tier" value="large" /> <span>300</span></label>
+            </div>
+          </fieldset>
+        </form>
+        <p class="war-intel-note" id="aid-note" aria-live="polite"></p>
+        <div class="setup-footer">
+          <button class="small-action" id="aid-cancel" type="button" data-i18n="war.cancel">Vazgeç</button>
+          <button class="start-button" id="aid-confirm" type="button"><span data-i18n="dip.aidSend">Yardımı Gönder</span> <span aria-hidden="true">→</span></button>
         </div>
       </div>
     </dialog>
