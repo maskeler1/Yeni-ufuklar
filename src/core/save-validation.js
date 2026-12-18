@@ -347,6 +347,8 @@
     "worldEcon",
     "military",
     "worldMil",
+    "wars",
+    "warRecovery",
     "routes",
     "crisisLastDay",
     "tutorialStep",

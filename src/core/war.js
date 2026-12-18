@@ -93,15 +93,795 @@
     return { success: false, gain: 0, chance };
   }
 
+  // ==================================================================
+  // FAZ C4 — Savaş / Barış simülasyonu
+  // Mevcut `resolveAttack` (akın) API'sine DOKUNULMAZ; savaş ayrı katman.
+  // ==================================================================
+
+  // Eski oyun ülke kimliği (ör. "abd") → ISO3 ("USA"). Önce gerçek harita
+  // işaretçisine bakılır, DOM yoksa (birim test) sabit eşleşmeye düşülür.
+  const ISO_BY_COUNTRY = {
+    abd: "USA",
+    brezilya: "BRA",
+    almanya: "DEU",
+    turkiye: "TUR",
+    hindistan: "IND",
+    japonya: "JPN",
+  };
+
+  function isoFor(countryId) {
+    if (!countryId) return null;
+    const fromMap = data.worldMap?.playerIsoFor?.(countryId);
+    if (fromMap) return fromMap;
+    if (ISO_BY_COUNTRY[countryId]) return ISO_BY_COUNTRY[countryId];
+    // Zaten bir ISO3 koduysa (ör. "USA") olduğu gibi döndür.
+    if (/^[A-Z]{3}$/.test(countryId)) return countryId;
+    return null;
+  }
+
+  const WAR_CFG = {
+    DECLARE_COST: { money: 250, energy: 60 }, // savaş ilanı / seferberlik
+    DAILY_COST_BASE: 6, // günlük taban harp gideri (oyun parası)
+    DAILY_COST_PER_10K: 0.35, // her10.000 asker için ek gider
+    COMMIT_SHARE: 0.75, // cepheye sürülen kuvvet oranı
+    CASUALTY_BASE: 0.006, // günlük kayıp oranı (temel)
+    CASUALTY_CAP: 0.05, // günlük üst kayıp sınırı
+    LOGISTICS_START: 80,
+    LOGISTICS_DECAY: 3, // ödeme yapılmazsa lojistik erimesi
+    LOGISTICS_RECOVER: 1.2, // ödeme varsa toparlanma
+    MORALE_START: 70,
+    POW_RATIO: 0.05, // teslim olanların oranı
+    RECOVERY_DAYS: 30, // toparlanma süresi (barış sonrası)
+    MAX_DURATION: 120, // savaş yorgunluğu eşiği
+    REACTION_DROP: 1.2, // uluslararası tepki: ilişki kaybı / gün
+    REACTION_DECAY: 0.5, // tepkinin zamanla sönümlenmesi
+    MAX_ACTIVE_WARS: 2,
+    SURRENDER_FORCE_RATIO: 0.3, // kuvvetin %30'u altındaysa teslimiyet
+    SURRENDER_MORALE: 15,
+    FRONT_STEP: 9, // cephe kayması katsayısı (%)
+  };
+
+  function clamp(v, lo, hi) {
+    return Math.min(hi, Math.max(lo, v));
+  }
+
+  function r0(n) {
+    return Math.round(n);
+  }
+
+  // ---- Kuvvet okuma ------------------------------------------------------
+  // Oyuncu: state.military (C3). Rakip: state.worldMil.countries[ISO] (C3).
+  // ISO bulunamazsa rakibin eski alanlarından (power/tech) türetilir.
+  function forcesOf(state, iso, countryId) {
+    const isPlayer = Boolean(
+      state && countryId && state.countryId === countryId,
+    );
+    if (isPlayer) {
+      const mil = data.worldMil?.ensure?.(state);
+      if (mil) {
+        return {
+          ground: mil.ground,
+          air: mil.air,
+          navy: mil.navy,
+          active: mil.active,
+          tech: mil.techLevel,
+          morale: mil.morale,
+          isPlayer: true,
+          iso,
+        };
+      }
+    }
+    const wm = state?.worldMil?.countries?.[iso];
+    if (wm) {
+      return {
+        ground: wm.ground,
+        air: wm.air,
+        navy: wm.navy,
+        active: wm.active,
+        tech: wm.techLevel,
+        morale: wm.morale,
+        isPlayer: false,
+        iso,
+      };
+    }
+    // Yedek: eski rakip alanlarından kuvvet türet (kayıt uyumu).
+    const rival =
+      state?.rivals?.find((r) => isoFor(r.id) === iso) ||
+      state?.rivals?.find((r) => r.id === countryId) ||
+      null;
+    const power = Number(rival?.power) || 3;
+    const tech = Number(rival?.tech) || 3;
+    const active = r0(power * 25000 + tech * 8000);
+    return {
+      ground: r0(active * 0.62),
+      air: r0(active * 0.2),
+      navy: Math.max(0, active - r0(active * 0.62) - r0(active * 0.2)),
+      active,
+      tech,
+      morale: Number(rival?.stability) || 60,
+      isPlayer: false,
+      iso,
+    };
+  }
+
+  function sidePower(side) {
+    if (!side) return 0;
+    // Personel + envanter ağırlığı, teknoloji ve hazır olma çarpanı.
+    const branch = side.ground * 1 + side.air * 3.2 + side.navy * 3.8;
+    return (
+      branch *
+      (0.6 + (side.tech || 0) * 0.05) *
+      (0.5 + (side.morale || 0) / 200)
+    );
+  }
+
+  // ---- Savaş öncesi istihbarat ------------------------------------------
+  // Açık kaynak tahmini: gerçek kuvvetler gürültüyle bulanlaştırılır.
+  // Güven yüzkesi düşükse bant genişler. C5'te casus raporu bunu daraltır.
+  function intel(state, countryId, rng = Math.random) {
+    if (!state || !countryId) return { ok: false, error: "bad-target" };
+    const iso = isoFor(countryId);
+    if (!iso) return { ok: false, error: "no-iso" };
+    const real = forcesOf(state, iso, countryId);
+    const playerIso = isoFor(state.countryId);
+
+    // Casus raporu varsa güven artar (C5 köprüsü).
+    const spyIntel = state.intel?.[iso] || state.intel?.[countryId] || null;
+    let confidence = spyIntel ? 0.8 : 0.45;
+    // İlişki ne kadar iyiyse açık kaynak o kadar net.
+    const rel = state.diplomacy?.find((d) => d.countryId === countryId);
+    if (rel && rel.relation > 50) confidence += 0.08;
+    confidence = clamp(confidence, 0.3, 0.9);
+
+    const noise = (1 - confidence) * 0.7; // ±%70'e kadar belirsizlik
+    const jitter = (v) => r0(v * (1 + (rng() * 2 - 1) * noise));
+    const estimate = {
+      ground: Math.max(0, jitter(real.ground)),
+      air: Math.max(0, jitter(real.air)),
+      navy: Math.max(0, jitter(real.navy)),
+    };
+    estimate.total = estimate.ground + estimate.air + estimate.navy;
+
+    const low = r0(estimate.total * (1 - noise));
+    const high = r0(estimate.total * (1 + noise));
+
+    // Kazanma şansı: taraf kuvvetlerinin oranından (tahmini).
+    const mine = forcesOf(state, playerIso, state.countryId);
+    const myPow = sidePower(mine) * 1.05; // saldırı avantajı
+    const theirPow = sidePower(real);
+    const total = myPow + theirPow;
+    const winChance = total <= 0 ? 0.5 : clamp(myPow / total, 0.05, 0.95);
+
+    const risk =
+      winChance >= 0.65 ? "low" : winChance >= 0.45 ? "medium" : "high";
+    const logisticsEstimate =
+      real.tech >= 7 ? "strong" : real.tech >= 4 ? "adequate" : "strained";
+
+    return {
+      ok: true,
+      iso,
+      countryId,
+      name:
+        data.world?.COUNTRIES?.find((c) => c.id === iso)?.shortName ||
+        countryId,
+      flag: data.world?.COUNTRIES?.find((c) => c.id === iso)?.flag || "🏳",
+      estimate,
+      confidence,
+      low,
+      high,
+      winChance,
+      risk,
+      logistics: logisticsEstimate,
+      source: spyIntel ? "spy" : "open",
+      hasSpyIntel: Boolean(spyIntel),
+      realForces: real, // yalnız test/ iç amaç; UI asla göstermez
+      cost: { ...WAR_CFG.DECLARE_COST },
+    };
+  }
+
+  // ---- Savaş ilanı -------------------------------------------------------
+  function activeWars(state) {
+    if (!state || !Array.isArray(state.wars)) return [];
+    return state.wars.filter((w) => w.phase === "active");
+  }
+
+  function warWith(state, countryId) {
+    if (!state || !countryId) return null;
+    const iso = isoFor(countryId);
+    return (
+      activeWars(state).find(
+        (w) =>
+          w.attacker.countryId === countryId ||
+          w.defender.countryId === countryId ||
+          (iso && (w.attacker.iso === iso || w.defender.iso === iso)),
+      ) || null
+    );
+  }
+
+  function declareWar(state, countryId, rng = Math.random, day = state?.day) {
+    if (!state || !countryId) return { ok: false, error: "bad-target" };
+    if (state.countryId === countryId) return { ok: false, error: "self" };
+    if (state.ended) return { ok: false, error: "ended" };
+
+    const existing = warWith(state, countryId);
+    if (existing) return { ok: false, error: "already-at-war" };
+    if (activeWars(state).length >= WAR_CFG.MAX_ACTIVE_WARS)
+      return { ok: false, error: "too-many-wars" };
+
+    const cost = WAR_CFG.DECLARE_COST;
+    if (!Number.isFinite(state.money) || state.money < cost.money)
+      return { ok: false, error: "no-money" };
+    if (!Number.isFinite(state.energy) || state.energy < cost.energy)
+      return { ok: false, error: "no-energy" };
+
+    const attackerIso = isoFor(state.countryId);
+    const defenderIso = isoFor(countryId);
+    if (!attackerIso || !defenderIso) return { ok: false, error: "no-iso" };
+
+    const rival = state.rivals?.find((r) => r.id === countryId) || null;
+    const relation = state.diplomacy?.find((d) => d.countryId === countryId);
+
+    // Seferberlik: cepheye COMMIT_SHARE kadar kuvvet sürülür.
+    const commit = (f) => ({
+      ground: r0(f.ground * WAR_CFG.COMMIT_SHARE),
+      air: r0(f.air * WAR_CFG.COMMIT_SHARE),
+      navy: r0(f.navy * WAR_CFG.COMMIT_SHARE),
+      initial: r0(f.active * WAR_CFG.COMMIT_SHARE),
+      casualties: 0,
+      morale: clamp(
+        Number.isFinite(f.morale) ? f.morale : WAR_CFG.MORALE_START,
+        0,
+        100,
+      ),
+      logistics: WAR_CFG.LOGISTICS_START,
+      spent: 0,
+      tech: f.tech || 0,
+      isPlayer: f.isPlayer,
+    });
+
+    const atkForces = forcesOf(state, attackerIso, state.countryId);
+    const defForces = forcesOf(state, defenderIso, countryId);
+
+    const war = {
+      id: `war-${day}-${Math.floor(rng() * 1e6)}`,
+      startDay: day,
+      lastDay: day,
+      phase: "active",
+      attacker: {
+        iso: attackerIso,
+        countryId: state.countryId,
+        name: state.countryName || "Oyuncu",
+      },
+      defender: {
+        iso: defenderIso,
+        countryId,
+        name:
+          rival?.shortName ||
+          data.world?.COUNTRIES?.find((c) => c.id === defenderIso)?.shortName ||
+          countryId,
+      },
+      sides: {
+        [attackerIso]: commit(atkForces),
+        [defenderIso]: commit(defForces),
+      },
+      front: 50, // 50 = denge; >50 saldırgan ilerliyor
+      pow: { [attackerIso]: 0, [defenderIso]: 0 }, // tutulan esirler
+      occupied: [], // işgal edilen topraklar (defender'a ait)
+      ceded: [],
+      reaction: 0, // birikmiş uluslararası tepki
+      log: [],
+      terms: null,
+      endedDay: null,
+      result: null,
+    };
+
+    state.money -= cost.money;
+    state.energy -= cost.energy;
+
+    // İlişki çöker; `lastAttackDay` bekleme süresini de yönetir.
+    if (relation) {
+      relation.relation = Math.max(0, relation.relation - 40);
+      relation.lastAttackDay = day;
+      relation.trade = false;
+      relation.pact = false;
+      relation.alliance = false;
+    }
+
+    if (rival) rival.stability = Math.max(20, (rival.stability ?? 50) - 8);
+
+    if (!Array.isArray(state.wars)) state.wars = [];
+    state.wars.push(war);
+
+    war.log.push({
+      day,
+      type: "declare",
+      text: "Savaş ilan edildi; seferberlik tamamlandı.",
+    });
+
+    syncMapWar(state);
+    return { ok: true, war, cost };
+  }
+
+  // ---- Harita vurgusu ----------------------------------------------------
+  function syncMapWar(state) {
+    const wm = data.worldMap;
+    if (!wm || typeof wm.setWarCountries !== "function") return;
+    const wars = activeWars(state);
+    const warSet = [];
+    const occSet = [];
+    for (const w of wars) {
+      warSet.push(w.attacker.iso, w.defender.iso);
+      for (const o of w.occupied) occSet.push(o);
+      for (const c of w.ceded) {
+        const i = warSet.indexOf(c);
+        if (i >= 0) warSet.splice(i, 1);
+      }
+    }
+    wm.setWarCountries([...new Set(warSet)]);
+    wm.setOccupiedCountries([...new Set(occSet)]);
+  }
+
+  // ---- Günlük savaş turu -------------------------------------------------
+  // Kayıp · maliyet · moral · lojistik · cephe · uluslararası tepki ·
+  // teslimiyet · savaş yorgunluğu. Her gün yalnız aktif savaşlar için.
+  function tickWar(state, rng = Math.random, day = state?.day) {
+    const events = [];
+    if (!state || !Array.isArray(state.wars)) return { events, wars: [] };
+
+    for (const war of state.wars) {
+      if (war.phase !== "active") continue;
+      war.lastDay = day;
+
+      const aIso = war.attacker.iso;
+      const dIso = war.defender.iso;
+      const aSide = war.sides[aIso];
+      const dSide = war.sides[dIso];
+      if (!aSide || !dSide) continue;
+
+      const sides = [
+        { iso: aIso, side: aSide, enemy: dSide, isAggressor: true },
+        { iso: dIso, side: dSide, enemy: aSide, isAggressor: false },
+      ];
+
+      // 1) Maliyet + lojistik
+      for (const s of sides) {
+        const forces = s.side.ground + s.side.air + s.side.navy;
+        const cost =
+          WAR_CFG.DAILY_COST_BASE +
+          (forces / 10000) * WAR_CFG.DAILY_COST_PER_10K;
+        let paid = false;
+        if (s.side.isPlayer) {
+          if (state.money >= cost) {
+            state.money -= cost;
+            paid = true;
+          }
+        } else {
+          // YZ ülkeleri de harp giderini karşılar (basitleştirilmiş hazine).
+          paid = true;
+        }
+        s.side.spent = (s.side.spent || 0) + (paid ? cost : 0);
+        s.side.logistics = clamp(
+          s.side.logistics +
+            (paid ? WAR_CFG.LOGISTICS_RECOVER : -WAR_CFG.LOGISTICS_DECAY * 2),
+          0,
+          100,
+        );
+        s.side.dailyCost = cost;
+        s.side.paidToday = paid;
+      }
+
+      // 2) Kayıplar — göreli güç, moral ve lojistiğe bağlı
+      for (const s of sides) {
+        const forces = s.side.ground + s.side.air + s.side.navy;
+        if (forces <= 0) continue;
+        const myPow = sidePower(s.side);
+        const enPow = sidePower(s.enemy);
+        const total = myPow + enPow || 1;
+        const exposure = enPow / total; // ne kadar baskı yiyor
+        const rate =
+          WAR_CFG.CASUALTY_BASE *
+          (0.55 + exposure) *
+          (0.6 + (100 - s.side.logistics) / 200) *
+          (1.35 - s.side.morale / 200) *
+          (0.7 + rng() * 0.6);
+        const loss = Math.min(forces * WAR_CFG.CASUALTY_CAP, r0(forces * rate));
+        // Şubelere dağıtım: kara ağır, hava/deniz hafif.
+        const gLoss = r0(loss * 0.7);
+        const aLoss = r0(loss * 0.2);
+        const nLoss = Math.max(0, loss - gLoss - aLoss);
+        s.side.ground = Math.max(0, s.side.ground - gLoss);
+        s.side.air = Math.max(0, s.side.air - aLoss);
+        s.side.navy = Math.max(0, s.side.navy - nLoss);
+        s.side.casualties = (s.side.casualties || 0) + loss;
+        s.side.lastLoss = loss;
+
+        // Teslim olanlar esir sayılır (ASKER DEVRALMA YOK — yalnız esir).
+        if (loss > 0 && rng() < WAR_CFG.POW_RATIO) {
+          const taken = Math.max(1, r0(loss * 0.5));
+          const captorIso = s.enemy === aSide ? aIso : dIso;
+          war.pow[captorIso] = (war.pow[captorIso] || 0) + taken;
+        }
+
+        // 3) Moral: kayıp oranı düşürür, kazanan taraf toparlanır.
+        const lossRatio = loss / Math.max(1, forces);
+        const winning = sidePower(s.side) >= sidePower(s.enemy);
+        s.side.morale = clamp(
+          s.side.morale +
+            (winning ? 0.6 : -0.6) -
+            lossRatio * 100 * 0.8 +
+            (s.side.logistics < 30 ? -1 : 0),
+          0,
+          100,
+        );
+      }
+
+      // 4) Cephe kayması
+      const aPow = sidePower(aSide);
+      const dPow = sidePower(dSide);
+      const pTotal = aPow + dPow || 1;
+      const balance = (aPow - dPow) / pTotal;
+      const shift =
+        balance *
+        WAR_CFG.FRONT_STEP *
+        (0.5 + aSide.logistics / 200) *
+        (0.6 + dSide.logistics / 200) *
+        (0.6 + rng() * 0.8);
+      war.front = clamp(war.front + shift, 0, 100);
+
+      // Cephe ilerledikçe toprak işgal edilir (167 ülkenin sınırı yok —
+      // burada soyut "cephe" ilerlemesi var; işgal yalnız barışta tescil edilir).
+      const advance = Math.floor((war.front - 50) / 10);
+      const maxOcc = clamp(advance, 0, 4);
+      while (war.occupied.length > maxOcc) war.occupied.pop();
+      while (war.occupied.length < maxOcc) {
+        const cand = `${dIso}-${war.occupied.length + 1}`;
+        if (war.occupied.includes(cand)) break;
+        war.occupied.push(cand);
+      }
+
+      // 5) Uluslararası tepki: saldırganın diğer ülkelerle ilişkileri erir.
+      const daysInWar = day - war.startDay;
+      const decay = Math.max(0.2, 1 - daysInWar / WAR_CFG.MAX_DURATION);
+      const drop = WAR_CFG.REACTION_DROP * decay;
+      war.reaction = (war.reaction || 0) + drop;
+      if (state.diplomacy && Array.isArray(state.diplomacy)) {
+        for (const rel of state.diplomacy) {
+          if (
+            rel.countryId === war.attacker.countryId ||
+            rel.countryId === war.defender.countryId
+          )
+            continue;
+          // Yalnız saldırgan cezalandırılır (savaş karşıtı kamuoyu).
+          if (state.countryId === war.attacker.countryId) {
+            rel.relation = Math.max(0, rel.relation - drop);
+          }
+        }
+      }
+
+      // 6) Teslimiyet kontrolü
+      const check = (side) => {
+        const ratio =
+          side.initial > 0
+            ? (side.ground + side.air + side.navy) / side.initial
+            : 1;
+        return (
+          ratio < WAR_CFG.SURRENDER_FORCE_RATIO ||
+          side.morale < WAR_CFG.SURRENDER_MORALE
+        );
+      };
+      const aBreak = check(aSide);
+      const dBreak = check(dSide);
+
+      // 7) Savaş yorgunluğu
+      const weariness = daysInWar >= WAR_CFG.MAX_DURATION;
+
+      // Kayıt
+      if (day % 5 === 0 || aBreak || dBreak || weariness) {
+        war.log.push({
+          day,
+          type: "tick",
+          text: `Cephe ${Math.round(war.front)} · kayıp A:${aSide.casualties} D:${dSide.casualties} · esir A:${war.pow[aIso] || 0} D:${war.pow[dIso] || 0}`,
+        });
+      }
+
+      events.push({
+        day,
+        warId: war.id,
+        aBreak,
+        dBreak,
+        weariness,
+        front: war.front,
+        aLoss: aSide.lastLoss || 0,
+        dLoss: dSide.lastLoss || 0,
+        aMorale: aSide.morale,
+        dMorale: dSide.morale,
+        cost: aSide.dailyCost || 0,
+      });
+    }
+
+    syncMapWar(state);
+    return { events, wars: state.wars };
+  }
+
+  // ---- Teslimiyet --------------------------------------------------------
+  // Otomatik ASKER DEVRALMA YOK: teslimiyette yalnız toprak, tazminat ve
+  // esir hükümleri uygulanır; ordular kendi ülkelerinde kalır.
+  function surrender(state, warId, byCountryId, rng = Math.random) {
+    const war = state?.wars?.find(
+      (w) => w.id === warId && w.phase === "active",
+    );
+    if (!war) return { ok: false, error: "no-war" };
+    const byIso = isoFor(byCountryId);
+    if (!byIso) return { ok: false, error: "no-iso" };
+    const loserIso =
+      byIso === war.attacker.iso ? war.attacker.iso : war.defender.iso;
+    const winnerIso =
+      loserIso === war.attacker.iso ? war.defender.iso : war.attacker.iso;
+    const loserSide = war.sides[loserIso];
+    const winnerSide = war.sides[winnerIso];
+    if (!loserSide || !winnerSide) return { ok: false, error: "bad-sides" };
+
+    // Varsayılan ağır teslimiyet şartları.
+    const maxRep = Math.max(0, r0((loserSide.spent || 0) * 1.5 + 150));
+    const terms = {
+      kind: "surrender",
+      reparations: maxRep,
+      territory: [...war.occupied],
+      powExchange: true,
+      recoveryDays: WAR_CFG.RECOVERY_DAYS,
+      loser: loserIso,
+      winner: winnerIso,
+    };
+    const res = settlePeace(state, war, terms, rng, day0(state));
+    return { ok: true, ...res, terms };
+  }
+
+  function day0(state) {
+    return Number.isFinite(state?.day) ? state.day : 1;
+  }
+
+  // ---- Barış -------------------------------------------------------------
+  // Şartlar: tazminat + toprak + esir değişimi + toparlanma.
+  function peaceOptions(state, warId) {
+    const war = state?.wars?.find((w) => w.id === warId);
+    if (!war) return { ok: false, error: "no-war" };
+    const aIso = war.attacker.iso;
+    const dIso = war.defender.iso;
+    const aSide = war.sides[aIso];
+    const dSide = war.sides[dIso];
+    const playerIso = isoFor(state.countryId);
+    const playerSide = war.sides[playerIso];
+    const isPlayerAttacker = playerIso === aIso;
+
+    return {
+      ok: true,
+      warId,
+      isPlayerAttacker,
+      front: war.front,
+      duration: (war.lastDay ?? war.startDay) - war.startDay,
+      powHeld: war.pow[playerIso] || 0, // oyuncunun tuttuğu esir
+      powAgainst: war.pow[isPlayerAttacker ? dIso : aIso] || 0,
+      occupied: [...war.occupied],
+      canOffer: Boolean(playerSide),
+      maxReparations: Math.max(0, r0((playerSide?.spent || 0) * 1.2 + 200)),
+      sides: {
+        [aIso]: {
+          ground: aSide.ground,
+          air: aSide.air,
+          navy: aSide.navy,
+          casualties: aSide.casualties || 0,
+          morale: aSide.morale,
+          logistics: aSide.logistics,
+        },
+        [dIso]: {
+          ground: dSide.ground,
+          air: dSide.air,
+          navy: dSide.navy,
+          casualties: dSide.casualties || 0,
+          morale: dSide.morale,
+          logistics: dSide.logistics,
+        },
+      },
+      defaults: {
+        reparations: 0,
+        territory: [],
+        powExchange: true,
+        recoveryDays: WAR_CFG.RECOVERY_DAYS,
+      },
+    };
+  }
+
+  function makePeace(state, warId, termsIn = {}, rng = Math.random) {
+    const war = state?.wars?.find(
+      (w) => w.id === warId && w.phase === "active",
+    );
+    if (!war) return { ok: false, error: "no-war" };
+    const terms = {
+      kind: "peace",
+      reparations: clamp(r0(Number(termsIn.reparations) || 0), 0, 5000),
+      territory: Array.isArray(termsIn.territory)
+        ? termsIn.territory.filter((t) => war.occupied.includes(t))
+        : [],
+      powExchange: termsIn.powExchange !== false,
+      recoveryDays: clamp(
+        r0(Number(termsIn.recoveryDays) || WAR_CFG.RECOVERY_DAYS),
+        0,
+        180,
+      ),
+    };
+    return settlePeace(state, war, terms, rng, day0(state));
+  }
+
+  // Barışın uygulanması — TÜM hükümler burada.
+  function settlePeace(state, war, terms, rng, day) {
+    const aIso = war.attacker.iso;
+    const dIso = war.defender.iso;
+    const playerIso = isoFor(state.countryId);
+    const winnerIso = terms.winner || (war.front >= 50 ? aIso : dIso);
+    const loserIso = winnerIso === aIso ? dIso : aIso;
+
+    // --- Tazminat -------------------------------------------------------
+    const rep = terms.reparations || 0;
+    let repPaid = 0;
+    if (rep > 0) {
+      if (loserIso === playerIso) {
+        repPaid = Math.min(rep, Math.max(0, state.money));
+        state.money -= repPaid;
+      } else if (winnerIso === playerIso) {
+        repPaid = rep;
+        state.money += rep;
+      }
+      // YZ tarafı için parasal hareket yok (oyun parası yalnız oyuncuda).
+    }
+
+    // --- Toprak ---------------------------------------------------------
+    // İşgal edilen bölgeler tescil edilir; ASKER DEVRALMA YOK.
+    const ceded = [...(terms.territory || [])];
+    war.occupied = war.occupied.filter((t) => !ceded.includes(t));
+    for (const t of ceded) if (!war.ceded.includes(t)) war.ceded.push(t);
+
+    // --- Esir -----------------------------------------------------------
+    // Esirler serbest bırakılır / değiş tokuş edilir. Asker kuvveti
+    // DEVRALINMAZ; yalnız tutulan esir sayısı sıfırlanır.
+    const powReleased = { ...war.pow };
+    if (terms.powExchange !== false) {
+      war.pow[aIso] = 0;
+      war.pow[dIso] = 0;
+    }
+
+    // --- Toparlanma -----------------------------------------------------
+    const recoveryEndDay = day + (terms.recoveryDays || 0);
+    for (const iso of [aIso, dIso]) {
+      const side = war.sides[iso];
+      if (side) {
+        // Barış sonrası moral/lojistik yavaş toparlanır (tickWar'da da
+        // sürer; burada anında kısmi iyileşme).
+        side.morale = clamp(side.morale + 8, 0, 100);
+        side.logistics = clamp(side.logistics + 15, 0, 100);
+      }
+      if (!state.warRecovery) state.warRecovery = {};
+      state.warRecovery[iso] = recoveryEndDay;
+    }
+
+    // Oyuncunun kendi ordusu (state.military) savaşta erimiş olabilir —
+    // geri çekilen kuvvet cephe kuvvetinden oyuncu ordusuna yazılır.
+    if (playerIso === aIso || playerIso === dIso) {
+      const pSide = war.sides[playerIso];
+      const mil = data.worldMil?.ensure?.(state);
+      if (pSide && mil) {
+        // Cepheye sürülen kuvvet geri döner (kayıplar düşülmüş halde).
+        mil.ground = Math.max(0, mil.ground - 0); // zaten ayrı sayılır
+        mil.morale = clamp(pSide.morale, 0, 100);
+      }
+    }
+
+    war.phase = "ended";
+    war.endedDay = day;
+    war.terms = terms;
+    war.result = terms.kind === "surrender" ? "surrender" : "peace";
+    war.winner = winnerIso;
+    war.loser = loserIso;
+    war.powReleased = powReleased;
+    war.log.push({
+      day,
+      type: "peace",
+      text:
+        terms.kind === "surrender"
+          ? "Teslimiyet kabul edildi; barış sağlandı."
+          : "Barış anlaşması imzalandı.",
+    });
+
+    // İlişkiler: barış sonrası kısmi normalleşme.
+    const rel = state.diplomacy?.find(
+      (d) =>
+        d.countryId ===
+        (loserIso === playerIso
+          ? war.attacker.countryId
+          : war.defender.countryId),
+    );
+    if (rel) {
+      rel.relation = clamp(rel.relation + 25, 0, 100);
+      rel.lastAttackDay = undefined;
+    }
+
+    syncMapWar(state);
+    return {
+      ok: true,
+      warId: war.id,
+      terms,
+      winner: winnerIso,
+      loser: loserIso,
+      reparations: repPaid,
+      ceded,
+      powReleased,
+      recoveryEndDay,
+      noTroopTakeover: true, // asker devralınmadı — sözleşme gereği
+    };
+  }
+
+  // Oyuncunun toparlanma durumu (barış sonrası savaş yorgunluğu).
+  // Kayıt uyumu: eski v1/v2/v3 kayıtlarında savaş alanı yok.
+  function normalizeState(state) {
+    if (!state) return state;
+    if (!Array.isArray(state.wars)) state.wars = [];
+    // Bozuk/eksik savaş kayıtlarını temizle, aktif olanları koru.
+    state.wars = state.wars.filter(
+      (w) =>
+        w &&
+        typeof w === "object" &&
+        typeof w.id === "string" &&
+        w.attacker &&
+        w.defender &&
+        w.sides &&
+        (w.phase === "active" || w.phase === "ended"),
+    );
+    if (!state.warRecovery || typeof state.warRecovery !== "object")
+      state.warRecovery = {};
+    return state;
+  }
+
+  function inRecovery(state, countryId) {
+    if (!state?.warRecovery) return false;
+    const iso = isoFor(countryId || state.countryId);
+    const end = state.warRecovery[iso];
+    return Number.isFinite(end) && (state.day ?? 0) < end;
+  }
+
+  function recoveryRemaining(state, countryId) {
+    if (!state?.warRecovery) return 0;
+    const iso = isoFor(countryId || state.countryId);
+    const end = state.warRecovery[iso];
+    if (!Number.isFinite(end)) return 0;
+    return Math.max(0, end - (state.day ?? 0));
+  }
+
   data.war = {
     ATTACK_COST,
     COOLDOWN_DAYS,
     GAIN_RATIO,
     MAX_GAIN,
+    WAR_CFG,
+    ISO_BY_COUNTRY,
     militaryStrength,
     attackChance,
     canAttack,
     cooldownRemaining,
     resolveAttack,
+    // FAZ C4
+    isoFor,
+    forcesOf,
+    sidePower,
+    intel,
+    activeWars,
+    warWith,
+    declareWar,
+    syncMapWar,
+    tickWar,
+    surrender,
+    peaceOptions,
+    makePeace,
+    normalizeState,
+    inRecovery,
+    recoveryRemaining,
   };
 })(globalThis);

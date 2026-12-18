@@ -33,6 +33,9 @@ function startGame() {
     // FAZ C3 — ordu (ensure() ile kurulur)
     military: null,
     worldMil: null,
+    // FAZ C4 — savaşlar (eski kayıtlarda normalizeState tamamlar)
+    wars: [],
+    warRecovery: {},
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -238,6 +241,63 @@ function advanceDay() {
   // FAZ C3 — askeri güçler: oyuncu bakımı +167 ülkenin kuvvet değişimi
   globalThis.YeniUfuklarData.worldMil.tickPlayer(state);
   globalThis.YeniUfuklarData.worldMil.tickWorld(state);
+
+  // FAZ C4 — savaş turu: kayıp · maliyet · moral · lojistik · cephe ·
+  // uluslararası tepki · teslimiyet · savaş yorgunluğu.
+  const warTick = globalThis.YeniUfuklarData.war?.tickWar?.(
+    state,
+    Math.random,
+    state.day,
+  );
+  if (warTick?.events?.length) {
+    for (const ev of warTick.events) {
+      if (ev.aLoss > 0 || ev.dLoss > 0) {
+        addEvent(
+          "⚔",
+          `Cephe ${state.day}. gün`,
+          `Ön hattında kayıplar: saldırgan ${ev.aLoss}, savunan ${ev.dLoss}. Cephe ${Math.round(ev.front)}.`,
+          "savas",
+        );
+      }
+      if (ev.weariness) {
+        addEvent(
+          "⏳",
+          "Savaş yorgunluğu",
+          "Savaş uzadı; kamuoyu barış istiyor.",
+          "savas",
+        );
+        showToast("Savaş yorgunluğu — barış görüşmelerini düşünün.", true);
+      }
+      if (ev.aBreak || ev.dBreak) {
+        addEvent(
+          "🏳",
+          "Teslimiyet eşiği",
+          "Taraflardan biri teslimiyet sınırına geldi.",
+          "savas",
+        );
+      }
+    }
+  }
+
+  // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
+  if (state.warRecovery && typeof state.warRecovery === "object") {
+    const wm = globalThis.YeniUfuklarData.worldMil;
+    for (const iso of Object.keys(state.warRecovery)) {
+      if (state.day >= state.warRecovery[iso]) {
+        delete state.warRecovery[iso];
+        continue;
+      }
+      const c = state.worldMil?.countries?.[iso];
+      if (c) {
+        c.morale = Math.min(100, c.morale + 0.4);
+        c.readiness = Math.min(100, c.readiness + 0.3);
+      }
+      if (iso === globalThis.YeniUfuklarData.war?.isoFor?.(state.countryId)) {
+        const mil = wm?.ensure?.(state);
+        if (mil) mil.morale = Math.min(100, mil.morale + 0.4);
+      }
+    }
+  }
 
   // Denge: oyuncu da rakipler gibi aynı gün BÜTÜN fazla bilimi
   // tek adımda teknolojiye çevirir (günde+1 tech ile yarış
@@ -803,6 +863,10 @@ function conductDiplomacy(countryId, action) {
     state.science -= 20;
     relation.alliance = true;
     relation.relation = Math.min(100, relation.relation + 20);
+  } else if (action === "declare-war") {
+    // FAZ C4 — savaş öncesi istihbarat raporu açılır; savaş onayla başlar.
+    openWarIntel(countryId);
+    return;
   } else if (action === "attack") {
     const rival = state.rivals.find((entry) => entry.id === countryId);
     if (!rival) return;
@@ -870,6 +934,231 @@ function conductDiplomacy(countryId, action) {
   render();
   persistGame(false);
   showToast(`${country.shortName} ile diplomatik adım tamamlandı.`);
+}
+
+// ---- FAZ C4 — savaş ilanı / barış akışı ----------------------------------
+let warIntelTarget = null;
+let peaceTargetWarId = null;
+
+function openWarIntel(countryId) {
+  const warApi = globalThis.YeniUfuklarData.war;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!warApi || !state) return;
+
+  const report = warApi.intel(state, countryId);
+  const dialog = document.getElementById("war-intel-dialog");
+  if (!dialog) return;
+  if (!report.ok) {
+    showToast(
+      report.error === "already-at-war"
+        ? i18n.t("war.already")
+        : i18n.t("war.self"),
+      true,
+    );
+    return;
+  }
+  warIntelTarget = countryId;
+
+  const title = document.getElementById("war-intel-title");
+  const grid = document.getElementById("war-intel-grid");
+  const note = document.getElementById("war-intel-note");
+  const confirm = document.getElementById("war-intel-confirm");
+  // Başlık, tıklanan diplomasi kartıyla aynı adı gösterir (ABD gibi).
+  const cardCountry = countryById(countryId);
+  if (title)
+    title.textContent = `${cardCountry?.flag || report.flag} ${cardCountry?.shortName || report.name}`;
+
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const fmt = (n) => Number(n || 0).toLocaleString("tr-TR");
+  const riskKey = {
+    low: "war.riskLow",
+    medium: "war.riskMedium",
+    high: "war.riskHigh",
+  }[report.risk];
+  const logiKey = {
+    strong: "war.logiStrong",
+    adequate: "war.logiAdequate",
+    strained: "war.logiStrained",
+  }[report.logistics];
+
+  if (grid) {
+    const rows = [
+      [
+        "war.estimate",
+        `${fmt(report.estimate.total)} (${fmt(report.estimate.ground)} / ${fmt(report.estimate.air)} / ${fmt(report.estimate.navy)})`,
+      ],
+      ["war.band", `${fmt(report.low)} – ${fmt(report.high)}`],
+      ["war.confidence", pct(report.confidence)],
+      ["war.winChance", pct(report.winChance)],
+      ["war.risk", i18n.t(riskKey)],
+      ["war.logi", i18n.t(logiKey)],
+      ["war.source", i18n.t(report.hasSpyIntel ? "war.srcSpy" : "war.srcOpen")],
+      ["war.mob", `${report.cost.money} hazine · ${report.cost.energy} enerji`],
+    ];
+    grid.innerHTML = rows
+      .map(
+        ([k, v]) =>
+          `<div><dt>${escapeHtml(i18n.t(k))}</dt><dd>${escapeHtml(String(v))}</dd></div>`,
+      )
+      .join("");
+  }
+
+  const canAfford =
+    state.money >= report.cost.money && state.energy >= report.cost.energy;
+  if (confirm) confirm.disabled = !canAfford;
+  if (note) {
+    note.textContent = !canAfford
+      ? i18n.t(state.money < report.cost.money ? "war.noMoney" : "war.noEnergy")
+      : "";
+    note.className = "war-intel-note" + (!canAfford ? " err" : "");
+  }
+
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+function closeWarIntel() {
+  const dialog = document.getElementById("war-intel-dialog");
+  if (!dialog) return;
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+  warIntelTarget = null;
+}
+
+function confirmDeclareWar() {
+  const warApi = globalThis.YeniUfuklarData.war;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!warApi || !state || !warIntelTarget) return;
+  const target = warIntelTarget;
+  const result = warApi.declareWar(state, target, Math.random, state.day);
+  if (!result.ok) {
+    const msgKey = {
+      "already-at-war": "war.already",
+      "too-many-wars": "war.tooMany",
+      "no-money": "war.noMoney",
+      "no-energy": "war.noEnergy",
+      self: "war.self",
+    }[result.error];
+    showToast(i18n.t(msgKey || "war.self"), true);
+    if (result.error === "already-at-war" || result.error === "too-many-wars")
+      closeWarIntel();
+    return;
+  }
+  const country = countryById(target);
+  closeWarIntel();
+  addEvent(
+    "🏳",
+    i18n.t("war.declared").replace("{n}", country?.shortName || target),
+    `Seferberlik: −${result.cost.money} hazine · −${result.cost.energy} enerji. Cephe açıldı.`,
+    "savas",
+  );
+  playSfx("achievement");
+  showToast(
+    i18n.t("war.declared").replace("{n}", country?.shortName || target),
+  );
+  render();
+  persistGame(false);
+}
+
+function openPeace(warId) {
+  const warApi = globalThis.YeniUfuklarData.war;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!warApi || !state) return;
+  const opts = warApi.peaceOptions(state, warId);
+  if (!opts.ok) return showToast(i18n.t("war.noTerms"), true);
+  peaceTargetWarId = warId;
+
+  const dialog = document.getElementById("peace-dialog");
+  const title = document.getElementById("peace-title");
+  const terr = document.getElementById("peace-territory");
+  const maxRep = document.getElementById("peace-max-rep");
+  const repInput = document.getElementById("peace-reparations");
+  const note = document.getElementById("peace-note");
+  const war = state.wars.find((w) => w.id === warId);
+  if (!dialog || !war) return;
+
+  if (title) title.textContent = `${war.attacker.name} × ${war.defender.name}`;
+  if (repInput) repInput.value = String(Math.min(5000, opts.maxReparations));
+  if (maxRep)
+    maxRep.textContent = `${i18n.t("war.maxRep")}: ${opts.maxReparations}`;
+
+  if (terr) {
+    terr.innerHTML = opts.occupied.length
+      ? opts.occupied
+          .map(
+            (t) =>
+              `<label class="peace-check"><input type="checkbox" class="peace-terr" value="${escapeHtml(t)}" checked /> <span>${escapeHtml(t)}</span></label>`,
+          )
+          .join("")
+      : `<small>${escapeHtml(i18n.t("war.territory"))}: —</small>`;
+  }
+  if (note) {
+    note.textContent = `${i18n.t("war.powHeld")}: ${opts.powHeld} · ${i18n.t("war.powAgainst")}: ${opts.powAgainst}`;
+    note.className = "war-intel-note";
+  }
+
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+function closePeace() {
+  const dialog = document.getElementById("peace-dialog");
+  if (!dialog) return;
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+  peaceTargetWarId = null;
+}
+
+function collectPeaceTerms() {
+  const rep = Number(document.getElementById("peace-reparations")?.value || 0);
+  const recovery = Number(
+    document.getElementById("peace-recovery")?.value || 30,
+  );
+  const powExchange = Boolean(document.getElementById("peace-pow")?.checked);
+  const territory = [...document.querySelectorAll(".peace-terr:checked")].map(
+    (el) => el.value,
+  );
+  return { reparations: rep, recoveryDays: recovery, powExchange, territory };
+}
+
+function confirmPeace() {
+  const warApi = globalThis.YeniUfuklarData.war;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!warApi || !state || !peaceTargetWarId) return;
+  const res = warApi.makePeace(state, peaceTargetWarId, collectPeaceTerms());
+  if (!res.ok) return showToast(i18n.t("war.noTerms"), true);
+  closePeace();
+  addEvent(
+    "☮",
+    i18n.t("war.peaceDone").replace("{n}", String(res.reparations)),
+    `${i18n.t("war.noTroop")} ${i18n.t("war.recoveryLeft").replace("{n}", String(res.terms.recoveryDays))}`,
+    "savas",
+  );
+  playSfx("success");
+  showToast(i18n.t("war.peaceDone").replace("{n}", String(res.reparations)));
+  render();
+  persistGame(false);
+}
+
+function confirmSurrender() {
+  const warApi = globalThis.YeniUfuklarData.war;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!warApi || !state || !peaceTargetWarId) return;
+  const res = warApi.surrender(state, peaceTargetWarId, state.countryId);
+  if (!res.ok) return showToast(i18n.t("war.noTerms"), true);
+  closePeace();
+  addEvent(
+    "🏳",
+    i18n.t("war.surrenderDone").replace("{n}", String(res.terms.reparations)),
+    i18n.t("war.noTroop"),
+    "savas",
+  );
+  playSfx("achievement");
+  showToast(
+    i18n.t("war.surrenderDone").replace("{n}", String(res.terms.reparations)),
+  );
+  render();
+  persistGame(false);
 }
 
 function desktopSaveAvailable() {
@@ -1008,6 +1297,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.worldEcon?.ensure(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
   globalThis.YeniUfuklarData.worldMil?.normalizeState(state);
+  // FAZ C4 — savaş kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
+  globalThis.YeniUfuklarData.war?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (
@@ -1735,6 +2026,54 @@ elements.alertsMutes.addEventListener("change", (event) => {
 elements.alertsClear.addEventListener("click", () => {
   globalThis.YeniUfuklarData.alerts.clearHistory();
   renderAlerts();
+});
+
+// ---- FAZ C4 — savaş/barış dinleyicileri ---------------------------------
+document
+  .getElementById("war-intel-confirm")
+  ?.addEventListener("click", confirmDeclareWar);
+document
+  .getElementById("war-intel-cancel")
+  ?.addEventListener("click", closeWarIntel);
+document
+  .getElementById("war-intel-close")
+  ?.addEventListener("click", closeWarIntel);
+document
+  .getElementById("peace-confirm")
+  ?.addEventListener("click", confirmPeace);
+document
+  .getElementById("peace-surrender")
+  ?.addEventListener("click", confirmSurrender);
+document.getElementById("peace-close")?.addEventListener("click", closePeace);
+// Cephe paneli: Barış / Teslim düğmeleri (olay delegation)
+document.getElementById("war-list")?.addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-war-action]");
+  if (!btn) return;
+  const warId = btn.dataset.warId;
+  if (btn.dataset.warAction === "peace") openPeace(warId);
+  else if (btn.dataset.warAction === "surrender") {
+    const warApi = globalThis.YeniUfuklarData.war;
+    const res = warApi?.surrender?.(state, warId, state?.countryId);
+    if (res?.ok) {
+      const i18n = globalThis.YeniUfuklarData.i18n;
+      addEvent(
+        "🏳",
+        i18n
+          .t("war.surrenderDone")
+          .replace("{n}", String(res.terms.reparations)),
+        i18n.t("war.noTroop"),
+        "savas",
+      );
+      playSfx("achievement");
+      showToast(
+        i18n
+          .t("war.surrenderDone")
+          .replace("{n}", String(res.terms.reparations)),
+      );
+      render();
+      persistGame(false);
+    }
+  }
 });
 
 elements.spyCounterBuy.addEventListener("click", () => {

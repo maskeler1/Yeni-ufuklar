@@ -2276,3 +2276,66 @@ h1 {
     width: 78px;
   }
 }
+
+/* ===== FAZ C4 — SAVAŞ / BARIŞ ===== */
+.diplomacy-actions { flex-wrap: wrap; }
+.declare-war-button { border-color: rgba(255, 110, 100, .35) !important; background: rgba(255, 110, 100, .08) !important; color: #ff9d95 !important; }
+.declare-war-button:hover:not(:disabled) { background: rgba(255, 110, 100, .18) !important; }
+.declare-war-button:disabled { opacity: .45; }
+
+.war-strip { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255, 200, 87, .22); }
+.war-list { display: grid; gap: 8px; margin-top: 8px; }
+.war-empty { color: var(--muted); font-size: 9px; line-height: 1.5; }
+.war-recovery { margin: 0; padding: 6px 8px; border: 1px solid rgba(120, 220, 160, .3); border-radius: 7px; background: rgba(120, 220, 160, .08); color: #9fe6bc; font-size: 9px; font-weight: 700; }
+
+.war-card { padding: 9px; border: 1px solid rgba(255, 110, 100, .3); border-radius: 11px; background: linear-gradient(180deg, rgba(255, 110, 100, .07), rgba(255, 255, 255, .02)); backdrop-filter: blur(8px); }
+.war-card-head { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
+.war-card-head strong { font-size: 10px; color: #ffd9a0; }
+.war-card-head small { color: var(--muted); font-size: 8px; }
+
+.war-front { position: relative; height: 12px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, .05); overflow: hidden; margin-bottom: 8px; }
+.war-front-fill { display: block; height: 100%; background: linear-gradient(90deg, rgba(255, 110, 100, .75), rgba(255, 196, 110, .75)); transition: width .4s ease; }
+.war-front-num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 8px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+
+.war-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.war-side { display: grid; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.03); }
+.war-side.me { border-color: rgba(255, 200, 87, .45); background: rgba(255, 200, 87, .07); }
+.war-side-name { font-size: 9px; font-weight: 800; color: #ffd9a0; }
+.war-side-troops { font-size: 8px; color: var(--muted); }
+.war-side-troops strong { color: #fff; }
+.war-stat { font-size: 8px; color: var(--muted); }
+
+.war-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.war-meta > div { padding: 5px; border: 1px solid var(--line); border-radius: 7px; background: rgba(255,255,255,.03); text-align: center; }
+.war-meta dt { font-size: 7px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.war-meta dd { margin: 2px 0 0; font-size: 10px; font-weight: 800; color: #fff; }
+
+.war-actions { display: flex; gap: 6px; }
+.war-actions button { flex: 1; }
+.war-danger { border-color: rgba(255, 110, 100, .4) !important; color: #ff9d95 !important; }
+
+/* Savaş / barış diyalogları */
+.war-dialog { border: 1px solid rgba(255, 196, 110, .35); border-radius: 16px; background: rgba(14, 16, 24, .96); color: var(--text, #f5e9d0); padding: 0; max-width: min(560px, calc(100vw - 24px)); width: 100%; backdrop-filter: blur(14px); }
+.war-dialog::backdrop { background: rgba(0, 0, 0, .65); }
+.war-dialog-shell { padding: 16px; display: grid; gap: 12px; }
+.war-intel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.war-intel-grid > div { padding: 7px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.035); }
+.war-intel-grid dt { font-size: 7px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.war-intel-grid dd { margin: 3px 0 0; font-size: 11px; font-weight: 800; color: #ffd9a0; }
+.war-intel-note { margin: 0; min-height: 14px; font-size: 9px; color: var(--muted); line-height: 1.5; }
+.war-intel-note.err { color: #ff9d95; font-weight: 700; }
+
+.peace-form { display: grid; gap: 10px; }
+.peace-field { display: grid; gap: 5px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.03); }
+.peace-field > span, .peace-field legend { font-size: 9px; font-weight: 700; color: #ffd9a0; }
+.peace-field input[type="number"] { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,.35); color: var(--text, #f5e9d0); font-size: 11px; }
+.peace-field small { color: var(--muted); font-size: 8px; }
+.peace-territory { display: flex; flex-wrap: wrap; gap: 6px; }
+.peace-check { display: inline-flex !important; align-items: center; gap: 5px; font-size: 9px; color: var(--text, #f5e9d0); cursor: pointer; }
+
+@media (max-width: 700px) {
+  .war-sides { grid-template-columns: 1fr; }
+  .war-intel-grid { grid-template-columns: 1fr; }
+  .war-meta { grid-template-columns: 1fr; }
+  .war-actions { flex-direction: column; }
+}

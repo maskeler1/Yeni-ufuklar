@@ -284,6 +284,7 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
         <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (¤150 · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
+        <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>
       </div>
     </article>`;
     })
@@ -1566,6 +1567,7 @@ function render() {
     renderTaxes();
     renderMinistries();
     renderMilitary();
+    renderWar();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1652,6 +1654,7 @@ function render() {
   renderTaxes();
   renderMinistries();
   renderMilitary();
+  renderWar();
   renderRoutes();
   renderDashboard();
   renderTutorial();
@@ -1716,4 +1719,106 @@ function renderMilitary() {
   );
   const cost = Math.ceil(count * (api.RECRUIT_COST[branch] ?? 0.5));
   put("mil-cost", `${cost} 💰`);
+}
+
+// ---- FAZ C4 — savaş cephesi paneli ---------------------------------------
+function renderWar() {
+  const list = document.getElementById("war-list");
+  const panel = document.getElementById("war-panel");
+  if (!list || !panel) return;
+  const warApi = globalThis.YeniUfuklarData.war;
+  if (!state || !warApi) {
+    list.innerHTML = "";
+    panel.hidden = true;
+    return;
+  }
+  const wars = warApi.activeWars(state);
+  const recovery = warApi.recoveryRemaining(state);
+
+  if (!wars.length && !recovery) {
+    panel.hidden = false;
+    list.innerHTML = `<p class="war-empty">${escapeHtml(
+      globalThis.YeniUfuklarData.i18n.t("war.none"),
+    )}</p>`;
+    return;
+  }
+  panel.hidden = false;
+
+  const t = globalThis.YeniUfuklarData.i18n.t;
+  const fmt = (n) => Number(n || 0).toLocaleString("tr-TR");
+  const isoOf = warApi.isoFor;
+
+  const cards = wars
+    .map((w) => {
+      const aIso = w.attacker.iso;
+      const dIso = w.defender.iso;
+      const aSide = w.sides[aIso];
+      const dSide = w.sides[dIso];
+      const playerIso = isoOf(state.countryId);
+      const isAttacker = playerIso === aIso;
+      const mySide = isAttacker ? aSide : dSide;
+      const foeSide = isAttacker ? dSide : aSide;
+      const days = Math.max(1, (w.lastDay ?? w.startDay) - w.startDay);
+      const totalLoss = (aSide?.casualties || 0) + (dSide?.casualties || 0);
+      const powHeld = w.pow[playerIso] || 0;
+      const powAgainst = w.pow[isAttacker ? dIso : aIso] || 0;
+      const frontPct = Math.round(w.front);
+      const dayCost = mySide?.dailyCost || 0;
+
+      const sideRow = (side, label, iso) => {
+        if (!side) return "";
+        const troops = side.ground + side.air + side.navy;
+        return `<div class="war-side${iso === playerIso ? " me" : ""}">
+          <span class="war-side-name">${escapeHtml(label)}</span>
+          <span class="war-side-troops">${escapeHtml(t("war.troops"))}: <strong>${fmt(troops)}</strong></span>
+          <span class="war-stat">${escapeHtml(t("war.casualties"))}: ${fmt(side.casualties || 0)}</span>
+          <span class="war-stat">${escapeHtml(t("war.morale"))}: ${Math.round(side.morale)}</span>
+          <span class="war-stat">${escapeHtml(t("war.logistics"))}: ${Math.round(side.logistics)}</span>
+        </div>`;
+      };
+
+      const myLabel = isAttacker
+        ? t("war.you")
+        : w.attacker.countryId === state.countryId
+          ? t("war.you")
+          : w.attacker.name;
+      const foeLabel = isAttacker ? w.defender.name : t("war.enemy");
+
+      return `<article class="war-card" data-war-id="${escapeHtml(w.id)}">
+        <header class="war-card-head">
+          <strong>${escapeHtml(w.attacker.name)} <span aria-hidden="true">vs</span> ${escapeHtml(w.defender.name)}</strong>
+          <small>${days} ${escapeHtml(t("war.day"))} · ${escapeHtml(t("war.weariness"))}: ${Math.max(0, 120 - days)}</small>
+        </header>
+        <div class="war-front" role="img" aria-label="${escapeHtml(t("war.front"))} ${frontPct}">
+          <span class="war-front-fill" data-value="${frontPct}"></span>
+          <span class="war-front-num">${frontPct}</span>
+        </div>
+        <div class="war-sides">
+          ${sideRow(aSide, w.attacker.name + (isAttacker ? ` (${t("war.you")})` : ""), aIso)}
+          ${sideRow(dSide, w.defender.name + (!isAttacker ? ` (${t("war.you")})` : ""), dIso)}
+        </div>
+        <dl class="war-meta">
+          <div><dt>${escapeHtml(t("war.pow"))}</dt><dd>${fmt(powHeld)} / ${fmt(powAgainst)}</dd></div>
+          <div><dt>${escapeHtml(t("war.costDay"))}</dt><dd>${dayCost.toFixed(1)}</dd></div>
+          <div><dt>${escapeHtml(t("war.casualties"))}</dt><dd>${fmt(totalLoss)}</dd></div>
+        </dl>
+        <div class="war-actions">
+          <button type="button" class="ghost-button" data-war-action="peace" data-war-id="${escapeHtml(w.id)}">${escapeHtml(t("war.peace"))}</button>
+          <button type="button" class="ghost-button war-danger" data-war-action="surrender" data-war-id="${escapeHtml(w.id)}" ${mySide && (mySide.morale < 40 || (mySide.initial && (mySide.ground + mySide.air + mySide.navy) / mySide.initial < 0.6)) ? "" : "disabled"}>${escapeHtml(t("war.surrenderBtn"))}</button>
+        </div>
+      </article>`;
+    })
+    .join("");
+
+  const recov = recovery
+    ? `<p class="war-recovery">${escapeHtml(
+        t("war.recoveryLeft").replace("{n}", String(recovery)),
+      )}</p>`
+    : "";
+
+  list.innerHTML = recov + cards;
+  // Genişlikler CSSOM ile (CSP style-src 'self' → HTML style öznitesi yasak)
+  list.querySelectorAll(".war-front-fill[data-value]").forEach((fill) => {
+    fill.style.width = `${fill.dataset.value}%`;
+  });
 }
