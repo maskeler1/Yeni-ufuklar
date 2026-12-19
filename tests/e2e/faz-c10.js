@@ -118,6 +118,7 @@ const { openGame, report } = require("./harness");
       history: state.history?.length ?? 0,
       chronicle: state.chronicle?.length ?? 0,
       slot: state.dailyNewsSlot ?? 0,
+      news: Array.isArray(state.news) ? state.news.length : 0,
       proposals: (state.cabinetProposals ?? []).length,
       unrestDay: state.unrest?.lastDay ?? 0,
       disasterDay: state.disaster?.lastDay ?? 0,
@@ -134,6 +135,7 @@ const { openGame, report } = require("./harness");
       history: state.history?.length ?? 0,
       chronicle: state.chronicle?.length ?? 0,
       slot: state.dailyNewsSlot ?? 0,
+      news: Array.isArray(state.news) ? state.news.length : 0,
       proposals: (state.cabinetProposals ?? []).length,
       unrestDay: state.unrest?.lastDay ?? 0,
       disasterDay: state.disaster?.lastDay ?? 0,
@@ -148,7 +150,10 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Her gün ekonomi/askeriye/bakanlık/diplomasi/AI/haber yuvası çalışır",
-    run.snap1.slot === run.snap0.slot + 30 &&
+    // Haber yuvası: C12'den sonra `data.news` var → sayaç yerine haber
+    // üretilir; modül yoksa sayaç artardı. İkisi de kanıttır.
+    (run.snap1.news > run.snap0.news ||
+      run.snap1.slot === run.snap0.slot + 30) &&
       run.snap1.history > run.snap0.history &&
       (changed(run.snap0.relations, run.snap1.relations) ||
         changed(run.snap0.rivalMoney, run.snap1.rivalMoney) ||
@@ -157,6 +162,7 @@ const { openGame, report } = require("./harness");
         changed(run.snap0.stability, run.snap1.stability)),
     JSON.stringify({
       slot: `${run.snap0.slot}→${run.snap1.slot}`,
+      news: `${run.snap0.news}→${run.snap1.news}`,
       history: `${run.snap0.history}→${run.snap1.history}`,
       relationsChanged: changed(run.snap0.relations, run.snap1.relations),
       rivalsChanged:

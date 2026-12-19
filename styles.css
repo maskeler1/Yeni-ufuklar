@@ -2497,3 +2497,32 @@ h1 {
 @media (max-width: 700px) {
   .ai-row { grid-template-columns: minmax(60px, 1fr) 30px minmax(0, 1.2fr); gap: 5px; }
 }
+
+/* ===== FAZ C12 — DÜNYA HABERLERİ ===== */
+.news-list { display: grid; gap: 6px; margin-top: 6px; max-height: 320px; overflow: auto; }
+.news-item {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 4px 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255,255,255,.03);
+  font-size: 9px;
+}
+.news-item[data-category="savas"] { border-left: 3px solid #ff6b6b; }
+.news-item[data-category="dogal"] { border-left: 3px solid #ffd666; }
+.news-item[data-category="diplomasi"] { border-left: 3px solid #7fd4ff; }
+.news-item[data-category="ekonomi"] { border-left: 3px solid #9fe6bc; }
+.news-item[data-category="ic"] { border-left: 3px solid #ff8f6b; }
+.news-item[data-category="kultur"] { border-left: 3px solid #c9a0ff; }
+.news-cat { color: #7fd4ff; font-weight: 700; }
+.news-day { color: var(--muted); font-size: 8px; }
+.news-country { color: #ffd9a0; font-size: 8px; justify-self: end; }
+.news-text { grid-column: 1 / -1; margin: 2px 0 0; color: var(--muted); line-height: 1.5; }
+.news-note { margin: 8px 0 0; font-size: 8px; color: var(--muted); }
+
+@media (max-width: 700px) {
+  .news-item { grid-template-columns: auto auto; }
+  .news-country { justify-self: start; grid-column: 1 / -1; }
+}

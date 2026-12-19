@@ -354,6 +354,8 @@
     "disaster",
     "dailyNewsSlot",
     "aiGoals",
+    "news",
+    "newsLastDay",
     "routes",
     "crisisLastDay",
     "tutorialStep",

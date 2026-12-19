@@ -30,6 +30,7 @@
     <script src="src/core/disaster.js" defer></script>
     <script src="src/core/daily.js" defer></script>
     <script src="src/core/ai-goals.js" defer></script>
+    <script src="src/core/news.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
     <script src="src/core/alerts.js" defer></script>
     <script src="src/core/espionage.js" defer></script>
@@ -780,6 +781,18 @@
             </div>
             <ol class="chronicle-list" id="chronicle-list"></ol>
             <div class="chronicle-empty" id="chronicle-empty" data-i18n="kronik.empty">Henüz kayıt yok — oyun oynadıkça buraya düşer.</div>
+          </section>
+
+          <section class="panel news-panel" id="news-panel" aria-labelledby="news-panel-label">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="eyebrow" id="news-panel-label" data-i18n="news.panelLabel">DÜNYA HABERLERİ</p>
+                <h2 data-i18n="news.title">Haber Akışı</h2>
+              </div>
+              <span class="leader-icon" aria-hidden="true">📰</span>
+            </div>
+            <div class="news-list" id="news-body" aria-live="polite"></div>
+            <p class="news-note" data-i18n="news.note">Haberler silinmez; tümü kroniğe yazılır.</p>
           </section>
 
           <section class="panel alerts-panel" data-group="kronik">

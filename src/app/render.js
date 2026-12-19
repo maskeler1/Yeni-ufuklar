@@ -1610,6 +1610,7 @@ function render() {
     renderUnrest();
     renderDisaster();
     renderAiGoals();
+    renderNews();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1701,6 +1702,7 @@ function render() {
   renderUnrest();
   renderDisaster();
   renderAiGoals();
+  renderNews();
   renderRoutes();
   renderDashboard();
   renderTutorial();
@@ -1998,8 +2000,10 @@ function renderDisaster() {
       <span>${escapeHtml(t("disaster.severity"))}: <strong>${report.severity}/3</strong></span>
     </div>
     <p class="faith-note">${escapeHtml(t("disaster.ministries"))}: <strong>${escapeHtml(
-      report.ministries.join(", "),
-    )}</strong> · ${escapeHtml(t("disaster.response"))}: <strong>%${report.responseScore}</strong></p>
+      (report.ministries ?? []).join(", ") || "—",
+    )}</strong> · ${escapeHtml(t("disaster.response"))}: <strong>%${
+      Number.isFinite(report.responseScore) ? report.responseScore : 0
+    }</strong></p>
     ${
       active
         ? `<p class="faith-note">${escapeHtml(t("disaster.reconstruction"))}: <strong>${active.left}/${active.reconstructionDays} ${escapeHtml(
@@ -2051,5 +2055,36 @@ function renderAiGoals() {
         <span class="ai-goals">${goals || `<i>${escapeHtml(t("ai.noGoals"))}</i>`}</span>
       </div>`;
     })
+    .join("");
+}
+
+// ---- FAZ C12 — dünya haberleri paneli ------------------------------------
+function renderNews() {
+  const N = globalThis.YeniUfuklarData.news;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const t = (key) => i18n.t(key);
+  const box = document.getElementById("news-body");
+  if (!box) return;
+  const list = Array.isArray(state?.news) ? state.news : [];
+  if (!N || !list.length) {
+    box.innerHTML = `<div class="leaderboard-empty">${escapeHtml(t("news.empty"))}</div>`;
+    return;
+  }
+  const catLabel = (id) => {
+    const c = N.CATEGORIES.find((x) => x.id === id);
+    return c ? `${c.icon} ${t("news.cat." + c.id)}` : id;
+  };
+  box.innerHTML = list
+    .slice(0, 12)
+    .map(
+      (
+        n,
+      ) => `<article class="news-item" data-category="${escapeHtml(n.category)}">
+        <span class="news-cat">${escapeHtml(catLabel(n.category))}</span>
+        <span class="news-day">GÜN ${String(n.day).padStart(2, "0")}</span>
+        ${n.countryName ? `<span class="news-country">${escapeHtml(n.countryName)}</span>` : ""}
+        <p class="news-text">${escapeHtml(n.text)}</p>
+      </article>`,
+    )
     .join("");
 }

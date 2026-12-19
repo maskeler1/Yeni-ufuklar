@@ -30,6 +30,7 @@ const dataFiles = [
   "src/core/disaster.js",
   "src/core/daily.js",
   "src/core/ai-goals.js",
+  "src/core/news.js",
   "src/core/chronicle.js",
   "src/core/alerts.js",
   "src/core/espionage.js",

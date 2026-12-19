@@ -42,6 +42,8 @@ function startGame() {
     disaster: null,
     dailyNewsSlot: 0,
     aiGoals: null,
+    news: [],
+    newsLastDay: 0,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -136,6 +138,7 @@ function startGame() {
   globalThis.YeniUfuklarData.disaster?.normalizeState(state);
   globalThis.YeniUfuklarData.daily?.normalizeState(state);
   globalThis.YeniUfuklarData.aiGoals?.normalizeState(state);
+  globalThis.YeniUfuklarData.news?.normalizeState(state);
   setDialog(false);
   render();
   persistGame(false);
@@ -1946,6 +1949,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.disaster?.normalizeState(state);
   globalThis.YeniUfuklarData.daily?.normalizeState(state);
   globalThis.YeniUfuklarData.aiGoals?.normalizeState(state);
+  globalThis.YeniUfuklarData.news?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (

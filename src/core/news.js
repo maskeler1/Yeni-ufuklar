@@ -1,0 +1,276 @@
+"use strict";
+
+// FAZ C12 — Dünya haberleri:9 kategori, tarih/ülke/açıklama.
+// **Eskiler silinmez** — her haber kalıcı olarak kroniğe yazılır
+// (`chronicle.append`); `state.news` yalnız son haberlerin listesidir.
+//
+// Kaynak: oyunun gerçek durumundan türetilir (savaş, afet, isyan,
+// diplomasi, ekonomi, ticaret, teknoloji, kültür, siyaset).
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+
+  const NEWS_LIMIT = 60;
+  const CHANCE = 0.55; // günde bir haber olasılığı
+  const MIN_GAP = 1; // en az1 günde bir haber
+
+  const CATEGORIES = [
+    { id: "ekonomi", icon: "💹", label: "Ekonomi" },
+    { id: "siyaset", icon: "🏛", label: "Siyaset" },
+    { id: "diplomasi", icon: "🤝", label: "Diplomasi" },
+    { id: "savas", icon: "⚔", label: "Savaş" },
+    { id: "teknoloji", icon: "🔬", label: "Teknoloji" },
+    { id: "ticaret", icon: "📦", label: "Ticaret" },
+    { id: "dogal", icon: "🌍", label: "Doğal Afet" },
+    { id: "ic", icon: "📢", label: "İç Gündem" },
+    { id: "kultur", icon: "🕌", label: "Kültür" },
+  ];
+
+  const isRecord = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+
+  function countryNameOf(state, countryId) {
+    if (!countryId) return "";
+    if (countryId === state?.countryId) {
+      const c = data.countries?.find?.((x) => x.id === countryId);
+      return c?.shortName ?? countryId;
+    }
+    const rival = (state?.rivals ?? []).find((r) => r.id === countryId);
+    if (rival?.name) return rival.name;
+    const dip = (state?.diplomacy ?? []).find((d) => d.countryId === countryId);
+    if (dip) return countryId;
+    return countryId;
+  }
+
+  function langOf() {
+    try {
+      return data.i18n?.getLang?.() ?? "tr";
+    } catch {
+      return "tr";
+    }
+  }
+
+  // ------------------------------------------------------------- HABER ÜRET
+  // Durum taraması: hangi kategoriler için haber var?
+  // Her çağrı EN FAZLA1 haber üretir (günlük akış dengeli kalsın).
+  function sources(state) {
+    const out = [];
+    if (!isRecord(state)) return out;
+
+    //1) Savaş
+    const wars = Array.isArray(state.wars)
+      ? state.wars.filter((w) => w && !w.peace)
+      : [];
+    if (wars.length) {
+      const w = wars[0];
+      out.push({
+        category: "savas",
+        countryId: w.attackerId ?? w.defenderId ?? null,
+        text:
+          langOf() === "en"
+            ? `War continues: ${w.attackerId ?? "?"} vs ${w.defenderId ?? "?"} (day ${w.day ?? state.day}).`
+            : `Savaş sürüyor: ${w.attackerId ?? "?"} — ${w.defenderId ?? "?"} (${w.day ?? state.day}. gün).`,
+      });
+    }
+
+    //2) Afet (C9) — doğrudan durumdan okunur (modül yüklenmemiş olsa da).
+    const disaster =
+      (Array.isArray(state.disaster?.reports)
+        ? state.disaster.reports[0]
+        : null) ?? data.disaster?.latestReport?.(state);
+    if (disaster && state.day - (disaster.day ?? 0) <= 2) {
+      out.push({
+        category: "dogal",
+        countryId: disaster.countryId,
+        text:
+          langOf() === "en"
+            ? `${disaster.title} in ${disaster.city}: ${disaster.deaths} deaths, damage ${disaster.damage}.`
+            : `${disaster.city} bölgesinde ${disaster.title}: ${disaster.deaths} ölü, ${disaster.damage}₺ hasar.`,
+      });
+    }
+
+    //3) İsyan / protesto (C8)
+    const unrest = state.unrest?.active;
+    if (unrest) {
+      const type = data.unrest?.TYPES?.find((t) => t.id === unrest.type);
+      out.push({
+        category: "ic",
+        countryId: state.countryId,
+        text:
+          langOf() === "en"
+            ? `Protest ongoing: ${type?.title ?? "public movement"} (intensity ${unrest.severity}).`
+            : `Protesto sürüyor: ${type?.title ?? "halk hareketi"} (şiddet ${unrest.severity}).`,
+      });
+    }
+
+    //4) Diplomasi (C6) — güçlü ittifak / düşmanlık
+    const dip = Array.isArray(state.diplomacy) ? state.diplomacy : [];
+    const ally = dip.find((d) => d.alliance);
+    const enemy = dip.find((d) => d.relation <= 10);
+    if (ally) {
+      out.push({
+        category: "diplomasi",
+        countryId: ally.countryId,
+        text:
+          langOf() === "en"
+            ? `Alliance confirmed with ${ally.countryId}.`
+            : `${ally.countryId} ile ittifak teyit edildi.`,
+      });
+    } else if (enemy) {
+      out.push({
+        category: "diplomasi",
+        countryId: enemy.countryId,
+        text:
+          langOf() === "en"
+            ? `Relations with ${enemy.countryId} hit a low (${enemy.relation}).`
+            : `${enemy.countryId} ile ilişkiler dibe vurdu (${enemy.relation}).`,
+      });
+    }
+
+    //5) Ticaret (C6)
+    const traders = dip.filter((d) => d.trade);
+    if (traders.length) {
+      out.push({
+        category: "ticaret",
+        countryId: traders[0].countryId,
+        text:
+          langOf() === "en"
+            ? `Trade volume rising with ${traders.length} partners.`
+            : `${traders.length} ortakla ticaret hacmi büyüyor.`,
+      });
+    }
+
+    //6) Ekonomi — petrol fiyatı (C2 modülü varsa) + her zaman hazine
+    const oil = data.worldEcon?.oilPrice?.(state);
+    if (Number.isFinite(oil)) {
+      out.push({
+        category: "ekonomi",
+        countryId: null,
+        text:
+          langOf() === "en"
+            ? `Oil priced at $${Math.round(oil)}/barrel.`
+            : `Petrol varil başına $${Math.round(oil)}.`,
+      });
+    }
+    if (Number.isFinite(state.money)) {
+      out.push({
+        category: "ekonomi",
+        countryId: state.countryId,
+        text:
+          langOf() === "en"
+            ? `Treasury at ${Math.round(state.money)}.`
+            : `Hazine ${Math.round(state.money)}₺.`,
+      });
+    }
+
+    //7) Teknoloji — araştırılmış teknoloji sayısı
+    const researched = Array.isArray(state.researched)
+      ? state.researched.length
+      : 0;
+    if (researched > 0 && state.tech > 0) {
+      out.push({
+        category: "teknoloji",
+        countryId: state.countryId,
+        text:
+          langOf() === "en"
+            ? `${researched} technologies researched; tech level ${state.tech}.`
+            : `${researched} teknoloji araştırıldı; teknoloji seviyesi ${state.tech}.`,
+      });
+    }
+
+    //8) Kültür (C7) — hoşgörü/uyum
+    const faith = state.faith;
+    if (faith && Number.isFinite(faith.harmony)) {
+      out.push({
+        category: "kultur",
+        countryId: state.countryId,
+        text:
+          langOf() === "en"
+            ? `Social harmony at ${Math.round(faith.harmony)}/100, tolerance ${Math.round(faith.tolerance)}.`
+            : `Toplumsal uyum ${Math.round(faith.harmony)}/100, hoşgörü ${Math.round(faith.tolerance)}.`,
+      });
+    }
+
+    //9) Siyaset — istikrar / AI memnuniyeti
+    if (Number.isFinite(state.stability)) {
+      const sat = data.aiGoals?.report?.(state, state.countryId)?.satisfaction;
+      out.push({
+        category: "siyaset",
+        countryId: state.countryId,
+        text:
+          langOf() === "en"
+            ? `Stability ${Math.round(state.stability)}/100${Number.isFinite(sat) ? `, public satisfaction ${sat}` : ""}.`
+            : `İstikrar ${Math.round(state.stability)}/100${Number.isFinite(sat) ? `, halk memnuniyeti ${sat}` : ""}.`,
+      });
+    }
+
+    return out;
+  }
+
+  // ------------------------------------------------------------------- TİK
+  function tick(state, rng = Math.random) {
+    if (!isRecord(state) || state.ended) return null;
+    normalizeState(state);
+    const day = Number.isFinite(state.day) ? state.day : 1;
+    if (state.newsLastDay && day - state.newsLastDay < MIN_GAP) return null;
+    if (rng() >= CHANCE) return null;
+
+    const all = sources(state);
+    if (!all.length) return null;
+    // Çeşitlilik: önce üretilenlerden rastgele birini seç.
+    const pick = all[Math.floor(rng() * all.length) % all.length];
+    const category =
+      CATEGORIES.find((c) => c.id === pick.category) ?? CATEGORIES[0];
+    const item = {
+      id: `n-${day}-${Math.floor(rng() * 100000)}`,
+      category: category.id,
+      icon: category.icon,
+      day,
+      countryId: pick.countryId ?? null,
+      countryName: pick.countryId ? countryNameOf(state, pick.countryId) : "",
+      text: pick.text,
+    };
+
+    state.newsLastDay = day;
+    state.news.unshift(item);
+    state.news = state.news.slice(0, NEWS_LIMIT);
+
+    // ESKİ HABERLER SİLİNMEZ: kalıcı olarak kroniğe yazılır.
+    const chronicle = data.chronicle;
+    if (chronicle && typeof chronicle.append === "function") {
+      chronicle.append(state, {
+        type: "haber",
+        title: `${category.icon} ${category.label}`,
+        detail: `${item.countryName ? `${item.countryName} · ` : ""}${item.text}`,
+      });
+    }
+    return item;
+  }
+
+  // ------------------------------------------------------------------ KAYIT
+  function normalizeState(state) {
+    if (!isRecord(state)) return state;
+    state.news = Array.isArray(state.news)
+      ? state.news.filter(
+          (n) =>
+            isRecord(n) &&
+            typeof n.category === "string" &&
+            CATEGORIES.some((c) => c.id === n.category) &&
+            typeof n.text === "string",
+        )
+      : [];
+    if (!Number.isInteger(state.newsLastDay) || state.newsLastDay < 0) {
+      state.newsLastDay = 0;
+    }
+    return state;
+  }
+
+  data.news = {
+    NEWS_LIMIT,
+    CHANCE,
+    MIN_GAP,
+    CATEGORIES,
+    sources,
+    tick,
+    normalizeState,
+  };
+})(globalThis);

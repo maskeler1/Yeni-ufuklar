@@ -17,6 +17,11 @@
     "hizip",
     "kriz",
     "sistem",
+    // FAZ C7-C12 eklenen türler (yoksa "olay"a düşerdi).
+    "kultur",
+    "isyan",
+    "afet",
+    "haber",
   ];
 
   const isRecord = (value) =>
