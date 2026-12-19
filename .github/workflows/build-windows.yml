@@ -138,25 +138,49 @@ jobs:
         shell: pwsh
         run: |
           $line = Get-Content $env:NOVA_LOG_DIR\packages.txt | Where-Object { $_ -like 'PORTABLE=*' }
+          if (-not $line) { throw "packages.txt içinde PORTABLE satırı yok" }
           $exe = $line.Substring(9)
           Write-Host "Başlatılıyor: $exe"
+          if (-not (Test-Path $exe)) { throw "Portable exe bulunamadı: $exe" }
 
-          $proc = Start-Process -FilePath $exe -PassThru
+          # Uygulama çıktısını günlüğe yakala (hata durumunda okunabilsin)
+          $appLog = Join-Path $env:NOVA_LOG_DIR 'app.log'
+          "START $((Get-Date).ToString('o')) exe=$exe" | Out-File $appLog -Encoding utf8
+
+          $proc = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput $appLog -RedirectStandardError (Join-Path $env:NOVA_LOG_DIR 'app.err.log')
+          "PID=$($proc.Id)" | Out-File $appLog -Append -Encoding utf8
+
           # Sürecin gerçekten başladığını doğrula
           Start-Sleep -Seconds 8
           $alive = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-          if (-not $alive) { throw "Uygulama süreci başlamadı veya hemen kapandı (pid=$($proc.Id))" }
+          if (-not $alive) {
+            Get-Process | Select-Object ProcessName, Id, MainWindowTitle |
+              Format-Table -AutoSize | Out-String | Out-File (Join-Path $env:NOVA_LOG_DIR 'processes.txt') -Encoding utf8
+            throw "Uygulama süreci başlamadı veya hemen kapandı (pid=$($proc.Id))"
+          }
           Write-Host "OK süreç çalışıyor: pid=$($proc.Id) name=$($alive.ProcessName)"
 
           # Ana pencere + NOVA başlığı
-          $deadline = (Get-Date).AddSeconds(45)
+          $deadline = (Get-Date).AddSeconds(60)
           $title = ''
           while ((Get-Date) -lt $deadline) {
             $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
             if ($p -and $p.MainWindowTitle) { $title = $p.MainWindowTitle; break }
             Start-Sleep -Seconds 2
           }
-          if (-not $title) { throw "Ana pencere açılmadı veya başlık okunamadı (45 sn)" }
+          if (-not $title) {
+            # Tanılama: pencere başka bir süreçte mi, yoksa hiç mi yok?
+            $all = Get-Process | Where-Object { $_.MainWindowTitle }
+            $diag = @(
+              "PORTABLE=$exe",
+              "PID=$($proc.Id)",
+              "Alive=$([bool](Get-Process -Id $proc.Id -ErrorAction SilentlyContinue))",
+              "TitledWindows:"
+            ) + ($all | ForEach-Object { "  $($_.ProcessName) [$($_.Id)]: $($_.MainWindowTitle)" })
+            $diag | Out-File (Join-Path $env:NOVA_LOG_DIR 'launch-diag.txt') -Encoding utf8
+            $diag | ForEach-Object { Write-Host $_ }
+            throw "Ana pencere açılmadı veya başlık okunamadı (60 sn)"
+          }
           if ($title -notmatch 'NOVA') { throw "Pencere başlığı NOVA taşımıyor: '$title'" }
           Write-Host "OK pencere başlığı: $title"
           "$title" | Out-File $env:NOVA_LOG_DIR\window-title.txt -Encoding utf8

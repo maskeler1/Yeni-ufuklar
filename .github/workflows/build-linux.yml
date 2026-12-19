@@ -66,6 +66,9 @@ jobs:
       # Electron'un gerçek açılması için masaüstü bağımlılıkları + Xvfb + xdotool
       - name: Install desktop runtime dependencies
         run: |
+          # libfuse2: AppImage'ın çalışması için zorunlu (Ubuntu24.04'te yok).
+          sudo apt-get install -y libfuse2t64 libfuse2 2>/dev/null || \
+            sudo apt-get install -y libfuse2
           sudo apt-get install -y \
             xvfb xdotool \
             libgtk-3-0 libnotify4 libnss3 libxss1 libgbm1 libxtst6 \
@@ -122,6 +125,16 @@ jobs:
         run: |
           APPIMAGE="$(ls dist/*.AppImage | head -n1)"
           chmod +x "$APPIMAGE"
+
+          # FUSE yoksa AppImage hiç açılmaz → önceden doğrula.
+          if ! ldconfig -p 2>/dev/null | grep -q 'libfuse.so.2'; then
+            if [ ! -e /usr/lib/x86_64-linux-gnu/libfuse.so.2 ] && [ ! -e /lib/x86_64-linux-gnu/libfuse.so.2 ]; then
+              echo "HATA: libfuse2 kurulu değil — AppImage çalıştırılamaz"
+              ldconfig -p | grep -i fuse || echo "(fuse bulunamadı)"
+              exit 1
+            fi
+          fi
+          echo "OK libfuse2 mevcut"
 
           export DISPLAY=:99
           Xvfb :99 -screen 0 1440x960x24 > "$NOVA_LOG_DIR/xvfb.log" 2>&1 &
