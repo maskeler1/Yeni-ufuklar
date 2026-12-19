@@ -26,6 +26,7 @@
     <script src="src/core/war.js" defer></script>
     <script src="src/core/diplomacy.js" defer></script>
     <script src="src/core/faith.js" defer></script>
+    <script src="src/core/unrest.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
     <script src="src/core/alerts.js" defer></script>
     <script src="src/core/espionage.js" defer></script>
@@ -723,6 +724,10 @@
               <p class="eyebrow" id="faith-panel-label" data-i18n="faith.panelLabel">DİN VE KÜLTÜR</p>
               <div class="faith-body" id="faith-body" aria-live="polite"></div>
             </section>
+            <section class="unrest-strip" id="unrest-panel" aria-labelledby="unrest-panel-label" hidden>
+              <p class="eyebrow" id="unrest-panel-label" data-i18n="unrest.panelLabel">İSYAN / PROTESTO</p>
+              <div class="unrest-body" id="unrest-body" aria-live="polite"></div>
+            </section>
           </section>
 
           <section class="panel achievements-panel" data-group="gelism">
@@ -975,6 +980,25 @@
           <button class="small-action" id="envoy-cancel" type="button" data-i18n="war.cancel">Vazgeç</button>
           <button class="start-button" id="envoy-confirm" type="button"><span data-i18n="faith.envoySend">Görevliyi Gönder</span> <span aria-hidden="true">→</span></button>
         </div>
+      </div>
+    </dialog>
+
+    <dialog class="choice-dialog" id="unrest-dialog" aria-labelledby="unrest-title">
+      <div class="dialog-heading">
+        <div>
+          <span class="eyebrow" data-i18n="unrest.label">İSYAN / PROTESTO</span>
+          <h2 id="unrest-title" data-i18n="unrest.title">Halk Hareketi</h2>
+        </div>
+        <button class="icon-button" id="unrest-close" type="button" aria-label="Kapat" data-i18n-attr="aria-label:action.close">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+      <div class="unrest-target faith-target" id="unrest-target"></div>
+      <div class="choice-list" id="unrest-solutions" role="radiogroup" aria-labelledby="unrest-title"></div>
+      <p class="choice-note" id="unrest-note" data-i18n="unrest.note">Çözümü sen seçer ve onaylarsın. Seçilmeyen her gün isyan büyür.</p>
+      <div class="dialog-actions">
+        <button class="ghost-button" id="unrest-dismiss" type="button" data-i18n="unrest.dismiss">Şimdilik Kapat</button>
+        <button class="start-button" id="unrest-confirm" type="button"><span data-i18n="unrest.confirm">Çözümü Uygula</span> <span aria-hidden="true">→</span></button>
       </div>
     </dialog>
   </body>

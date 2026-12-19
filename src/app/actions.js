@@ -38,6 +38,7 @@ function startGame() {
     warRecovery: {},
     // FAZ C7 — din/kültür (ensure() ile kurulur)
     faith: null,
+    unrest: null,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -124,6 +125,11 @@ function startGame() {
       "sistem",
     );
   }
+  // FAZ C7/C8 — yeni oyunda din/kültür ve isyan kayıtlarını kur
+  // (loadGame aynı kancağı çağırır; startGame de çağırmalı — yoksa
+  // state.faith/state.unrest null kalır ve ilk render/petkaller çöker).
+  globalThis.YeniUfuklarData.faith?.normalizeState(state);
+  globalThis.YeniUfuklarData.unrest?.normalizeState(state);
   setDialog(false);
   render();
   persistGame(false);
@@ -298,6 +304,50 @@ function advanceDay() {
       faithTick.event.text,
       "kultur",
     );
+  }
+
+  // FAZ C8 — İsyan/protesto: çözülmeyen hareket günlük büyür, yenisi tetiklenir.
+  const unrestTick = globalThis.YeniUfuklarData.unrest?.tickDaily?.(
+    state,
+    Math.random,
+  );
+  if (unrestTick?.forced) {
+    const sol = unrestTick.solution;
+    addEvent(
+      sol.icon,
+      "İsyan kontrol edilemedi",
+      `${unrestTick.outcome.text ?? ""} İstikrar ${unrestTick.outcome.stabilityDelta}.`.trim(),
+      "isyan",
+    );
+    showToast("İsyan büyüdü: sert müdahale uygulandı.", true);
+    playSfx("error");
+  } else if (unrestTick && !unrestTick.forced) {
+    addEvent(
+      "⚠",
+      "Protesto sürüyor",
+      `Çözülmedi: istikrar ${unrestTick.stabilityHit}. Gün ${unrestTick.days}/7.`,
+      "isyan",
+    );
+  }
+  const unrestNew = globalThis.YeniUfuklarData.unrest?.advance?.(
+    state,
+    Math.random,
+  );
+  if (unrestNew) {
+    const type = globalThis.YeniUfuklarData.unrest.TYPES.find(
+      (x) => x.id === unrestNew.kind,
+    );
+    addEvent(
+      unrestNew.icon,
+      `${type?.title ?? "Halk hareketi"} (Şiddet ${unrestNew.severity})`,
+      unrestNew.cause,
+      "isyan",
+    );
+    showToast(`${type?.title ?? "Halk hareketi"} başladı — çözüm seç.`, true);
+    playSfx("error");
+    // Modal AÇILMAZ (kriz/hizip sistemiyle tutarlı): panel + bildirim yeter,
+    // oyuncu "Çözüm Seç" ile dialogu açar. Rastgele modal günlük ilerlemeyi
+    // ve testleri kilitleyebilirdi.
   }
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
@@ -1374,6 +1424,106 @@ function confirmEnvoy() {
   persistGame(false);
 }
 
+// ---- FAZ C8 — isyan / protesto çözüm dialogu ------------------------------
+function openUnrest() {
+  const U = globalThis.YeniUfuklarData.unrest;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const t = (key) => i18n.t(key);
+  if (!U || !state) return;
+  U.normalizeState(state);
+  const active = state.unrest?.active;
+  const dialog = document.getElementById("unrest-dialog");
+  if (!dialog || !active) return;
+  const type = U.TYPES.find((x) => x.id === active.type);
+  const target = document.getElementById("unrest-target");
+  const list = document.getElementById("unrest-solutions");
+  const note = document.getElementById("unrest-note");
+  if (!type || !list) return;
+
+  if (target) {
+    target.textContent =
+      `${t("unrest.cause")}: ${type.cause(state)} · ` +
+      `${t("unrest.demands")}: ${type.demands} · ` +
+      `${t("unrest.severity")}: ${active.severity}/3 · ` +
+      `${t("unrest.dayCount")}: ${active.days ?? 0}/${U.ESCALATION_DAYS}`;
+  }
+  const canPay = (cost) => (state.money ?? 0) >= cost;
+  list.innerHTML = U.SOLUTIONS.map((sol) => {
+    const affordable = canPay(sol.money);
+    const stability =
+      sol.stability > 0 ? `+${sol.stability}` : `${sol.stability}`;
+    const factionSummary = Object.entries(sol.factions)
+      .map(([id, d]) => `${id} ${d > 0 ? "+" : ""}${d}`)
+      .join(" · ");
+    return `<label class="envoy-option${affordable ? "" : " bad"}">
+      <input type="radio" name="unrest-pick" value="${sol.id}"${
+        affordable ? "" : " disabled"
+      }>
+      <span class="envoy-main">
+        <strong>${sol.icon} ${escapeHtml(t("unrest.sol." + sol.id))}</strong>
+        <small>${escapeHtml(
+          sol.money > 0
+            ? `${t("unrest.cost")}: −${sol.money}₺ · ${t("unrest.stability")}: ${stability}`
+            : `${t("unrest.cost")}:0₺ · ${t("unrest.stability")}: ${stability}`,
+        )}</small>
+        <small>${escapeHtml(factionSummary)}</small>
+      </span>
+      <span class="envoy-score${sol.stability >= 0 ? "" : " low"}">${stability}</span>
+      ${
+        affordable
+          ? ""
+          : `<span class="envoy-why">${escapeHtml(t("unrest.noMoney"))}</span>`
+      }
+    </label>`;
+  }).join("");
+  const anyOk = U.SOLUTIONS.some((sol) => canPay(sol.money));
+  if (note) {
+    note.textContent = anyOk ? t("unrest.note") : t("unrest.noSolution");
+    note.className = "choice-note";
+  }
+  if (!dialog.open) dialog.showModal();
+}
+
+function closeUnrest() {
+  const dialog = document.getElementById("unrest-dialog");
+  if (dialog?.open) dialog.close();
+}
+
+function resolveUnrest() {
+  const U = globalThis.YeniUfuklarData.unrest;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!U || !state) return;
+  const picked = document.querySelector('input[name="unrest-pick"]:checked');
+  if (!picked) return showToast(i18n.t("unrest.pickOne"), true);
+  const res = U.resolve(state, picked.value, Math.random);
+  if (!res.ok) {
+    showToast(i18n.t("unrest.errResolve"), true);
+    return;
+  }
+  const type = U.TYPES.find((x) => x.id === res.kind);
+  const sol = U.SOLUTIONS.find((x) => x.id === res.solution);
+  closeUnrest();
+  addEvent(
+    res.failed ? "⚠" : "✓",
+    `${type?.title ?? "İsyan"} → ${sol?.icon ?? ""} ${i18n.t(
+      "unrest.sol." + res.solution,
+    )}`,
+    res.failed
+      ? (res.text ?? i18n.t("unrest.resolvedFailed"))
+      : i18n.t("unrest.resolvedOk"),
+    "isyan",
+  );
+  playSfx(res.failed ? "error" : "success");
+  showToast(
+    res.failed
+      ? (res.text ?? i18n.t("unrest.resolvedFailed"))
+      : i18n.t("unrest.resolvedOk"),
+    res.failed,
+  );
+  render();
+  persistGame(false);
+}
+
 // ---- FAZ C6 — diplomasi yardımcıları ve yardım dialogu -------------------
 function dipError(errorKey) {
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -1602,6 +1752,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.diplomacy?.normalizeState(state);
   // FAZ C7 — din/kültür profili ve görevli havuzu
   globalThis.YeniUfuklarData.faith?.normalizeState(state);
+  globalThis.YeniUfuklarData.unrest?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (
@@ -2337,6 +2488,22 @@ document
   ?.addEventListener("click", confirmEnvoy);
 document.getElementById("envoy-cancel")?.addEventListener("click", closeEnvoy);
 document.getElementById("envoy-close")?.addEventListener("click", closeEnvoy);
+
+// ---- FAZ C8 — isyan dialogu dinleyicileri --------------------------------
+document
+  .getElementById("unrest-dismiss")
+  ?.addEventListener("click", closeUnrest);
+document.getElementById("unrest-close")?.addEventListener("click", closeUnrest);
+document.getElementById("unrest-solutions")?.addEventListener("change", () => {
+  document.getElementById("unrest-note")?.classList.remove("err");
+});
+document
+  .getElementById("unrest-confirm")
+  ?.addEventListener("click", resolveUnrest);
+document.getElementById("unrest-body")?.addEventListener("click", (event) => {
+  const btn = event.target.closest('[data-action="unrest-open"]');
+  if (btn) openUnrest();
+});
 
 // ---- FAZ C6 — yardım dialogu dinleyicileri -------------------------------
 document.getElementById("aid-confirm")?.addEventListener("click", confirmAid);

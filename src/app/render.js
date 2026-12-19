@@ -1607,6 +1607,7 @@ function render() {
     renderMilitary();
     renderWar();
     renderFaith();
+    renderUnrest();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1695,6 +1696,7 @@ function render() {
   renderMilitary();
   renderWar();
   renderFaith();
+  renderUnrest();
   renderRoutes();
   renderDashboard();
   renderTutorial();
@@ -1919,4 +1921,45 @@ function renderFaith() {
   box.querySelectorAll(".faith-bar i[data-value]").forEach((el) => {
     el.style.width = `${el.dataset.value}%`;
   });
+}
+
+// ---- FAZ C8 — isyan / protesto paneli ------------------------------------
+function renderUnrest() {
+  const U = globalThis.YeniUfuklarData.unrest;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const t = (key) => i18n.t(key);
+  const panel = document.getElementById("unrest-panel");
+  const box = document.getElementById("unrest-body");
+  if (!panel || !box) return;
+  const active = state?.unrest?.active;
+  if (!active || !U) {
+    panel.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  const type = U.TYPES.find((x) => x.id === active.type);
+  const days = active.days ?? 0;
+  const left = Math.max(0, U.ESCALATION_DAYS - days);
+  panel.hidden = false;
+  box.innerHTML = `
+    <div class="faith-head">
+      <span class="faith-mark" aria-hidden="true">${type?.icon ?? "⚠"}</span>
+      <span>
+        <strong>${escapeHtml(type?.title ?? t("unrest.title"))}</strong>
+        <small>${escapeHtml(t("unrest.severity"))}: ${active.severity}/3 · ${escapeHtml(
+          t("unrest.dayCount"),
+        )}: ${days}/${U.ESCALATION_DAYS}</small>
+      </span>
+    </div>
+    <p class="faith-note">${escapeHtml(type?.cause(state) ?? "")}</p>
+    <p class="faith-note">${escapeHtml(t("unrest.demands"))}: <strong>${escapeHtml(
+      type?.demands ?? "—",
+    )}</strong></p>
+    <p class="faith-note">${escapeHtml(t("unrest.escalateIn"))}: <strong>${left}</strong></p>
+    <button type="button" class="ghost-button" data-action="unrest-open">${escapeHtml(
+      t("unrest.solve"),
+    )}</button>`;
+  for (const el of box.querySelectorAll("[data-value]")) {
+    el.style.width = `${el.dataset.value}%`;
+  }
 }

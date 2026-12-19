@@ -200,7 +200,6 @@ const { openGame, report } = require("./harness");
 
   // ---- 6 Onaylı gönderim (dialog UI) ----
   const sent = await page.evaluate(() => {
-    const faith = globalThis.YeniUfuklarData.faith;
     const rel = state.diplomacy.find((d) => d.countryId === "hindistan");
     const before = {
       money: state.money,
