@@ -18,7 +18,7 @@ const { openGame, report } = require("./harness");
   await page.click("#start-button");
   await page.waitForTimeout(400);
   await page.evaluate(() =>
-    document.querySelector('.side-tab[data-tab="kronik"]').click(),
+    document.querySelector('.side-tab[data-tab="kayitlar"]').click(),
   );
   await page.waitForTimeout(200);
 

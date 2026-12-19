@@ -57,6 +57,12 @@ const { openGame, report } = require("./harness");
   );
 
   // ---- 2/11 Askerlik paneli görünür ----
+  // Askerlik paneli artık "Ordu" grubunda (Madde3) — önce o grubu aç.
+  await page.evaluate(() => {
+    const btn = document.querySelector('.side-tab[data-tab="ordu"]');
+    if (btn && !btn.classList.contains("active")) btn.click();
+  });
+  await page.waitForTimeout(120);
   const panel = await page.evaluate(() => {
     const g = (id) => document.getElementById(id)?.textContent?.trim();
     const sec = document.getElementById("military-panel");

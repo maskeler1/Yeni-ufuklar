@@ -280,14 +280,14 @@ const { openGame, report } = require("./harness");
       [...document.querySelectorAll(".side-column .panel[data-group]")]
         .filter((panel) => panel.offsetParent !== null)
         .map((panel) => panel.dataset.group);
-    const yonetim = visiblePanels();
-    document.querySelector('.side-tab[data-tab="dunya"]').click();
-    const dunya = visiblePanels();
-    document.querySelector('.side-tab[data-tab="gelism"]').click();
-    const gelism = visiblePanels();
-    document.querySelector('.side-tab[data-tab="yonetim"]').click();
+    const ekonomi = visiblePanels();
+    document.querySelector('.side-tab[data-tab="diplomasi"]').click();
+    const diplomasi = visiblePanels();
+    document.querySelector('.side-tab[data-tab="kayitlar"]').click();
+    const kayitlar = visiblePanels();
+    document.querySelector('.side-tab[data-tab="devlet"]').click();
     const back = visiblePanels();
-    return { tabsVisible, yonetim, dunya, gelism, back };
+    return { tabsVisible, ekonomi, diplomasi, kayitlar, back };
   });
   add(
     "Mobilde sekme çubuğu görünür",
@@ -295,42 +295,53 @@ const { openGame, report } = require("./harness");
     JSON.stringify(mobile),
   );
   add(
-    "Yönetim sekmesi yalnızca yönetim panellerini gösterir",
-    mobile.yonetim.length > 0 && mobile.yonetim.every((g) => g === "yonetim"),
-    JSON.stringify(mobile.yonetim),
+    "Ekonomi sekmesi yalnızca ekonomi panellerini gösterir",
+    mobile.ekonomi.length > 0 && mobile.ekonomi.every((g) => g === "ekonomi"),
+    JSON.stringify(mobile.ekonomi),
   );
   add(
-    "Dünya sekmesi diplomasi/liderliğe geçiyor",
-    mobile.dunya.length >= 2 && mobile.dunya.every((g) => g === "dunya"),
-    JSON.stringify(mobile.dunya),
+    "Diplomasi sekmesi diplomasi panellerine geçiyor",
+    mobile.diplomasi.length >= 2 &&
+      mobile.diplomasi.every((g) => g === "diplomasi"),
+    JSON.stringify(mobile.diplomasi),
   );
   add(
-    "Gelişim sekmesi araştırma/başarıma geçiyor",
-    mobile.gelism.length >= 2 && mobile.gelism.every((g) => g === "gelism"),
-    JSON.stringify(mobile.gelism),
+    "Kayıtlar sekmesi kayıt panellerine geçiyor",
+    mobile.kayitlar.length >= 2 &&
+      mobile.kayitlar.every((g) => g === "kayitlar"),
+    JSON.stringify(mobile.kayitlar),
   );
   add(
     "Sekme dönüşü panelleri geri getiriyor",
-    mobile.back.length > 0 && mobile.back.every((g) => g === "yonetim"),
+    mobile.back.length > 0 && mobile.back.every((g) => g === "devlet"),
     JSON.stringify(mobile.back),
   );
 
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.waitForTimeout(100);
-  const desktop = await page.evaluate(() => ({
-    tabsHidden: [...document.querySelectorAll(".side-tab")].every(
-      (tab) => tab.offsetParent === null,
-    ),
-    panelsVisible: [
+  const desktop = await page.evaluate(() => {
+    const tabs = [...document.querySelectorAll(".side-tab")];
+    const active = document.querySelector(".side-tab.active");
+    const shown = [
       ...document.querySelectorAll(".side-column .panel[data-group]"),
     ]
       // Öğretici paneli tamamlayınca/atlantınca bilinçli olarak gizlenir (FAZ10)
       .filter((panel) => panel.id !== "tutorial-panel")
-      .every((panel) => panel.offsetParent !== null),
-  }));
+      .filter((panel) => panel.offsetParent !== null);
+    return {
+      // Yeni düzende masaüstünde altı simge çubuğu görünürdür.
+      tabsVisible:
+        tabs.length === 6 && tabs.every((tab) => tab.offsetParent !== null),
+      // Aynı anda yalnızca tek grup paneli açıktır.
+      singleGroup:
+        shown.length > 0 &&
+        shown.every((panel) => panel.dataset.group === active?.dataset.tab),
+      activeGroup: active ? active.dataset.tab : null,
+    };
+  });
   add(
-    "Masaüstünde sekmeler gizli, tüm paneller açık",
-    desktop.tabsHidden === true && desktop.panelsVisible === true,
+    "Masaüstünde altı simge görünür ve yalnızca tek grup paneli açıktır",
+    desktop.tabsVisible === true && desktop.singleGroup === true,
     JSON.stringify(desktop),
   );
 
@@ -509,7 +520,7 @@ const { openGame, report } = require("./harness");
     const read = () => ({
       title: document.querySelector("#page-title").textContent,
       save: document.querySelector("#save-button").textContent,
-      tab: document.querySelector('[data-tab="yonetim"]').textContent,
+      tab: document.querySelector('[data-tab="devlet"]').textContent,
       lang: document.documentElement.lang,
       stored: localStorage.getItem("yeni-ufuklar-lang"),
       button: document.querySelector("#lang-button").textContent,
@@ -539,7 +550,7 @@ const { openGame, report } = require("./harness");
     i18n.before.lang === "tr" &&
       i18n.after.lang === "en" &&
       i18n.after.save === "Save" &&
-      i18n.after.tab === "Governance" &&
+      i18n.after.tab === "State" &&
       i18n.after.stored === "en" &&
       i18n.after.button === "TR",
     JSON.stringify(i18n.after),
@@ -576,7 +587,7 @@ const { openGame, report } = require("./harness");
     "Dil tercihi geri alınıp kaydediliyor",
     i18n.back.lang === "tr" &&
       i18n.back.save === "Kaydet" &&
-      i18n.back.tab === "Yönetim" &&
+      i18n.back.tab === "Devlet" &&
       i18n.back.stored === "tr" &&
       i18n.back.title === i18n.before.title,
     JSON.stringify(i18n.back),
@@ -604,7 +615,7 @@ const { openGame, report } = require("./harness");
       krizler: Boolean(g.crises) && g.crises.CRISIS_TYPES.length === 3,
       dashboard:
         Boolean(g.theme) &&
-        Boolean(document.querySelector('[data-tab="panel"]')) &&
+        Boolean(document.querySelector('[data-tab="kayitlar"]')) &&
         Boolean(document.querySelector("#dash-trends")),
       tema:
         Boolean(g.theme) && Boolean(document.querySelector("#theme-button")),
@@ -773,6 +784,12 @@ const { openGame, report } = require("./harness");
   );
 
   // ---- FAZ B1 — Vergi sistemi (8 kalem, önizleme → onay → geçmiş) ----
+  // Vergi paneli Ekonomi grubunda — önce o grubu aç (Madde3).
+  await page.evaluate(() => {
+    const btn = document.querySelector('.side-tab[data-tab="ekonomi"]');
+    if (btn && !btn.classList.contains("active")) btn.click();
+  });
+  await page.waitForTimeout(120);
   const tax = await page.evaluate(() => {
     const panel = document.querySelector("#tax-panel");
     const rows = [...document.querySelectorAll("#tax-list .tax-row")];
@@ -841,6 +858,12 @@ const { openGame, report } = require("./harness");
   );
 
   // Onay → oran kalıcı, geçmişe düşer
+  // Vergi paneli Ekonomi grubunda; aradaki testler başka grupları açmış olabilir.
+  await page.evaluate(() => {
+    const btn = document.querySelector('.side-tab[data-tab="ekonomi"]');
+    if (btn && !btn.classList.contains("active")) btn.click();
+  });
+  await page.waitForTimeout(120);
   await page.click("#tax-apply");
   await page.waitForTimeout(80);
   const taxApplied = await page.evaluate(() => {

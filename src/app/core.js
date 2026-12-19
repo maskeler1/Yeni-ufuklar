@@ -200,7 +200,7 @@ let currentEvent = null;
 let currentChoices = [];
 let saveWarningShown = false;
 let resultShown = false;
-let activeSideTab = "yonetim";
+let activeSideTab = "ekonomi";
 let chronicleFilter = { type: "all", day: "" };
 // FAZ B1 — vergi taslağı: onaylanana kadar değişiklikler burada durur.
 let taxDraft = null;

@@ -139,10 +139,38 @@ test("ses modülü sayfada game.js'den önce yüklenir", () => {
 test("mobil görünümde yan kolon panelleri sekmeli gruplanır", () => {
   const html = readProjectFile("index.html");
   assert.match(html, /class="side-tabs" role="tablist"/);
-  assert.match(html, /data-tab="yonetim"/);
-  assert.match(html, /data-tab="gelism"/);
-  assert.match(html, /data-tab="dunya"/);
-  for (const group of ["yonetim", "gelism", "dunya"]) {
+  // Altı masaüstü panel grubunun tamamı sekme çubuğunda temsil edilir.
+  const groups = [
+    "ekonomi",
+    "devlet",
+    "ordu",
+    "diplomasi",
+    "arastirma",
+    "kayitlar",
+  ];
+  for (const group of groups) {
+    assert.match(
+      html,
+      new RegExp(`data-tab="${group}"`),
+      `${group} sekmesi bulunmalı`,
+    );
+  }
+  // Her grubun en az bir paneli olmalı (Ordu tek panellidir: içinde savaş bölümü barındırır).
+  for (const group of groups) {
+    assert.equal(
+      (html.match(new RegExp(`data-group="${group}"`, "g")) || []).length >= 1,
+      true,
+      `${group} grubunda en az 1 panel olmalı`,
+    );
+  }
+  // Çok panelli gruplar en az 2 panel barındırır — eski güçlü beklenti korunur.
+  for (const group of [
+    "ekonomi",
+    "devlet",
+    "diplomasi",
+    "arastirma",
+    "kayitlar",
+  ]) {
     assert.equal(
       (html.match(new RegExp(`data-group="${group}"`, "g")) || []).length >= 2,
       true,
@@ -159,8 +187,11 @@ test("mobil görünümde yan kolon panelleri sekmeli gruplanır", () => {
     /\.side-column \.panel\[data-group\]:not\(\.side-visible\) \{ display: none; \}/,
   );
   const game = readGameBundle();
-  assert.match(game, /function setSideTab\(tab\)/);
-  assert.match(game, /setSideTab\("yonetim"\);/);
+  assert.match(game, /function setSideTab\(tab,/);
+  assert.match(
+    game,
+    /setSideTab\(readSavedPanelGroup\(\) \|\| DEFAULT_PANEL_GROUP\);/,
+  );
 });
 
 test("müzik API'si, düğmesi ve tercihi tanımlıdır", () => {

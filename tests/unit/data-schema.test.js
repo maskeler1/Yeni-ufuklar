@@ -1180,8 +1180,12 @@ test("FAZ1 — v1 kaydı v3'e migrate olur, kronik olaylardan tohumlanır", () =
 
 test("FAZ1 — arayüz sözleşmeleri: sekme, i18n, SW, kayıt yükü", () => {
   const html = readProjectFile("index.html");
-  assert.match(html, /data-tab="kronik"/);
-  assert.match(html, /data-group="kronik"/);
+  assert.match(html, /data-tab="kayitlar"/);
+  assert.match(html, /data-group="kayitlar"/);
+  assert.ok(
+    !/data-group="kronik"/.test(html),
+    "eski kronik grup anahtarı kaldırıldı",
+  );
   assert.match(html, /src="src\/core\/chronicle\.js"/);
   const worker = readProjectFile("service-worker.js");
   assert.match(worker, /chronicle\.js/);
@@ -1773,18 +1777,22 @@ test("FAZ7 — büyük krizler: tetik, bekleme, etkiler, sözleşme", () => {
 
 test("FAZ8 — gösterge paneli: sekme, dönem, trend/hizip/rakip sözleşmeleri", () => {
   const html = readProjectFile("index.html");
-  assert.match(html, /data-tab="panel"/);
+  assert.match(html, /data-tab="kayitlar"/);
   assert.match(html, /id="dash-trends"/);
   assert.match(html, /id="dash-factions-list"/);
   assert.match(html, /id="dash-rivals-list"/);
   assert.match(html, /data-period="30"/);
   assert.match(html, /data-period="60"/);
   assert.match(html, /data-period="120"/);
-  assert.match(html, /data-group="panel"/);
+  assert.match(html, /data-group="kayitlar"/);
   const game = readGameBundle();
   assert.match(game, /function renderDashboard\(\)/);
   assert.match(game, /dashboardPeriod = Number\(button\.dataset\.period\)/);
-  assert.match(game, /tab === "panel"\) renderDashboard/);
+  assert.match(
+    game,
+    /next === "kayitlar"\) \{[\s\S]{0,160}?renderDashboard\(\)/,
+    "gösterge paneli grubu açıldığında renderDashboard çağrılır",
+  );
   assert.match(game, /historySeries\(state\.history, trend\.key\)/);
   assert.match(game, /sparklinePoints\(series, 150, 36\)/);
   assert.match(game, /scoreFor\(state\)/);

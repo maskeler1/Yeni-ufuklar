@@ -53,6 +53,15 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
   );
 
   // Denetim P1: açık temada da kontrast korunur (tara ve geri dön).
+  // Tema düğmesi artık Araçlar menüsünün içinde (Madde6) — menü kapalıysa aç.
+  const openTools = () =>
+    page.evaluate(() => {
+      const panel = document.getElementById("tools-panel");
+      if (panel && panel.hidden)
+        document.getElementById("tools-button").click();
+      return !panel.hidden;
+    });
+  await openTools();
   await page.click("#theme-button");
   await page.waitForTimeout(150);
   const lightTheme = await page.evaluate(
@@ -64,6 +73,7 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
     lightTheme === "light" && serious(lightViolations).length === 0,
     `tema=${lightTheme} ${JSON.stringify(lightViolations)}`,
   );
+  await openTools();
   await page.click("#theme-button");
   await page.waitForTimeout(150);
   const restoredTheme = await page.evaluate(

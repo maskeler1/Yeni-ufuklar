@@ -2453,6 +2453,34 @@ function isFormFieldTarget(target) {
 function handleShortcut(event) {
   if (isFormFieldTarget(event.target)) return;
   if (document.querySelector("dialog[open]")) return;
+
+  // ESC: açık panel grubunu kapat (Madde7). Açık araçlar menüsü önce kapanır.
+  if (event.key === "Escape") {
+    if (toolsPanel && !toolsPanel.hidden) {
+      setToolsMenuOpen(false);
+      toolsButton.focus();
+      return;
+    }
+    if (activeSideTab !== null) {
+      event.preventDefault();
+      closeSidePanel();
+    }
+    return;
+  }
+
+  // Shift+1…6: altı panel grubuna erişim (Madde7).
+  // event.code kullanılır; böylece klavye düzeninden bağımsızdır ve
+  // shortcuts.js içindeki "1"/"2" hız kısayollarıyla çakışmaz.
+  if (event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const digit = /^Digit([1-6])$/.exec(event.code || "");
+    if (digit) {
+      event.preventDefault();
+      const group = PANEL_GROUPS[Number(digit[1]) - 1];
+      setSideTab(group, { toggle: true });
+      return;
+    }
+  }
+
   const action = resolveShortcut(event);
   if (!action) return;
   event.preventDefault();
@@ -2533,28 +2561,138 @@ elements.resultClose.addEventListener("click", () => {
   if (elements.resultDialog.open) elements.resultDialog.close();
 });
 
-function setSideTab(tab) {
-  activeSideTab = tab;
+// ---- Masaüstü panel grubu (6 grup) -------------------------------------
+// Grup anahtarları data-tab / data-group değerleriyle birebir aynıdır.
+// Geçersiz/eksik bir grup istendiğinde güvenli varsayılana (ilk grup) dönülür.
+const PANEL_GROUPS = [
+  "ekonomi",
+  "devlet",
+  "ordu",
+  "diplomasi",
+  "arastirma",
+  "kayitlar",
+];
+// Kayıt dosyasına dokunmadan son açık grubu hatırlar (Madde11).
+const PANEL_UI_KEY = "yeni-ufuklar-ui-panel";
+const DEFAULT_PANEL_GROUP = PANEL_GROUPS[0];
+
+function isPanelGroup(tab) {
+  return typeof tab === "string" && PANEL_GROUPS.includes(tab);
+}
+
+function readSavedPanelGroup() {
+  try {
+    const stored = window.localStorage.getItem(PANEL_UI_KEY);
+    return isPanelGroup(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedPanelGroup(tab) {
+  try {
+    if (tab === null) window.localStorage.removeItem(PANEL_UI_KEY);
+    else window.localStorage.setItem(PANEL_UI_KEY, tab);
+  } catch {
+    /* özel mod / dolu kota: kalıcılık sessizce atlanır */
+  }
+}
+
+function isSidePanelVisible() {
+  return document.querySelector(".side-column .panel.side-visible") !== null;
+}
+
+function setSideTab(tab, options = {}) {
+  const { toggle = false, persist = true } = options;
+  // Geçersiz veya artık bulunmayan grup → güvenli varsayılan grup.
+  // null = paneli kapat (bilinçli kapatma). Diğer geçersiz/değişen değerler
+  // güvenlik için varsayılan gruba döner.
+  const target =
+    tab === null ? null : isPanelGroup(tab) ? tab : DEFAULT_PANEL_GROUP;
+  // Açık simgeye tekrar basıldığında panel kapanır — yalnız masaüstünde.
+  // 600px altında mevcut sekme düzeni korunur: her zaman bir grup açıktır.
+  const canToggleClosed =
+    toggle &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(min-width: 601px)").matches;
+  const next = canToggleClosed && target === activeSideTab ? null : target;
+
+  activeSideTab = next;
+
   document.querySelectorAll(".side-tab").forEach((button) => {
-    const active = button.dataset.tab === tab;
+    const active = next !== null && button.dataset.tab === next;
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", String(active));
+    if (active) button.setAttribute("tabindex", "0");
+    else button.setAttribute("tabindex", "-1");
   });
+
   document
     .querySelectorAll(".side-column .panel[data-group]")
     .forEach((panel) => {
-      panel.classList.toggle("side-visible", panel.dataset.group === tab);
+      panel.classList.toggle(
+        "side-visible",
+        next !== null && panel.dataset.group === next,
+      );
     });
-  if (tab === "kronik") {
+
+  // Panel kapandığında harita yeniden kullanılabilir alanın tamamını kaplar.
+  document.body.classList.toggle("side-panel-closed", next === null);
+
+  if (next === "kayitlar") {
     renderChronicle();
     renderAlerts();
+    renderDashboard();
+  } else if (next === "ekonomi") {
+    // Ekonominin nabzı taşındı: grup açıldığında taze çizilir.
+    if (typeof renderHistory === "function") renderHistory();
   }
-  if (tab === "panel") renderDashboard();
+
+  if (persist) writeSavedPanelGroup(next);
+}
+
+function closeSidePanel() {
+  if (activeSideTab === null) return;
+  setSideTab(null, { toggle: false });
 }
 
 document.querySelectorAll(".side-tab").forEach((button) => {
-  button.addEventListener("click", () => setSideTab(button.dataset.tab));
+  button.addEventListener("click", () =>
+    setSideTab(button.dataset.tab, { toggle: true }),
+  );
 });
+
+// ---- Araçlar menüsü (Madde6) -------------------------------------------
+// Düğmelerin kimliği ve olay bağlantıları değişmez; yalnızca görsel olarak
+// tek menüde toplanır. Üzerine gelinince/fokuslanınca açılır (erişilebilirlik).
+const toolsMenu = document.getElementById("tools-menu");
+const toolsButton = document.getElementById("tools-button");
+const toolsPanel = document.getElementById("tools-panel");
+
+function setToolsMenuOpen(open) {
+  if (!toolsPanel || !toolsButton) return;
+  toolsPanel.hidden = !open;
+  toolsButton.setAttribute("aria-expanded", String(open));
+}
+
+if (toolsButton && toolsPanel) {
+  toolsButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setToolsMenuOpen(toolsPanel.hidden);
+  });
+  // Not: hover/focus ile açılma bilinçli olarak yoktur — Playwright ve
+  // klavye odağı menüyü açar, hemen ardından gelen click onu tekrar kapatırdı.
+  document.addEventListener("click", (event) => {
+    if (toolsMenu && event.target.closest("#tools-menu")) return;
+    setToolsMenuOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !toolsPanel.hidden) {
+      setToolsMenuOpen(false);
+      toolsButton.focus();
+    }
+  });
+}
 
 elements.dashPeriods.addEventListener("click", (event) => {
   const button = event.target.closest("[data-period]");
@@ -3018,7 +3156,9 @@ renderEvents();
 render();
 updateMuteUI();
 updateMusicUI();
-setSideTab("yonetim");
+// Son açık panel grubunu geri yükle; geçersiz/artık olmayan grup
+// setSideTab içinde güvenli varsayılana döner.
+setSideTab(readSavedPanelGroup() || DEFAULT_PANEL_GROUP);
 startAutoSave();
 const savedGameAvailable = hasSavedGame();
 elements.loadButton.disabled = !savedGameAvailable;

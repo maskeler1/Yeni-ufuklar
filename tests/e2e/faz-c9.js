@@ -25,7 +25,7 @@ const FOREIGN_SEQ = [0.05, 0.4, 0.9, 0.5, 0.5, 0.5, 0.5];
   await page.click("#start-button");
   await page.waitForTimeout(400);
   await page.evaluate(() =>
-    document.querySelector('.side-tab[data-tab="dunya"]').click(),
+    document.querySelector('.side-tab[data-tab="diplomasi"]').click(),
   );
   await page.waitForTimeout(200);
 

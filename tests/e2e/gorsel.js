@@ -33,7 +33,9 @@ function sha(buffer) {
       if (window.state) state.paused = true;
       document.querySelector("#toast")?.classList.remove("show");
     });
-    await page.waitForTimeout(80);
+    // Panel açılış animasyonu (sidePanelIn,260ms) bitmeden çekilen kare
+    // kararsız olur — kararlı render ölçümü animasyonu bekler.
+    await page.waitForTimeout(360);
     const first = await page.screenshot();
     await page.waitForTimeout(60);
     const second = await page.screenshot();
@@ -48,16 +50,17 @@ function sha(buffer) {
   await page.click("#start-button");
   await page.waitForTimeout(150);
   await capture("yonetim");
-  // 3) Panel (dashboard)
+  // 3) Kayıtlar grubu: gösterge paneli + kronik + uyarılar + başarımlar
+  //    artık birlikte görünür (Madde3).
   await page.evaluate(() =>
-    document.querySelector('.side-tab[data-tab="panel"]').click(),
+    document.querySelector('.side-tab[data-tab="kayitlar"]').click(),
   );
   await capture("panel");
-  // 4) Kronik
+  // 4) Ekonomi grubu — ekranlar birbirinden farklı olmalı
   await page.evaluate(() =>
-    document.querySelector('.side-tab[data-tab="kronik"]').click(),
+    document.querySelector('.side-tab[data-tab="ekonomi"]').click(),
   );
-  await capture("kronik");
+  await capture("ekonomi");
   // 5) Profil diyaloğu
   await page.click("#profile-button");
   await page.waitForTimeout(80);

@@ -43,7 +43,7 @@ const { openGame, report } = require("./harness");
 
   // Diplomasi sekmesine geç (masada sekmeler gizli — JS click, ozellikler.js ile aynı)
   await page.evaluate(() =>
-    document.querySelector('.side-tab[data-tab="dunya"]').click(),
+    document.querySelector('.side-tab[data-tab="diplomasi"]').click(),
   );
   await page.waitForTimeout(200);
 

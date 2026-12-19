@@ -384,7 +384,7 @@ function escapeHtml(value) {
 }
 
 function renderChronicle() {
-  if (activeSideTab !== "kronik" || !elements.kronikList) return;
+  if (activeSideTab !== "kayitlar" || !elements.kronikList) return;
   const data = globalThis.YeniUfuklarData;
   const i18n = data.i18n;
   const all = Array.isArray(state?.chronicle) ? state.chronicle : [];
@@ -1353,7 +1353,7 @@ function renderMinistries() {
 }
 
 function renderAlerts() {
-  if (activeSideTab !== "kronik" || !elements.alertsList) return;
+  if (activeSideTab !== "kayitlar" || !elements.alertsList) return;
   const data = globalThis.YeniUfuklarData;
   const i18n = data.i18n;
   const muteLabel = i18n.t("alerts.muteLabel");

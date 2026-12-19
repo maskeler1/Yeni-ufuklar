@@ -187,15 +187,54 @@ const fixtureSaveRaw = fs.readFileSync(
       const el = document.querySelector(sel);
       return Boolean(el) && el.offsetParent !== null;
     };
+    // Yeni masaüstü düzeninde aynı anda yalnızca açık grup görünür.
+    // Altı grup sırayla açılıp o gruba ait panellerin göründüğü doğrulanır.
+    const groupAudit = {};
+    let historyVisible = false;
+    for (const btn of document.querySelectorAll(".side-tab")) {
+      if (!btn.classList.contains("active")) btn.click();
+      const active = btn.dataset.tab;
+      const shown = [
+        ...document.querySelectorAll(".side-column .panel[data-group]"),
+      ].filter((panel) => panel.offsetParent !== null);
+      groupAudit[active] =
+        shown.length > 0 &&
+        shown.every((panel) => panel.dataset.group === active);
+      if (active === "ekonomi") {
+        historyVisible = Boolean(
+          document.querySelector(".history-panel")?.offsetParent !== null,
+        );
+      }
+    }
+    // Gruplar gezildikten sonra varsayılan gruba dön.
+    document.querySelector('.side-tab[data-tab="ekonomi"]')?.click();
+    const panelsInDom = [
+      ".history-panel",
+      ".advisor-panel",
+      ".achievements-panel",
+      ".military-panel",
+      ".news-panel",
+      "#war-panel",
+    ].every((sel) => document.querySelector(sel) !== null);
+
+    // Araçlar menüsü (Madde6): mute düğmesi ölçüm sırasında açılır.
+    const toolsBtn = document.getElementById("tools-button");
+    const toolsWasOpen =
+      Boolean(toolsBtn) && !document.getElementById("tools-panel").hidden;
+    if (toolsBtn && !toolsWasOpen) toolsBtn.click();
+
     return {
       version: document.querySelector(".side-footer b").textContent,
       shortcutHint: visible(".shortcut-hint"),
-      historyPanel: visible(".history-panel"),
-      advisorPanel: visible(".advisor-panel"),
-      achievementsPanel: visible(".achievements-panel"),
+      panelsInDom,
+      allGroupsOk:
+        Object.keys(groupAudit).length === 6 &&
+        Object.values(groupAudit).every(Boolean),
+      historyPanel: historyVisible,
       muteVisible: visible("#mute-button"),
       saveVisible: visible("#save-button"),
       speedVisible: visible("#speed-select"),
+      toolsWasOpen,
       title: document.querySelector("#page-title").textContent,
       dialogsHaveLabel: ["setup-dialog", "event-dialog", "result-dialog"].every(
         (id) => {
@@ -214,11 +253,11 @@ const fixtureSaveRaw = fs.readFileSync(
     ui.version,
   );
   add(
-    "Tüm paneller görünür (kısayol, tarihçe, danışman, başarım)",
-    ui.shortcutHint &&
-      ui.historyPanel &&
-      ui.advisorPanel &&
-      ui.achievementsPanel,
+    "Altı grup açıldığında kendi panelleri görünür (kısayol + paneller DOM'da)",
+    ui.shortcutHint === true &&
+      ui.panelsInDom === true &&
+      ui.allGroupsOk === true &&
+      ui.historyPanel === true,
     JSON.stringify(ui),
   );
   add(
