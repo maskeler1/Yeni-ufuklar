@@ -28,6 +28,7 @@ const dataFiles = [
   "src/core/faith.js",
   "src/core/unrest.js",
   "src/core/disaster.js",
+  "src/core/daily.js",
   "src/core/chronicle.js",
   "src/core/alerts.js",
   "src/core/espionage.js",

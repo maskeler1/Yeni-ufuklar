@@ -352,6 +352,7 @@
     "faith",
     "unrest",
     "disaster",
+    "dailyNewsSlot",
     "routes",
     "crisisLastDay",
     "tutorialStep",

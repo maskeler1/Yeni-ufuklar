@@ -40,6 +40,7 @@ function startGame() {
     faith: null,
     unrest: null,
     disaster: null,
+    dailyNewsSlot: 0,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -132,6 +133,7 @@ function startGame() {
   globalThis.YeniUfuklarData.faith?.normalizeState(state);
   globalThis.YeniUfuklarData.unrest?.normalizeState(state);
   globalThis.YeniUfuklarData.disaster?.normalizeState(state);
+  globalThis.YeniUfuklarData.daily?.normalizeState(state);
   setDialog(false);
   render();
   persistGame(false);
@@ -152,14 +154,35 @@ function startGame() {
 
 function startTicker() {
   if (ticker) window.clearInterval(ticker);
+  // FAZ C10 — GÜVENİLİR TIMER: setInterval drifte ve arka sekme
+  // kısıtlamasına açıktır. Zaman damgası hedefi tutulur; her kontrolde
+  // geçen süre ölçülür ve gerekiyorsa günler telafi edilir (sınırlı).
+  // Saniyelik kontrol,60 saniyelik kaba aralıktan çok daha güvenilirdir.
+  let lastDayAt = Date.now();
+  const CHECK_MS = Math.min(1000, TICK_DURATION);
   ticker = window.setInterval(() => {
-    if (!state || state.paused || state.ended) return;
+    const now = Date.now();
+    if (!state || state.paused || state.ended) {
+      // Duraklatırken bekleyen süre birikmesin.
+      lastDayAt = now;
+      return;
+    }
     const speed = Math.max(1, Number(elements.speed.value) || 1);
-    for (let step = 0; step < speed && !state.paused && !state.ended; step += 1)
+    const perDay = TICK_DURATION / speed;
+    const elapsed = now - lastDayAt;
+    if (elapsed < perDay) return; // henüz gün dolmadı
+    // Telafi: geçen sürede kaç gün düşmeli (en fazla speed*2 — ani sıçramayı
+    // önle, ama gecikmeyi de tamamen yut).
+    const due = Math.floor(elapsed / perDay);
+    const steps = Math.min(speed * 2, Math.max(1, due));
+    lastDayAt += steps * perDay;
+    // Çok geride kaldıysa (uzun kısıtlama sonrası) sıfırla.
+    if (now - lastDayAt > perDay * speed * 2) lastDayAt = now - perDay;
+    for (let step = 0; step < steps && !state.paused && !state.ended; step += 1)
       advanceDay();
     render();
     persistGame(false);
-  }, TICK_DURATION);
+  }, CHECK_MS);
 }
 
 function advanceDay() {
@@ -585,6 +608,8 @@ function advanceDay() {
     }
   }
   if (!state.ended && state.day >= state.nextEventDay) triggerRandomEvent();
+  // FAZ C10 — gün sonu yuvası: C12'de dünya haberleri buradan çağrılacak.
+  globalThis.YeniUfuklarData.daily?.tick(state);
   state.history = pushHistory(
     state.history,
     createHistoryEntry(state, scoreFor(state)),
@@ -1904,6 +1929,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.faith?.normalizeState(state);
   globalThis.YeniUfuklarData.unrest?.normalizeState(state);
   globalThis.YeniUfuklarData.disaster?.normalizeState(state);
+  globalThis.YeniUfuklarData.daily?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (
