@@ -351,6 +351,7 @@
     "warRecovery",
     "faith",
     "unrest",
+    "disaster",
     "routes",
     "crisisLastDay",
     "tutorialStep",

@@ -39,6 +39,7 @@ function startGame() {
     // FAZ C7 — din/kültür (ensure() ile kurulur)
     faith: null,
     unrest: null,
+    disaster: null,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -130,6 +131,7 @@ function startGame() {
   // state.faith/state.unrest null kalır ve ilk render/petkaller çöker).
   globalThis.YeniUfuklarData.faith?.normalizeState(state);
   globalThis.YeniUfuklarData.unrest?.normalizeState(state);
+  globalThis.YeniUfuklarData.disaster?.normalizeState(state);
   setDialog(false);
   render();
   persistGame(false);
@@ -348,6 +350,36 @@ function advanceDay() {
     // Modal AÇILMAZ (kriz/hizip sistemiyle tutarlı): panel + bildirim yeter,
     // oyuncu "Çözüm Seç" ile dialogu açar. Rastgele modal günlük ilerlemeyi
     // ve testleri kilitleyebilirdi.
+  }
+
+  // FAZ C9 — doğal afet: yeniden yapılanma ilerler, yeni afet tetiklenir.
+  const disasterTick = globalThis.YeniUfuklarData.disaster?.tickDaily?.(
+    state,
+    Math.random,
+  );
+  if (disasterTick?.reconstructed) {
+    addEvent(
+      "🏗",
+      "Yeniden yapılanma tamamlandı",
+      `${disasterTick.report.city} ayağa kalktı; istikrar toparlandı.`,
+      "afet",
+    );
+    showToast("Yeniden yapılanma tamamlandı.");
+  }
+  const disasterNew = globalThis.YeniUfuklarData.disaster?.advance?.(
+    state,
+    Math.random,
+  );
+  if (disasterNew) {
+    addEvent(
+      disasterNew.icon,
+      `${disasterNew.title} · ${disasterNew.city}`,
+      `${disasterNew.countryName} · Ölüm ${disasterNew.deaths} · Hasar ${disasterNew.damage}₺ · Yeniden yapılanma ${disasterNew.reconstructionDays} gün · Müdahale %${disasterNew.responseScore}`,
+      "afet",
+    );
+    showToast(`${disasterNew.title} — ${disasterNew.city}`, true);
+    playSfx("error");
+    if (disasterNew.domestic) openDisaster();
   }
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
@@ -1524,6 +1556,124 @@ function resolveUnrest() {
   persistGame(false);
 }
 
+// ---- FAZ C9 — doğal afet raporu ve yardım dialogu -------------------------
+function openDisaster() {
+  const D = globalThis.YeniUfuklarData.disaster;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const t = (key) => i18n.t(key);
+  if (!D || !state) return;
+  D.normalizeState(state);
+  const report = D.latestReport(state);
+  const dialog = document.getElementById("disaster-dialog");
+  const box = document.getElementById("disaster-report");
+  const note = document.getElementById("disaster-note");
+  const aidBtn = document.getElementById("disaster-aid");
+  if (!dialog || !report) return;
+
+  const active = state.disaster.active;
+  const rows = [
+    ["disaster.country", report.countryName],
+    ["disaster.city", report.city],
+    ["disaster.deaths", String(report.deaths)],
+    ["disaster.damage", `${report.damage}₺`],
+    [
+      "disaster.reconstruction",
+      active
+        ? `${active.left}/${active.reconstructionDays} ${t("disaster.days")}`
+        : `${report.reconstructionDays} ${t("disaster.days")}`,
+    ],
+    ["disaster.ministries", report.ministries.join(", ")],
+    ["disaster.response", `%${report.responseScore} (${report.appointed})`],
+  ];
+  if (box) {
+    box.innerHTML = rows
+      .map(
+        ([key, value]) =>
+          `<dt>${escapeHtml(t(key))}</dt><dd>${escapeHtml(value)}</dd>`,
+      )
+      .join("");
+  }
+  const sent = state.disaster.aidSent?.[report.countryId];
+  const day = state.day ?? 1;
+  const cooling = sent && day - sent < D.AID_COOLDOWN;
+  const afford = (state.money ?? 0) >= D.AID_COST;
+  if (aidBtn) {
+    aidBtn.disabled = Boolean(cooling || !afford || !report);
+    const label = aidBtn.querySelector("span");
+    if (label) {
+      label.textContent = cooling
+        ? t("disaster.cooldown").replace(
+            "{n}",
+            String(D.AID_COOLDOWN - (day - sent)),
+          )
+        : afford
+          ? t("disaster.sendAid")
+          : t("disaster.noMoney");
+    }
+  }
+  if (note) {
+    note.textContent = report.domestic
+      ? t("disaster.noteLocal")
+      : t("disaster.noteForeign");
+    note.className = "choice-note";
+  }
+  if (!dialog.open) dialog.showModal();
+}
+
+function closeDisaster() {
+  const dialog = document.getElementById("disaster-dialog");
+  if (dialog?.open) dialog.close();
+}
+
+function sendDisasterAid() {
+  const D = globalThis.YeniUfuklarData.disaster;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!D || !state) return;
+  // FAZ C9 — oyuncu onayı: yalnız bu açık onay çağrısı approved:true verir.
+  const res = D.sendAid(state, { approved: true });
+  if (!res.ok) {
+    const note = document.getElementById("disaster-note");
+    const msg =
+      res.error === "insufficient"
+        ? "dip.errInsufficient"
+        : res.error === "cooldown"
+          ? "disaster.cooldown"
+          : res.error === "no-disaster"
+            ? "disaster.noReport"
+            : "disaster.errAid";
+    const text = i18n
+      .t(msg)
+      .replace("{n}", String(res.remaining ?? D.AID_COOLDOWN));
+    if (note) {
+      note.textContent = text;
+      note.className = "choice-note err";
+    }
+    showToast(text, true);
+    return;
+  }
+  const report = D.latestReport(state);
+  closeDisaster();
+  addEvent(
+    "🤝",
+    res.domestic
+      ? i18n.t("disaster.aidLocalTitle")
+      : i18n.t("disaster.aidForeignTitle"),
+    res.domestic
+      ? i18n.t("disaster.aidLocalDetail").replace("{n}", String(res.amount))
+      : i18n
+          .t("disaster.aidForeignDetail")
+          .replace("{c}", report?.countryName ?? "")
+          .replace("{n}", String(res.amount))
+          .replace("{g}", String(res.gain ?? 0)),
+    "afet",
+  );
+  playSfx("success");
+  showToast(res.toast);
+  syncAchievements();
+  render();
+  persistGame(false);
+}
+
 // ---- FAZ C6 — diplomasi yardımcıları ve yardım dialogu -------------------
 function dipError(errorKey) {
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -1753,6 +1903,7 @@ function applyLoadedGame(saved) {
   // FAZ C7 — din/kültür profili ve görevli havuzu
   globalThis.YeniUfuklarData.faith?.normalizeState(state);
   globalThis.YeniUfuklarData.unrest?.normalizeState(state);
+  globalThis.YeniUfuklarData.disaster?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (
@@ -2503,6 +2654,21 @@ document
 document.getElementById("unrest-body")?.addEventListener("click", (event) => {
   const btn = event.target.closest('[data-action="unrest-open"]');
   if (btn) openUnrest();
+});
+
+// ---- FAZ C9 — afet dialogu dinleyicileri ---------------------------------
+document
+  .getElementById("disaster-dismiss")
+  ?.addEventListener("click", closeDisaster);
+document
+  .getElementById("disaster-close")
+  ?.addEventListener("click", closeDisaster);
+document
+  .getElementById("disaster-aid")
+  ?.addEventListener("click", sendDisasterAid);
+document.getElementById("disaster-body")?.addEventListener("click", (event) => {
+  const btn = event.target.closest('[data-action="disaster-open"]');
+  if (btn) openDisaster();
 });
 
 // ---- FAZ C6 — yardım dialogu dinleyicileri -------------------------------

@@ -27,6 +27,7 @@
     <script src="src/core/diplomacy.js" defer></script>
     <script src="src/core/faith.js" defer></script>
     <script src="src/core/unrest.js" defer></script>
+    <script src="src/core/disaster.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
     <script src="src/core/alerts.js" defer></script>
     <script src="src/core/espionage.js" defer></script>
@@ -728,6 +729,10 @@
               <p class="eyebrow" id="unrest-panel-label" data-i18n="unrest.panelLabel">İSYAN / PROTESTO</p>
               <div class="unrest-body" id="unrest-body" aria-live="polite"></div>
             </section>
+            <section class="disaster-strip" id="disaster-panel" aria-labelledby="disaster-panel-label" hidden>
+              <p class="eyebrow" id="disaster-panel-label" data-i18n="disaster.panelLabel">DOĞAL AFET</p>
+              <div class="disaster-body" id="disaster-body" aria-live="polite"></div>
+            </section>
           </section>
 
           <section class="panel achievements-panel" data-group="gelism">
@@ -999,6 +1004,24 @@
       <div class="dialog-actions">
         <button class="ghost-button" id="unrest-dismiss" type="button" data-i18n="unrest.dismiss">Şimdilik Kapat</button>
         <button class="start-button" id="unrest-confirm" type="button"><span data-i18n="unrest.confirm">Çözümü Uygula</span> <span aria-hidden="true">→</span></button>
+      </div>
+    </dialog>
+
+    <dialog class="choice-dialog" id="disaster-dialog" aria-labelledby="disaster-title">
+      <div class="dialog-heading">
+        <div>
+          <span class="eyebrow" data-i18n="disaster.label">DOĞAL AFET RAPORU</span>
+          <h2 id="disaster-title" data-i18n="disaster.title">Afet Raporu</h2>
+        </div>
+        <button class="icon-button" id="disaster-close" type="button" aria-label="Kapat" data-i18n-attr="aria-label:action.close">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+      <dl class="disaster-report" id="disaster-report"></dl>
+      <p class="choice-note" id="disaster-note" data-i18n="disaster.note">Bakanlıklar birlikte çalışır; yardım göndererek süreci hızlandırabilirsin.</p>
+      <div class="dialog-actions">
+        <button class="ghost-button" id="disaster-dismiss" type="button" data-i18n="disaster.dismiss">Kapat</button>
+        <button class="start-button" id="disaster-aid" type="button"><span data-i18n="disaster.sendAid">Yardım Gönder (150₺)</span> <span aria-hidden="true">→</span></button>
       </div>
     </dialog>
   </body>

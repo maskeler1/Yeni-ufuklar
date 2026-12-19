@@ -2415,3 +2415,44 @@ h1 {
   .unrest-strip { padding: 8px; }
   #unrest-solutions .envoy-main small { font-size: 7.5px; }
 }
+
+/* ===== FAZ C9 — DOĞAL AFET ===== */
+.disaster-strip {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid rgba(255, 214, 102, .5);
+  border-radius: 10px;
+  background: rgba(255, 214, 102, .08);
+}
+.disaster-strip .eyebrow { color: #ffd666; }
+.disaster-body { display: grid; gap: 8px; margin-top: 6px; }
+.disaster-stats { display: flex; flex-wrap: wrap; gap: 6px; font-size: 8px; color: var(--muted); }
+.disaster-stats span {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(255,255,255,.04);
+}
+.disaster-stats strong { color: #ffd666; }
+.disaster-body .faith-note strong { color: #ffd666; }
+
+.disaster-report {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+  padding: 10px;
+  border: 1px solid rgba(255, 214, 102, .35);
+  border-radius: 9px;
+  background: rgba(255, 214, 102, .07);
+  font-size: 9px;
+}
+.disaster-report dt { color: var(--muted); }
+.disaster-report dd { margin: 0; color: #fff; font-weight: 700; }
+#disaster-aid:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 700px) {
+  .disaster-strip { padding: 8px; }
+  .disaster-report { grid-template-columns: 1fr; gap: 2px 0; }
+  .disaster-report dt { margin-top: 4px; }
+}

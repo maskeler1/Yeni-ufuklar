@@ -1608,6 +1608,7 @@ function render() {
     renderWar();
     renderFaith();
     renderUnrest();
+    renderDisaster();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1697,6 +1698,7 @@ function render() {
   renderWar();
   renderFaith();
   renderUnrest();
+  renderDisaster();
   renderRoutes();
   renderDashboard();
   renderTutorial();
@@ -1962,4 +1964,48 @@ function renderUnrest() {
   for (const el of box.querySelectorAll("[data-value]")) {
     el.style.width = `${el.dataset.value}%`;
   }
+}
+
+// ---- FAZ C9 — doğal afet paneli ------------------------------------------
+function renderDisaster() {
+  const D = globalThis.YeniUfuklarData.disaster;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const t = (key) => i18n.t(key);
+  const panel = document.getElementById("disaster-panel");
+  const box = document.getElementById("disaster-body");
+  if (!panel || !box) return;
+  const report = state ? D?.latestReport?.(state) : null;
+  if (!report) {
+    panel.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  const active = state.disaster?.active;
+  panel.hidden = false;
+  box.innerHTML = `
+    <div class="faith-head">
+      <span class="faith-mark" aria-hidden="true">${report.icon ?? "⚠"}</span>
+      <span>
+        <strong>${escapeHtml(report.title)}</strong>
+        <small>${escapeHtml(report.countryName)} · ${escapeHtml(report.city)}</small>
+      </span>
+    </div>
+    <div class="disaster-stats">
+      <span>${escapeHtml(t("disaster.deaths"))}: <strong>${report.deaths}</strong></span>
+      <span>${escapeHtml(t("disaster.damage"))}: <strong>${report.damage}₺</strong></span>
+      <span>${escapeHtml(t("disaster.severity"))}: <strong>${report.severity}/3</strong></span>
+    </div>
+    <p class="faith-note">${escapeHtml(t("disaster.ministries"))}: <strong>${escapeHtml(
+      report.ministries.join(", "),
+    )}</strong> · ${escapeHtml(t("disaster.response"))}: <strong>%${report.responseScore}</strong></p>
+    ${
+      active
+        ? `<p class="faith-note">${escapeHtml(t("disaster.reconstruction"))}: <strong>${active.left}/${active.reconstructionDays} ${escapeHtml(
+            t("disaster.days"),
+          )}</strong></p>`
+        : `<p class="faith-note">${escapeHtml(t("disaster.reconstructionDone"))}</p>`
+    }
+    <button type="button" class="ghost-button" data-action="disaster-open">${escapeHtml(
+      t("disaster.openReport"),
+    )}</button>`;
 }
