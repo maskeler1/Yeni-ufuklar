@@ -1,0 +1,144 @@
+"use strict";
+
+// FAZ C15 — Rakip yapay zekâ birim testleri: kişilik kümeleri, kişilik
+// önyargısı, proje seçimi ve zorluk profilleri.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "../..");
+const dataFiles = ["src/core/rival-ai.js"];
+
+function readProjectFile(file) {
+  return fs.readFileSync(path.join(root, file), "utf8");
+}
+
+function loadData() {
+  const context = vm.createContext({});
+  for (const file of dataFiles) {
+    vm.runInContext(readProjectFile(file), context, { filename: file });
+  }
+  return context.YeniUfuklarData;
+}
+
+const data = loadData();
+const AI = data.rivalAI;
+
+function rival(over = {}) {
+  return {
+    id: "abd",
+    money: 900,
+    energy: 120,
+    food: 150,
+    science: 20,
+    industry: 4,
+    power: 3,
+    farms: 3,
+    labs: 2,
+    tech: 3,
+    stability: 75,
+    personality: "aggressive",
+    ...over,
+  };
+}
+
+test("kişilik listesi ve etiketleri tanımlı", () => {
+  assert.ok(Array.isArray(AI.personalities));
+  assert.ok(AI.personalities.length >= 3);
+  for (const p of AI.personalities) {
+    assert.ok(AI.personalityLabels[p], `etiket yok: ${p}`);
+    assert.ok(AI.personalityIcons[p], `ikon yok: ${p}`);
+  }
+  assert.ok(AI.profiles.easy && AI.profiles.normal && AI.profiles.hard);
+});
+
+test("personalityFor indeksi güvenli biçimde sarar", () => {
+  const first = AI.personalityFor(0);
+  assert.equal(AI.personalityFor(0), first);
+  // Negatif / NaN / taşma indeksleri çökmez
+  assert.ok(AI.personalities.includes(AI.personalityFor(-1)));
+  assert.ok(AI.personalities.includes(AI.personalityFor(NaN)));
+  assert.ok(
+    AI.personalities.includes(
+      AI.personalityFor(AI.personalities.length * 3 + 1),
+    ),
+  );
+});
+
+test("applyPersonalityBias kişiliğe göre önceliği değiştirir", () => {
+  const options = [
+    { id: "power", priority: 10 },
+    { id: "industry", priority: 10 },
+    { id: "lab", priority: 10 },
+    { id: "farm", priority: 10 },
+  ];
+
+  const aggressive = AI.applyPersonalityBias(
+    rival({ personality: "aggressive" }),
+    options,
+  );
+  assert.equal(aggressive.find((o) => o.id === "power").priority, 28);
+  assert.equal(aggressive.find((o) => o.id === "industry").priority, 28);
+  assert.equal(aggressive.find((o) => o.id === "lab").priority, 10);
+
+  const tech = AI.applyPersonalityBias(rival({ personality: "tech" }), options);
+  assert.equal(tech.find((o) => o.id === "lab").priority, 28);
+  assert.equal(tech.find((o) => o.id === "power").priority, 10);
+
+  const diplomatic = AI.applyPersonalityBias(
+    rival({ personality: "diplomatic" }),
+    options,
+  );
+  assert.equal(diplomatic.find((o) => "industry" === o.id).priority, 18);
+  assert.equal(diplomatic.find((o) => o.id === "power").priority, 10);
+
+  // Bilinmeyen kişilik → değişiklik yok
+  const none = AI.applyPersonalityBias(rival({ personality: "yok" }), options);
+  assert.deepEqual(
+    none.map((o) => o.priority),
+    [10, 10, 10, 10],
+  );
+  // Girdi bozulmaz (orijinal öncelik korunur)
+  assert.equal(options[0].priority, 10);
+});
+
+test("chooseProject kaynak yeterliliğine göre proje döndürür", () => {
+  const rich = AI.chooseProject(rival({ money: 900, energy: 200 }), "normal");
+  assert.ok(rich, "zengin rakip proje seçemiyor");
+  assert.equal(typeof rich.id, "string");
+  assert.ok(Number.isFinite(rich.money) && Number.isFinite(rich.energy));
+
+  // Parasız rakip proje seçemez
+  const poor = AI.chooseProject(rival({ money: 0, energy: 0 }), "normal");
+  assert.equal(poor, null);
+});
+
+test("chooseProject bilinmeyen zorlukta normal profiline düşer", () => {
+  const a = AI.chooseProject(rival({ money: 900, energy: 200 }), "deluxe");
+  const b = AI.chooseProject(rival({ money: 900, energy: 200 }), "normal");
+  assert.ok(a && b);
+  assert.equal(a.id, b.id);
+});
+
+test("zorluk profilleri tutarlı", () => {
+  // Kolay → yüksek rezerv, seyrek karar; zor → düşük rezerv, sık karar
+  assert.ok(AI.profiles.easy.reserve < AI.profiles.normal.reserve);
+  assert.ok(AI.profiles.hard.reserve > AI.profiles.normal.reserve);
+  assert.ok(
+    AI.profiles.easy.decisionInterval > AI.profiles.normal.decisionInterval,
+  );
+  assert.ok(
+    AI.profiles.hard.decisionInterval < AI.profiles.normal.decisionInterval,
+  );
+  for (const profile of Object.values(AI.profiles)) {
+    assert.ok(Number.isFinite(profile.reserve) && profile.reserve > 0);
+    assert.ok(Number.isFinite(profile.foodReserve) && profile.foodReserve > 0);
+    assert.ok(
+      Number.isFinite(profile.decisionInterval) &&
+        profile.decisionInterval >= 1,
+    );
+  }
+});
