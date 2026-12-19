@@ -1609,6 +1609,7 @@ function render() {
     renderFaith();
     renderUnrest();
     renderDisaster();
+    renderAiGoals();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1699,6 +1700,7 @@ function render() {
   renderFaith();
   renderUnrest();
   renderDisaster();
+  renderAiGoals();
   renderRoutes();
   renderDashboard();
   renderTutorial();
@@ -2008,4 +2010,46 @@ function renderDisaster() {
     <button type="button" class="ghost-button" data-action="disaster-open">${escapeHtml(
       t("disaster.openReport"),
     )}</button>`;
+}
+
+// ---- FAZ C11 — AI hedefleri ve memnuniyet paneli -------------------------
+function renderAiGoals() {
+  const A = globalThis.YeniUfuklarData.aiGoals;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const t = (key) => i18n.t(key);
+  const box = document.getElementById("ai-body");
+  if (!box) return;
+  if (!state || !A) {
+    box.innerHTML = `<div class="leaderboard-empty">${escapeHtml(t("ai.empty"))}</div>`;
+    return;
+  }
+  // Oyuncu + rakipler — AYNI rapor fonksiyonu (ayrıcalık yok).
+  const ids = [
+    state.countryId,
+    ...(state.rivals ?? []).map((r) => r.id).slice(0, 5),
+  ];
+  box.innerHTML = ids
+    .map((id) => {
+      const rep = A.report(state, id);
+      const isPlayer = id === state.countryId;
+      const name = isPlayer
+        ? (countryById(id)?.shortName ?? id) + " · SEN"
+        : ((state.rivals ?? []).find((r) => r.id === id)?.name ?? id);
+      const sat = rep.satisfaction;
+      const tone = sat >= 65 ? "good" : sat >= 40 ? "mid" : "low";
+      const goals = rep.goals
+        .map(
+          (g) =>
+            `<span class="ai-goal" title="${escapeHtml(g.label)}">${g.icon} ${Math.round(
+              g.progress * 100,
+            )}%</span>`,
+        )
+        .join("");
+      return `<div class="ai-row${isPlayer ? " is-player" : ""}">
+        <span class="ai-name">${escapeHtml(name)}</span>
+        <span class="ai-sat ${tone}">${sat}</span>
+        <span class="ai-goals">${goals || `<i>${escapeHtml(t("ai.noGoals"))}</i>`}</span>
+      </div>`;
+    })
+    .join("");
 }

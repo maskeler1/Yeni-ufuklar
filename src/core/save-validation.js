@@ -353,6 +353,7 @@
     "unrest",
     "disaster",
     "dailyNewsSlot",
+    "aiGoals",
     "routes",
     "crisisLastDay",
     "tutorialStep",

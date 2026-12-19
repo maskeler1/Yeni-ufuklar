@@ -41,6 +41,7 @@ function startGame() {
     unrest: null,
     disaster: null,
     dailyNewsSlot: 0,
+    aiGoals: null,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -134,6 +135,7 @@ function startGame() {
   globalThis.YeniUfuklarData.unrest?.normalizeState(state);
   globalThis.YeniUfuklarData.disaster?.normalizeState(state);
   globalThis.YeniUfuklarData.daily?.normalizeState(state);
+  globalThis.YeniUfuklarData.aiGoals?.normalizeState(state);
   setDialog(false);
   render();
   persistGame(false);
@@ -664,7 +666,20 @@ function advanceRivals() {
         state.day + Math.max(1, Math.round(interval / daySpeed));
     }
     rival.score = scoreFor(rival);
+    // FAZ C11 — AI hedefleri + memnuniyet (rakip).
+    globalThis.YeniUfuklarData.aiGoals?.tickDaily?.(
+      state,
+      rival.id,
+      Math.random,
+    );
   });
+  // FAZ C11 — OYUNCUYA AYRICALIK YOK: oyuncunun ülkesi de aynı modül,
+  // aynı formül ve aynı günlük tik ile ölçülür.
+  globalThis.YeniUfuklarData.aiGoals?.tickDaily?.(
+    state,
+    state.countryId,
+    Math.random,
+  );
 }
 // Rakipler kendi aralarında ticaret, gerilim ve bilim paylaşır: dünya canlı hissedilsin.
 function advanceRivalRelations() {
@@ -1930,6 +1945,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.unrest?.normalizeState(state);
   globalThis.YeniUfuklarData.disaster?.normalizeState(state);
   globalThis.YeniUfuklarData.daily?.normalizeState(state);
+  globalThis.YeniUfuklarData.aiGoals?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (

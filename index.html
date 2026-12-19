@@ -29,6 +29,7 @@
     <script src="src/core/unrest.js" defer></script>
     <script src="src/core/disaster.js" defer></script>
     <script src="src/core/daily.js" defer></script>
+    <script src="src/core/ai-goals.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
     <script src="src/core/alerts.js" defer></script>
     <script src="src/core/espionage.js" defer></script>
@@ -750,6 +751,18 @@
               <div class="leaderboard-empty" data-i18n="lb.empty">Oyuna başla, ülkeler sıralamaya girsin.</div>
             </div>
             <div class="leaderboard-footer"><span data-i18n="lb.powerIndex">GÜÇ ENDEKSİ</span><span><span data-i18n="lb.liveRanking">CANLI SIRALAMA</span> <i></i></span></div>
+          </section>
+
+          <section class="panel ai-panel" id="ai-panel" aria-labelledby="ai-panel-label">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="eyebrow" id="ai-panel-label" data-i18n="ai.panelLabel">YAPAY ZEKÂ ÜLKELERİ</p>
+                <h2 data-i18n="ai.title">Hedefler & Memnuniyet</h2>
+              </div>
+              <span class="leader-icon" aria-hidden="true">🤖</span>
+            </div>
+            <div class="ai-list" id="ai-body" aria-live="polite"></div>
+            <p class="ai-fair" data-i18n="ai.fair">Oyuncuya ayrıcalık yok: her ülke aynı kurallarla ölçülür.</p>
           </section>
 
           <section class="panel chronicle-panel" data-group="kronik">

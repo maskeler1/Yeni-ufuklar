@@ -2456,3 +2456,44 @@ h1 {
   .disaster-report { grid-template-columns: 1fr; gap: 2px 0; }
   .disaster-report dt { margin-top: 4px; }
 }
+
+/* ===== FAZ C11 — AI HEDEFLERİ ===== */
+.ai-list { display: grid; gap: 6px; margin-top: 6px; }
+.ai-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) 34px minmax(0, 1.4fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255,255,255,.03);
+  font-size: 9px;
+}
+.ai-row.is-player { border-color: rgba(159, 230, 188, .5); background: rgba(159,230,188,.07); }
+.ai-name { color: #fff; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-sat {
+  text-align: center;
+  font-weight: 800;
+  border-radius: 5px;
+  padding: 2px 0;
+  background: rgba(255,255,255,.06);
+}
+.ai-sat.good { color: #9fe6bc; }
+.ai-sat.mid { color: #ffd666; }
+.ai-sat.low { color: #ff8f6b; }
+.ai-goals { display: flex; flex-wrap: wrap; gap: 4px; }
+.ai-goal {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(255,255,255,.04);
+  color: var(--muted);
+  font-size: 8px;
+}
+.ai-goals i { color: var(--muted); font-size: 8px; }
+.ai-fair { margin: 8px 0 0; font-size: 8px; color: var(--muted); }
+
+@media (max-width: 700px) {
+  .ai-row { grid-template-columns: minmax(60px, 1fr) 30px minmax(0, 1.2fr); gap: 5px; }
+}
