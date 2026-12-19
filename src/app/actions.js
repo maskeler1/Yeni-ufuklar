@@ -3019,9 +3019,17 @@ render();
 updateMuteUI();
 updateMusicUI();
 setSideTab("yonetim");
-migrateLegacySaves();
 startAutoSave();
 const savedGameAvailable = hasSavedGame();
 elements.loadButton.disabled = !savedGameAvailable;
 elements.saveButton.disabled = true;
 setDialog(!savedGameAvailable);
+// Göç asenkron tamamlandığında yükleme düğmesi ve kurulum ekranı yeniden
+// değerlendirilir. Aksi halde hasSavedGame() göçten önce çalışır: eski yuva
+// (slot-2/3/auto) kaydı olan kullanıcı kaydını yükleyemez ve kurulum ekranı
+// yeni oyun açar.
+void migrateLegacySaves().then(() => {
+  if (!hasSavedGame()) return;
+  elements.loadButton.disabled = false;
+  if (elements.setup.open) setDialog(false);
+});

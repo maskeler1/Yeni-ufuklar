@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "savedAt": "2026-03-15T09:24:11.000Z",
+  "speed": "2",
+  "events": [
+    {
+      "symbol": "✦",
+      "title": "Yeni dönem başladı",
+      "detail": "Yönetim görevini devraldınız.",
+      "day": 1
+    },
+    {
+      "symbol": "⚠",
+      "title": "Bölgesel gerginlik",
+      "detail": "Sınır boyunca hareketlilik arttı.",
+      "day": 47
+    }
+  ],
+  "state": {
+    "countryId": "turkiye",
+    "day": 147,
+    "mode": "endless",
+    "money": 4820,
+    "energy": 312,
+    "food": 455,
+    "science": 96,
+    "stability": 71,
+    "taxPolicy": "balanced",
+    "taxRates": {
+      "income": 18,
+      "kdv": 22
+    },
+    "industry": 9,
+    "power": 8,
+    "farms": 7,
+    "labs": 6,
+    "tech": 11,
+    "multipliers": {
+      "money": 1.35,
+      "energy": 1.1,
+      "food": 1.2,
+      "science": 1.15
+    },
+    "diplomacy": [
+      {
+        "countryId": "almanya",
+        "relation": 64,
+        "trade": true,
+        "pact": false,
+        "alliance": false
+      },
+      {
+        "countryId": "abd",
+        "relation": 38,
+        "trade": true,
+        "pact": true,
+        "alliance": false
+      },
+      {
+        "countryId": "hindistan",
+        "relation": 52,
+        "trade": false,
+        "pact": false,
+        "alliance": false
+      }
+    ],
+    "rivals": [
+      {
+        "id": "abd",
+        "name": "ABD",
+        "flag": "🇺🇸",
+        "money": 7100,
+        "energy": 480,
+        "food": 610,
+        "science": 142,
+        "industry": 13,
+        "power": 12,
+        "farms": 8,
+        "labs": 11,
+        "tech": 16,
+        "stability": 82,
+        "growth": 1.4,
+        "nextDecisionDay": 149,
+        "score": 412
+      },
+      {
+        "id": "brezilya",
+        "name": "Brezilya",
+        "flag": "🇧🇷",
+        "money": 8000,
+        "energy": 520,
+        "food": 665,
+        "science": 160,
+        "industry": 14,
+        "power": 13,
+        "farms": 8,
+        "labs": 11,
+        "tech": 17,
+        "stability": 77,
+        "growth": 1.7,
+        "nextDecisionDay": 150,
+        "score": 472
+      }
+    ],
+    "regions": [
+      {
+        "id": "capital",
+        "name": "Başkent bölgesi",
+        "description": "Yönetim ve hizmetler",
+        "buildings": {
+          "industry": 4,
+          "power": 2,
+          "farm": 3,
+          "lab": 2
+        }
+      },
+      {
+        "id": "north",
+        "name": "Kuzey bölgesi",
+        "description": "Sanayi ve enerji koridoru",
+        "buildings": {
+          "industry": 3,
+          "power": 3,
+          "farm": 2,
+          "lab": 2
+        }
+      },
+      {
+        "id": "south",
+        "name": "Güney bölgesi",
+        "description": "Tarım ve ticaret merkezi",
+        "buildings": {
+          "industry": 2,
+          "power": 4,
+          "farm": 1,
+          "lab": 2
+        }
+      }
+    ],
+    "selectedRegion": "capital",
+    "researched": [
+      "smart-grid",
+      "logistics",
+      "renewables"
+    ],
+    "history": [
+      {
+        "day": 1,
+        "kind": "start",
+        "money": 4005,
+        "energy": 301,
+        "food": 401,
+        "science": 60,
+        "stability": 71,
+        "score": 1208
+      },
+      {
+        "day": 60,
+        "kind": "build",
+        "money": 4300,
+        "energy": 360,
+        "food": 460,
+        "science": 90,
+        "stability": 70,
+        "score": 1680
+      },
+      {
+        "day": 120,
+        "kind": "diplomacy",
+        "money": 4600,
+        "energy": 420,
+        "food": 520,
+        "science": 120,
+        "stability": 70,
+        "score": 2160
+      }
+    ],
+    "achievements": [
+      "ilk-gunler",
+      "mimar"
+    ],
+    "spyOps": [
+      {
+        "targetId": "almanya",
+        "sendDay": 143,
+        "returnDay": 150
+      },
+      {
+        "targetId": "abd",
+        "sendDay": 146,
+        "returnDay": 153
+      }
+    ],
+    "intel": {
+      "almanya": 2,
+      "abd": 1
+    },
+    "counterIntel": 2,
+    "factions": {
+      "sanayiciler": 58,
+      "ciftciler": 44,
+      "ordu": 66,
+      "aydinlar": 51
+    },
+    "ministerDay": 135,
+    "military": {
+      "ground": 420,
+      "air": 96,
+      "navy": 38,
+      "reserve": 210,
+      "paramilitary": 45,
+      "tanks": 180,
+      "aircraft": 72,
+      "ships": 24,
+      "readiness": 74,
+      "morale": 68,
+      "monthlyPay": 145,
+      "techLevel": 7,
+      "lastRecruitDay": 140
+    },
+    "wars": [],
+    "faith": {
+      "religion": 62,
+      "culture": 58,
+      "tolerance": 71,
+      "harmony": 54,
+      "pool": 30,
+      "envoyDay": 120,
+      "sentCount": 2,
+      "sentLog": []
+    },
+    "unrest": {
+      "lastDay": 130,
+      "resolvedCount": 1,
+      "active": null,
+      "history": []
+    },
+    "disaster": {
+      "lastDay": 90,
+      "reconstructed": 1,
+      "aidTotal": 150,
+      "reports": [],
+      "aidSent": 1,
+      "active": null
+    },
+    "aiGoals": {},
+    "news": [
+      {
+        "day": 146,
+        "title": "Sanayi üretimi arttı",
+        "text": "Bölgelerde kapasite kullanımı yükseldi.",
+        "kind": "economy"
+      },
+      {
+        "day": 145,
+        "title": "Diplomatik temas",
+        "text": "Komşu ülke ile görüşmeler sürüyor.",
+        "kind": "diplomacy"
+      }
+    ],
+    "newsLastDay": 146,
+    "routes": [
+      {
+        "countryId": "almanya",
+        "active": true,
+        "protected": false,
+        "warCut": 0
+      },
+      {
+        "countryId": "abd",
+        "active": false,
+        "protected": true,
+        "warCut": 1200
+      }
+    ],
+    "crisisLastDay": 120,
+    "tutorialDone": true,
+    "storyCompleted": 3,
+    "nextEventDay": 150,
+    "paused": false,
+    "difficulty": "normal",
+    "ended": false,
+    "endReason": null,
+    "recordScore": 0,
+    "leadershipDays": 12
+  }
+}

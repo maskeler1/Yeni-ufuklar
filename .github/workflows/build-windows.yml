@@ -41,7 +41,10 @@ permissions:
 
 jobs:
   build:
+    name: Build + install smoke test
     runs-on: windows-latest
+    env:
+      NOVA_LOG_DIR: ${{ github.workspace }}\nova-logs
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -64,6 +67,36 @@ jobs:
       - name: Build Windows executables
         run: npm run dist:win
 
+      # ── Paket doğrulaması: dosya varlığı + PE başlığı + ürün adı ──────────
+      # Yalnız dosyanın var olması kurulum anlamına gelmez; burada paket
+      # bütünlüğü, kurulum sonrası ise gerçek süreç açılışı doğrulanır.
+      - name: Verify Windows packages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:NOVA_LOG_DIR | Out-Null
+          $exes = Get-ChildItem dist -Filter *.exe -ErrorAction Stop
+          if ($exes.Count -lt 2) { throw "Beklenen en az2 exe (NSIS + portable), bulundu: $($exes.Count)" }
+
+          $nsis   = $exes | Where-Object { $_.Name -match 'Setup' } | Select-Object -First 1
+          $portable = $exes | Where-Object { $_.Name -notmatch 'Setup' } | Select-Object -First 1
+          if (-not $nsis)     { throw "NSIS kurulum dosyası bulunamadı (dist/*Setup*.exe)" }
+          if (-not $portable) { throw "Portable EXE bulunamadı" }
+
+          # Ürün adı NOVA içermeli
+          if ($nsis.Name -notmatch 'NOVA')     { throw "Kurulum dosyası NOVA adını taşımıyor: $($nsis.Name)" }
+          if ($portable.Name -notmatch 'NOVA') { throw "Portable EXE NOVA adını taşımıyor: $($portable.Name)" }
+
+          # Geçerli PE dosyası olup olmadığını MZ/PE imzasıyla doğrula
+          foreach ($f in @($nsis, $portable)) {
+            $bytes = [System.IO.File]::ReadAllBytes($f.FullName)[0..1]
+            $magic = [System.Text.Encoding]::ASCII.GetString($bytes)
+            if ($magic -ne 'MZ') { throw "$($f.Name) geçerli PE (MZ) imzası taşımıyor" }
+            Write-Host "OK PE: $($f.Name) ($([math]::Round($f.Length/1MB,1)) MB)"
+          }
+
+          "NSIS=$($nsis.FullName)"     | Out-File -FilePath $env:NOVA_LOG_DIR\packages.txt -Encoding utf8
+          "PORTABLE=$($portable.FullName)" | Out-File -FilePath $env:NOVA_LOG_DIR\packages.txt -Append -Encoding utf8
+
       - name: Upload Windows executables
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -71,3 +104,81 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 30
+
+      # ── Gerçek kurulum: NSIS sessiz kurulum + kısayollar + süreç açılışı ──
+      - name: Install NSIS package (silent)
+        shell: pwsh
+        run: |
+          $line = Get-Content $env:NOVA_LOG_DIR\packages.txt | Where-Object { $_ -like 'NSIS=*' }
+          $setup = $line.Substring(5)
+          Write-Host "Kuruluyor: $setup"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          Write-Host "Kurulum çıkış kodu: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "NSIS kurulumu başarısız: exit=$($p.ExitCode)" }
+
+      - name: Verify shortcuts
+        shell: pwsh
+        run: |
+          $desktop = Join-Path $env:USERPROFILE 'Desktop\NOVA.lnk'
+          $start   = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\NOVA.lnk'
+          # electron-builder kısayol adını productName'den üretir; esnek ara.
+          $desktopHits = Get-ChildItem (Join-Path $env:USERPROFILE 'Desktop') -Filter *.lnk -ErrorAction SilentlyContinue |
+            Where-Object { $_.BaseName -match 'NOVA' }
+          $startHits = Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter *.lnk -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.BaseName -match 'NOVA' }
+
+          if (-not $desktopHits) { throw "Masaüstü kısayolu bulunamadı (NOVA.lnk)" }
+          if (-not $startHits)   { throw "Başlat menüsü kısayolu bulunamadı (NOVA.lnk)" }
+          Write-Host "OK masaüstü: $($desktopHits[0].FullName)"
+          Write-Host "OK başlat:   $($startHits[0].FullName)"
+          $desktopHits[0].FullName | Out-File $env:NOVA_LOG_DIR\shortcuts.txt -Encoding utf8
+          $startHits[0].FullName   | Out-File $env:NOVA_LOG_DIR\shortcuts.txt -Append -Encoding utf8
+
+      - name: Launch app and verify main window
+        shell: pwsh
+        run: |
+          $line = Get-Content $env:NOVA_LOG_DIR\packages.txt | Where-Object { $_ -like 'PORTABLE=*' }
+          $exe = $line.Substring(9)
+          Write-Host "Başlatılıyor: $exe"
+
+          $proc = Start-Process -FilePath $exe -PassThru
+          # Sürecin gerçekten başladığını doğrula
+          Start-Sleep -Seconds 8
+          $alive = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+          if (-not $alive) { throw "Uygulama süreci başlamadı veya hemen kapandı (pid=$($proc.Id))" }
+          Write-Host "OK süreç çalışıyor: pid=$($proc.Id) name=$($alive.ProcessName)"
+
+          # Ana pencere + NOVA başlığı
+          $deadline = (Get-Date).AddSeconds(45)
+          $title = ''
+          while ((Get-Date) -lt $deadline) {
+            $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            if ($p -and $p.MainWindowTitle) { $title = $p.MainWindowTitle; break }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $title) { throw "Ana pencere açılmadı veya başlık okunamadı (45 sn)" }
+          if ($title -notmatch 'NOVA') { throw "Pencere başlığı NOVA taşımıyor: '$title'" }
+          Write-Host "OK pencere başlığı: $title"
+          "$title" | Out-File $env:NOVA_LOG_DIR\window-title.txt -Encoding utf8
+
+          # Kontrollü kapatma
+          $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+          if ($p) {
+            $p.CloseMainWindow() | Out-Null
+            Start-Sleep -Seconds 5
+            $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            if ($p) { Write-Host "Kapatma isteği gönderildi; süreç hâlâ çalışıyor - zorla sonlandırılıyor"; Stop-Process -Id $proc.Id -Force }
+          }
+          Start-Sleep -Seconds 2
+          $still = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+          if ($still) { throw "Uygulama kapatılamadı" }
+          Write-Host "OK uygulama kontrollü biçimde kapatıldı"
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: NOVA-Windows-install-logs
+          path: nova-logs/
+          if-no-files-found: warn
+          retention-days: 14

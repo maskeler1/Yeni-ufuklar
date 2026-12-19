@@ -44,7 +44,10 @@ permissions:
 
 jobs:
   build:
+    name: Build + AppImage smoke test
     runs-on: ubuntu-latest
+    env:
+      NOVA_LOG_DIR: ${{ github.workspace }}/nova-logs
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -60,6 +63,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y rpm fakeroot dpkg
 
+      # Electron'un gerçek açılması için masaüstü bağımlılıkları + Xvfb + xdotool
+      - name: Install desktop runtime dependencies
+        run: |
+          sudo apt-get install -y \
+            xvfb xdotool \
+            libgtk-3-0 libnotify4 libnss3 libxss1 libgbm1 libxtst6 \
+            libasound2t64 libasound2-dev || \
+          sudo apt-get install -y \
+            xvfb xdotool \
+            libgtk-3-0 libnotify4 libnss3 libxss1 libgbm1 libxtst6 libasound2
+
       - name: Install Node dependencies
         run: npm ci
 
@@ -72,10 +86,138 @@ jobs:
       - name: Build Linux AppImage
         run: npm run dist:linux
 
-      - name: Upload Linux packages
+      # ── Paket doğrulaması: varlık + çalıştırılabilirlik + ürün adı + SHA-256 ─
+      - name: Verify AppImage package
+        run: |
+          mkdir -p "$NOVA_LOG_DIR"
+          APPIMAGE="$(ls dist/*.AppImage | head -n1)"
+          if [ -z "$APPIMAGE" ]; then echo "HATA: dist/*.AppImage bulunamadı"; exit 1; fi
+          echo "OK dosya: $APPIMAGE"
+
+          # Ürün adı NOVA içermeli
+          case "$(basename "$APPIMAGE")" in
+            *NOVA*) echo "OK ürün adı: $(basename "$APPIMAGE")" ;;
+            *) echo "HATA: AppImage NOVA adını taşımıyor: $(basename "$APPIMAGE")"; exit 1 ;;
+          esac
+
+          # Çalıştırılabilir
+          chmod +x "$APPIMAGE"
+          if [ ! -x "$APPIMAGE" ]; then echo "HATA: çalıştırılabilir izni verilemedi"; exit 1; fi
+
+          # ELF başlığı (gerçek çalıştırılabilir dosya)
+          HEADER="$(head -c4 "$APPIMAGE" | od -An -c | tr -d ' \n')"
+          echo "OK başlık: $HEADER"
+          file "$APPIMAGE" | tee "$NOVA_LOG_DIR/appimage-file.txt"
+
+          # SHA-256 bütünlük değeri
+          SHA256="$(sha256sum "$APPIMAGE" | awk '{print $1}')"
+          echo "SHA256=$SHA256"
+          echo "$SHA256  $(basename "$APPIMAGE")" > "$NOVA_LOG_DIR/appimage.sha256"
+          echo "$SHA256" > "$NOVA_LOG_DIR/appimage-sha256.txt"
+          echo "$(basename "$APPIMAGE")" >> "$NOVA_LOG_DIR/appimage-sha256.txt"
+          echo "OK SHA-256: $SHA256"
+
+      # ── Gerçek açılış: Xvfb altında süreç + pencere başlığı + kontrollü kapatma ─
+      - name: Launch AppImage and verify main window
+        run: |
+          APPIMAGE="$(ls dist/*.AppImage | head -n1)"
+          chmod +x "$APPIMAGE"
+
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1440x960x24 > "$NOVA_LOG_DIR/xvfb.log" 2>&1 &
+          XVFB_PID=$!
+          sleep 3
+          if ! kill -0 "$XVFB_PID" 2>/dev/null; then
+            echo "HATA: Xvfb başlatılamadı"
+            cat "$NOVA_LOG_DIR/xvfb.log"
+            exit 1
+          fi
+          echo "OK Xvfb pid=$XVFB_PID"
+
+          # chrome-sandbox CI'da setuid gerektirir → --no-sandbox
+          "$APPIMAGE" --no-sandbox > "$NOVA_LOG_DIR/app.log" 2>&1 &
+          APP_PID=$!
+          echo "OK süreç başlatıldı: pid=$APP_PID"
+
+          # Sürecin gerçekten başladığını doğrula
+          sleep 8
+          if ! kill -0 "$APP_PID" 2>/dev/null; then
+            echo "HATA: uygulama süreci başladıktan sonra kapandı (çökme)"
+            echo "--- app.log ---"; cat "$NOVA_LOG_DIR/app.log"
+            exit 1
+          fi
+          echo "OK süreç çalışıyor: pid=$APP_PID"
+
+          # Ana pencere + NOVA başlığı
+          TITLE=""
+          for i in $(seq 1 25); do
+            WID="$(xdotool search --name 'NOVA' 2>/dev/null | head -n1 || true)"
+            if [ -n "$WID" ]; then
+              TITLE="$(xdotool getwindowname "$WID" 2>/dev/null || true)"
+              [ -n "$TITLE" ] && break
+            fi
+            sleep 2
+          done
+
+          if [ -z "$TITLE" ]; then
+            echo "HATA: NOVA penceresi bulunamadı (50 sn)"
+            echo "--- pencere listesi ---"
+            xdotool search --name '.' 2>/dev/null | while read -r w; do
+              echo "  $w: $(xdotool getwindowname "$w" 2>/dev/null)"
+            done || true
+            echo "--- app.log ---"; cat "$NOVA_LOG_DIR/app.log"
+            kill "$APP_PID" 2>/dev/null || true
+            kill "$XVFB_PID" 2>/dev/null || true
+            exit 1
+          fi
+
+          case "$TITLE" in
+            *NOVA*) echo "OK pencere başlığı: $TITLE" ;;
+            *)
+              echo "HATA: pencere başlığı NOVA taşımıyor: '$TITLE'"
+              kill "$APP_PID" 2>/dev/null || true
+              kill "$XVFB_PID" 2>/dev/null || true
+              exit 1 ;;
+          esac
+          echo "$TITLE" > "$NOVA_LOG_DIR/window-title.txt"
+
+          # Kontrollü kapatma
+          xdotool windowclose "$WID" 2>/dev/null || kill "$APP_PID" 2>/dev/null || true
+          sleep 5
+          if kill -0 "$APP_PID" 2>/dev/null; then
+            echo "Not: süreç hâlâ ayakta - SIGTERM"
+            kill "$APP_PID" 2>/dev/null || true
+            sleep 3
+          fi
+          if kill -0 "$APP_PID" 2>/dev/null; then
+            echo "Not: SIGTERM yetersiz - SIGKILL"
+            kill -9 "$APP_PID" 2>/dev/null || true
+          fi
+          sleep 2
+          if kill -0 "$APP_PID" 2>/dev/null; then
+            echo "HATA: uygulama kapatılamadı"
+            kill "$XVFB_PID" 2>/dev/null || true
+            exit 1
+          fi
+          echo "OK uygulama kontrollü biçimde kapatıldı"
+
+          # Çökme/hata günlüğü incelemesi: Electron fatal sinyal/çökme satırı yok
+          if grep -qiE "Traceback|segmentation fault|FATAL|UnhandledPromiseRejection" "$NOVA_LOG_DIR/app.log"; then
+            echo "HATA: günlükte çökme belirtisi var"
+            cat "$NOVA_LOG_DIR/app.log"
+            kill "$XVFB_PID" 2>/dev/null || true
+            exit 1
+          fi
+          echo "OK günlükte çökme belirtisi yok"
+
+          kill "$XVFB_PID" 2>/dev/null || true
+          echo "OK AppImage açılış testi tamamlandı"
+
+      - name: Upload logs on failure
+        if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: NOVA-Linux
-          path: dist/*.AppImage
-          if-no-files-found: error
-          retention-days: 30
+          name: NOVA-Linux-install-logs
+          path: nova-logs/
+          if-no-files-found: warn
+          retention-days: 14

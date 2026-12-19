@@ -1,0 +1,113 @@
+name: Upgrade compatibility
+
+# Eski kayıt uyumluluğu + güncelleme (upgrade) testleri.
+# Bağımsız ve tekrar çalıştırılabilir: kurulum/OS testlerinden ayrıdır.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "tests/fixtures/**"
+      - "index.html"
+      - "main.cjs"
+      - "preload.cjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/upgrade-compatibility.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "tests/fixtures/**"
+      - "index.html"
+      - "main.cjs"
+      - "preload.cjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/upgrade-compatibility.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compat-unit:
+    name: Legacy save unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Full unit suite (includes tests/compat)
+        run: npm test
+
+      - name: Format check
+        run: npm run format:check
+
+  upgrade-e2e:
+    name: Upgrade E2E (legacy load + new save + corrupted save)
+    runs-on: ubuntu-latest
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+      NOVA_LOG_DIR: ${{ github.workspace }}/nova-logs
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start game server
+        run: |
+          mkdir -p "$NOVA_LOG_DIR"
+          python3 -m http.server 8080 > "$NOVA_LOG_DIR/server.log" 2>&1 &
+          sleep 2
+          curl -sf http://localhost:8080/index.html > /dev/null
+
+      - name: Run upgrade compatibility E2E
+        run: |
+          set -o pipefail
+          node tests/e2e/upgrade.js 2>&1 | tee "$NOVA_LOG_DIR/upgrade-e2e.log"
+          # report() başarısızlıkta exit1 döndürür; pipefail çıkış kodunu korur.
+
+      - name: Run standard E2E regression (faz1 + final)
+        run: |
+          set -o pipefail
+          node tests/e2e/faz1.js  2>&1 | tee -a "$NOVA_LOG_DIR/regression.log"
+          node tests/e2e/faz4.js  2>&1 | tee -a "$NOVA_LOG_DIR/regression.log"
+          node tests/e2e/final.js 2>&1 | tee -a "$NOVA_LOG_DIR/regression.log"
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: NOVA-upgrade-compat-logs
+          path: nova-logs/
+          if-no-files-found: warn
+          retention-days: 14
