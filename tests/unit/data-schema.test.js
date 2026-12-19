@@ -25,6 +25,7 @@ const dataFiles = [
   "src/core/sfx.js",
   "src/core/war.js",
   "src/core/diplomacy.js",
+  "src/core/faith.js",
   "src/core/chronicle.js",
   "src/core/alerts.js",
   "src/core/espionage.js",

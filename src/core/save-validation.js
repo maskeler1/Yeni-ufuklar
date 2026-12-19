@@ -349,6 +349,7 @@
     "worldMil",
     "wars",
     "warRecovery",
+    "faith",
     "routes",
     "crisisLastDay",
     "tutorialStep",

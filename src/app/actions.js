@@ -36,6 +36,8 @@ function startGame() {
     // FAZ C4 — savaşlar (eski kayıtlarda normalizeState tamamlar)
     wars: [],
     warRecovery: {},
+    // FAZ C7 — din/kültür (ensure() ile kurulur)
+    faith: null,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -281,6 +283,22 @@ function advanceDay() {
 
   // FAZ C6 —6 seviyeli günlük ilişki sürüklemesi (seviye ↔ ilişki döngüsü).
   globalThis.YeniUfuklarData.diplomacy?.driftDaily?.(state, Math.random);
+
+  // FAZ C7 — din/kültür: hoşgörü ve uyum günlük sürüklenir.
+  const faithTick = globalThis.YeniUfuklarData.faith?.tickDaily?.(
+    state,
+    Math.random,
+  );
+  if (faithTick?.event) {
+    addEvent(
+      faithTick.event.type === "harmony-up" ? "🕌" : "⚠",
+      faithTick.event.type === "harmony-up"
+        ? "Kültürel uyum yükseldi"
+        : "Kültürel uyum düştü",
+      faithTick.event.text,
+      "kultur",
+    );
+  }
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
@@ -880,6 +898,10 @@ function conductDiplomacy(countryId, action) {
     // FAZ C4 — savaş öncesi istihbarat raporu açılır; savaş onayla başlar.
     openWarIntel(countryId);
     return;
+  } else if (action === "envoy") {
+    // FAZ C7 — din görevlisi: oyuncu seçer ve onaylar.
+    openEnvoy(countryId);
+    return;
   } else if (action === "aid") {
     // FAZ C6 — yardım yalnız açık onay dialogundan gönderilir.
     openAid(countryId);
@@ -1229,6 +1251,129 @@ function confirmSurrender() {
   persistGame(false);
 }
 
+// ---- FAZ C7 — din görevlisi dialogu ---------------------------------------
+let envoyTargetCountryId = null;
+
+function openEnvoy(countryId) {
+  const faith = globalThis.YeniUfuklarData.faith;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const t = (key) => i18n.t(key);
+  if (!faith || !state) return;
+  faith.ensure(state);
+  envoyTargetCountryId = countryId;
+
+  const dialog = document.getElementById("envoy-dialog");
+  const title = document.getElementById("envoy-title");
+  const targetBox = document.getElementById("envoy-target");
+  const list = document.getElementById("envoy-list");
+  const note = document.getElementById("envoy-note");
+  const confirm = document.getElementById("envoy-confirm");
+  const country = countryById(countryId);
+
+  if (title)
+    title.textContent = `${country?.flag || "🕊"} ${country?.shortName || countryId}`;
+
+  // Hedefin din profili + uygunluk sıralaması
+  const entries = state.faith.pool.map((envoy) => {
+    const s = faith.suitability(state, envoy.id, countryId);
+    const gate = faith.canSend(state, envoy.id, countryId);
+    return { envoy, s, gate };
+  });
+  entries.sort((a, b) => (b.s.score || 0) - (a.s.score || 0));
+
+  if (targetBox) {
+    const top = entries[0];
+    targetBox.innerHTML = `${escapeHtml(t("faith.targetDominant"))}: <strong>${escapeHtml(top?.s.targetDominant || "—")}</strong> · ${escapeHtml(t("faith.minSuit"))}: <strong>${faith.MIN_SUITABILITY}</strong>`;
+  }
+
+  if (list) {
+    list.innerHTML = entries
+      .map(({ envoy, s, gate }) => {
+        const ok = gate.ok;
+        return `<label class="envoy-option${ok ? "" : " bad"}">
+          <input type="radio" name="envoy-pick" value="${escapeHtml(envoy.id)}" ${ok ? "" : "disabled"} ${ok && entries.find((e) => e.gate.ok)?.envoy.id === envoy.id ? "checked" : ""} />
+          <span class="envoy-main">
+            <strong>${escapeHtml(envoy.name)}</strong>
+            <small>${escapeHtml(envoy.religion)} · ${escapeHtml(t("faith.skill"))} ${envoy.skill}</small>
+          </span>
+          <span class="envoy-score${ok ? "" : " low"}">${s.score}%</span>
+          <small class="envoy-why">${escapeHtml(
+            ok
+              ? t("faith.suitable")
+              : gate.error === "unsuitable"
+                ? t("faith.unsuitable")
+                : gate.error === "cooldown"
+                  ? t("faith.cooldown").replace("{n}", String(gate.remaining))
+                  : gate.error === "insufficient"
+                    ? t("dip.errInsufficient")
+                    : t("faith.unsuitable"),
+          )}</small>
+        </label>`;
+      })
+      .join("");
+  }
+
+  const anyOk = entries.some((e) => e.gate.ok);
+  if (confirm) confirm.disabled = !anyOk;
+  if (note) {
+    note.textContent = anyOk ? t("faith.envoyNote") : t("faith.noSuitable");
+    note.className = "war-intel-note" + (anyOk ? "" : " err");
+  }
+
+  if (typeof dialog?.showModal === "function") dialog.showModal();
+  else dialog?.setAttribute("open", "");
+}
+
+function closeEnvoy() {
+  const dialog = document.getElementById("envoy-dialog");
+  if (!dialog) return;
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+  envoyTargetCountryId = null;
+}
+
+function confirmEnvoy() {
+  const faith = globalThis.YeniUfuklarData.faith;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!faith || !state || !envoyTargetCountryId) return;
+  const picked = document.querySelector('input[name="envoy-pick"]:checked');
+  if (!picked) return showToast(i18n.t("faith.pickOne"), true);
+  const target = envoyTargetCountryId;
+
+  // FAZ C7 — oyuncu seçti ve onayladı: yalnız bu çağrı approved:true verir.
+  const res = faith.send(state, picked.value, target, { approved: true });
+  if (!res.ok) {
+    const note = document.getElementById("envoy-note");
+    const msg = i18n.t(
+      res.error === "unsuitable"
+        ? "faith.unsuitable"
+        : res.error === "cooldown"
+          ? "faith.cooldown"
+          : res.error === "insufficient"
+            ? "dip.errInsufficient"
+            : "faith.noSuitable",
+    );
+    if (note) {
+      note.textContent = msg;
+      note.className = "war-intel-note err";
+    }
+    showToast(msg, true);
+    return;
+  }
+  closeEnvoy();
+  addEvent(
+    "🕊",
+    `${res.envoy.name} → ${res.targetName}`,
+    `${i18n.t("faith.envoyEvent").replace("{s}", String(res.score)).replace("{g}", String(res.gain))}`,
+    "kultur",
+  );
+  playSfx("success");
+  showToast(res.toast);
+  syncAchievements();
+  render();
+  persistGame(false);
+}
+
 // ---- FAZ C6 — diplomasi yardımcıları ve yardım dialogu -------------------
 function dipError(errorKey) {
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -1455,6 +1600,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.war?.normalizeState(state);
   // FAZ C6 — diplomasi alanları (ilişki0-100, bayraklar)
   globalThis.YeniUfuklarData.diplomacy?.normalizeState(state);
+  // FAZ C7 — din/kültür profili ve görevli havuzu
+  globalThis.YeniUfuklarData.faith?.normalizeState(state);
   // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
   // bozuk olabilir; güvenli değerlere çek.
   if (
@@ -2183,6 +2330,13 @@ elements.alertsClear.addEventListener("click", () => {
   globalThis.YeniUfuklarData.alerts.clearHistory();
   renderAlerts();
 });
+
+// ---- FAZ C7 — din görevlisi dinleyicileri ---------------------------------
+document
+  .getElementById("envoy-confirm")
+  ?.addEventListener("click", confirmEnvoy);
+document.getElementById("envoy-cancel")?.addEventListener("click", closeEnvoy);
+document.getElementById("envoy-close")?.addEventListener("click", closeEnvoy);
 
 // ---- FAZ C6 — yardım dialogu dinleyicileri -------------------------------
 document.getElementById("aid-confirm")?.addEventListener("click", confirmAid);

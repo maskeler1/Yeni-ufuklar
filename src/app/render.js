@@ -315,6 +315,7 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="envoy" ${state.ended ? "disabled" : ""} title="${escapeHtml(t("faith.envoyNote"))}">🕊 ${escapeHtml(t("faith.envoyBtn"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(t("dip.aidNote"))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < 200 || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(t("dip.ambTitle"))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(t("dip.sanctionTitle"))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
@@ -1605,6 +1606,7 @@ function render() {
     renderMinistries();
     renderMilitary();
     renderWar();
+    renderFaith();
     renderRoutes();
     renderDashboard();
     renderTutorial();
@@ -1692,6 +1694,7 @@ function render() {
   renderMinistries();
   renderMilitary();
   renderWar();
+  renderFaith();
   renderRoutes();
   renderDashboard();
   renderTutorial();
@@ -1857,5 +1860,63 @@ function renderWar() {
   // Genişlikler CSSOM ile (CSP style-src 'self' → HTML style öznitesi yasak)
   list.querySelectorAll(".war-front-fill[data-value]").forEach((fill) => {
     fill.style.width = `${fill.dataset.value}%`;
+  });
+}
+
+// ---- FAZ C7 — Din & Kültür paneli -----------------------------------------
+function renderFaith() {
+  const box = document.getElementById("faith-body");
+  const panel = document.getElementById("faith-panel");
+  if (!box || !panel) return;
+  const faithApi = globalThis.YeniUfuklarData.faith;
+  if (!state || !faithApi) {
+    box.innerHTML = "";
+    panel.hidden = true;
+    return;
+  }
+  const p = faithApi.profile(state);
+  if (!p) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const t = globalThis.YeniUfuklarData.i18n.t;
+  const fmt = (n) => Number(n || 0).toLocaleString("tr-TR");
+
+  const dist = Object.entries(p.distribution || {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(
+      ([name, v]) =>
+        `<span class="faith-chip">${escapeHtml(name)} <strong>%${v}</strong></span>`,
+    )
+    .join("");
+
+  box.innerHTML = `
+    <div class="faith-head">
+      <span class="faith-mark" aria-hidden="true">🕌</span>
+      <span>
+        <strong>${escapeHtml(p.religion)}</strong>
+        <small>${escapeHtml(p.culture)}</small>
+      </span>
+    </div>
+    <div class="faith-bars">
+      <div class="faith-bar-row">
+        <span>${escapeHtml(t("faith.tolerance"))}</span>
+        <span class="faith-bar"><i data-value="${Math.round(p.tolerance)}"></i></span>
+        <strong>${Math.round(p.tolerance)}</strong>
+      </div>
+      <div class="faith-bar-row">
+        <span>${escapeHtml(t("faith.harmony"))}</span>
+        <span class="faith-bar"><i data-value="${Math.round(p.harmony)}"></i></span>
+        <strong>${Math.round(p.harmony)}</strong>
+      </div>
+    </div>
+    <div class="faith-dist">${dist || `<small>${escapeHtml(t("faith.noDist"))}</small>`}</div>
+    <p class="faith-note">${escapeHtml(t("faith.sentCount"))}: <strong>${fmt(p.sentCount)}</strong> · ${escapeHtml(t("faith.envoyBtn"))} → diplomasi kartları</p>
+  `;
+  // Genişlikler CSSOM ile (CSP style-src 'self' → HTML style öznitesi yasak)
+  box.querySelectorAll(".faith-bar i[data-value]").forEach((el) => {
+    el.style.width = `${el.dataset.value}%`;
   });
 }

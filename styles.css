@@ -2358,3 +2358,39 @@ h1 {
 .diplomacy-actions button[data-action="sanction"] { border-color: rgba(255,143,107,.35) !important; color: #ff8f6b !important; }
 .diplomacy-actions button[data-action="ambassador"] { border-color: rgba(127,212,255,.35) !important; color: #7fd4ff !important; }
 .diplomacy-actions button[data-action="normalize"] { border-color: rgba(232,220,174,.35) !important; color: #e8dcae !important; }
+
+/* ===== FAZ C7 — DİN / KÜLTÜR ===== */
+.faith-strip { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(127, 212, 255, .25); }
+.faith-body { display: grid; gap: 8px; margin-top: 8px; }
+.faith-head { display: flex; align-items: center; gap: 8px; }
+.faith-mark { font-size: 18px; }
+.faith-head strong { display: block; font-size: 11px; color: #7fd4ff; }
+.faith-head small { display: block; font-size: 8px; color: var(--muted); margin-top: 2px; }
+.faith-bars { display: grid; gap: 6px; }
+.faith-bar-row { display: grid; grid-template-columns: 78px 1fr 26px; align-items: center; gap: 6px; font-size: 8px; color: var(--muted); }
+.faith-bar-row strong { text-align: right; color: #fff; font-size: 9px; }
+.faith-bar { height: 7px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255,255,255,.05); overflow: hidden; }
+.faith-bar i { display: block; height: 100%; background: linear-gradient(90deg, rgba(127,212,255,.8), rgba(159,230,188,.8)); }
+.faith-dist { display: flex; flex-wrap: wrap; gap: 4px; }
+.faith-chip { padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; background: rgba(255,255,255,.04); font-size: 8px; color: var(--muted); }
+.faith-chip strong { color: #ffd9a0; }
+.faith-note { margin: 0; font-size: 8px; color: var(--muted); line-height: 1.5; }
+.faith-note strong { color: #7fd4ff; }
+.faith-target { padding: 8px; border: 1px solid rgba(127,212,255,.3); border-radius: 8px; background: rgba(127,212,255,.07); font-size: 9px; color: var(--muted); }
+.faith-target strong { color: #7fd4ff; }
+
+.envoy-list { display: grid; gap: 6px; }
+.envoy-option { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.03); cursor: pointer; }
+.envoy-option:has(input:checked) { border-color: rgba(127,212,255,.55); background: rgba(127,212,255,.09); }
+.envoy-option.bad { opacity: .55; cursor: not-allowed; }
+.envoy-option input { accent-color: #7fd4ff; }
+.envoy-main strong { display: block; font-size: 10px; color: #fff; }
+.envoy-main small { display: block; font-size: 8px; color: var(--muted); margin-top: 2px; }
+.envoy-score { font-size: 13px; font-weight: 800; color: #9fe6bc; }
+.envoy-score.low { color: #ff8f6b; }
+.envoy-why { grid-column: 1 / -1; font-size: 8px; color: var(--muted); }
+.envoy-option.bad .envoy-why { color: #ff8f6b; }
+
+@media (max-width: 700px) {
+  .faith-bar-row { grid-template-columns: 66px 1fr 24px; }
+}
