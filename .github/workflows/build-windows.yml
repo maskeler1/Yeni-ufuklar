@@ -171,50 +171,63 @@ jobs:
           }
           Log "süreç yaşıyor: name=$($alive.ProcessName) title='$($alive.MainWindowTitle)'"
 
-          # Pencere başlığını60 sn boyunca ARA — ve her adımı kaydet.
-          $deadline = (Get-Date).AddSeconds(60)
+          # Portable exe bir LAUNCHER'dır: gerçek pencereyi açan Electron
+          # ana süreci farklı bir PID'de olabilir. Bu yüzden pencere, BAŞLIK
+          # üzerinden aranır (yalnızca başlatılan PID'e bakılmaz).
+          $deadline = (Get-Date).AddSeconds(90)
           $title = ''
+          $windowPid = 0
           $tick = 0
           while ((Get-Date) -lt $deadline) {
             $tick++
-            $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-            if (-not $p) { Log "FATAL: süreç yok oldu (tick=$tick)"; break }
-            if ($p.MainWindowTitle) { $title = $p.MainWindowTitle; Log "başlık bulundu (tick=$tick): '$title'"; break }
+            $cand = Get-Process | Where-Object {
+              $_.MainWindowTitle -and ($_.ProcessName -match 'NOVA' -or $_.MainWindowTitle -match 'NOVA')
+            } | Select-Object -First 1
+            if ($cand) {
+              $title = $cand.MainWindowTitle
+              $windowPid = $cand.Id
+              Log "başlık bulundu (tick=$tick): pid=$windowPid title='$title'"
+              break
+            }
             if ($tick % 5 -eq 0) {
               $others = Get-Process | Where-Object { $_.MainWindowTitle } |
                 ForEach-Object { "$($_.ProcessName)[$($_.Id)]='$($_.MainWindowTitle)'" }
-              Log "tick=$tick henüz başlık yok · pencereli süreçler: $($others -join '; ')"
+              Log "tick=$tick henüz NOVA başlığı yok · pencereli süreçler: $($others -join '; ')"
             }
             Start-Sleep -Seconds 2
           }
 
-          if (-not $title) {
-            Log "FATAL:60 sn içinde pencere başlığı bulunamadı"
-            Get-Process | Select-Object ProcessName, Id, MainWindowTitle |
-              Format-Table -AutoSize | Out-String | Add-Content $diag -Encoding utf8
-            throw "Ana pencere açılmadı veya başlık okunamadı (60 sn)"
-          }
-
           # BAŞLIK HER DURUMDA kaydedilir (eşleşmese bile kanıt kalsın).
-          "$title" | Out-File (Join-Path $env:NOVA_LOG_DIR 'window-title.txt') -Encoding utf8
+          if ($title) { "$title" | Out-File (Join-Path $env:NOVA_LOG_DIR 'window-title.txt') -Encoding utf8 }
+          if (-not $title) {
+            Log "FATAL:90 sn içinde NOVA pencere başlığı bulunamadı"
+            Get-Process | Where-Object { $_.MainWindowTitle } |
+              Select-Object ProcessName, Id, MainWindowTitle |
+              Format-Table -AutoSize | Out-String | Add-Content $diag -Encoding utf8
+            throw "Ana pencere açılmadı veya NOVA başlığı okunamadı (90 sn)"
+          }
           if ($title -notmatch 'NOVA') {
             Log "FATAL: başlık NOVA taşımıyor: '$title'"
             throw "Pencere başlığı NOVA taşımıyor: '$title'"
           }
-          Log "OK pencere başlığı: $title"
+          Log "OK pencere başlığı: $title (pid=$windowPid)"
 
-          # Kontrollü kapatma
-          $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-          if ($p) {
-            try { $p.CloseMainWindow() | Out-Null; Log "kapatma isteği gönderildi" }
-            catch { Log "CloseMainWindow başarısız: $($_.Exception.Message)" }
-            Start-Sleep -Seconds 5
-            $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-            if ($p) { Log "hâlâ çalışıyor - Stop-Process"; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          # Kontrollü kapatma — pencereyi açan süreç kapatılır.
+          $targets = @($windowPid, $proc.Id) | Where-Object { $_ } | Select-Object -Unique
+          foreach ($tid in $targets) {
+            $p = Get-Process -Id $tid -ErrorAction SilentlyContinue
+            if (-not $p) { continue }
+            try { if ($p.CloseMainWindow()) { Log "kapatma isteği gönderildi pid=$tid" } }
+            catch { Log "CloseMainWindow başarısız pid=$tid : $($_.Exception.Message)" }
           }
-          Start-Sleep -Seconds 2
-          $still = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-          if ($still) { Log "FATAL: uygulama kapatılamadı"; throw "Uygulama kapatılamadı" }
+          Start-Sleep -Seconds 6
+          foreach ($tid in $targets) {
+            $p = Get-Process -Id $tid -ErrorAction SilentlyContinue
+            if ($p) { Log "hâlâ çalışıyor - Stop-Process pid=$tid"; Stop-Process -Id $tid -Force -ErrorAction SilentlyContinue }
+          }
+          Start-Sleep -Seconds 3
+          $left = @($targets | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+          if ($left.Count -gt 0) { Log "FATAL: kapatılamayan süreçler: $($left -join ',')"; throw "Uygulama kapatılamadı: $($left -join ',')" }
           Log "OK uygulama kontrollü biçimde kapatıldı"
 
       - name: Upload logs on failure

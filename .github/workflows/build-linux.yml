@@ -173,28 +173,36 @@ jobs:
           fi
           log "OK süreç yaşıyor"
 
+          # Pencere BAŞLIĞI "NOVA" içerecene kadar bekle. İlk boş olmayan
+          # başlıkta durmak yanlıştır: Electron önce uygulama adını ("nova")
+          # gösterebilir, HTML başlığı sonra yerleşir.
           TITLE=""; WID=""
-          for i in $(seq 1 25); do
+          for i in $(seq 1 30); do
             if ! kill -0 "$XVFB_PID" 2>/dev/null; then
               log "FATAL: Xvfb beklenmedik şekilde kapandı (i=$i)"
               cat "$NOVA_LOG_DIR/xvfb.log" | tee -a "$DIAG"
               kill "$APP_PID" 2>/dev/null || true
               exit 1
             fi
-            WID="$(xdotool search --name 'NOVA' 2>/dev/null | head -n1 || true)"
-            if [ -n "$WID" ]; then
-              TITLE="$(xdotool getwindowname "$WID" 2>/dev/null || true)"
-              if [ -n "$TITLE" ]; then log "başlık bulundu (i=$i): '$TITLE'"; break; fi
-            fi
+            # Tüm aday pencereleri tara; "NOVA" içeren ilkini seç.
+            for wid in $(xdotool search --name 'NOVA' 2>/dev/null || true); do
+              nm="$(xdotool getwindowname "$wid" 2>/dev/null || true)"
+              if [ -n "$nm" ]; then
+                log "aday pencere: wid=$wid title='$nm'"
+                case "$nm" in
+                  *NOVA*) TITLE="$nm"; WID="$wid"; break 2 ;;
+                esac
+              fi
+            done
             if [ $((i % 5)) -eq 0 ]; then
-              N="$(xdotool search --name '.' 2>/dev/null | wc -l)"
-              log "i=$i henüz başlık yok · X pencere sayısı=$N · süreç ayakta=$(kill -0 "$APP_PID" 2>/dev/null && echo evet || echo hayır)"
+              ALL="$(xdotool search --name '.' 2>/dev/null | while read -r w; do xdotool getwindowname "$w" 2>/dev/null; done | tr '\n' '|' )"
+              log "i=$i henüz NOVA başlığı yok · pencereler: ${ALL:-yok} · süreç ayakta=$(kill -0 "$APP_PID" 2>/dev/null && echo evet || echo hayır)"
             fi
             sleep 2
           done
 
           if [ -z "$TITLE" ]; then
-            log "FATAL:50 sn içinde NOVA penceresi bulunamadı"
+            log "FATAL:60 sn içinde NOVA pencere başlığı bulunamadı"
             log "--- X pencere ağacı ---"
             command -v xwininfo >/dev/null 2>&1 && xwininfo -root -tree 2>&1 | head -40 | tee -a "$DIAG"
             log "--- süreçler ---"
