@@ -67,14 +67,15 @@ jobs:
       - name: Install desktop runtime dependencies
         run: |
           # libfuse2: AppImage'ın çalışması için zorunlu (Ubuntu24.04'te yok).
-          sudo apt-get install -y libfuse2t64 libfuse2 2>/dev/null || \
-            sudo apt-get install -y libfuse2
+          sudo apt-get install -y libfuse2t64 2>/dev/null || \
+            sudo apt-get install -y libfuse2 2>/dev/null || \
+            echo "UYARI: libfuse2 kurulamadı — çalıştırma adımı net hata verecek"
           sudo apt-get install -y \
-            xvfb xdotool \
+            xvfb xdotool fluxbox x11-utils dbus-x11 \
             libgtk-3-0 libnotify4 libnss3 libxss1 libgbm1 libxtst6 \
             libasound2t64 libasound2-dev || \
           sudo apt-get install -y \
-            xvfb xdotool \
+            xvfb xdotool fluxbox x11-utils dbus-x11 \
             libgtk-3-0 libnotify4 libnss3 libxss1 libgbm1 libxtst6 libasound2
 
       - name: Install Node dependencies
@@ -123,108 +124,118 @@ jobs:
       # ── Gerçek açılış: Xvfb altında süreç + pencere başlığı + kontrollü kapatma ─
       - name: Launch AppImage and verify main window
         run: |
+          DIAG="$NOVA_LOG_DIR/launch-diag.txt"
+          log() { echo "$(date -Is) $*" | tee -a "$DIAG"; }
+          mkdir -p "$NOVA_LOG_DIR"
+          echo "=== NOVA Linux launch diagnostics ===" > "$DIAG"
+
           APPIMAGE="$(ls dist/*.AppImage | head -n1)"
           chmod +x "$APPIMAGE"
+          log "appimage=$APPIMAGE"
 
-          # FUSE yoksa AppImage hiç açılmaz → önceden doğrula.
           if ! ldconfig -p 2>/dev/null | grep -q 'libfuse.so.2'; then
             if [ ! -e /usr/lib/x86_64-linux-gnu/libfuse.so.2 ] && [ ! -e /lib/x86_64-linux-gnu/libfuse.so.2 ]; then
-              echo "HATA: libfuse2 kurulu değil — AppImage çalıştırılamaz"
-              ldconfig -p | grep -i fuse || echo "(fuse bulunamadı)"
-              exit 1
+              log "FATAL: libfuse2 kurulu değil"; exit 1
             fi
           fi
-          echo "OK libfuse2 mevcut"
+          log "OK libfuse2 mevcut"
 
           export DISPLAY=:99
           Xvfb :99 -screen 0 1440x960x24 > "$NOVA_LOG_DIR/xvfb.log" 2>&1 &
           XVFB_PID=$!
           sleep 3
           if ! kill -0 "$XVFB_PID" 2>/dev/null; then
-            echo "HATA: Xvfb başlatılamadı"
-            cat "$NOVA_LOG_DIR/xvfb.log"
-            exit 1
+            log "FATAL: Xvfb başlatılamadı"; cat "$NOVA_LOG_DIR/xvfb.log"; exit 1
           fi
-          echo "OK Xvfb pid=$XVFB_PID"
+          log "OK Xvfb pid=$XVFB_PID"
 
-          # chrome-sandbox CI'da setuid gerektirir → --no-sandbox
-          "$APPIMAGE" --no-sandbox > "$NOVA_LOG_DIR/app.log" 2>&1 &
+          if command -v xdpyinfo >/dev/null 2>&1; then
+            if xdpyinfo -display :99 >/dev/null 2>&1; then log "OK xdpyinfo yanıt veriyor"
+            else log "UYARI: xdpyinfo yanıt vermiyor"; fi
+          fi
+
+          fluxbox > "$NOVA_LOG_DIR/fluxbox.log" 2>&1 &
+          WM_PID=$!
+          sleep 2
+          if kill -0 "$WM_PID" 2>/dev/null; then log "OK fluxbox pid=$WM_PID"
+          else log "UYARI: fluxbox başlatılamadı"; fi
+
+          "$APPIMAGE" --no-sandbox --disable-gpu > "$NOVA_LOG_DIR/app.log" 2>&1 &
           APP_PID=$!
-          echo "OK süreç başlatıldı: pid=$APP_PID"
+          log "uygulama başlatıldı pid=$APP_PID"
 
-          # Sürecin gerçekten başladığını doğrula
           sleep 8
           if ! kill -0 "$APP_PID" 2>/dev/null; then
-            echo "HATA: uygulama süreci başladıktan sonra kapandı (çökme)"
-            echo "--- app.log ---"; cat "$NOVA_LOG_DIR/app.log"
+            log "FATAL: süreç8 sn içinde kapandı (çökme)"
+            cat "$NOVA_LOG_DIR/app.log" | tee -a "$DIAG"
+            kill "$XVFB_PID" "$WM_PID" 2>/dev/null || true
             exit 1
           fi
-          echo "OK süreç çalışıyor: pid=$APP_PID"
+          log "OK süreç yaşıyor"
 
-          # Ana pencere + NOVA başlığı
-          TITLE=""
+          TITLE=""; WID=""
           for i in $(seq 1 25); do
+            if ! kill -0 "$XVFB_PID" 2>/dev/null; then
+              log "FATAL: Xvfb beklenmedik şekilde kapandı (i=$i)"
+              cat "$NOVA_LOG_DIR/xvfb.log" | tee -a "$DIAG"
+              kill "$APP_PID" 2>/dev/null || true
+              exit 1
+            fi
             WID="$(xdotool search --name 'NOVA' 2>/dev/null | head -n1 || true)"
             if [ -n "$WID" ]; then
               TITLE="$(xdotool getwindowname "$WID" 2>/dev/null || true)"
-              [ -n "$TITLE" ] && break
+              if [ -n "$TITLE" ]; then log "başlık bulundu (i=$i): '$TITLE'"; break; fi
+            fi
+            if [ $((i % 5)) -eq 0 ]; then
+              N="$(xdotool search --name '.' 2>/dev/null | wc -l)"
+              log "i=$i henüz başlık yok · X pencere sayısı=$N · süreç ayakta=$(kill -0 "$APP_PID" 2>/dev/null && echo evet || echo hayır)"
             fi
             sleep 2
           done
 
           if [ -z "$TITLE" ]; then
-            echo "HATA: NOVA penceresi bulunamadı (50 sn)"
-            echo "--- pencere listesi ---"
-            xdotool search --name '.' 2>/dev/null | while read -r w; do
-              echo "  $w: $(xdotool getwindowname "$w" 2>/dev/null)"
-            done || true
-            echo "--- app.log ---"; cat "$NOVA_LOG_DIR/app.log"
-            kill "$APP_PID" 2>/dev/null || true
-            kill "$XVFB_PID" 2>/dev/null || true
+            log "FATAL:50 sn içinde NOVA penceresi bulunamadı"
+            log "--- X pencere ağacı ---"
+            command -v xwininfo >/dev/null 2>&1 && xwininfo -root -tree 2>&1 | head -40 | tee -a "$DIAG"
+            log "--- süreçler ---"
+            ps aux | grep -iE "nova|electron" | grep -v grep | tee -a "$DIAG" || true
+            log "--- app.log ---"
+            cat "$NOVA_LOG_DIR/app.log" | tee -a "$DIAG"
+            kill "$APP_PID" "$WM_PID" "$XVFB_PID" 2>/dev/null || true
             exit 1
           fi
 
-          case "$TITLE" in
-            *NOVA*) echo "OK pencere başlığı: $TITLE" ;;
-            *)
-              echo "HATA: pencere başlığı NOVA taşımıyor: '$TITLE'"
-              kill "$APP_PID" 2>/dev/null || true
-              kill "$XVFB_PID" 2>/dev/null || true
-              exit 1 ;;
-          esac
           echo "$TITLE" > "$NOVA_LOG_DIR/window-title.txt"
+          case "$TITLE" in
+            *NOVA*) log "OK pencere başlığı: $TITLE" ;;
+            *) log "FATAL: başlık NOVA taşımıyor: '$TITLE'"; kill "$APP_PID" "$WM_PID" "$XVFB_PID" 2>/dev/null || true; exit 1 ;;
+          esac
 
-          # Kontrollü kapatma
           xdotool windowclose "$WID" 2>/dev/null || kill "$APP_PID" 2>/dev/null || true
           sleep 5
           if kill -0 "$APP_PID" 2>/dev/null; then
-            echo "Not: süreç hâlâ ayakta - SIGTERM"
-            kill "$APP_PID" 2>/dev/null || true
-            sleep 3
+            log "SIGTERM"; kill "$APP_PID" 2>/dev/null || true; sleep 3
           fi
           if kill -0 "$APP_PID" 2>/dev/null; then
-            echo "Not: SIGTERM yetersiz - SIGKILL"
-            kill -9 "$APP_PID" 2>/dev/null || true
+            log "SIGKILL"; kill -9 "$APP_PID" 2>/dev/null || true; sleep 2
           fi
-          sleep 2
           if kill -0 "$APP_PID" 2>/dev/null; then
-            echo "HATA: uygulama kapatılamadı"
-            kill "$XVFB_PID" 2>/dev/null || true
+            log "FATAL: uygulama kapatılamadı"
+            kill "$WM_PID" "$XVFB_PID" 2>/dev/null || true
             exit 1
           fi
-          echo "OK uygulama kontrollü biçimde kapatıldı"
+          log "OK uygulama kontrollü biçimde kapatıldı"
 
-          # Çökme/hata günlüğü incelemesi: Electron fatal sinyal/çökme satırı yok
-          if grep -qiE "Traceback|segmentation fault|FATAL|UnhandledPromiseRejection" "$NOVA_LOG_DIR/app.log"; then
-            echo "HATA: günlükte çökme belirtisi var"
-            cat "$NOVA_LOG_DIR/app.log"
-            kill "$XVFB_PID" 2>/dev/null || true
+          if grep -qiE "segmentation fault|FATAL|Cannot find module|UnhandledPromiseRejection" "$NOVA_LOG_DIR/app.log"; then
+            log "FATAL: günlükte çökme belirtisi"
+            cat "$NOVA_LOG_DIR/app.log" | tee -a "$DIAG"
+            kill "$WM_PID" "$XVFB_PID" 2>/dev/null || true
             exit 1
           fi
-          echo "OK günlükte çökme belirtisi yok"
+          log "OK günlükte çökme belirtisi yok"
 
-          kill "$XVFB_PID" 2>/dev/null || true
-          echo "OK AppImage açılış testi tamamlandı"
+          kill "$WM_PID" "$XVFB_PID" 2>/dev/null || true
+          log "OK AppImage açılış testi tamamlandı"
 
       - name: Upload logs on failure
         if: failure()
