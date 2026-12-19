@@ -173,10 +173,20 @@
   }
 
   function countryNameOf(countryId, lang) {
-    const c = data.world?.COUNTRIES?.[countryId];
-    if (!c) return countryId;
-    if (lang === "en") return c.name ?? countryId;
-    return c.nameTR ?? c.name ?? countryId;
+    if (!countryId) return "";
+    // 1) Slug listesi (data.countries — oynanabilir/rakip ülkeler).
+    const slug = data.countries?.find?.((x) => x.id === countryId);
+    if (slug) return slug.shortName ?? slug.name ?? countryId;
+    // 2) slug → ISO3 → dünya listesi (COUNTRIES bir dizi, anahtarı ISO3).
+    const iso =
+      data.war?.isoFor?.(countryId) ??
+      (/^[A-Z]{3}$/.test(countryId) ? countryId : null);
+    const c = iso ? data.world?.COUNTRIES?.find?.((x) => x.id === iso) : null;
+    if (c)
+      return lang === "en"
+        ? (c.name ?? countryId)
+        : (c.nameTR ?? c.name ?? countryId);
+    return countryId;
   }
 
   // ------------------------------------------------------------------ TETİK

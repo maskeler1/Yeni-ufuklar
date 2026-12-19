@@ -36,8 +36,15 @@
     }
     const rival = (state?.rivals ?? []).find((r) => r.id === countryId);
     if (rival?.name) return rival.name;
-    const dip = (state?.diplomacy ?? []).find((d) => d.countryId === countryId);
-    if (dip) return countryId;
+    // Slug listesi (oynanabilir/rakip ülkeler) → kısa ad.
+    const slug = data.countries?.find?.((x) => x.id === countryId);
+    if (slug) return slug.shortName ?? slug.name ?? countryId;
+    // slug → ISO3 → dünya listesi (COUNTRIES bir dizi, anahtarı ISO3).
+    const iso =
+      data.war?.isoFor?.(countryId) ??
+      (/^[A-Z]{3}$/.test(countryId) ? countryId : null);
+    const w = iso ? data.world?.COUNTRIES?.find?.((x) => x.id === iso) : null;
+    if (w) return w.nameTR ?? w.name ?? countryId;
     return countryId;
   }
 
@@ -62,13 +69,15 @@
       : [];
     if (wars.length) {
       const w = wars[0];
+      const sideA = countryNameOf(state, w.attackerId) || "?";
+      const sideB = countryNameOf(state, w.defenderId) || "?";
       out.push({
         category: "savas",
         countryId: w.attackerId ?? w.defenderId ?? null,
         text:
           langOf() === "en"
-            ? `War continues: ${w.attackerId ?? "?"} vs ${w.defenderId ?? "?"} (day ${w.day ?? state.day}).`
-            : `Savaş sürüyor: ${w.attackerId ?? "?"} — ${w.defenderId ?? "?"} (${w.day ?? state.day}. gün).`,
+            ? `War continues: ${sideA} vs ${sideB} (day ${w.day ?? state.day}).`
+            : `Savaş sürüyor: ${sideA} — ${sideB} (${w.day ?? state.day}. gün).`,
       });
     }
 
@@ -107,22 +116,25 @@
     const ally = dip.find((d) => d.alliance);
     const enemy = dip.find((d) => d.relation <= 10);
     if (ally) {
+      const allyName = countryNameOf(state, ally.countryId) || ally.countryId;
       out.push({
         category: "diplomasi",
         countryId: ally.countryId,
         text:
           langOf() === "en"
-            ? `Alliance confirmed with ${ally.countryId}.`
-            : `${ally.countryId} ile ittifak teyit edildi.`,
+            ? `Alliance confirmed with ${allyName}.`
+            : `${allyName} ile ittifak teyit edildi.`,
       });
     } else if (enemy) {
+      const enemyName =
+        countryNameOf(state, enemy.countryId) || enemy.countryId;
       out.push({
         category: "diplomasi",
         countryId: enemy.countryId,
         text:
           langOf() === "en"
-            ? `Relations with ${enemy.countryId} hit a low (${enemy.relation}).`
-            : `${enemy.countryId} ile ilişkiler dibe vurdu (${enemy.relation}).`,
+            ? `Relations with ${enemyName} hit a low (${enemy.relation}).`
+            : `${enemyName} ile ilişkiler dibe vurdu (${enemy.relation}).`,
       });
     }
 

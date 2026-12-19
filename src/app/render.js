@@ -2000,7 +2000,13 @@ function renderDisaster() {
       <span>${escapeHtml(t("disaster.severity"))}: <strong>${report.severity}/3</strong></span>
     </div>
     <p class="faith-note">${escapeHtml(t("disaster.ministries"))}: <strong>${escapeHtml(
-      (report.ministries ?? []).join(", ") || "—",
+      (report.ministries ?? [])
+        .map((m) => {
+          const key = `expertise.${m}`;
+          const label = t(key);
+          return label === key ? m : label;
+        })
+        .join(", ") || "—",
     )}</strong> · ${escapeHtml(t("disaster.response"))}: <strong>%${
       Number.isFinite(report.responseScore) ? report.responseScore : 0
     }</strong></p>

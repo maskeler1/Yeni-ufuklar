@@ -2197,8 +2197,10 @@ h1 {
 /* ===== FAZ C3 — Askeri güç paneli ===== */
 .mil-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px 8px;
+  /* auto-fit + min66px: dar panelde sütun sayısı içerik sığar;
+     büyük rakamlar (180.264) kırpılmaz. */
+  grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  gap: 6px;
   margin-bottom: 10px;
 }
 .mil-stats > div {

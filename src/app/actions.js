@@ -1625,7 +1625,16 @@ function openDisaster() {
         ? `${active.left}/${active.reconstructionDays} ${t("disaster.days")}`
         : `${report.reconstructionDays} ${t("disaster.days")}`,
     ],
-    ["disaster.ministries", report.ministries.join(", ")],
+    [
+      "disaster.ministries",
+      (report.ministries ?? [])
+        .map((m) => {
+          const key = `expertise.${m}`;
+          const label = t(key);
+          return label === key ? m : label;
+        })
+        .join(", ") || "—",
+    ],
     ["disaster.response", `%${report.responseScore} (${report.appointed})`],
   ];
   if (box) {
