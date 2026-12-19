@@ -122,6 +122,14 @@ jobs:
           echo "OK SHA-256: $SHA256"
 
       # ── Gerçek açılış: Xvfb altında süreç + pencere başlığı + kontrollü kapatma ─
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: NOVA-Linux
+          path: dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Launch AppImage and verify main window
         run: |
           DIAG="$NOVA_LOG_DIR/launch-diag.txt"
