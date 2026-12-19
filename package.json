@@ -57,7 +57,8 @@
       "manifest.webmanifest",
       "service-worker.js",
       "pwa.js",
-      "preload.cjs"
+      "preload.cjs",
+      "electron/**/*"
     ],
     "win": {
       "target": [
