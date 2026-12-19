@@ -235,6 +235,29 @@ test("sanitizeState bilinmeyen anahtarları siler", () => {
   assert.equal(out.money, 790);
 });
 
+test("SANITIZE limitleri tanımlı ve uygulanır", () => {
+  assert.equal(data.SANITIZE.MONEY_CAP, 10_000_000);
+  assert.equal(data.SANITIZE.BUILDING_CAP, 10_000);
+  // Bina sınırı sanitizeState tarafından gerçekten uygulanır
+  const out = data.sanitizeState(
+    freshState({ industry: data.SANITIZE.BUILDING_CAP + 500, farms: -3 }),
+  );
+  assert.equal(out.industry, data.SANITIZE.BUILDING_CAP);
+  assert.equal(out.farms, 0);
+  // validateSave sayısal alanları 0..1_000_000_000 aralığında ister
+  // (sanitizeState'in BUILDING_CAP tavanı daha sıkıdır).
+  const ok = validSave({
+    state: minimalState({ industry: data.SANITIZE.BUILDING_CAP }),
+  });
+  assert.equal(data.validateSave(ok), true);
+  const bad = validSave({
+    state: minimalState({ industry: 1_000_000_001 }),
+  });
+  assert.equal(data.validateSave(bad), false);
+  const negative = validSave({ state: minimalState({ farms: -1 }) });
+  assert.equal(data.validateSave(negative), false);
+});
+
 test("sanitizeState C7-C14 modül anahtarlarını korur", () => {
   const critical = [
     "faith",

@@ -143,6 +143,67 @@ test("bestFor dönem eşleşmesinde skoru döner", () => {
   );
 });
 
+test("hashString deterministik ve girdiye duyarlı", () => {
+  const a = CH.hashString("daily:2026-12-12");
+  const b = CH.hashString("daily:2026-12-12");
+  const c = CH.hashString("weekly:2026-12-12");
+  assert.equal(a, b); // aynı girdi → aynı hash
+  assert.notEqual(a, c); // farklı girdi → farklı hash
+  assert.equal(typeof a, "number");
+  assert.ok(Number.isFinite(a));
+  // Boş girdi de geçerli hash üretir
+  assert.equal(typeof CH.hashString(""), "number");
+  assert.equal(CH.hashString(""), CH.hashString(""));
+});
+
+test("mulberry32 aynı tohumdan aynı diziyi üretir", () => {
+  const draw = (seed) => {
+    const rnd = CH.mulberry32(seed);
+    return [rnd(), rnd(), rnd(), rnd()];
+  };
+  const first = draw(12345);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(first)),
+    JSON.parse(JSON.stringify(draw(12345))),
+  );
+  assert.notDeepEqual(
+    JSON.parse(JSON.stringify(first)),
+    JSON.parse(JSON.stringify(draw(54321))),
+  );
+  for (const value of first) {
+    assert.ok(value >= 0 && value < 1, `aralık dışı: ${value}`);
+  }
+  // Bozuk tohum çökmez
+  const rnd = CH.mulberry32(NaN);
+  assert.ok(rnd() >= 0 && rnd() < 1);
+});
+
+test("getBest dönem için kayıtlı skoru okur", () => {
+  const storage = makeStorage();
+  const R = loadData(storage);
+  const C = R.challenge;
+  const id = C.dailyId(NOW);
+  assert.equal(C.getBest("daily", NOW), null); // kayıt yok
+
+  assert.equal(C.submit("daily", id, 750), true);
+  assert.equal(C.getBest("daily", NOW), 750);
+
+  // Daha kötü skor kaydedilmez
+  assert.equal(C.submit("daily", id, 400), false);
+  assert.equal(C.getBest("daily", NOW), 750);
+
+  // Daha iyi skor günceller
+  assert.equal(C.submit("daily", id, 900), true);
+  assert.equal(C.getBest("daily", NOW), 900);
+
+  // Farklı dönem (haftalık) için kayıt yok
+  assert.equal(C.getBest("weekly", NOW), null);
+  // Bozuk depolama → null
+  storage.setItem(C.STORAGE_KEY, "{bozuk");
+  const R2 = loadData(storage);
+  assert.equal(R2.challenge.getBest("daily", NOW), null);
+});
+
 test("skor deposu yerel depolamaya yazılır", () => {
   const storage = makeStorage();
   const R = loadData(storage);
