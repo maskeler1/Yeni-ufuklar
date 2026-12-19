@@ -1812,6 +1812,15 @@ function confirmAid() {
   persistGame(false);
 }
 
+// FAZ C14 — Tek yuva + dakikalık yedek kayıt.
+// Arayüzde yuva seçici yoktur: oyun her zaman birincil yuvaya yazılır ve
+// her kayıtta yedek yuva da güncellenir. Eski çoklu yuvalar (2/3/auto)
+// açılışta birinciye göç ettirilir.
+const SINGLE_SLOT = "1";
+const BACKUP_SLOT = "auto";
+const LEGACY_SLOTS = ["2", "3", "auto"];
+const AUTO_SAVE_MS = 60_000;
+
 function desktopSaveAvailable() {
   return Boolean(window.yeniUfuklarStorage);
 }
@@ -1837,20 +1846,18 @@ async function writeSave(slot, raw) {
 }
 
 function currentSaveKey() {
-  return `${SAVE_KEY}-slot-${elements.saveSlot.value}`;
+  return `${SAVE_KEY}-slot-${SINGLE_SLOT}`;
 }
 
 function hasSavedGame() {
   try {
     // Senkron ucuz yoklama (existsSync); içerik doğrulaması yüklemede.
     if (desktopSaveAvailable())
-      return window.yeniUfuklarStorage.hasSync(elements.saveSlot.value);
+      return window.yeniUfuklarStorage.hasSync(SINGLE_SLOT);
     return Boolean(
-      window.localStorage.getItem(
-        `${SAVE_KEY}-slot-${elements.saveSlot.value}`,
-      ) ||
-      (elements.saveSlot.value === "1" &&
-        window.localStorage.getItem(SAVE_KEY)),
+      window.localStorage.getItem(`${SAVE_KEY}-slot-${SINGLE_SLOT}`) ||
+      // Eski (yuvasız) kayıt anahtarı da birincil sayılır.
+      window.localStorage.getItem(SAVE_KEY),
     );
   } catch (error) {
     return false;
@@ -1874,6 +1881,53 @@ function buildSavePayload() {
   );
 }
 
+// Gösterge için saat damgası (dakikalık otomatik kaydın ne zaman
+// tazelendiğini görür).
+function saveClock() {
+  const d = new Date();
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+// Eski çoklu yuvaları (2/3/auto) tek yuvaya göç ettirir. Birincil doluysa
+// hiçbir şey yapmaz; yalnız boşsa en güncel eski kaydı birinciye taşır.
+async function migrateLegacySaves() {
+  try {
+    if (await readSave(SINGLE_SLOT)) return;
+    let best = null;
+    let bestAt = "";
+    for (const slot of LEGACY_SLOTS) {
+      const raw = await readSave(slot);
+      if (!raw) continue;
+      let at = "";
+      try {
+        at = String(JSON.parse(raw).savedAt || "");
+      } catch {
+        at = "";
+      }
+      if (at >= bestAt) {
+        bestAt = at;
+        best = raw;
+      }
+    }
+    if (best) await writeSave(SINGLE_SLOT, best);
+  } catch (error) {
+    console.error("Kayıt göçü yapılamadı.", error);
+  }
+}
+
+// FAZ C14 — Her60 saniyede sessiz kayıt (yedekleme). Yalnız oyun
+// başlamışsa çalışır; sayfa kapanışı için ayrı pagehide kaydı vardır.
+let autoSaveTimer = null;
+function startAutoSave() {
+  if (autoSaveTimer) return;
+  autoSaveTimer = setInterval(() => {
+    if (!state) return;
+    persistGame(false);
+  }, AUTO_SAVE_MS);
+}
+
 async function persistGame(showNotice = true) {
   if (!state) {
     if (showNotice) showToast("Kaydedilecek bir oyun bulunamadı.", true);
@@ -1881,12 +1935,12 @@ async function persistGame(showNotice = true) {
   }
   try {
     const payload = buildSavePayload();
-    await writeSave(elements.saveSlot.value, payload);
-    // Güvenlik kopyası: her kayıtla birlikte otomatik yuva da güncellenir.
-    if (elements.saveSlot.value !== "auto") await writeSave("auto", payload);
+    await writeSave(SINGLE_SLOT, payload);
+    // Yedek: her kayıtta yedek yuva da tazelenir (bkz. AUTO_SAVE_MS).
+    await writeSave(BACKUP_SLOT, payload);
     saveWarningShown = false;
     elements.loadButton.disabled = false;
-    elements.saveIndicator.textContent = `✓ Y${elements.saveSlot.value} · GÜN ${String(state.day).padStart(2, "0")}`;
+    elements.saveIndicator.textContent = `✓ GÜN ${String(state.day).padStart(2, "0")} · ${saveClock()}`;
     if (showNotice) {
       playSfx("success");
       showToast("Oyunun bu cihazda kaydedildi.");
@@ -2000,35 +2054,26 @@ function applyLoadedGame(saved) {
 async function loadGame() {
   taxDraft = null;
   openMinistry = null;
-  const slot = elements.saveSlot.value;
   let outcome;
   try {
-    outcome = parseSave(await readSave(slot));
+    outcome = parseSave(await readSave(SINGLE_SLOT));
   } catch (error) {
     console.error("Kayıt okunamadı.", error);
     outcome = { error: "parse" };
   }
   if (outcome.saved) return applyLoadedGame(outcome.saved);
-  if (outcome.error === "missing")
-    return showToast("Bu cihazda kayıtlı oyun bulunamadı.", true);
 
-  // Geçersiz/imzasız kayıt: nazik hata + mümkünse otomatik yuvaya düş.
-  if (slot !== "auto") {
-    let autoOutcome;
-    try {
-      autoOutcome = parseSave(await readSave("auto"));
-    } catch (error) {
-      autoOutcome = { error: "parse" };
-    }
-    if (autoOutcome.saved) {
-      elements.saveSlot.value = "auto";
-      applyLoadedGame(autoOutcome.saved);
-      showToast(
-        "Kayıt doğrulanamadı veya bozuk; otomatik yuvadaki son kayıt yükleniyor.",
-        true,
-      );
-      return;
-    }
+  // Birincil yok ya da doğrulanamadı → yedek yuvaya düş.
+  let backupOutcome;
+  try {
+    backupOutcome = parseSave(await readSave(BACKUP_SLOT));
+  } catch (error) {
+    backupOutcome = { error: "parse" };
+  }
+  if (backupOutcome.saved) {
+    applyLoadedGame(backupOutcome.saved);
+    showToast("Kayıt doğrulanamadı veya bozuk; yedek kaydı yükleniyor.", true);
+    return;
   }
   if (outcome.error === "size")
     return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
@@ -2063,7 +2108,7 @@ function exportGame() {
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = `yeni-ufuklar-kayit-${elements.saveSlot.value}.json`;
+  link.download = "yeni-ufuklar-kayit.json";
   link.click();
   URL.revokeObjectURL(url);
   showToast("Kayıt dosyası dışa aktarıldı.");
@@ -2082,7 +2127,7 @@ async function importGame(file) {
     ) {
       return showToast("Dosya geçersiz veya bu oyun sürümüyle uyumsuz.", true);
     }
-    await writeSave(elements.saveSlot.value, raw);
+    await writeSave(SINGLE_SLOT, raw);
     await loadGame();
     showToast("Kayıt içe aktarıldı.");
   } catch (error) {
@@ -2313,9 +2358,6 @@ elements.saveButton.addEventListener("click", () => {
   persistGame(true);
 });
 elements.loadButton.addEventListener("click", loadGame);
-elements.saveSlot.addEventListener("change", () => {
-  elements.loadButton.disabled = !hasSavedGame();
-});
 elements.exportButton.addEventListener("click", exportGame);
 elements.importButton.addEventListener("click", () =>
   elements.importFile.click(),
@@ -2427,16 +2469,11 @@ window.addEventListener("pagehide", () => {
   try {
     const payload = buildSavePayload();
     if (desktopSaveAvailable()) {
-      window.yeniUfuklarStorage.saveSync(elements.saveSlot.value, payload);
-      if (elements.saveSlot.value !== "auto")
-        window.yeniUfuklarStorage.saveSync("auto", payload);
+      window.yeniUfuklarStorage.saveSync(SINGLE_SLOT, payload);
+      window.yeniUfuklarStorage.saveSync(BACKUP_SLOT, payload);
     } else {
-      window.localStorage.setItem(
-        `${SAVE_KEY}-slot-${elements.saveSlot.value}`,
-        payload,
-      );
-      if (elements.saveSlot.value !== "auto")
-        window.localStorage.setItem(`${SAVE_KEY}-slot-auto`, payload);
+      window.localStorage.setItem(`${SAVE_KEY}-slot-${SINGLE_SLOT}`, payload);
+      window.localStorage.setItem(`${SAVE_KEY}-slot-${BACKUP_SLOT}`, payload);
     }
   } catch {
     // Kapanışta sessiz geç; bir sonraki açılışta son kayıt kullanılır.
@@ -2982,6 +3019,8 @@ render();
 updateMuteUI();
 updateMusicUI();
 setSideTab("yonetim");
+migrateLegacySaves();
+startAutoSave();
 const savedGameAvailable = hasSavedGame();
 elements.loadButton.disabled = !savedGameAvailable;
 elements.saveButton.disabled = true;

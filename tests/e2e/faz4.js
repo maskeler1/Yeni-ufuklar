@@ -40,7 +40,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Oyun başlayınca otomatik kayıt göstergesi güncelleniyor",
-    /^✓ Y\d · GÜN \d{2}$/.test(initial.saveIndicator),
+    /^✓ GÜN \d{2} · \d{2}:\d{2}$/.test(initial.saveIndicator),
     initial.saveIndicator,
   );
 
@@ -91,7 +91,7 @@ const { openGame, report } = require("./harness");
   }));
   add(
     "Kaydetme göstergesi güncelleniyor",
-    /^✓ Y\d · GÜN \d{2}$/.test(saved.indicator),
+    /^✓ GÜN \d{2} · \d{2}:\d{2}$/.test(saved.indicator),
     saved.indicator,
   );
   add("Kayıt depoya yazıldı", saved.hasSave === true);

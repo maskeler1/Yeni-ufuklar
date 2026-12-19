@@ -102,21 +102,19 @@ async function runFlow() {
     JSON.stringify(loaded),
   );
 
-  // Farklı yuva + auto: auto aynası ve yükleme
-  const auto = await page.evaluate(async () => {
-    document.querySelector("#save-slot").value = "2";
+  // FAZ C14 — tek yuva: kaydet/yükle döngüsü (yedek yuva da yazılır)
+  const roundtrip = await page.evaluate(async () => {
     await persistGame(false);
-    document.querySelector("#save-slot").value = "auto";
+    const before = { mode: state.mode, day: state.day };
     await loadGame();
-    return {
-      mode: state.mode,
-      selector: document.querySelector("#save-slot").value,
-    };
+    return { before, mode: state.mode, day: state.day };
   });
   add(
-    "Auto yuvası kaydet/yükle",
-    auto.selector === "auto" && auto.mode === "challenge",
-    JSON.stringify(auto),
+    "Tek yuva kaydet/yükle döngüsü",
+    roundtrip.mode === roundtrip.before.mode &&
+      roundtrip.day === roundtrip.before.day &&
+      roundtrip.mode === "challenge",
+    JSON.stringify(roundtrip),
   );
 
   await app.close();

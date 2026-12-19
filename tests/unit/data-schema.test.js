@@ -490,13 +490,13 @@ test("oyun yükleyici JSON ayrıştırmadan önce aşırı büyük kayıtları s
   );
 });
 
-test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
+test("tek kayıt yuvası ve dosya aktarımı arayüzü tanımlıdır", () => {
   const html = readProjectFile("index.html");
   const game = readGameBundle();
-  assert.match(html, /id="save-slot"/);
-  assert.match(html, /value="1"[^>]*>1\. yuva/);
-  assert.match(html, /value="2"[^>]*>2\. yuva/);
-  assert.match(html, /value="3"[^>]*>3\. yuva/);
+  // FAZ C14: yuva seçici kaldırıldı — oyun tek yuvaya yazar.
+  assert.ok(!html.includes('id="save-slot"'), "yuva seçici hâlâ duruyor");
+  assert.match(game, /const SINGLE_SLOT = "1"/);
+  assert.match(game, /const BACKUP_SLOT = "auto"/);
   assert.match(html, /id="export-button"/);
   assert.match(html, /id="import-button"/);
   assert.match(html, /id="import-file"/);
@@ -585,7 +585,7 @@ test("başarılı kayıt, yükle düğmesini aynı anda etkinleştirir", () => {
     game.indexOf("function persistGame("),
     game.indexOf("function loadGame("),
   );
-  assert.match(persist, /writeSave\(elements\.saveSlot\.value/);
+  assert.match(persist, /writeSave\(SINGLE_SLOT, payload\)/);
   assert.match(persist, /elements\.loadButton\.disabled = false/);
 });
 
@@ -803,8 +803,8 @@ test("startGame state anahtarları ile sanitizeState izin listesi eşleşir", ()
   }
 });
 
-test("Otomatik yuva ('auto') tüm katmanlarda tanınıyor", () => {
-  // 1) Electron kayıt köprüsü: auto slot izinli (main.cjs bu modülü kullanır)
+test("Yedek yuva tüm katmanlarda tanınıyor ve tek yuvaya yazılıyor", () => {
+  // 1) Electron kayıt köprüsü: birincil ("1") ve yedek ("auto") izinli
   const bridgeSrc = fs.readFileSync(
     path.join(root, "electron/save-bridge.cjs"),
     "utf8",
@@ -812,31 +812,35 @@ test("Otomatik yuva ('auto') tüm katmanlarda tanınıyor", () => {
   assert.match(
     bridgeSrc,
     /\["1", "2", "3", "auto"\]/,
-    "save-bridge.cjs slot listesinde auto yok",
+    "save-bridge.cjs slot listesinde birincil/yedek yok",
   );
   const mainSrc = fs.readFileSync(path.join(root, "main.cjs"), "utf8");
   assert.match(mainSrc, /save-bridge\.cjs/, "main.cjs save-bridge kullanmıyor");
 
-  // 2) Arayüz: yuva seçeneğinde Otomatik var
+  // 2) Arayüz: yuva seçici kaldırıldı (FAZ C14 — tek yuva)
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(
-    html,
-    /<option value="auto"[^>]*>Otomatik<\/option>/,
-    "index.html'de auto seçeneği yok",
-  );
+  assert.ok(!html.includes('id="save-slot"'), "yuva seçici kaldırılmamış");
+  assert.ok(!html.includes('value="auto"'), "yuva seçeneği hâlâ HTML'de");
 
-  // 3) Oyun: her persistGame auto yuvasına güvenlik kopyası yazar
+  // 3) Oyun: her persistGame yedek yuvaya da güvenlik kopyası yazar
   const game = readGameBundle();
   assert.match(
     game,
-    /writeSave\("auto", payload\)/,
-    "persistGame auto kopyası yazmıyor",
+    /writeSave\(BACKUP_SLOT, payload\)/,
+    "persistGame yedek kopyası yazmıyor",
   );
+  assert.ok(
+    !game.includes("elements.saveSlot"),
+    "yuva seçici referansı kalmış",
+  );
+
+  // 4) FAZ C14: dakikalık otomatik kayıt zamanlayıcısı var
   assert.match(
     game,
-    /elements\.saveSlot\.value !== "auto"/,
-    "auto seçiliyken çift yazım koruması yok",
+    /const AUTO_SAVE_MS = 60_000/,
+    "dakikalık otomatik kayıt tanımlı değil",
   );
+  assert.match(game, /function startAutoSave\(\)/, "startAutoSave yok");
 });
 
 test("mod altyapısı: endless varsayılan, challenge eski 60 günlük davranış", () => {

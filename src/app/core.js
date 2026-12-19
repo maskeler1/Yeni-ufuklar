@@ -60,7 +60,6 @@ const elements = {
   muteButton: document.querySelector("#mute-button"),
   musicButton: document.querySelector("#music-button"),
   muteIcon: document.querySelector("#mute-icon"),
-  saveSlot: document.querySelector("#save-slot"),
   exportButton: document.querySelector("#export-button"),
   importButton: document.querySelector("#import-button"),
   importFile: document.querySelector("#import-file"),

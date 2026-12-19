@@ -458,6 +458,18 @@ const { openGame, report } = require("./harness");
       state.treasuryZeroDays = 0;
       state.unrestDays = 0;
       state.survivalPressureNoted = false;
+      // Ölçüm yalnız hayatta kalma baskısını yansıtmalı: diğer rastgele
+      // istikrar kaynakları kapatılır (aksi hâlde sonuç koşuya göre
+      // değişiyordu — isyan/afet günlük etkisi + vergi politikası).
+      state.taxPolicy = "balanced";
+      if (state.unrest) {
+        state.unrest.active = null;
+        state.unrest.lastDay = state.day; // bekleme süresi → tetiklenmez
+      }
+      if (state.disaster) {
+        state.disaster.active = null;
+        state.disaster.lastDay = state.day;
+      }
     };
     prepare("endless");
     advanceDay();

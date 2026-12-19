@@ -79,9 +79,8 @@ const fixtureSaveRaw = fs.readFileSync(
   // ---- Güvenlik: bozuk/elle değiştirilmiş kayıt reddedilmeli ----
   const tamper = await page.evaluate(async () => {
     const raw = localStorage.getItem("yeni-ufuklar-save-v1-slot-1");
-    const autoState = JSON.parse(
-      localStorage.getItem("yeni-ufuklar-save-v1-slot-auto"),
-    ).state;
+    const backupRaw = localStorage.getItem("yeni-ufuklar-save-v1-slot-auto");
+    const autoState = JSON.parse(backupRaw).state;
     const saved = JSON.parse(raw);
     saved.state.money = 999999999;
     saved.state.countryId = "abd";
@@ -91,21 +90,24 @@ const fixtureSaveRaw = fs.readFileSync(
       day: state.day,
       money: state.money,
       country: state.countryId,
-      selector: document.querySelector("#save-slot").value,
+      // Yedekten yüklendi mi: durum yedek kaydıyla eşleşmeli.
+      fromBackup:
+        state.money === autoState.money &&
+        state.countryId === autoState.countryId,
+      tampered: state.money === 999999999,
     };
     const toast = document.querySelector("#toast").textContent;
     // Temiz kayıt geri yükle
-    document.querySelector("#save-slot").value = "1";
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", raw);
     await loadGame();
     return { autoState, after, toast, restored: state.countryId };
   });
   add(
-    "Bozuk/ele geçirilmiş kayıt reddedilip otomatik yuvaya düşüyor",
-    tamper.after.country === tamper.autoState.countryId &&
-      tamper.after.money === tamper.autoState.money &&
-      tamper.after.selector === "auto" &&
-      /uyumsuz|bozuk|okunamadı/i.test(tamper.toast),
+    "Bozuk/ele geçirilmiş kayıt reddedilip yedek kayda düşüyor",
+    tamper.after.tampered === false &&
+      tamper.after.fromBackup &&
+      tamper.after.country === tamper.autoState.countryId &&
+      /uyumsuz|bozuk|okunamadı|yedek/i.test(tamper.toast),
     JSON.stringify(tamper),
   );
   add(
@@ -136,14 +138,17 @@ const fixtureSaveRaw = fs.readFileSync(
       JSON.stringify(stripped),
     );
     const moneyBeforeFallback = state.money;
+    const backupBefore = JSON.parse(
+      localStorage.getItem("yeni-ufuklar-save-v1-slot-auto"),
+    ).state;
     await loadGame();
     const unsigned = {
       toast: document.querySelector("#toast").textContent,
       moneyKept: state.money === moneyBeforeFallback,
-      selector: document.querySelector("#save-slot").value,
+      fromBackup:
+        state.money === backupBefore.money && state.day === backupBefore.day,
     };
     // c) Orijinal kayda dön
-    document.querySelector("#save-slot").value = "1";
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", preRaw);
     await loadGame();
     return {
@@ -161,10 +166,10 @@ const fixtureSaveRaw = fs.readFileSync(
     JSON.stringify(legacyFlow.legacy),
   );
   add(
-    "İmzasız modern kayıt reddedilip otomatik yuvaya düşüyor",
+    "İmzasız modern kayıt reddedilip yedek kayda düşüyor",
     legacyFlow.unsigned.moneyKept === true &&
-      legacyFlow.unsigned.selector === "auto" &&
-      /bozuk|doğrulanamadı/i.test(legacyFlow.unsigned.toast),
+      legacyFlow.unsigned.fromBackup &&
+      /bozuk|doğrulanamadı|yedek/i.test(legacyFlow.unsigned.toast),
     JSON.stringify(legacyFlow.unsigned),
   );
   add(

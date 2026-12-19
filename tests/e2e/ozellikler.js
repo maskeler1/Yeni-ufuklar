@@ -475,7 +475,7 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "Her kayıtla otomatik yuva da güncelleniyor (auto)",
+    "Her kayıtla yedek yuva da güncelleniyor",
     autoSave.exists === true && autoSave.valid === true,
     JSON.stringify(autoSave),
   );
@@ -484,9 +484,11 @@ const { openGame, report } = require("./harness");
     // Farklı bir durum üret → auto yuvasından yükle
     // (day değiştirilmez: birikmiş olaylar event.day <= day şartını zorlar)
     state.money = 777;
-    await persistGame(false); // auto kopyası da güncellendi
+    await persistGame(false); // yedek kopyası da güncellendi
     state.money = 1;
-    document.querySelector("#save-slot").value = "auto";
+    // FAZ C14: yuva seçici yok — birincili silersek yedekten yüklenir.
+    localStorage.removeItem("yeni-ufuklar-save-v1-slot-1");
+    localStorage.removeItem("yeni-ufuklar-save-v1");
     await loadGame();
     const restored = {
       money: state.money,
@@ -494,7 +496,6 @@ const { openGame, report } = require("./harness");
         JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-auto")),
       ),
     };
-    document.querySelector("#save-slot").value = "1"; // geri al
     return restored;
   });
   add(
@@ -715,9 +716,6 @@ const { openGame, report } = require("./harness");
     await page.evaluate((raw) => {
       localStorage.setItem("yeni-ufuklar-save-v1-slot-1", raw);
     }, v1Raw);
-    await page.evaluate(() => {
-      document.querySelector("#save-slot").value = "1";
-    });
     await page.evaluate(() => loadGame());
     await page.waitForTimeout(150);
     return page.evaluate(async () => {
