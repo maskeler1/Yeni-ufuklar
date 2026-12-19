@@ -9,8 +9,8 @@
   const DICT = {
     tr: {
       "a11y.skip": "Ana içeriğe geç",
-      "a11y.home": "YENİ UFUKLAR ÜLKE YÖNETİM SİMÜLATÖRÜ ana sayfa",
-      "brand.name": "YENİ UFUKLAR",
+      "a11y.home": "NOVA ÜLKE YÖNETİM SİMÜLATÖRÜ ana sayfa",
+      "brand.name": "NOVA",
       "brand.tagline": "ÜLKE YÖNETİM SİMÜLATÖRÜ",
       "top.season": "KÜRESEL GÖRÜNÜM",
       "top.day": "OYUN GÜNÜ",
@@ -804,8 +804,8 @@
     },
     en: {
       "a11y.skip": "Skip to content",
-      "a11y.home": "NEW HORIZONS NATION MANAGEMENT SIMULATOR home",
-      "brand.name": "NEW HORIZONS",
+      "a11y.home": "NOVA NATION MANAGEMENT SIMULATOR home",
+      "brand.name": "NOVA",
       "brand.tagline": "NATION MANAGEMENT SIMULATOR",
       "top.season": "GLOBAL VIEW",
       "top.day": "GAME DAY",

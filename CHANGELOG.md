@@ -6,10 +6,32 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **NOVA yeniden markalama:** ürün adı "Yeni Ufuklar" → **NOVA**. Etkilenen
+  alanlar: HTML başlığı, üst menü ve kurulum ekranı markası, TR/EN i18n
+  (`brand.name`, `a11y.home`), Electron pencere başlığı ve AppUserModelId
+  (`com.yeniufuklar.strategy` → `com.nova.strategy`), PWA manifest `name` /
+  `short_name`, `productName` (Windows kurulum dosyası + masaüstü kısayolu
+  `NOVA Setup`), paket adı (`nova`), README ve mimari belgeler, CI artifact
+  adları (`NOVA-Linux` / `NOVA-Windows`), kayıt ve hata günlüğü dışa aktarım
+  adları (`nova-kayit.json` / `nova-hata-gunlugu.json`). **Kayıt uyumluluğu
+  korundu:** `YeniUfuklarData`, `yeniUfuklarStorage` ve tüm `yeni-ufuklar-*`
+  depolama anahtarları bilinçli olarak değişmedi — eski kayıtlar aynen yüklenir.
+- **CI kapsamı:** `.github/workflows/e2e.yml` adımı "C-faz browser tests
+  (C1-C12)" eklendi; Faz1–4 → Özellikler → Erişilebilirlik → Electron duman →
+  Final → C1–C12 sırası tamamlandı.
+- **`faz-c2` kararlılık düzeltmesi (kök neden):** `worldmap.js` yüzde
+  istatistikleri (büyüme, enflasyon, işsizlik) `round1()` Number döndürdüğü
+  için `1.0` → `"+1"` üretiyor ve test regex'i `/^[+-]\d+\.\d%$/`
+  geçici olarak düşüyordu. `pct1()` yardımcısıyla her zaman bir ondalık
+  biçim (`"+1.0%"`) zorlandı. Ölçüm: **15/15 başarılı** (önceki %30 hata).
+- **Paket tutarlılığı:** `package-lock.json` kök sürümü `0.4.0` → `0.5.0`
+  (`package.json` ile hizalandı). `npm audit`: **5 moderate → 0**;
+  `app-builder-lib` içi `semver` `^7.8.6` override'ı eklendi (yalnız build
+  zamanı bağımlılığı; çalışma zamanını etkilemez).
 - **20 faz paketi (F1–F20) tamamlandı:** kronik paneli + bildirimler (F1-2),
   casusluk (F3), hizipler (F4), ticaret rotaları (F5), araştırma dalları
   (F6), krizler (F7), dashboard (F8), tema/paletler (F9), öğretici (F10),
- 25 başarım (F11), challenge/rekor profili (F12-13), başlangıç senaryoları
+  25 başarım (F11), challenge/rekor profili (F12-13), başlangıç senaryoları
   (F14), test genişletimi + görsel regresyon (F15), v3 migration düzeltmesi
   (F16), yerel telemetri (F17), çift dilli içerik + EN uyarısı kaldırma
   (F18), PWA güncelleme bildirimi (F19), hikâye + hayatta kalma modları

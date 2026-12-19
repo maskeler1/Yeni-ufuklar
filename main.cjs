@@ -59,7 +59,7 @@ function createWindow() {
     minHeight: 640,
     backgroundColor: "#101815",
     autoHideMenuBar: true,
-    title: "Yeni Ufuklar — Ülke Yönetim Simülatörü",
+    title: "NOVA — Ülke Yönetim Simülatörü",
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -82,7 +82,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  app.setAppUserModelId("com.yeniufuklar.strategy");
+  app.setAppUserModelId("com.nova.strategy");
   // Test/duman izolasyonu: kullanıcı verisi yönlendirilebilir.
   if (process.env.YENI_UFKUKLAR_USER_DATA)
     app.setPath("userData", process.env.YENI_UFKUKLAR_USER_DATA);

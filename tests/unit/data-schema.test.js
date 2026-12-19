@@ -528,7 +528,7 @@ test("PWA manifestı ve çevrimdışı önbellek temel oyun dosyalarını kapsar
   const worker = readProjectFile("service-worker.js");
   const registration = readProjectFile("pwa.js");
 
-  assert.equal(manifest.name, "Yeni Ufuklar");
+  assert.equal(manifest.name, "NOVA");
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.display, "standalone");
   for (const asset of [

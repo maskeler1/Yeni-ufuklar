@@ -74,3 +74,18 @@ jobs:
           node tests/e2e/a11y.js
           node tests/e2e/electron-smoke.js
           node tests/e2e/final.js
+
+      - name: C-faz browser tests (C1-C12)
+        run: |
+          node tests/e2e/faz-c1.js
+          node tests/e2e/faz-c2.js
+          node tests/e2e/faz-c3.js
+          node tests/e2e/faz-c4.js
+          node tests/e2e/faz-c5.js
+          node tests/e2e/faz-c6.js
+          node tests/e2e/faz-c7.js
+          node tests/e2e/faz-c8.js
+          node tests/e2e/faz-c9.js
+          node tests/e2e/faz-c10.js
+          node tests/e2e/faz-c11.js
+          node tests/e2e/faz-c12.js

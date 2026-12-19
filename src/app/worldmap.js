@@ -258,6 +258,12 @@
     return Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
   }
 
+  // Yüzde istatistikleri her zaman bir ondalık gösterir: "+1.0%", "%3.2".
+  // round1 Number döndürdüğü için1.0 → "1" olurdu (tutarsız biçim).
+  function pct1(v) {
+    return Number.isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : "0.0";
+  }
+
   function int(v) {
     if (!Number.isFinite(v)) return "—";
     try {
@@ -503,14 +509,14 @@
     setStat(
       "map-stat-inflation",
       Number.isFinite(live ? live.inflation : country.inflation)
-        ? `%${round1(live ? live.inflation : country.inflation)}`
+        ? `%${pct1(live ? live.inflation : country.inflation)}`
         : "\u2014",
       Boolean(live),
     );
     setStat(
       "map-stat-unemp",
       Number.isFinite(live ? live.unemployment : country.unemployment)
-        ? `%${round1(live ? live.unemployment : country.unemployment)}`
+        ? `%${pct1(live ? live.unemployment : country.unemployment)}`
         : "\u2014",
       Boolean(live),
     );
@@ -553,7 +559,7 @@
     if (live) {
       setStat(
         "map-stat-growth",
-        `${live.growth >= 0 ? "+" : ""}${round1(live.growth)}%`,
+        `${live.growth >= 0 ? "+" : ""}${pct1(live.growth)}%`,
         true,
       );
       setStat(

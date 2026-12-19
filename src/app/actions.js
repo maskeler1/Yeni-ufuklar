@@ -2108,7 +2108,7 @@ function exportGame() {
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = "yeni-ufuklar-kayit.json";
+  link.download = "nova-kayit.json";
   link.click();
   URL.revokeObjectURL(url);
   showToast("Kayıt dosyası dışa aktarıldı.");
@@ -2685,7 +2685,7 @@ document.getElementById("telemetry-export")?.addEventListener("click", () => {
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = "yeni-ufuklar-hata-gunlugu.json";
+  link.download = "nova-hata-gunlugu.json";
   link.click();
   URL.revokeObjectURL(url);
 });

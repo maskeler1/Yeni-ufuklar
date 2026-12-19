@@ -1,4 +1,4 @@
-# Yeni Ufuklar
+# NOVA
 
 Gerçek zamanlı ülke yönetimi ve strateji oyunu.
 
@@ -55,7 +55,7 @@ Oyun verileri `src/data/`, temel zamanlama ve kayıt sabitleri `src/core/game-co
 
 ## Windows uygulaması oluşturma
 
-Windows kurulum dosyasını (`Yeni Ufuklar Setup`) ve taşınabilir `.exe` dosyasını üretmek için Node.js 22 veya üstünü kurup proje klasöründe çalıştır:
+Windows kurulum dosyasını (`NOVA Setup`) ve taşınabilir `.exe` dosyasını üretmek için Node.js 22 veya üstünü kurup proje klasöründe çalıştır:
 
 ```sh
 npm ci

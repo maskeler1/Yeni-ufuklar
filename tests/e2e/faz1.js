@@ -15,7 +15,7 @@ const { openGame, report } = require("./harness");
 
   // 1) Sayfa ve iskelet
   const title = await page.title();
-  add("Sayfa başlığı yüklendi", title.includes("Yeni Ufuklar"), title);
+  add("Sayfa başlığı yüklendi", title.includes("NOVA"), title);
   add("Üst çubuk (HUD) görünür", await page.isVisible("#pause-button"));
   add("Konsol/istek hatası yok", errors.length === 0, errors.join(" | "));
 

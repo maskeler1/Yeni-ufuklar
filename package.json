@@ -1,7 +1,7 @@
 {
-  "name": "yeni-ufuklar",
+  "name": "nova",
   "version": "0.5.0",
-  "description": "Yeni Ufuklar ülke yönetim strateji oyunu",
+  "description": "NOVA ülke yönetim strateji oyunu",
   "private": true,
   "main": "main.cjs",
   "engines": {
@@ -36,11 +36,14 @@
     "rimraf": {
       "glob": "14.0.6"
     },
-    "tar": "8.0.2"
+    "tar": "8.0.2",
+    "app-builder-lib": {
+      "semver": "^7.8.6"
+    }
   },
   "build": {
-    "appId": "com.yeniufuklar.strategy",
-    "productName": "Yeni Ufuklar",
+    "appId": "com.nova.strategy",
+    "productName": "NOVA",
     "asar": true,
     "directories": {
       "output": "dist"

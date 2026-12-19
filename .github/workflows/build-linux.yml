@@ -75,7 +75,7 @@ jobs:
       - name: Upload Linux packages
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: Yeni-Ufuklar-Linux
+          name: NOVA-Linux
           path: dist/*.AppImage
           if-no-files-found: error
           retention-days: 30

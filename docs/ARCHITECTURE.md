@@ -1,6 +1,6 @@
 # Mimari
 
-Yeni Ufuklar derlemesiz, paketsiz bir tarayıcı oyunudur: `index.html` klasik
+NOVA derlemesiz, paketsiz bir tarayıcı oyunudur: `index.html` klasik
 `<script>` dosyalarını sırayla yükler; her modül `globalThis.YeniUfuklarData`
 altında veri/fonksiyon paylaşır.
 
