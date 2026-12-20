@@ -50,7 +50,9 @@ test("kaynaklar günlük akışta tabana vurur", () => {
     advance,
     /state\.money = Math\.max\(0, state\.money \+ rates\.money\)/,
   );
-  assert.match(advance, /state\.energy = Math\.max\(0, Math\.min\(999/);
+  // 1. aşama: enerji kaynağı kalktı; vergi geliri merkez bankası defterine yazılır.
+  assert.doesNotMatch(advance, /state\.energy/);
+  assert.match(advance, /bank\?\.recordTaxIncome\(/);
   assert.match(advance, /state\.food = Math\.max\(0, Math\.min\(999/);
   assert.match(advance, /state\.stability = clampStability\(/);
   assert.match(game, /function stabilityFloor\(\)/);

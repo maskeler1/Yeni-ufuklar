@@ -3,7 +3,8 @@
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
-  const ATTACK_COST = { money: 150, energy: 40 };
+  // Enerji kaynağı kalktı; eski 40 enerjilik bedel paraya eklendi.
+  const ATTACK_COST = { money: 175 };
   const COOLDOWN_DAYS = 5;
   const GAIN_RATIO = 0.25;
   const MAX_GAIN = 300;
@@ -27,8 +28,6 @@
   function canAttack(player, relation, currentDay) {
     if (!player || !relation || !Number.isFinite(currentDay)) return false;
     if (!Number.isFinite(player.money) || player.money < ATTACK_COST.money)
-      return false;
-    if (!Number.isFinite(player.energy) || player.energy < ATTACK_COST.energy)
       return false;
     if (
       Number.isFinite(relation.lastAttackDay) &&
@@ -60,8 +59,10 @@
     const success = random() < chance;
 
     player.money -= ATTACK_COST.money;
-    player.energy -= ATTACK_COST.energy;
     relation.lastAttackDay = currentDay;
+    data.markets?.shock?.(player, "attack", {
+      countries: [player.countryId, rival?.id],
+    });
 
     if (success) {
       const rivalMoney = Number.isFinite(rival.money)
@@ -120,7 +121,7 @@
   }
 
   const WAR_CFG = {
-    DECLARE_COST: { money: 250, energy: 60 }, // savaş ilanı / seferberlik
+    DECLARE_COST: { money: 290 }, // savaş ilanı / seferberlik
     DAILY_COST_BASE: 6, // günlük taban harp gideri (oyun parası)
     DAILY_COST_PER_10K: 0.35, // her10.000 asker için ek gider
     COMMIT_SHARE: 0.75, // cepheye sürülen kuvvet oranı
@@ -333,8 +334,6 @@
     const cost = WAR_CFG.DECLARE_COST;
     if (!Number.isFinite(state.money) || state.money < cost.money)
       return { ok: false, error: "no-money" };
-    if (!Number.isFinite(state.energy) || state.energy < cost.energy)
-      return { ok: false, error: "no-energy" };
 
     const attackerIso = isoFor(state.countryId);
     const defenderIso = isoFor(countryId);
@@ -398,7 +397,6 @@
     };
 
     state.money -= cost.money;
-    state.energy -= cost.energy;
 
     // İlişki çöker; `lastAttackDay` bekleme süresini de yönetir.
     if (relation) {
@@ -421,6 +419,13 @@
     });
 
     syncMapWar(state);
+    // 1. aşama: savaş ilanı piyasaları oynatır (altın, dolar, euro) ve
+    // tahıl/yağ fiyatlarını yükseltir; bedel merkez bankası defterine yazılır.
+    data.centralBank?.record?.(state, "savas", -cost.money);
+    data.markets?.shock?.(state, "war", {
+      countries: [attackerIso, defenderIso, state.countryId, countryId],
+    });
+    data.goods?.shock?.(state, 0.05);
     return { ok: true, war, cost };
   }
 
@@ -731,7 +736,9 @@
         180,
       ),
     };
-    return settlePeace(state, war, terms, rng, day0(state));
+    const result = settlePeace(state, war, terms, rng, day0(state));
+    data.markets?.shock?.(state, "peace", {});
+    return result;
   }
 
   // Barışın uygulanması — TÜM hükümler burada.

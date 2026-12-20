@@ -201,7 +201,7 @@ test("intel bilmeyen hedef için hata döner", () => {
 
 test("declareWar maliyet uygular, ilişkiyi çökertir ve savaş açar", () => {
   const state = warReadyState();
-  const before = { money: state.money, energy: state.energy };
+  const before = { money: state.money };
   const rel = state.diplomacy.find((d) => d.countryId === "abd");
   const relBefore = rel.relation;
 
@@ -209,7 +209,11 @@ test("declareWar maliyet uygular, ilişkiyi çökertir ve savaş açar", () => {
   assert.equal(res.ok, true, JSON.stringify(res));
   assert.equal(state.wars.length, 1);
   assert.equal(state.money, before.money - W.WAR_CFG.DECLARE_COST.money);
-  assert.equal(state.energy, before.energy - W.WAR_CFG.DECLARE_COST.energy);
+  assert.equal(
+    W.WAR_CFG.DECLARE_COST.energy,
+    undefined,
+    "enerji bedeli kalktı",
+  );
   assert.ok(rel.relation < relBefore, "ilişki düştü");
   assert.equal(rel.lastAttackDay, state.day, "bekleme süresi başladı");
   assert.equal(rel.trade, false, "ticaret kesildi");
@@ -238,9 +242,10 @@ test("declareWar geçersiz durumları reddeder (onaylı)", () => {
   poor.money = 10;
   assert.equal(ok(poor, "abd").error, "no-money");
 
-  const noEnergy = freshState();
-  noEnergy.energy = 5;
-  assert.equal(ok(noEnergy, "abd").error, "no-energy");
+  // Enerji kalktı: hazinesi yeten ülke enerjisi olmasa da savaş ilan eder.
+  const noEnergy = warReadyState();
+  delete noEnergy.energy;
+  assert.equal(ok(noEnergy, "abd").ok, true);
 
   const atWar = warReadyState();
   ok(atWar, "abd", seeded(1), atWar.day);
@@ -607,8 +612,9 @@ test("normalizeState eski kaydı tamamlar, bozuk savaşları ayıklar", () => {
 
 test("mevcut savaş API'si (akın) bozulmadı", () => {
   // FAZ A davranışları korunmalı.
-  assert.equal(data.war.ATTACK_COST.money, 150);
-  assert.equal(data.war.ATTACK_COST.energy, 40);
+  // 1. aşama: eski 40 enerjilik bedel paraya eklendi (150 + 25).
+  assert.equal(data.war.ATTACK_COST.money, 175);
+  assert.equal(data.war.ATTACK_COST.energy, undefined);
   assert.equal(data.war.COOLDOWN_DAYS, 5);
   assert.equal(
     data.war.militaryStrength({ power: 4, tech: 5, industry: 4 }),
@@ -620,7 +626,7 @@ test("mevcut savaş API'si (akın) bozulmadı", () => {
   const out = data.war.resolveAttack(p, r, rel, 10, () => 0);
   assert.equal(out.success, true);
   assert.ok(out.gain > 0);
-  assert.equal(p.money, 1000 - 150 + out.gain);
+  assert.equal(p.money, 1000 - 175 + out.gain);
   assert.equal(rel.relation, 35);
 });
 

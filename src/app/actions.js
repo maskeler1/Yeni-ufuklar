@@ -19,7 +19,6 @@ function startGame() {
     countryId: country.id,
     day: 1,
     money: STARTING_TREASURY,
-    energy: country.energy,
     food: country.food,
     science: country.science,
     difficulty: elements.difficulty.value,
@@ -30,8 +29,8 @@ function startGame() {
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
     taxHistory: [],
-    // Madde-B — enerji/gıda fazlasının ihracat payı (%; varsayılan hepsi)
-    exportShare: { energy: 100, food: 100 },
+    // Madde-B — gıda fazlasının ihracat payı (%; varsayılan hepsi)
+    exportShare: { food: 100 },
     // Yasa kartları (varsayılan seçenekler) ve dönüşte bekleyen kararlar
     laws: globalThis.YeniUfuklarData.laws.defaults(),
     lawChangedDay: {},
@@ -39,6 +38,10 @@ function startGame() {
     decisionsBuiltDay: 0,
     // Ülke parası (fiyat seviyesi + kur kayması); normalizeState kurar
     currency: null,
+    // 1. aşama — merkez bankası defteri, piyasalar, ürün stokları
+    centralBank: null,
+    markets: null,
+    goods: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -104,7 +107,7 @@ function startGame() {
     tutorialSkipped: false,
     scenario: "none",
     survivalPressureNoted: false,
-    multipliers: { money: 1, energy: 1, food: 1, science: 1 },
+    multipliers: { money: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
     ended: false,
@@ -114,6 +117,9 @@ function startGame() {
     unrestDays: 0,
   };
   globalThis.YeniUfuklarData.currency?.normalizeState(state);
+  globalThis.YeniUfuklarData.markets?.normalizeState(state);
+  globalThis.YeniUfuklarData.centralBank?.normalizeState(state);
+  globalThis.YeniUfuklarData.goods?.normalizeState(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -210,6 +216,9 @@ function advanceDay() {
   globalThis.YeniUfuklarData.sanitizeState(state);
   const moneyAtStart = state.money;
   state.day += 1;
+  // Merkez bankası: dünkü defteri kapat, bugünün defterini aç.
+  const bank = globalThis.YeniUfuklarData.centralBank;
+  bank?.beginDay(state);
 
   // FAZ10 — öğretici10 günlük hedefi: süre dolarsa kapat.
   if (globalThis.YeniUfuklarData.tutorial.expire(state)) {
@@ -253,21 +262,29 @@ function advanceDay() {
     playSfx("achievement");
   }
   const rates = ratesFor(state);
+  const moneyBeforeTax = state.money;
   state.money = Math.max(0, state.money + rates.money);
-  state.energy = Math.max(0, Math.min(999, state.energy + rates.energy));
+  bank?.recordTaxIncome(
+    state,
+    moneyBeforeTax,
+    rates.money,
+    globalThis.YeniUfuklarData.laws?.dailyEffects?.(state)?.money ?? 0,
+  );
   state.food = Math.max(0, Math.min(999, state.food + rates.food));
   // Denge: bilim tavanı yok (rakiplerde de yok) — 999 tavanı toplu
   // teknoloji dönüşümünü her gün 999'a sıkıştırıp yarışı kırıyordu.
   state.science += rates.science;
-  // Madde3 — enerji/gıda fazlası artık tavana yığılmaz: ordu bakımı
+  // Madde3 — gıda fazlası artık tavana yığılmaz: ordu bakımı
   // stok fazlasından harcar, kalanı ihracata dönüşür (hazineye nakit).
   const resourceSettle =
     globalThis.YeniUfuklarData.resourceTrade?.settle?.(state);
   if (resourceSettle && resourceSettle.money > 0) {
+    const beforeExport = state.money;
     state.money = Math.min(
       globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP,
       state.money + resourceSettle.money,
     );
+    bank?.record(state, "ticaret", state.money - beforeExport);
     if (!state.resourceExportNoted) {
       state.resourceExportNoted = true;
       addEvent(
@@ -289,7 +306,11 @@ function advanceDay() {
   // FAZ B1 — vergi göstergelerinin günlük etkileri: enflasyon geliri
   // eritir, işsizlik istikrarı düşürür, büyüme destek verir.
   const taxImpact = globalThis.YeniUfuklarData.taxes.advanceImpact(state);
-  if (taxImpact.money) state.money = Math.max(0, state.money + taxImpact.money);
+  if (taxImpact.money) {
+    const beforeImpact = state.money;
+    state.money = Math.max(0, state.money + taxImpact.money);
+    bank?.record(state, "enflasyon", state.money - beforeImpact);
+  }
   if (taxImpact.stability)
     state.stability = clampStability(state.stability + taxImpact.stability);
 
@@ -317,15 +338,21 @@ function advanceDay() {
   // Yasaların istikrar etkisi 10 günde bir uygulanır.
   globalThis.YeniUfuklarData.laws?.tickDaily(state);
   // FAZ C3 — askeri güçler: oyuncu bakımı +167 ülkenin kuvvet değişimi
-  globalThis.YeniUfuklarData.worldMil.tickPlayer(state);
+  const trackMoney = (kind, fn) => (bank ? bank.track(state, kind, fn) : fn());
+  trackMoney("ordu", () =>
+    globalThis.YeniUfuklarData.worldMil.tickPlayer(state),
+  );
   globalThis.YeniUfuklarData.worldMil.tickWorld(state);
+
+  // 1. aşama — merkez bankası (basım enflasyonu söner), piyasalar
+  // (altın/gümüş/dolar/euro) ve ürün ticareti (otomatik ithalat/ihracat).
+  bank?.tickDaily(state);
+  advanceEconomyCore();
 
   // FAZ C4 — savaş turu: kayıp · maliyet · moral · lojistik · cephe ·
   // uluslararası tepki · teslimiyet · savaş yorgunluğu.
-  const warTick = globalThis.YeniUfuklarData.war?.tickWar?.(
-    state,
-    Math.random,
-    state.day,
+  const warTick = trackMoney("savas", () =>
+    globalThis.YeniUfuklarData.war?.tickWar?.(state, Math.random, state.day),
   );
   if (warTick?.events?.length) {
     for (const ev of warTick.events) {
@@ -421,9 +448,8 @@ function advanceDay() {
   }
 
   // FAZ C9 — doğal afet: yeniden yapılanma ilerler, yeni afet tetiklenir.
-  const disasterTick = globalThis.YeniUfuklarData.disaster?.tickDaily?.(
-    state,
-    Math.random,
+  const disasterTick = trackMoney("afet", () =>
+    globalThis.YeniUfuklarData.disaster?.tickDaily?.(state, Math.random),
   );
   if (disasterTick?.reconstructed) {
     addEvent(
@@ -434,11 +460,13 @@ function advanceDay() {
     );
     showToast("Yeniden yapılanma tamamlandı.");
   }
-  const disasterNew = globalThis.YeniUfuklarData.disaster?.advance?.(
-    state,
-    Math.random,
+  const disasterNew = trackMoney("afet", () =>
+    globalThis.YeniUfuklarData.disaster?.advance?.(state, Math.random),
   );
   if (disasterNew) {
+    globalThis.YeniUfuklarData.markets?.shock(state, "disaster", {
+      countries: [disasterNew.iso, disasterNew.countryId].filter(Boolean),
+    });
     addEvent(
       disasterNew.icon,
       `${disasterNew.title} · ${disasterNew.city}`,
@@ -492,9 +520,6 @@ function advanceDay() {
       "Gıda stokları kritik",
       "Gıda üretimini artırmak istikrarı korur.",
     );
-  } else if (state.energy <= 0) {
-    state.stability = clampStability(state.stability - 1);
-    addEvent("ϟ", "Enerji açığı", "Yeni bir santral kurarak açığı kapat.");
   } else if (state.day % 12 === 0) {
     state.stability = Math.min(100, state.stability + 1);
     addEvent(
@@ -632,16 +657,6 @@ function advanceRivals() {
     const growth =
       (Number.isFinite(rival.growth) ? rival.growth : 1) * growthFactor;
     rival.money += Math.floor((20 + rival.industry * 13) * growth);
-    rival.energy = Math.max(
-      0,
-      Math.min(
-        999,
-        rival.energy +
-          Math.floor(
-            (rival.power * 9 - rival.industry * 2 - rival.labs * 2) * growth,
-          ),
-      ),
-    );
     rival.food = Math.max(
       0,
       Math.min(999, rival.food + Math.floor((rival.farms * 8 - 7) * growth)),
@@ -658,7 +673,6 @@ function advanceRivals() {
       );
       if (project) {
         rival.money -= project.money;
-        rival.energy -= project.energy;
         if (project.id === "power") rival.power += 1;
         else if (project.id === "farm") rival.farms += 1;
         else if (project.id === "industry") rival.industry += 1;
@@ -686,6 +700,42 @@ function advanceRivals() {
     Math.random,
   );
 }
+// 1. aşama — piyasalar ve ürün ticaretinin günlük adımı. Dünyada çıkan
+// çatışma ve oyuncunun yaşadığı kıtlık haber akışına düşer.
+function advanceEconomyCore() {
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const marketTick = data.markets?.tickDaily?.(state, Math.random);
+  const conflict = marketTick?.conflict;
+  if (conflict) {
+    data.goods?.shock?.(state, 0.04);
+    const pick = i18n.pick;
+    const gold = (conflict.change?.gold ?? 0) * 100;
+    addEvent(
+      "⚔",
+      i18n
+        .t("mkt.conflictTitle")
+        .replace("{a}", pick(conflict.a))
+        .replace("{b}", pick(conflict.b)),
+      i18n.t("mkt.conflictDetail").replace("{g}", gold.toFixed(1)),
+      "ekonomi",
+    );
+  }
+  const goodsTick = data.goods?.tickDaily?.(state, Math.random);
+  if (goodsTick) {
+    for (const id of goodsTick.shortage) {
+      if (state.goods?.shortage?.[id] !== 1) continue;
+      const good = data.goods.goodById(id);
+      addEvent(
+        good.icon,
+        i18n.t("goods.shortageTitle").replace("{g}", i18n.pick(good.name)),
+        i18n.t("goods.shortageDetail"),
+        "ekonomi",
+      );
+    }
+  }
+}
+
 // Rakipler kendi aralarında ticaret, gerilim ve bilim paylaşır: dünya canlı hissedilsin.
 function advanceRivalRelations() {
   if (state.day % 6 !== 0) return;
@@ -700,7 +750,6 @@ function advanceRivalRelations() {
     const amount = 40 + (state.day % 5) * 10;
     first.money -= amount;
     second.money += amount;
-    second.energy = Math.min(999, second.energy + 15);
     addEvent(
       "⇄",
       `${first.name}–${second.name} ticareti`,
@@ -727,14 +776,12 @@ function advanceRivalRelations() {
 const EVENT_EFFECT_LABELS = {
   tr: {
     money: "hazine",
-    energy: "enerji",
     food: "gıda",
     science: "bilim",
     stability: "istikrar",
   },
   en: {
     money: "treasury",
-    energy: "energy",
     food: "food",
     science: "science",
     stability: "stability",
@@ -838,7 +885,7 @@ function triggerRandomEvent() {
 }
 
 function canAffordEffects(effect) {
-  return ["money", "energy", "food", "science"].every(
+  return ["money", "food", "science"].every(
     (resource) =>
       typeof effect[resource] !== "number" ||
       effect[resource] >= 0 ||
@@ -853,13 +900,19 @@ function resolveEvent(choiceIndex) {
   const effect = choice.effect;
   if (!canAffordEffects(effect))
     return showToast("Bu karar için yeterli kaynak yok.", true);
-  for (const resource of ["money", "energy", "food", "science"]) {
+  const moneyBeforeEvent = state.money;
+  for (const resource of ["money", "food", "science"]) {
     if (typeof effect[resource] === "number")
       state[resource] = Math.max(
         0,
         Math.min(9999, state[resource] + effect[resource]),
       );
   }
+  globalThis.YeniUfuklarData.centralBank?.record(
+    state,
+    "olaylar",
+    state.money - moneyBeforeEvent,
+  );
   if (typeof effect.stability === "number")
     state.stability = clampStability(state.stability + effect.stability);
   addEvent(
@@ -886,13 +939,12 @@ function invest(projectId) {
   const cost = Math.floor(
     project.money * globalThis.YeniUfuklarData.factions.costFactor(state),
   );
-  if (state.money < cost || state.energy < project.energy) {
-    const missing = state.money < cost ? "hazine" : "enerji";
-    showToast(`Bu yatırım için yeterli ${missing} yok.`, true);
+  if (state.money < cost) {
+    showToast("Bu yatırım için yeterli hazine yok.", true);
     return;
   }
   state.money -= cost;
-  state.energy -= project.energy;
+  globalThis.YeniUfuklarData.centralBank?.record?.(state, "yatirim", -cost);
   project.apply(state);
   globalThis.YeniUfuklarData.factions.applyInvestment(state, projectId);
   const region = state.regions.find(
@@ -906,7 +958,7 @@ function invest(projectId) {
   addEvent(
     project.symbol,
     `${globalThis.YeniUfuklarData.i18n.pick(project.name)} ${globalThis.YeniUfuklarData.i18n.t("proj.doneSuffix")}`,
-    `${cost} hazine ve ${project.energy} enerji kullanıldı.`,
+    `${formatMoney(cost)} harcandı.`,
     "ekonomi",
   );
   syncAchievements();
@@ -959,6 +1011,11 @@ function research(topicId) {
   }
   state.science -= topic.cost;
   state.money -= topic.money;
+  globalThis.YeniUfuklarData.centralBank?.record(
+    state,
+    "arastirma",
+    -topic.money,
+  );
   state.researched.push(topicId);
   const multiplierKey = topic.effect.replace("Multiplier", "");
   state.multipliers[multiplierKey] *= Number.isFinite(topic.factor)
@@ -1008,10 +1065,7 @@ function conductDiplomacy(countryId, action) {
   }
   if (action === "trade") {
     if (relation.trade) return;
-    if (state.energy < 15)
-      return showToast("Ticaret anlaşması için 15 enerji gerekli.", true);
-    state.energy -= 15;
-    state.money += 80;
+    state.money += 70;
     relation.trade = true;
     relation.relation = Math.min(100, relation.relation + 10);
     globalThis.YeniUfuklarData.routes.ensure(state, countryId);
@@ -1104,11 +1158,9 @@ function conductDiplomacy(countryId, action) {
       const reason =
         state.money < war.ATTACK_COST.money
           ? "hazine"
-          : state.energy < war.ATTACK_COST.energy
-            ? "enerji"
-            : remaining > 0
-              ? `hazırlık (${remaining} gün)`
-              : "hazırlık";
+          : remaining > 0
+            ? `hazırlık (${remaining} gün)`
+            : "hazırlık";
       return showToast(`Saldırı için yeterli ${reason} yok.`, true);
     }
     const outcome = war.resolveAttack(state, rival, relation, state.day);
@@ -1222,7 +1274,7 @@ function openWarIntel(countryId) {
       ["war.risk", i18n.t(riskKey)],
       ["war.logi", i18n.t(logiKey)],
       ["war.source", i18n.t(report.hasSpyIntel ? "war.srcSpy" : "war.srcOpen")],
-      ["war.mob", `${report.cost.money} hazine · ${report.cost.energy} enerji`],
+      ["war.mob", formatMoney(report.cost.money)],
     ];
     grid.innerHTML = rows
       .map(
@@ -1232,13 +1284,10 @@ function openWarIntel(countryId) {
       .join("");
   }
 
-  const canAfford =
-    state.money >= report.cost.money && state.energy >= report.cost.energy;
+  const canAfford = state.money >= report.cost.money;
   if (confirm) confirm.disabled = !canAfford;
   if (note) {
-    note.textContent = !canAfford
-      ? i18n.t(state.money < report.cost.money ? "war.noMoney" : "war.noEnergy")
-      : "";
+    note.textContent = !canAfford ? i18n.t("war.noMoney") : "";
     note.className = "war-intel-note" + (!canAfford ? " err" : "");
   }
 
@@ -1268,7 +1317,6 @@ function confirmDeclareWar() {
       "already-at-war": "war.already",
       "too-many-wars": "war.tooMany",
       "no-money": "war.noMoney",
-      "no-energy": "war.noEnergy",
       self: "war.self",
     }[result.error];
     showToast(i18n.t(msgKey || "war.self"), true);
@@ -1281,7 +1329,7 @@ function confirmDeclareWar() {
   addEvent(
     "🏳",
     i18n.t("war.declared").replace("{n}", country?.shortName || target),
-    `Seferberlik: −${result.cost.money} hazine · −${result.cost.energy} enerji. Cephe açıldı.`,
+    `Seferberlik: −${formatMoney(result.cost.money)}. Cephe açıldı.`,
     "savas",
   );
   playSfx("achievement");
@@ -1821,7 +1869,7 @@ function confirmAid() {
   addEvent(
     "🤝",
     `${country?.shortName || target} yardımı`,
-    `${res.amount} ${i18n.t(res.type === "money" ? "dip.aidMoney" : res.type === "energy" ? "dip.aidEnergy" : "dip.aidFood")} gönderildi; +${res.gain} ilişki.`,
+    `${res.amount} ${i18n.t(res.type === "money" ? "dip.aidMoney" : "dip.aidFood")} gönderildi; +${res.gain} ilişki.`,
     "diplomasi",
   );
   playSfx("success");
@@ -2034,6 +2082,11 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.worldEcon?.ensure(state);
   // Ülke parası kaydı (eski kayıtlarda yoksa başlangıç seviyesinden kurulur)
   globalThis.YeniUfuklarData.currency?.normalizeState(state);
+  // 1. aşama — eski kayıtlarda yoksa kurulur (enerji kaydı sanitizeState'te
+  // atıldı).
+  globalThis.YeniUfuklarData.markets?.normalizeState(state);
+  globalThis.YeniUfuklarData.centralBank?.normalizeState(state);
+  globalThis.YeniUfuklarData.goods?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -2568,7 +2621,7 @@ elements.taxPolicy.addEventListener("change", () => {
   persistGame(false);
 });
 
-// Madde-B — oyuncu enerji/gıda fazlasının ne kadarını satacağını seçer.
+// Madde-B — oyuncu gıda fazlasının ne kadarını satacağını seçer.
 function changeExportShare(resource, select) {
   const trade = globalThis.YeniUfuklarData.resourceTrade;
   if (!state || state.ended || !trade) {
@@ -2583,15 +2636,12 @@ function changeExportShare(resource, select) {
   showToast(
     i18n
       .t("exp.toast")
-      .replace("{r}", i18n.t(resource === "energy" ? "exp.energy" : "exp.food"))
+      .replace("{r}", i18n.t("exp.food"))
       .replace("{v}", String(state.exportShare[resource])),
   );
   render();
   persistGame(false);
 }
-elements.exportEnergy?.addEventListener("change", () =>
-  changeExportShare("energy", elements.exportEnergy),
-);
 elements.exportFood?.addEventListener("change", () =>
   changeExportShare("food", elements.exportFood),
 );
@@ -3314,3 +3364,135 @@ void migrateLegacySaves().then(() => {
   elements.loadButton.disabled = false;
   if (elements.setup.open) setDialog(false);
 });
+
+// ---- 1. aşama: merkez bankası ve ürün ticareti -----------------------------
+function economyToast(key, replacements = {}, isError = false) {
+  let text = globalThis.YeniUfuklarData.i18n.t(key);
+  for (const [k, v] of Object.entries(replacements))
+    text = text.replace(`{${k}}`, v);
+  showToast(text, isError);
+}
+
+document
+  .getElementById("bank-print-amount")
+  ?.addEventListener("change", () => render());
+document.getElementById("bank-print-button")?.addEventListener("click", () => {
+  const bank = globalThis.YeniUfuklarData.centralBank;
+  if (!bank || !state || state.ended) return;
+  const amount = Number(document.getElementById("bank-print-amount").value);
+  const result = bank.print(state, amount);
+  if (!result.ok) return economyToast("bank.printFail", {}, true);
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  addEvent(
+    "⌂",
+    i18n.t("bank.printedTitle").replace("{m}", formatMoney(amount)),
+    i18n
+      .t("bank.printedDetail")
+      .replace("{i}", `%${result.inflationRise.toFixed(1)}`)
+      .replace("{d}", `%${(result.depreciation * 100).toFixed(1)}`),
+    "ekonomi",
+  );
+  economyToast("bank.printedToast", { m: formatMoney(amount) });
+  playSfx("click");
+  render();
+  persistGame(false);
+});
+
+function changeReserve(direction) {
+  const bank = globalThis.YeniUfuklarData.centralBank;
+  if (!bank || !state || state.ended) return;
+  const asset = document.getElementById("bank-reserve-asset").value;
+  const amount = Number(document.getElementById("bank-reserve-amount").value);
+  const result = bank.tradeReserve(state, asset, direction * amount);
+  const name = globalThis.YeniUfuklarData.i18n.t(`bank.${asset}`);
+  if (!result.ok)
+    return economyToast(
+      result.error === "money" ? "bank.reserveNoMoney" : "bank.reserveEmpty",
+      { a: name },
+      true,
+    );
+  economyToast(direction > 0 ? "bank.reserveBought" : "bank.reserveSold", {
+    a: name,
+    m: formatMoney(Math.abs(result.units)),
+  });
+  render();
+  persistGame(false);
+}
+document
+  .getElementById("bank-reserve-buy")
+  ?.addEventListener("click", () => changeReserve(1));
+document
+  .getElementById("bank-reserve-sell")
+  ?.addEventListener("click", () => changeReserve(-1));
+
+document
+  .getElementById("goods-good")
+  ?.addEventListener("change", () => render());
+document.getElementById("goods-body")?.addEventListener("change", (event) => {
+  const box = event.target.closest?.(".goods-auto");
+  const goods = globalThis.YeniUfuklarData.goods;
+  if (!box || !goods || !state || state.ended) return;
+  goods.setAuto(state, box.dataset.good, box.checked);
+  render();
+  persistGame(false);
+});
+
+function tradeGoods(kind) {
+  const data = globalThis.YeniUfuklarData;
+  const goods = data.goods;
+  if (!goods || !state || state.ended) return;
+  const goodId = document.getElementById("goods-good").value;
+  const qty = Number(document.getElementById("goods-qty").value);
+  const good = goods.goodById(goodId);
+  if (!good) return;
+  const name = data.i18n.pick(good.name);
+  if (kind === "buy") {
+    const seller = document.getElementById("goods-seller").value;
+    const result = goods.buy(state, goodId, qty, seller);
+    if (!result.ok)
+      return economyToast(
+        result.error === "money"
+          ? "goods.noMoney"
+          : result.error === "full"
+            ? "goods.full"
+            : "goods.noSeller",
+        { g: name },
+        true,
+      );
+    const country =
+      seller === goods.WORLD
+        ? data.i18n.t("goods.world")
+        : (countryById(seller)?.shortName ?? seller);
+    addEvent(
+      good.icon,
+      data.i18n.t("goods.boughtTitle").replace("{g}", name),
+      data.i18n
+        .t("goods.boughtDetail")
+        .replace("{q}", String(result.qty))
+        .replace("{c}", country)
+        .replace("{m}", formatMoney(result.cost)),
+      "ekonomi",
+    );
+    economyToast("goods.boughtToast", {
+      g: name,
+      q: String(result.qty),
+      m: formatMoney(result.cost),
+    });
+  } else {
+    const result = goods.sell(state, goodId, qty);
+    if (!result.ok) return economyToast("goods.noStock", { g: name }, true);
+    economyToast("goods.soldToast", {
+      g: name,
+      q: String(result.qty),
+      m: formatMoney(result.earned),
+    });
+  }
+  render();
+  persistGame(false);
+}
+document
+  .getElementById("goods-buy")
+  ?.addEventListener("click", () => tradeGoods("buy"));
+document
+  .getElementById("goods-sell")
+  ?.addEventListener("click", () => tradeGoods("sell"));

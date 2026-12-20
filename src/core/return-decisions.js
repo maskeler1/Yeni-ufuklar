@@ -58,14 +58,6 @@
       ],
     },
     {
-      id: "energy",
-      when: (state) => num(state.energy) < 80,
-      choices: [
-        { id: "import", money: -140, energy: 60 },
-        { id: "ration", energy: 25, stability: -3 },
-      ],
-    },
-    {
       id: "food",
       when: (state) => num(state.food) < 80,
       choices: [
@@ -196,7 +188,7 @@
     state.money = Math.max(0, num(state.money) + num(choice.money));
     if (choice.stability)
       state.stability = clamp(num(state.stability) + choice.stability);
-    for (const key of ["energy", "food"]) {
+    for (const key of ["food"]) {
       if (choice[key])
         state[key] = Math.max(0, Math.min(999, num(state[key]) + choice[key]));
     }

@@ -355,7 +355,7 @@ function renderDiplomacy() {
               `${t("spy.reportTitle")} · ${t("spy.acc")} ${pct(intel.accuracy)} · ${t("spy.disinfo")} ${pct(intel.disinfo)}`,
             )}">${escapeHtml(
               t("spy.intelDay").replace("{n}", String(intel.day)),
-            )} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⚡${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
+            )} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⛨${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
           })()
         : "";
       // Rakip kişiliği (eski liderlik tablosundaki rozet): ülkenin nasıl
@@ -373,7 +373,7 @@ function renderDiplomacy() {
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span><strong>${escapeHtml(country.shortName)}${persBadge} <small>· ${Math.round(relation.relation)}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
       <div class="diplomacy-actions">
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="envoy" ${state.ended ? "disabled" : ""} title="${escapeHtml(t("faith.envoyNote"))}">🕊 ${escapeHtml(t("faith.envoyBtn"))}</button>
@@ -382,7 +382,7 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(t("dip.sanctionTitle"))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < 150 || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(t("dip.normTitle"))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
-        <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (${escapeHtml(formatMoney(150))} · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
+        <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (${escapeHtml(formatMoney(war.ATTACK_COST.money))})">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
         <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>
       </div>
     </article>`;
@@ -1335,7 +1335,6 @@ function renderHistory() {
   );
   const resources = [
     { key: "money", label: "HAZİNE", icon: "$" },
-    { key: "energy", label: "ENERJİ", icon: "ϟ" },
     { key: "food", label: "GIDA", icon: "✳" },
     { key: "science", label: "BİLİM", icon: "⌬" },
   ];
@@ -1423,7 +1422,7 @@ function renderAdvisor() {
 }
 
 // Üst çubuktaki kaynak: değer + küçük günlük değişim. Hazine ülkenin kendi
-// parasıyla yazılır. Enerji/gıda stok tamponunda duruyorsa (fazlası satılıyor
+// parasıyla yazılır. Gıda stok tamponunda duruyorsa (fazlası satılıyor
 // ya da depo dolu) bunu söyleyen kısa bir not çıkar; kart "takıldı" görünmez.
 // v0.7 — değer artınca/azalınca kaynak kartında kısa bir işaret.
 const lastResourceValues = {};
@@ -1492,7 +1491,7 @@ function setResource(id, value, rate) {
   if (!note) return;
   let text = "";
   const trade = globalThis.YeniUfuklarData.resourceTrade;
-  if ((id === "energy" || id === "food") && trade) {
+  if (id === "food" && trade) {
     const share = trade.exportShare(state, id);
     if (value >= trade.RESOURCE_CAP) text = i18nApiT("res.noteFull");
     else if (value >= trade.STOCK_RESERVE && share > 0)
@@ -1607,16 +1606,11 @@ function render() {
     fiscalPolicies[elements.taxPolicy.value].description;
   // Madde-B — ihracat payı seçicileri kayıttaki değeri gösterir.
   const exportTrade = globalThis.YeniUfuklarData.resourceTrade;
-  if (exportTrade && elements.exportEnergy && elements.exportFood) {
-    elements.exportEnergy.value = String(
-      exportTrade.exportShare(state, "energy"),
-    );
+  if (exportTrade && elements.exportFood) {
     elements.exportFood.value = String(exportTrade.exportShare(state, "food"));
-    elements.exportEnergy.disabled = Boolean(state.ended);
     elements.exportFood.disabled = Boolean(state.ended);
   }
   setResource("money", state.money, rates.money);
-  setResource("energy", state.energy, rates.energy);
   setResource("food", state.food, rates.food);
   setResource("science", state.science, rates.science);
   renderMap(country);
@@ -1642,6 +1636,10 @@ function render() {
   renderAiGoals();
   renderNews();
   renderRoutes();
+  renderInflationCard();
+  renderCentralBank();
+  renderGoods();
+  renderMarkets();
   renderLaws();
   renderIdentity();
   renderDecisions();
@@ -1656,13 +1654,10 @@ function render() {
     // Fiyat ülkenin kendi parasıyla (piyasa kuruyla) gösterilir.
     const costEl = button.querySelector(".project-cost");
     if (costEl) {
-      const text = `${formatMoney(project.money)} · ⚡ ${project.energy}`;
+      const text = formatMoney(project.money);
       if (costEl.textContent !== text) costEl.textContent = text;
     }
-    button.disabled =
-      state.ended ||
-      state.money < project.money ||
-      state.energy < project.energy;
+    button.disabled = state.ended || state.money < project.money;
   });
   perfStats.renders += 1;
   perfStats.lastRenderMs = performance.now() - renderStartedAt;
@@ -2051,7 +2046,7 @@ function lawEffectText(option) {
     parts.push(
       `${t("laws.fx.money")} ${formatMoney(e.money, { signed: true })}/${t("laws.fx.day")}`,
     );
-  for (const key of ["energy", "food", "science"]) {
+  for (const key of ["food", "science"]) {
     if (e[key])
       parts.push(
         `${t(`laws.fx.${key}`)} ${e[key] > 0 ? "+" : ""}${e[key]}/${t("laws.fx.day")}`,
@@ -2168,4 +2163,316 @@ function renderDecisions() {
   if (count) count.textContent = String(state?.pendingDecisions?.length ?? 0);
   const dialogList = document.getElementById("return-list");
   if (dialogList && dialogList.innerHTML !== html) dialogList.innerHTML = html;
+}
+
+// ---- 1. aşama: merkez bankası, ürün ticareti, piyasalar ---------------------
+const BANK_LABEL_KEYS = {
+  kdv: "bank.src.kdv",
+  gelir: "bank.src.gelir",
+  kurumlar: "bank.src.kurumlar",
+  tuketim: "bank.src.tuketim",
+  gumruk: "bank.src.gumruk",
+  emlak: "bank.src.emlak",
+  ithalatVergisi: "bank.src.ithalatVergisi",
+  ihracatVergisi: "bank.src.ihracatVergisi",
+  trafikCezasi: "bank.src.trafikCezasi",
+  vergiCezasi: "bank.src.vergiCezasi",
+  yasalar: "bank.src.yasalar",
+  ticaret: "bank.src.ticaret",
+  ihracat: "bank.src.ihracat",
+  basim: "bank.src.basim",
+  rezerv: "bank.src.rezerv",
+  ordu: "bank.src.ordu",
+  savas: "bank.src.savas",
+  yatirim: "bank.src.yatirim",
+  arastirma: "bank.src.arastirma",
+  ithalat: "bank.src.ithalat",
+  enflasyon: "bank.src.enflasyon",
+  afet: "bank.src.afet",
+  olaylar: "bank.src.olaylar",
+  diger: "bank.src.diger",
+};
+
+function pctText(value, digits = 1) {
+  if (!Number.isFinite(value)) return "—";
+  const lang =
+    globalThis.YeniUfuklarData.i18n?.getLang?.() === "en" ? "en-US" : "tr-TR";
+  return `%${value.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
+function signedPct(ratio) {
+  const value = ratio * 100;
+  const text = pctText(Math.abs(value), 1);
+  return `${value > 0.05 ? "▲" : value < -0.05 ? "▼" : "•"} ${text}`;
+}
+
+function localRateText(amount, symbol) {
+  const lang =
+    globalThis.YeniUfuklarData.i18n?.getLang?.() === "en" ? "en-US" : "tr-TR";
+  return `${symbol}${amount.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+// Üst çubuktaki enflasyon kartı: yıllık enflasyon ve 1 $ kaç yerel para.
+function renderInflationCard() {
+  const value = document.getElementById("inflation-value");
+  const trend = document.getElementById("inflation-trend");
+  if (!value || !state) return;
+  const data = globalThis.YeniUfuklarData;
+  const inflation = data.currency?.inflationOf?.(state);
+  const text = pctText(inflation, 1);
+  if (value.textContent !== text) value.textContent = text;
+  if (trend) {
+    const info = data.currency?.infoFor?.(state.countryId);
+    const rate = data.currency?.usdRate?.(state);
+    const fx =
+      info && Number.isFinite(rate)
+        ? info.code === "USD"
+          ? `1 $ = ${localRateText(1 / (data.markets?.price?.(state, "eurusd") || 1.08), "€")}`
+          : `1 $ = ${localRateText(rate, info.symbol)}`
+        : "—";
+    if (trend.textContent !== fx) trend.textContent = fx;
+    trend.classList.toggle(
+      "negative",
+      (data.centralBank?.printBoost?.(state) ?? 0) > 5,
+    );
+  }
+}
+
+function renderCentralBank() {
+  const body = document.getElementById("bank-ledger-body");
+  if (!body || !state) return;
+  const data = globalThis.YeniUfuklarData;
+  const bank = data.centralBank;
+  if (!bank) return;
+  bank.ensure(state);
+  const t = (key) => data.i18n.t(key);
+  const summary = bank.summary(state);
+  if (!summary) return;
+  const sig = JSON.stringify([
+    summary,
+    state.day,
+    data.i18n.getLang?.(),
+    state.money,
+  ]);
+  if (body.dataset.signature !== sig) {
+    body.dataset.signature = sig;
+    const rows = [];
+    const addRows = (kind, keys) => {
+      for (const key of keys) {
+        const today = summary.daily[kind][key] ?? 0;
+        const month = summary.monthly[kind][key] ?? 0;
+        if (!today && !month) continue;
+        rows.push(
+          `<tr class="bank-${kind}"><th scope="row">${escapeHtml(t(BANK_LABEL_KEYS[key] ?? "bank.src.diger"))}</th><td>${escapeHtml(formatMoney(kind === "income" ? today : -today, { signed: Boolean(today) }))}</td><td>${escapeHtml(formatMoney(kind === "income" ? month : -month, { signed: Boolean(month) }))}</td></tr>`,
+        );
+      }
+    };
+    rows.push(
+      `<tr class="bank-section"><th scope="rowgroup" colspan="3">${escapeHtml(t("bank.income"))}</th></tr>`,
+    );
+    addRows("income", bank.INCOME);
+    rows.push(
+      `<tr class="bank-section"><th scope="rowgroup" colspan="3">${escapeHtml(t("bank.expense"))}</th></tr>`,
+    );
+    addRows("expense", bank.EXPENSE);
+    rows.push(
+      `<tr class="bank-net"><th scope="row">${escapeHtml(t("bank.net"))}</th><td>${escapeHtml(formatMoney(summary.daily.net, { signed: true }))}</td><td>${escapeHtml(formatMoney(summary.monthly.net, { signed: true }))}</td></tr>`,
+    );
+    body.innerHTML = rows.join("");
+  }
+
+  const stats = document.getElementById("bank-stats");
+  if (stats) {
+    const info = data.currency.infoFor(state.countryId);
+    const usd = data.currency.usdRate(state);
+    const eurusd = data.markets?.price?.(state, "eurusd") ?? 1.08;
+    const cells = [
+      [t("bank.inflation"), pctText(data.currency.inflationOf(state))],
+      [t("bank.printedInflation"), `+${pctText(summary.printBoost)}`],
+      ["1 $", info.code === "USD" ? "$1,00" : localRateText(usd, info.symbol)],
+      [
+        "1 €",
+        localRateText(info.code === "EUR" ? 1 : usd * eurusd, info.symbol),
+      ],
+      [t("bank.printedTotal"), formatMoney(summary.printed)],
+      [t("bank.reserveValue"), formatMoney(summary.reserveValue)],
+    ];
+    const html = cells
+      .map(
+        ([k, v]) =>
+          `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`,
+      )
+      .join("");
+    const wrapped = `<dl>${html}</dl>`;
+    if (stats.innerHTML !== wrapped) stats.innerHTML = wrapped;
+  }
+
+  // Para basma seçenekleri ülke parasıyla yazılır; önizleme etkiyi söyler.
+  const select = document.getElementById("bank-print-amount");
+  if (select) {
+    for (const option of select.options) {
+      const label = formatMoney(Number(option.value));
+      if (option.textContent !== label) option.textContent = label;
+    }
+    const preview = bank.previewPrint(state, Number(select.value));
+    const note = document.getElementById("bank-print-preview");
+    if (note) {
+      const text = t("bank.printPreview")
+        .replace("{i}", pctText(preview.inflationRise))
+        .replace("{d}", pctText(preview.depreciation * 100));
+      if (note.textContent !== text) note.textContent = text;
+    }
+    const button = document.getElementById("bank-print-button");
+    if (button) button.disabled = Boolean(state.ended);
+  }
+  const reserveAmount = document.getElementById("bank-reserve-amount");
+  if (reserveAmount) {
+    for (const option of reserveAmount.options) {
+      const label = formatMoney(Number(option.value));
+      if (option.textContent !== label) option.textContent = label;
+    }
+  }
+  const list = document.getElementById("bank-reserve-list");
+  if (list) {
+    const r = summary.reserves;
+    const unit = data.currency.UNIT_USD ?? 1000;
+    const gold = data.markets?.price?.(state, "gold") ?? 0;
+    const lang = data.i18n.getLang?.() === "en" ? "en-US" : "tr-TR";
+    const oz = r.gold.toLocaleString(lang, { maximumFractionDigits: 1 });
+    const items = [
+      [t("bank.gold"), `${oz} ${t("bank.oz")}`, (r.gold * gold) / unit],
+      [
+        t("bank.usd"),
+        `$${Math.round(r.usd * unit).toLocaleString(lang)}`,
+        r.usd,
+      ],
+      [
+        t("bank.eur"),
+        `€${Math.round(r.eur * unit).toLocaleString(lang)}`,
+        r.eur * (data.markets?.price?.(state, "eurusd") ?? 1.08),
+      ],
+    ];
+    const html = items
+      .map(
+        ([name, qty, value]) =>
+          `<div class="bank-reserve"><span>${escapeHtml(name)}</span><span>${escapeHtml(qty)}</span><strong>${escapeHtml(formatMoney(value))}</strong></div>`,
+      )
+      .join("");
+    if (list.innerHTML !== html) list.innerHTML = html;
+  }
+}
+
+function renderGoods() {
+  const body = document.getElementById("goods-body");
+  if (!body || !state) return;
+  const data = globalThis.YeniUfuklarData;
+  const goods = data.goods;
+  if (!goods) return;
+  goods.ensure(state);
+  const i18n = data.i18n;
+  const lang = i18n.getLang?.() === "en" ? "en-US" : "tr-TR";
+  const n1 = (v) =>
+    Number.isFinite(v)
+      ? v.toLocaleString(lang, { maximumFractionDigits: 1 })
+      : "—";
+  const rows = goods.snapshot(state);
+  const sig = JSON.stringify([rows, i18n.getLang?.()]);
+  if (body.dataset.signature !== sig) {
+    body.dataset.signature = sig;
+    body.innerHTML = rows
+      .map((row) => {
+        const days = Number.isFinite(row.days) ? Math.floor(row.days) : "∞";
+        const low =
+          row.shortageDays > 0 ||
+          (Number.isFinite(row.days) && row.days < goods.TARGET_DAYS);
+        const netText = `${row.net > 0 ? "+" : ""}${n1(row.net)}`;
+        return `<tr class="${low ? "goods-low" : ""}"><th scope="row">${escapeHtml(row.icon)} ${escapeHtml(i18n.pick(row.name))}</th><td>${escapeHtml(n1(row.stock))} <small>(${escapeHtml(String(days))} ${escapeHtml(i18n.t("goods.days"))})</small></td><td class="${row.net < 0 ? "negative" : "positive"}">${escapeHtml(netText)}</td><td>${escapeHtml(formatMoney(row.price))}</td><td><input type="checkbox" class="goods-auto" data-good="${escapeHtml(row.id)}" ${row.auto ? "checked" : ""} ${state.ended ? "disabled" : ""} aria-label="${escapeHtml(i18n.t("goods.autoAria").replace("{g}", i18n.pick(row.name)))}" /></td></tr>`;
+      })
+      .join("");
+  }
+  const goodSelect = document.getElementById("goods-good");
+  if (goodSelect) {
+    if (goodSelect.options.length !== goods.GOODS.length) {
+      goodSelect.innerHTML = goods.GOODS.map(
+        (g) =>
+          `<option value="${escapeHtml(g.id)}">${escapeHtml(i18n.pick(g.name))}</option>`,
+      ).join("");
+    } else {
+      for (const option of goodSelect.options) {
+        const g = goods.goodById(option.value);
+        const label = i18n.pick(g.name);
+        if (option.textContent !== label) option.textContent = label;
+      }
+    }
+  }
+  const sellerSelect = document.getElementById("goods-seller");
+  if (sellerSelect && goodSelect) {
+    const offers = goods.sellers(state, goodSelect.value || goods.GOODS[0].id);
+    const current = sellerSelect.value;
+    const html = offers
+      .map((offer) => {
+        const name =
+          offer.id === goods.WORLD
+            ? i18n.t("goods.world")
+            : `${countryById(offer.id)?.flag ?? ""} ${countryById(offer.id)?.shortName ?? offer.id}`;
+        const qty = offer.qty === Infinity ? "∞" : n1(offer.qty);
+        const detail =
+          offer.qty > 0
+            ? `${formatMoney(offer.price)} · ${qty}`
+            : i18n.t(`goods.no.${offer.reason}`) ||
+              i18n.t("goods.no.no-surplus");
+        return `<option value="${escapeHtml(offer.id)}" ${offer.qty > 0 ? "" : "disabled"}>${escapeHtml(`${name} — ${detail}`)}</option>`;
+      })
+      .join("");
+    if (sellerSelect.dataset.html !== html) {
+      sellerSelect.dataset.html = html;
+      sellerSelect.innerHTML = html;
+      const keep = offers.find((o) => o.id === current && o.qty > 0);
+      const first = offers.find((o) => o.qty > 0);
+      sellerSelect.value = (keep ?? first ?? offers[offers.length - 1]).id;
+    }
+  }
+  for (const id of ["goods-buy", "goods-sell"]) {
+    const button = document.getElementById(id);
+    if (button) button.disabled = Boolean(state.ended);
+  }
+}
+
+function renderMarkets() {
+  const list = document.getElementById("market-list");
+  if (!list || !state) return;
+  const data = globalThis.YeniUfuklarData;
+  const markets = data.markets;
+  if (!markets) return;
+  markets.ensure(state);
+  const t = (key) => data.i18n.t(key);
+  const lang = data.i18n.getLang?.() === "en" ? "en-US" : "tr-TR";
+  const fmt = (v, d) =>
+    v.toLocaleString(lang, {
+      minimumFractionDigits: d,
+      maximumFractionDigits: d,
+    });
+  const rows = [
+    [
+      "gold",
+      t("mkt.gold"),
+      `$${fmt(markets.price(state, "gold"), 0)} / ${t("bank.oz")}`,
+    ],
+    [
+      "silver",
+      t("mkt.silver"),
+      `$${fmt(markets.price(state, "silver"), 2)} / ${t("bank.oz")}`,
+    ],
+    ["usdIndex", t("mkt.usdIndex"), fmt(markets.price(state, "usdIndex"), 1)],
+    ["eurusd", t("mkt.eurusd"), fmt(markets.price(state, "eurusd"), 4)],
+  ];
+  const html = rows
+    .map(([id, name, value]) => {
+      const day = markets.dayChange(state, id);
+      const month = markets.monthChange(state, id);
+      const tone = day > 0.0005 ? "positive" : day < -0.0005 ? "negative" : "";
+      return `<div class="market-row"><span class="market-name">${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong><span class="market-change ${tone}" title="${escapeHtml(t("mkt.day"))}">${escapeHtml(signedPct(day))}</span><small>${escapeHtml(t("mkt.month"))} ${escapeHtml(signedPct(month))}</small></div>`;
+    })
+    .join("");
+  if (list.innerHTML !== html) list.innerHTML = html;
 }

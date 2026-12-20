@@ -29,6 +29,11 @@ const OUT = path.join(__dirname, "../../screenshots");
     for (let i = 0; i < 40; i += 1) advanceDay();
     // Büyük hazine: ₺ milyar düzeyi
     state.money = 2_400_000;
+    // 1. aşama: defterde "diğer" satırı şişmesin; sonra biraz para bas ve
+    // altın al ki merkez bankası satırları dolu görünsün.
+    state.centralBank.seen = state.money;
+    globalThis.YeniUfuklarData.centralBank.print(state, 250);
+    globalThis.YeniUfuklarData.centralBank.tradeReserve(state, "gold", 100);
     state.paused = true;
     // Görüntü alınırken yeni olay penceresi açılmasın.
     state.nextEventDay = 999999;
@@ -104,6 +109,38 @@ const OUT = path.join(__dirname, "../../screenshots");
 
   await openGroup("ekonomi");
   await shot("masaustu-02-ekonomi");
+  // 1. aşama: merkez bankası, ürün ticareti ve piyasalar.
+  await page.evaluate(() =>
+    document.getElementById("bank-panel")?.scrollIntoView({ block: "start" }),
+  );
+  await shot("masaustu-06-merkez-bankasi");
+  await page.evaluate(() =>
+    document.getElementById("goods-panel")?.scrollIntoView({ block: "start" }),
+  );
+  await shot("masaustu-07-dis-ticaret");
+  const bank = await page.evaluate(() => ({
+    rows: document.querySelectorAll("#bank-ledger-body tr").length,
+    kdv: document
+      .getElementById("bank-ledger-body")
+      ?.textContent.includes("KDV"),
+    printed: document
+      .getElementById("bank-ledger-body")
+      ?.textContent.includes("Para basımı"),
+    goods: document.querySelectorAll("#goods-body tr").length,
+    markets: document.querySelectorAll("#market-list .market-row").length,
+    inflation: document.getElementById("inflation-value")?.textContent,
+  }));
+  add(
+    "Merkez bankası defteri, ürün tablosu ve piyasalar dolu",
+    bank.rows > 5 &&
+      bank.kdv &&
+      bank.printed &&
+      bank.goods === 4 &&
+      bank.markets === 4 &&
+      /%/.test(bank.inflation || ""),
+    JSON.stringify(bank),
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
   await openGroup("devlet");
   await shot("masaustu-03-devlet");
   await openGroup("kayitlar");

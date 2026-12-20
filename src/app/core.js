@@ -65,7 +65,6 @@ const elements = {
   difficulty: document.querySelector("#difficulty-select"),
   modeSelect: document.querySelector("#mode-select"),
   taxPolicy: document.querySelector("#tax-policy"),
-  exportEnergy: document.querySelector("#export-energy"),
   exportFood: document.querySelector("#export-food"),
   kronikType: document.querySelector("#kronik-type"),
   kronikDay: document.querySelector("#kronik-day"),
@@ -115,15 +114,12 @@ const elements = {
   countryName: document.querySelector("#country-name"),
   countryCapital: document.querySelector("#country-capital"),
   money: document.querySelector("#money-value"),
-  energy: document.querySelector("#energy-value"),
   food: document.querySelector("#food-value"),
   science: document.querySelector("#science-value"),
   moneyNote: document.querySelector("#money-note"),
-  energyNote: document.querySelector("#energy-note"),
   foodNote: document.querySelector("#food-note"),
   scienceNote: document.querySelector("#science-note"),
   moneyTrend: document.querySelector("#money-trend"),
-  energyTrend: document.querySelector("#energy-trend"),
   foodTrend: document.querySelector("#food-trend"),
   scienceTrend: document.querySelector("#science-trend"),
   profileFlag: document.querySelector("#profile-flag"),
@@ -261,7 +257,6 @@ function routeIncome(game, treaties) {
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   const incomeMultiplier = game.multipliers?.money ?? 1;
-  const energyMultiplier = game.multipliers?.energy ?? 1;
   const foodMultiplier = game.multipliers?.food ?? 1;
   const scienceMultiplier = game.multipliers?.science ?? 1;
   // Denge (sonsuz mod): oyuncu geliri ve bilimi de rakiplerle aynı gün
@@ -277,7 +272,7 @@ function ratesFor(game) {
   // Yasa kartları: kalıcı günlük bütçe ve üretim etkisi (asgari ücret, …).
   const law = globalThis.YeniUfuklarData.laws?.dailyEffects
     ? globalThis.YeniUfuklarData.laws.dailyEffects(game)
-    : { money: 0, energy: 0, food: 0, science: 0 };
+    : { money: 0, food: 0, science: 0 };
   const rates = {
     money: Math.floor(
       (20 + game.industry * 13 + routeIncome(game, treaties) * 5) *
@@ -287,10 +282,10 @@ function ratesFor(game) {
         (difficultySettings[game.difficulty]?.playerIncome ?? 1) *
         (fiscalPolicies[game.taxPolicy]?.income ?? 1) *
         // FAZ B1 — vergi oranları geliri çarpanla (taban oranlarda1.0)
-        (globalThis.YeniUfuklarData.taxes?.incomeMultiplier(game) ?? 1),
-    ),
-    energy: Math.floor(
-      (game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier,
+        (globalThis.YeniUfuklarData.taxes?.incomeMultiplier(game) ?? 1) *
+        // Merkez bankası: basılan para enflasyonu yükseltir, vergi
+        // gelirinin gerçek değeri erir (basılmadıkça 1.0).
+        (globalThis.YeniUfuklarData.centralBank?.incomeFactor?.(game) ?? 1),
     ),
     food: Math.floor((game.farms * 8 - 7) * foodMultiplier * factionBonus.food),
     science: Math.floor(
@@ -303,7 +298,6 @@ function ratesFor(game) {
     ),
   };
   rates.money += law.money;
-  rates.energy += law.energy;
   rates.food += law.food;
   rates.science += law.science;
   return rates;
@@ -331,7 +325,6 @@ function createRivals(playerId, difficulty) {
         name: country.shortName,
         flag: country.flag,
         money: STARTING_TREASURY,
-        energy: country.energy,
         food: country.food,
         science: country.science,
         industry: country.industry,

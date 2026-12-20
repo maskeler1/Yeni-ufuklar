@@ -102,7 +102,10 @@
   function inflationOf(state) {
     const info = infoFor(state?.countryId);
     const live = data.worldEcon?.countryOf?.(state, info.iso)?.inflation;
-    return Number.isFinite(live) ? live : info.inflation;
+    const base = Number.isFinite(live) ? live : info.inflation;
+    // Merkez bankasının bastığı para enflasyona eklenir (1. aşama).
+    const printed = Number(data.centralBank?.printBoost?.(state));
+    return base + (Number.isFinite(printed) ? printed : 0);
   }
 
   function tickDaily(state) {

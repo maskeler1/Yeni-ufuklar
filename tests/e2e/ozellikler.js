@@ -21,7 +21,6 @@ const { openGame, report } = require("./harness");
     const relation = state.diplomacy.find((entry) => entry.countryId === "abd");
     const rival = state.rivals.find((entry) => entry.id === "abd");
     state.money = 2000;
-    state.energy = 200;
     render();
     const button = document.querySelector(
       '[data-diplomacy="abd"][data-action="attack"]',
@@ -29,7 +28,6 @@ const { openGame, report } = require("./harness");
     const buttonVisible = Boolean(button);
     const before = {
       money: state.money,
-      energy: state.energy,
       relation: relation.relation,
       rivalMoney: rival.money,
     };
@@ -40,7 +38,7 @@ const { openGame, report } = require("./harness");
       before,
       after: {
         money: state.money,
-        energy: state.energy,
+        energy: state.energy ?? null,
         relation: relation.relation,
         rivalMoney: rival.money,
         lastAttackDay: relation.lastAttackDay,
@@ -58,10 +56,10 @@ const { openGame, report } = require("./harness");
   );
   const moneyDelta = war.after.money - war.before.money;
   add(
-    "Saldırı maliyeti uygulanıyor (¤150 · ⚡40, ganimet varsa geri gelir)",
-    war.after.energy === war.before.energy - 40 &&
-      moneyDelta >= -150 &&
-      moneyDelta <= 150 &&
+    "Saldırı maliyeti uygulanıyor (¤175, ganimet varsa geri gelir)",
+    war.after.energy === null &&
+      moneyDelta >= -175 &&
+      moneyDelta <= 125 &&
       war.after.rivalMoney <= war.before.rivalMoney &&
       war.after.rivalMoney >= war.before.rivalMoney - 300,
     JSON.stringify({ ...war.after, moneyDelta }),
@@ -145,22 +143,14 @@ const { openGame, report } = require("./harness");
     for (let target = 6; target <= 66 && rolls.length < 3; target += 6) {
       state.day = target - 1;
       const scienceBefore = state.rivals.map((r) => r.science);
-      const energyBefore = state.rivals.map((r) => r.energy);
       const moneyBefore = state.rivals.map((r) => r.money);
       advanceDay();
       const scienceDelta = state.rivals.map(
         (r, i) => r.science - scienceBefore[i],
       );
-      const energyDelta = state.rivals.map(
-        (r, i) => r.energy - energyBefore[i],
-      );
       const moneyDelta = state.rivals.map((r, i) => r.money - moneyBefore[i]);
-      if (
-        scienceDelta.some((d) => d > 0) ||
-        energyDelta.some((d) => d > 0) ||
-        moneyDelta.some((d) => d !== 0)
-      ) {
-        rolls.push({ day: target, scienceDelta, energyDelta, moneyDelta });
+      if (scienceDelta.some((d) => d > 0) || moneyDelta.some((d) => d !== 0)) {
+        rolls.push({ day: target, scienceDelta, moneyDelta });
       }
     }
     return rolls;

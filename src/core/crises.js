@@ -112,8 +112,13 @@
           Math.floor(roll * CRISIS_TYPES.length),
         )
       ];
+    const moneyBefore = state.money;
     const outcome = applyEffects(state, type.effects);
     state.crisisLastDay = day;
+    // 1. aşama: kriz deftere "olaylar" gideri olarak yazılır, piyasalar
+    // güvenli limana kaçar (altın ve dolar yükselir).
+    data.centralBank?.record?.(state, "olaylar", state.money - moneyBefore);
+    data.markets?.shock?.(state, "crisis", { countries: [state.countryId] });
     return {
       kind: type.id,
       icon: type.icon,

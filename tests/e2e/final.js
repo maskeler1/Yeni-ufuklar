@@ -28,7 +28,6 @@ const fixtureSaveRaw = fs.readFileSync(
     const log = [];
     // Yatırım
     state.money = 5000;
-    state.energy = 300;
     render();
     document.querySelector('.project-card[data-project="industry"]').click();
     log.push(`yatırım:${state.industry}`);

@@ -1,12 +1,12 @@
 "use strict";
 
 // FAZ2 — Proaktif uyarı sistemi: eşik tabanlı bildirimler (hazine,
-// istikrar, enerji, savaş riski), tür bazlı susturma (localStorage) ve
+// istikrar, enflasyon, savaş riski), tür bazlı susturma (localStorage) ve
 // oturum içi geçmiş. Oyunu durdurmaz; yalnız toast + köşe paneli.
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
-  const TYPES = ["hazine", "istikrar", "enerji", "savas"];
+  const TYPES = ["hazine", "istikrar", "enflasyon", "savas"];
   const COOLDOWN_DAYS = 10;
   const HISTORY_LIMIT = 50;
   const STORAGE_KEY = "yeni-ufuklar-alert-mutes";
@@ -28,6 +28,16 @@
     }
   }
   const mutes = loadMutes();
+
+  // Oyuncu ülkesinin yıllık enflasyonu (merkez bankası basımı dahil).
+  function inflationOf(state) {
+    const value = Number(
+      data.currency?.inflationOf
+        ? data.currency.inflationOf(state)
+        : state?.inflation,
+    );
+    return Number.isFinite(value) ? value : 0;
+  }
 
   function isMuted(type) {
     return mutes.has(type);
@@ -60,9 +70,10 @@
         param: Math.round(state.stability),
       },
       {
-        type: "enerji",
-        hit: state.energy < 50,
-        param: Math.round(state.energy),
+        // Enerji kaynağı kalktı; yerine merkez bankası enflasyonu izlenir.
+        type: "enflasyon",
+        hit: inflationOf(state) >= 50,
+        param: Math.round(inflationOf(state)),
       },
       {
         type: "savas",

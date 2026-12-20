@@ -36,12 +36,12 @@ const data = loadData();
 
 test("tarihçe araçları yapılandırmasını tanımlar", () => {
   assert.equal(data.history.HISTORY_LIMIT, 120); // son 120 gün halkası
-  assert.deepEqual([...data.history.HISTORY_RESOURCE_KEYS].slice(0, 4), [
+  assert.deepEqual([...data.history.HISTORY_RESOURCE_KEYS].slice(0, 3), [
     "money",
-    "energy",
     "food",
     "science",
   ]);
+  assert.ok(!data.history.HISTORY_RESOURCE_KEYS.includes("energy"));
   assert.equal(typeof data.history.createHistoryEntry, "function");
   assert.equal(typeof data.history.pushHistory, "function");
   assert.equal(typeof data.history.historySeries, "function");
@@ -63,7 +63,6 @@ test("tarihçe girdisi oyun durumundan doğru alanları türetir", () => {
     {
       day: 7,
       money: 940,
-      energy: 120,
       food: 150,
       science: 45,
       stability: 82,
@@ -123,7 +122,8 @@ test("tarihçe serisi yalnızca istenen anahtarın geçerli sayılarını dönd�
     data.history.historySeries(history, "money"),
     [100, 120, 140],
   );
-  assert.deepEqual(data.history.historySeries(history, "energy"), [90]);
+  // Eski kayıtlardaki enerji serisi yok sayılır (1. aşamada kalktı).
+  assert.deepEqual([...data.history.historySeries(history, "energy")], []);
   assert.deepEqual([...data.history.historySeries(history, "bilinmeyen")], []);
   assert.deepEqual([...data.history.historySeries(null, "money")], []);
 });

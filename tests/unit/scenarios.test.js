@@ -99,7 +99,7 @@ test("zengin senaryosu parayı artırıp istikrarı düşürür", () => {
   assert.equal(out.id, "zengin");
   assert.equal(state.money, 1500); // 500 + 1000
   assert.equal(state.stability, 40); // 70 − 30
-  assert.equal(state.energy, 70); // 100 − 30
+  assert.equal(state.energy, 100); // enerji kaynağı kalktı; dokunulmaz
 });
 
 test("senaryo olmayan kimlik ve bozuk girdi reddedilir", () => {

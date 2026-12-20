@@ -108,16 +108,18 @@ test("kurulum ekranı sonsuz oyunu açıklar (zafer hedefi yok)", () => {
   assert.doesNotMatch(html, /Hedef: 1000 güç puanı/);
 });
 
-test("kritik enerji ve düşük istikrar sırayla devreye girer", () => {
-  const energyTip = data.advisor.getAdvisorTip(
-    healthyState({ food: 150, energy: 10 }),
+test("yüksek basım enflasyonu ve düşük istikrar sırayla devreye girer", () => {
+  data.centralBank = { printBoost: (state) => state.printBoost ?? 0 };
+  const inflationTip = data.advisor.getAdvisorTip(
+    healthyState({ food: 150, printBoost: 40 }),
   );
-  assert.equal(energyTip.id, "kritik-enerji");
+  assert.equal(inflationTip.id, "yuksek-enflasyon");
 
   const stabilityTip = data.advisor.getAdvisorTip(
-    healthyState({ food: 150, energy: 120, stability: 35 }),
+    healthyState({ food: 150, printBoost: 0, stability: 35 }),
   );
   assert.equal(stabilityTip.id, "dusuk-istikrar");
+  delete data.centralBank;
 });
 
 test("biten dönem için kapanış önerisi verilir", () => {

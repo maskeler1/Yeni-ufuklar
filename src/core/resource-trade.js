@@ -1,15 +1,15 @@
 "use strict";
 
-// Madde3 — ENERJİ VE GIDA İÇİN HARCAMA / İHRACAT YERİ
+// Madde3 — GIDA İÇİN HARCAMA / İHRACAT YERİ
 //
-// Sorun: enerji ve gıda60-70. günde999 tavanına dayanıyor ve fazlası
+// Sorun: gıda60-70. günde999 tavanına dayanıyor ve fazlası
 // boşa gidiyordu (üretim tavana yığılıyordu).
 //
 // Çözüm (üç katman, kayıt şemasına dokunmadan):
 //   1) STOK     — `STOCK_RESERVE` altındaki kısım dokunulmaz tampondur;
 //                 yatırım, savaş ve şoklar için ayrılan rezervdir.
 //   2) ORDU     — ordu bakımı (er + teçhizat) her gün stok fazlasından
-//                 enerji ve gıda harcar; fazla yoksa harcama yapılmaz.
+//                 gıda harcar; fazla yoksa harcama yapılmaz.
 //   3) İHRACAT  — bakımdan artan fazlanın oyuncunun seçtiği payı
 //                 (`state.exportShare`, varsayılan %100) her gün paraya
 //                 çevrilir; kalan pay stokta birikir. İhracat
@@ -27,8 +27,9 @@
   const RESOURCE_CAP = 999; // mevcut sert tavan (kayıt şemasıyla aynı)
   const STOCK_RESERVE = 600; // stok tamponu: altı ihracata/barağa çıkmaz
 
-  // İhracat birim fiyatları (hazine). Enerji gıdadan değerlidir.
-  const EXPORT_PRICE = { energy: 0.6, food: 0.4 };
+  // İhracat birim fiyatı (hazine). Enerji kaynağı 1. aşamada kalktı.
+  const EXPORT_PRICE = { food: 0.4 };
+  const KEYS = ["food"];
   // Açık ticaret anlaşması başına ihracat geliri artışı.
   const TRADE_BONUS_PER_TREATY = 0.05;
   const MAX_TREATY_BONUS = 0.3;
@@ -36,7 +37,6 @@
   // Ordu bakımı: aktif personel başına günlük stok harcaması.
   // Fazla stoktan beslenir; stok tampona inerse bakım durur (kriz anında
   // önce cebir değil, ordu bakımı esnetilir).
-  const ARMY_UPKEEP_ENERGY_DIVISOR = 60000; // ~194k er → ~3 enerji/gün
   const ARMY_UPKEEP_FOOD_DIVISOR = 50000; // ~194k er → ~3 gıda/gün
 
   // Madde-B — Oyuncu fazlanın ne kadarını satacağını seçer (kaynak başına).
@@ -62,15 +62,12 @@
   // Kayıttan/konsoldan gelen değeri temizler: yalnız bilinen adımlar kalır.
   function normalizeExportShare(value) {
     const source = isRecord(value) ? value : {};
-    return {
-      energy: normalizeShare(source.energy),
-      food: normalizeShare(source.food),
-    };
+    return { food: normalizeShare(source.food) };
   }
 
   // Oyuncu seçimi: geçersiz kaynak/pay reddedilir (false döner).
   function setExportShare(state, key, value) {
-    if (!isRecord(state) || (key !== "energy" && key !== "food")) return false;
+    if (!isRecord(state) || !KEYS.includes(key)) return false;
     const num = Number(value);
     if (!EXPORT_SHARE_STEPS.includes(num)) return false;
     state.exportShare = normalizeExportShare(state.exportShare);
@@ -97,17 +94,16 @@
 
   // Ordu bakımı: yalnız stok eşiğinin üstündeki fazladan harcar.
   function armyUpkeep(state) {
-    const out = { energy: 0, food: 0 };
+    const out = { food: 0 };
     if (!isRecord(state)) return out;
     const mil = isRecord(state.military) ? state.military : null;
     const active =
       mil && Number.isFinite(mil.active) ? Math.max(0, mil.active) : 0;
     if (active <= 0) return out;
     const wanted = {
-      energy: Math.floor(active / ARMY_UPKEEP_ENERGY_DIVISOR),
       food: Math.floor(active / ARMY_UPKEEP_FOOD_DIVISOR),
     };
-    for (const key of ["energy", "food"]) {
+    for (const key of KEYS) {
       const surplus = Math.max(0, (Number(state[key]) || 0) - STOCK_RESERVE);
       const used = Math.min(wanted[key], surplus);
       if (used > 0) state[key] -= used;
@@ -118,10 +114,10 @@
 
   // İhracat: bakımdan artan fazla, eşik üstünde kaldığı sürece paraya döner.
   function exportSurplus(state) {
-    const out = { energy: 0, food: 0, money: 0 };
+    const out = { food: 0, money: 0 };
     if (!isRecord(state)) return out;
     const bonus = 1 + tradeBonus(state);
-    for (const key of ["energy", "food"]) {
+    for (const key of KEYS) {
       const surplus = Math.max(0, (Number(state[key]) || 0) - STOCK_RESERVE);
       if (surplus <= 0) continue;
       // Fazlanın oyuncunun seçtiği payı ihracata gider (varsayılan %100).
@@ -138,18 +134,16 @@
   function settle(state) {
     if (!isRecord(state) || state.ended) {
       return {
-        energy: 0,
         food: 0,
         money: 0,
-        upkeep: { energy: 0, food: 0 },
-        exported: { energy: 0, food: 0 },
+        upkeep: { food: 0 },
+        exported: { food: 0 },
         bonus: 0,
       };
     }
     const upkeep = armyUpkeep(state);
     const exported = exportSurplus(state);
     return {
-      energy: upkeep.energy + exported.energy,
       food: upkeep.food + exported.food,
       money: exported.money,
       upkeep,
@@ -164,14 +158,9 @@
     return {
       reserve: STOCK_RESERVE,
       cap: RESOURCE_CAP,
-      energy: Number(state.energy) || 0,
       food: Number(state.food) || 0,
       tradeTreaties: tradeTreatyCount(state),
       bonus: tradeBonus(state),
-      energyAboveReserve: Math.max(
-        0,
-        (Number(state.energy) || 0) - STOCK_RESERVE,
-      ),
       foodAboveReserve: Math.max(0, (Number(state.food) || 0) - STOCK_RESERVE),
       share: normalizeExportShare(state.exportShare),
     };
@@ -183,7 +172,6 @@
     EXPORT_PRICE,
     TRADE_BONUS_PER_TREATY,
     MAX_TREATY_BONUS,
-    ARMY_UPKEEP_ENERGY_DIVISOR,
     ARMY_UPKEEP_FOOD_DIVISOR,
     EXPORT_SHARE_STEPS,
     DEFAULT_EXPORT_SHARE,

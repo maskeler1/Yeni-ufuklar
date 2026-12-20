@@ -30,6 +30,9 @@
     <script src="src/core/disaster.js" defer></script>
     <script src="src/core/daily.js" defer></script>
     <script src="src/core/resource-trade.js" defer></script>
+    <script src="src/core/markets.js" defer></script>
+    <script src="src/core/central-bank.js" defer></script>
+    <script src="src/core/goods.js" defer></script>
     <script src="src/core/ai-goals.js" defer></script>
     <script src="src/core/news.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
@@ -96,11 +99,10 @@
             <span class="resource-trend positive" id="money-trend" aria-label="günlük değişim">—</span>
             <small class="resource-note" id="money-note" hidden></small>
           </div>
-          <div class="top-resource energy-card" title="ENERJİ">
-            <span class="resource-icon" aria-hidden="true">ϟ</span>
-            <span class="top-resource-copy"><span class="eyebrow" data-i18n="res.energy">ENERJİ</span><strong class="resource-value" id="energy-value">—</strong></span>
-            <span class="resource-trend positive" id="energy-trend" aria-label="günlük değişim">—</span>
-            <small class="resource-note" id="energy-note" hidden></small>
+          <div class="top-resource inflation-card" title="ENFLASYON" data-i18n-attr="title:res.inflation">
+            <span class="resource-icon" aria-hidden="true">%</span>
+            <span class="top-resource-copy"><span class="eyebrow" data-i18n="res.inflation">ENFLASYON</span><strong class="resource-value" id="inflation-value">—</strong></span>
+            <span class="resource-trend" id="inflation-trend" aria-label="1 ABD doları" data-i18n-attr="aria-label:res.fxAria">—</span>
           </div>
           <div class="top-resource food-card" title="GIDA">
             <span class="resource-icon" aria-hidden="true">✳</span>
@@ -499,38 +501,108 @@
                         <ul id="tax-history-list"></ul>
                       </details>
                     </section>
+          <section role="tabpanel" class="panel bank-panel" data-group="ekonomi" id="bank-panel" aria-labelledby="bank-title">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="bank.label">PARA POLİTİKASI</p><h2 id="bank-title" data-i18n="bank.title">Merkez Bankası</h2></div><span class="leader-icon" aria-hidden="true">⌂</span></div>
+            <div class="bank-stats" id="bank-stats" aria-live="polite"></div>
+            <div class="bank-ledger-wrap">
+              <table class="bank-ledger" id="bank-ledger">
+                <thead><tr><th scope="col" data-i18n="bank.col.source">Kalem</th><th scope="col" data-i18n="bank.col.today">Bugün</th><th scope="col" data-i18n="bank.col.month">Son 30 gün</th></tr></thead>
+                <tbody id="bank-ledger-body"></tbody>
+              </table>
+            </div>
+            <div class="bank-row bank-print">
+              <label for="bank-print-amount" data-i18n="bank.printLabel">Para bas</label>
+              <select id="bank-print-amount">
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+                <option value="500">500</option>
+              </select>
+              <button type="button" class="small-action" id="bank-print-button" data-i18n="bank.printButton">Bas</button>
+              <small class="bank-preview" id="bank-print-preview" aria-live="polite"></small>
+            </div>
+            <div class="bank-row bank-reserves">
+              <strong class="bank-subtitle" data-i18n="bank.reservesTitle">Altın ve döviz rezervi</strong>
+              <div class="bank-reserve-list" id="bank-reserve-list"></div>
+              <label for="bank-reserve-asset" data-i18n="bank.reserveAsset">Varlık</label>
+              <select id="bank-reserve-asset">
+                <option value="gold" data-i18n="bank.gold">Altın</option>
+                <option value="usd" data-i18n="bank.usd">Dolar</option>
+                <option value="eur" data-i18n="bank.eur">Euro</option>
+              </select>
+              <label for="bank-reserve-amount" data-i18n="bank.reserveAmount">Tutar</label>
+              <select id="bank-reserve-amount">
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+              </select>
+              <button type="button" class="ghost-button" id="bank-reserve-buy" data-i18n="bank.buy">Al</button>
+              <button type="button" class="ghost-button" id="bank-reserve-sell" data-i18n="bank.sell">Sat</button>
+            </div>
+            <p class="bank-note" id="bank-note" data-i18n="bank.note">Basılan para hazineye hemen girer; karşılığında enflasyon yükselir, para değer kaybeder ve vergi gelirinin gerçek değeri erir. Rezerv kur kaybını yumuşatır.</p>
+          </section>
+          <section role="tabpanel" class="panel goods-panel" data-group="ekonomi" id="goods-panel" aria-labelledby="goods-title">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="goods.label">DIŞ TİCARET</p><h2 id="goods-title" data-i18n="goods.title">Ürün ticareti</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
+            <div class="goods-table-wrap">
+              <table class="goods-table">
+                <thead><tr><th scope="col" data-i18n="goods.col.good">Ürün</th><th scope="col" data-i18n="goods.col.stock">Stok</th><th scope="col" data-i18n="goods.col.net">Günlük</th><th scope="col" data-i18n="goods.col.price">Fiyat</th><th scope="col" data-i18n="goods.col.auto">Otomatik</th></tr></thead>
+                <tbody id="goods-body"></tbody>
+              </table>
+            </div>
+            <div class="bank-row goods-trade">
+              <label for="goods-good" data-i18n="goods.col.good">Ürün</label>
+              <select id="goods-good"></select>
+              <label for="goods-seller" data-i18n="goods.seller">Satıcı</label>
+              <select id="goods-seller"></select>
+              <label for="goods-qty" data-i18n="goods.qty">Miktar</label>
+              <select id="goods-qty">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+              <button type="button" class="small-action" id="goods-buy" data-i18n="goods.buy">Satın al</button>
+              <button type="button" class="ghost-button" id="goods-sell" data-i18n="goods.sell">Sat</button>
+            </div>
+            <p class="bank-note" id="goods-note" aria-live="polite" data-i18n="goods.note">Satıcı ülke kendi stoğuna, seninle ilişkisine ve kişiliğine bakarak ne kadar satacağına karar verir. Kimse satmazsa dünya piyasası daha pahalıya satar.</p>
+          </section>
+          <section role="tabpanel" class="panel markets-panel" data-group="ekonomi" id="markets-panel" aria-labelledby="markets-title">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="mkt.label">PİYASALAR</p><h2 id="markets-title" data-i18n="mkt.title">Altın ve döviz</h2></div><span class="leader-icon" aria-hidden="true">◈</span></div>
+            <div class="market-list" id="market-list"></div>
+            <p class="bank-note" data-i18n="mkt.note">Savaş, kriz ve afet olunca altın ve dolar yükselir; savaşta Avrupa varsa euro zayıflar.</p>
+          </section>
           <section role="tabpanel" class="panel projects-panel" data-group="ekonomi" aria-labelledby="tab-ekonomi">
             <div class="panel-heading compact-heading"><div><p class="eyebrow"><span data-i18n="dec.label">KARARLAR</span> <span class="heading-dot">·</span> <span data-i18n="dec.sub">YATIRIM</span></p><h2 data-i18n="dec.title">Ulusunu geliştir</h2></div><span class="decision-count">01—06</span></div>
             <p class="panel-intro">Kaynaklarını uzun vadeli güce dönüştür.</p>
             <div class="project-list">
               <button class="project-card" type="button" data-project="industry">
                 <span class="project-icon industry-icon">↗</span>
-                <span class="project-copy"><strong data-i18n="proj.industry.name">Sanayi bölgesi</strong><small data-i18n="proj.industry.sub">Günlük gelirini artır</small><span class="project-cost">¤ 240 <i>·</i> ⚡ 30</span></span>
+                <span class="project-copy"><strong data-i18n="proj.industry.name">Sanayi bölgesi</strong><small data-i18n="proj.industry.sub">Günlük gelirini artır</small><span class="project-cost">¤ 240</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
               <button class="project-card" type="button" data-project="power">
-                <span class="project-icon power-icon">ϟ</span>
-                <span class="project-copy"><strong data-i18n="proj.power.name">Enerji santrali</strong><small data-i18n="proj.power.sub">Enerji üretimini artır</small><span class="project-cost">¤ 180 <i>·</i> ⚡ 10</span></span>
+                <span class="project-icon power-icon">⛨</span>
+                <span class="project-copy"><strong data-i18n="proj.power.name">Savunma sanayii</strong><small data-i18n="proj.power.sub">Askerî gücü artır</small><span class="project-cost">¤ 180</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
               <button class="project-card" type="button" data-project="farm">
                 <span class="project-icon farm-icon">✳</span>
-                <span class="project-copy"><strong data-i18n="proj.farm.name">Akıllı tarım</strong><small data-i18n="proj.farm.sub">Gıda üretimini artır</small><span class="project-cost">¤ 160 <i>·</i> ⚡ 20</span></span>
+                <span class="project-copy"><strong data-i18n="proj.farm.name">Akıllı tarım</strong><small data-i18n="proj.farm.sub">Gıda üretimini artır</small><span class="project-cost">¤ 160</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
               <button class="project-card" type="button" data-project="lab">
                 <span class="project-icon lab-icon">⌬</span>
-                <span class="project-copy"><strong data-i18n="proj.lab.name">Araştırma merkezi</strong><small data-i18n="proj.lab.sub">Bilim üretimini artır</small><span class="project-cost">¤ 280 <i>·</i> ⚡ 35</span></span>
+                <span class="project-copy"><strong data-i18n="proj.lab.name">Araştırma merkezi</strong><small data-i18n="proj.lab.sub">Bilim üretimini artır</small><span class="project-cost">¤ 280</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
               <button class="project-card" type="button" data-project="tech">
                 <span class="project-icon tech-icon">⌘</span>
-                <span class="project-copy"><strong data-i18n="proj.tech.name">Yazılım vadisi</strong><small data-i18n="proj.tech.sub">Teknoloji seviyesini artır</small><span class="project-cost">¤ 300 <i>·</i> ⚡ 40</span></span>
+                <span class="project-copy"><strong data-i18n="proj.tech.name">Yazılım vadisi</strong><small data-i18n="proj.tech.sub">Teknoloji seviyesini artır</small><span class="project-cost">¤ 300</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
               <button class="project-card" type="button" data-project="port">
                 <span class="project-icon port-icon">⚓</span>
-                <span class="project-copy"><strong data-i18n="proj.port.name">İhracat limanı</strong><small data-i18n="proj.port.sub">Hazine ve istikrar kazandırır</small><span class="project-cost">¤ 260 <i>·</i> ⚡ 25</span></span>
+                <span class="project-copy"><strong data-i18n="proj.port.name">İhracat limanı</strong><small data-i18n="proj.port.sub">Hazine ve istikrar kazandırır</small><span class="project-cost">¤ 260</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
             </div>
@@ -552,14 +624,6 @@
             </div>
             <div class="fiscal-policy export-policy" id="export-policy" role="group" aria-labelledby="export-policy-title">
               <strong class="export-policy-title" id="export-policy-title" data-i18n="exp.title">İhracat payı</strong>
-              <label for="export-energy" data-i18n="exp.energy">Enerji fazlası</label>
-              <select id="export-energy">
-                <option value="100" data-i18n="exp.all">%100 · hepsini sat</option>
-                <option value="75">%75</option>
-                <option value="50">%50</option>
-                <option value="25">%25</option>
-                <option value="0" data-i18n="exp.none">%0 · stokta tut</option>
-              </select>
               <label for="export-food" data-i18n="exp.food">Gıda fazlası</label>
               <select id="export-food">
                 <option value="100" data-i18n="exp.all">%100 · hepsini sat</option>
@@ -802,7 +866,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.6.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.7.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -965,7 +1029,6 @@
             <legend data-i18n="dip.aidType">Yardım türü</legend>
             <div class="peace-territory" id="aid-types">
               <label class="peace-check"><input type="radio" name="aid-type" value="money" checked /> <span>💰 <span data-i18n="dip.aidMoney">Hazine</span></span></label>
-              <label class="peace-check"><input type="radio" name="aid-type" value="energy" /> <span>⚡ <span data-i18n="dip.aidEnergy">Enerji</span></span></label>
               <label class="peace-check"><input type="radio" name="aid-type" value="food" /> <span>🌾 <span data-i18n="dip.aidFood">Gıda</span></span></label>
             </div>
           </fieldset>
