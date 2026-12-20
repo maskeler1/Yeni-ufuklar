@@ -16,7 +16,7 @@ const fixture = JSON.parse(read("tests/fixtures/save-v1.json"));
 test("madde10 · Araçlar menüsünde dosya ve kod yolları görünür", () => {
   const tools = html.slice(
     html.indexOf('id="tools-panel"'),
-    html.indexOf("</div>", html.indexOf('id="tools-panel"')) + 6,
+    html.indexOf("</header>", html.indexOf('id="tools-panel"')),
   );
   assert.match(tools, /id="export-button"/, "dosya indirme");
   assert.match(tools, /id="import-button"/, "dosya yükleme");

@@ -10,6 +10,9 @@
   const shortText = (value, maxLength = 500) =>
     typeof value === "string" && value.length <= maxLength;
 
+  // Kayıttaki son gelişmeler: sağdaki haber kartının "Ülkem" sekmesi.
+  const EVENT_LIST_LIMIT = 12;
+
   function hasUniqueIds(items, key) {
     if (!items.every(isRecord)) return false;
     const ids = items.map((item) => item[key]);
@@ -21,7 +24,7 @@
       !isRecord(saved) ||
       (saved.version !== 1 && saved.version !== 2 && saved.version !== 3) ||
       !Array.isArray(saved.events) ||
-      saved.events.length > 4
+      saved.events.length > EVENT_LIST_LIMIT
     )
       return false;
     // Modern (v2/v3) kayıtlar imzalıdır; imzasız modern kayıt reddedilir.
@@ -53,10 +56,16 @@
     )
       return false;
     if (!data.config?.difficultySettings?.[state.difficulty]) return false;
-    if (state.mode !== undefined && !data.config?.isMode(state.mode))
+    // Kaldırılmış modlar (challenge/story) eski kayıtlarda geçerlidir;
+    // yüklenince sonsuz moda çevrilir.
+    if (
+      state.mode !== undefined &&
+      !data.config?.isMode(state.mode) &&
+      !data.config?.isLegacyMode?.(state.mode)
+    )
       return false;
     const dayLimit =
-      data.config?.dayLimitFor?.(state.mode) ?? data.config.DAY_LIMIT;
+      data.config?.dayLimitFor?.(state.mode) ?? data.config.ENDLESS_DAY_CAP;
 
     const numericFields = [
       "day",
@@ -214,7 +223,7 @@
         "stability",
         "score",
       ];
-      const historyLimit = data.history?.HISTORY_LIMIT ?? data.config.DAY_LIMIT;
+      const historyLimit = data.history?.HISTORY_LIMIT ?? 120;
       if (!Array.isArray(state.history) || state.history.length > historyLimit)
         return false;
       if (
@@ -261,12 +270,7 @@
       !defeatReasons.includes(state.endReason)
     )
       return false;
-    for (const key of [
-      "recordScore",
-      "leadershipDays",
-      "treasuryZeroDays",
-      "unrestDays",
-    ]) {
+    for (const key of ["recordScore", "treasuryZeroDays", "unrestDays"]) {
       if (
         state[key] !== undefined &&
         !boundedNumber(state[key], 0, 1_000_000_000)
@@ -276,7 +280,8 @@
     return true;
   }
 
-  // Kayda girecek olay listesi: yalnızca şekil + gün tutarlı kayıtlar (max 4).
+  // Kayda girecek olay listesi: yalnızca şekil + gün tutarlı kayıtlar
+  // (en çok EVENT_LIST_LIMIT).
   // Oyun gününün geriye sarıldığı durumlarda "gelecek günlü" olaylar elenir.
   function sanitizeEventList(list, day) {
     if (!Array.isArray(list)) return [];
@@ -292,7 +297,7 @@
           event.day >= 1 &&
           event.day <= maxDay,
       )
-      .slice(0, 4);
+      .slice(0, EVENT_LIST_LIMIT);
   }
 
   data.validateSave = validateSave;
@@ -346,7 +351,6 @@
     "intel",
     "counterIntel",
     "factions",
-    "ministerDay",
     "worldEcon",
     "military",
     "worldMil",
@@ -364,9 +368,7 @@
     "tutorialStep",
     "tutorialDone",
     "tutorialSkipped",
-    "challenge",
     "scenario",
-    "storyCompleted",
     "survivalPressureNoted",
     "nextEventDay",
     "paused",
@@ -375,11 +377,15 @@
     "eventWasPaused",
     "endReason",
     "recordScore",
-    "leadershipDays",
     "treasuryZeroDays",
     "unrestDays",
     "exportShare",
     "resourceExportNoted",
+    "currency",
+    "laws",
+    "lawChangedDay",
+    "pendingDecisions",
+    "decisionsBuiltDay",
   ]);
   const RIVAL_KEYS = new Set([
     "id",
@@ -413,7 +419,9 @@
     if (!state || typeof state !== "object" || Array.isArray(state))
       return state;
     const dayLimit =
-      data.config?.dayLimitFor?.(state.mode) ?? data.config?.DAY_LIMIT ?? 60;
+      data.config?.dayLimitFor?.(state.mode) ??
+      data.config?.ENDLESS_DAY_CAP ??
+      100_000;
 
     state.money = clampNumber(state.money, 0, MONEY_CAP);
     state.energy = clampNumber(state.energy, 0, 999);

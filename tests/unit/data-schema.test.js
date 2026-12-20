@@ -37,17 +37,19 @@ const dataFiles = [
   "src/core/espionage.js",
   "src/core/factions.js",
   "src/core/taxes.js",
+  "src/core/laws.js",
+  "src/core/return-decisions.js",
   "src/core/ministers.js",
   "src/core/routes.js",
   "src/core/crises.js",
   "src/core/world-economy.js",
+  "src/core/currency.js",
   "src/core/world-military.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/save-code.js",
   "src/core/theme.js",
   "src/core/tutorial.js",
-  "src/core/challenge.js",
   "src/core/records.js",
   "src/core/scenarios.js",
   "src/core/telemetry.js",
@@ -74,10 +76,10 @@ function loadData() {
 const data = loadData();
 
 test("oyun yapılandırması mevcut değerleri korur", () => {
-  assert.equal(data.config.DAY_LIMIT, 60);
-  assert.equal(data.config.WINNING_SCORE, 1000);
+  // Zafer puanı ve 60 günlük dönem yok; gün süresi aynı kaldı.
+  assert.equal(data.config.DAY_LIMIT, undefined);
+  assert.equal(data.config.WINNING_SCORE, undefined);
   assert.equal(data.config.TICK_DURATION, 60_000);
-  assert.equal(data.config.TICK_DURATION * data.config.DAY_LIMIT, 60 * 60_000);
   assert.equal(data.config.TICK_DURATION * 30, 30 * 60_000);
   assert.equal(data.config.SAVE_KEY, "yeni-ufuklar-save-v1");
   assert.deepEqual(Object.keys(data.config.difficultySettings).sort(), [
@@ -377,8 +379,9 @@ test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", ()
   const game = readGameBundle();
   assert.match(game, /data-region="\$\{escapeHtml\(region\.id\)\}"/);
   assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
-  assert.match(game, /escapeHtml\(entry\.flag\)/);
-  assert.match(game, /escapeHtml\(entry\.name\)/);
+  // Karar kartları ve yasa satırları da kaçışlanır.
+  assert.match(game, /escapeHtml\(title\)/);
+  assert.match(game, /escapeHtml\(t\(`laws\.\$\{law\.id\}`\)\)/);
 });
 
 test("kayıt doğrulaması geçerli v1 kayıtlarını kabul eder ve bozuk iç içe alanları reddeder", () => {
@@ -451,7 +454,7 @@ test("kayıt doğrulaması aşırı büyük, yinelenen ve bozuk girdileri redded
   assert.equal(data.validateSave(futureEvent), false);
 
   const tooManyEvents = structuredClone(saved);
-  tooManyEvents.events = Array.from({ length: 5 }, () =>
+  tooManyEvents.events = Array.from({ length: 13 }, () =>
     structuredClone(saved.events[0]),
   );
   assert.equal(data.validateSave(tooManyEvents), false);
@@ -662,7 +665,8 @@ test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {
   };
   data.sanitizeState(state);
 
-  assert.equal(state.day, 60);
+  // Gün sınırı yok (eski 60 günlük dönem kalktı): 999. gün geçerlidir.
+  assert.equal(state.day, 999);
   assert.equal(state.money, data.SANITIZE.MONEY_CAP);
   assert.equal(state.energy, 0);
   assert.equal(state.food, 0);
@@ -858,41 +862,27 @@ test("Yedek yuva tüm katmanlarda tanınıyor ve tek yuvaya yazılıyor", () => 
   assert.match(game, /function startAutoSave\(\)/, "startAutoSave yok");
 });
 
-test("mod altyapısı: endless varsayılan, challenge eski 60 günlük davranış", () => {
+test("mod altyapısı: hepsi sonsuz, kaldırılan modlar sonsuza çözülür", () => {
   const { config } = data;
   assert.equal(config.DEFAULT_MODE, "endless");
-  assert.equal(config.LEGACY_MODE, "challenge");
+  assert.equal(config.LEGACY_MODE, "endless");
   assert.deepEqual(Object.keys(config.MODES).sort(), [
-    "challenge",
     "endless",
     "sandbox",
-    "story",
     "survival",
   ]);
-  assert.equal(config.MODES.challenge.endsByScore, true);
-  assert.equal(config.MODES.challenge.endsByDay, true);
-  assert.equal(config.MODES.endless.endsByScore, false);
-  assert.equal(config.MODES.endless.endsByDay, false);
   assert.equal(config.MODES.endless.allowsDefeat, true);
   assert.equal(config.MODES.sandbox.allowsDefeat, false);
+  assert.equal(config.MODES.survival.allowsDefeat, true);
   assert.equal(config.isMode("endless"), true);
   assert.equal(config.isMode("hile-modu"), false);
-  assert.equal(config.resolveMode(undefined), "challenge");
-  assert.equal(config.dayLimitFor("challenge"), 60);
-  assert.equal(config.dayLimitFor("endless"), config.ENDLESS_DAY_CAP);
-  assert.equal(config.dayLimitFor("sandbox"), config.ENDLESS_DAY_CAP);
-  assert.equal(config.dayLimitFor(undefined), 60);
-  // FAZ20 — hikâye + hayatta kalma
-  assert.equal(config.MODES.story.endsByDay, true);
-  assert.equal(config.MODES.story.allowsDefeat, true);
-  assert.equal(config.MODES.story.endsByScore, false);
-  assert.equal(config.MODES.survival.endsByDay, false);
-  assert.equal(config.MODES.survival.allowsDefeat, true);
-  assert.equal(config.isMode("story"), true);
-  assert.equal(config.isMode("survival"), true);
-  assert.equal(config.dayLimitFor("story"), config.STORY_DAY_LIMIT);
-  assert.equal(config.dayLimitFor("story"), 30);
-  assert.equal(config.dayLimitFor("survival"), config.ENDLESS_DAY_CAP);
+  assert.equal(config.isMode("challenge"), false);
+  assert.equal(config.isMode("story"), false);
+  assert.equal(config.resolveMode(undefined), "endless");
+  assert.equal(config.resolveMode("challenge"), "endless");
+  assert.equal(config.resolveMode("story"), "endless");
+  for (const mode of ["endless", "sandbox", "survival", "challenge", undefined])
+    assert.equal(config.dayLimitFor(mode), config.ENDLESS_DAY_CAP);
   assert.equal(config.SURVIVAL_PRESSURE_START, 15);
   assert.equal(config.SURVIVAL_PRESSURE_EVERY, 3);
   assert.equal(config.SURVIVAL_PRESSURE_HIT, 2);
@@ -911,13 +901,15 @@ test("kayıt doğrulaması mod alanını ve moda göre gün sınırını uygular
     "sonsuz modda gün 120 reddedildi",
   );
 
+  // Kaldırılan "challenge" modundaki eski kayıt hâlâ geçerlidir (yüklenince
+  // sonsuz moda çevrilir); 60 günlük sınır artık yok.
   const challenge = JSON.parse(JSON.stringify(saved));
   challenge.state.mode = "challenge";
   challenge.state.day = 61;
   assert.equal(
     data.validateSave(challenge),
-    false,
-    "challenge modunda gün 61 kabul edildi",
+    true,
+    "eski challenge kaydı reddedildi",
   );
 
   const tampered = JSON.parse(JSON.stringify(saved));
@@ -949,23 +941,17 @@ test("kayıt doğrulaması mod alanını ve moda göre gün sınırını uygular
 
 test("sonsuz mod yenilgi koşulları ve rekorlar kodda tanımlı", () => {
   const game = readGameBundle();
-  assert.match(
-    game,
-    /MODES\[mode\]\.allowsDefeat && mode !== "challenge" && !state\.ended/,
-  );
+  assert.match(game, /MODES\[mode\]\.allowsDefeat && !state\.ended/);
   assert.match(game, /endDefeat\(\s*"collapse"/);
   assert.match(game, /endDefeat\(\s*"bankruptcy"/);
   assert.match(game, /endDefeat\(\s*"uprising"/);
   assert.match(game, /state\.treasuryZeroDays >= 7/);
   assert.match(game, /state\.unrestDays >= 7/);
   assert.match(game, /state\.recordScore = Math\.max/);
-  assert.match(
-    game,
-    /state\.leadershipDays = \(state\.leadershipDays \?\? 0\) \+ 1/,
-  );
+  // Liderlik günü, sıralama ve zafer ekranı kaldırıldı.
+  assert.doesNotMatch(game, /leadershipDays = /);
+  assert.doesNotMatch(game, /getRanking/);
   assert.match(game, /result\.kickerRecords/);
-  assert.match(game, /result\.bestScore/);
-  assert.match(game, /result\.bestLeadership/);
   assert.match(game, /DEFEAT_KEYS/);
   // Denetim P1-1: yenilgi/durum metinleri i18n'de TR+EN
   for (const key of [
@@ -976,8 +962,8 @@ test("sonsuz mod yenilgi koşulları ve rekorlar kodda tanımlı", () => {
     "status.live",
     "status.paused",
     "status.ended",
-    "result.kickerWin",
-    "result.winTitle",
+    "result.kickerRecords",
+    "result.title",
   ]) {
     assert.equal(typeof data.i18n.DICT.tr[key], "string", key);
     assert.equal(typeof data.i18n.DICT.en[key], "string", key);
@@ -1528,38 +1514,24 @@ test("FAZ4 — Hizipler: yatırım etkileri, bonuslar, krizler, bakan atama", ()
   fac.advance(drift, () => 0.99);
   assert.equal(drift.factions.ordu, 40.5, "düşük memnuniyet yavaşça artar");
 
-  // Bakan atama:30 gün kuralı + etkileri
+  // Tek bakan sistemi: kabine ataması bağlı hizbi etkiler
   const appointState = makeState();
-  assert.equal(
-    fac.canAppoint(appointState),
-    false,
-    "gün1'de ilk atama henüz yok (ministerDay0 → gün30)",
-  );
-  appointState.day = 30;
-  assert.equal(fac.canAppoint(appointState), true, "gün30'da ilk atama");
-  const bad = fac.appoint(appointState, "yok");
-  assert.equal(bad.ok, false);
-  const ok = fac.appoint(appointState, "ordu");
-  assert.equal(ok.ok, true);
-  assert.equal(appointState.ministerDay, 30);
-  assert.equal(appointState.factions.ordu, 65, "+15");
-  assert.equal(appointState.factions.sanayiciler, 47, "diğerleri -3");
-  appointState.day = 40;
-  assert.equal(fac.canAppoint(appointState), false, "30 gün dolmadı");
-  assert.equal(fac.appoint(appointState, "ordu").ok, false);
-  appointState.day = 60;
-  assert.equal(fac.canAppoint(appointState), true);
+  assert.equal(fac.applyAppointment(appointState, "savunma"), "ordu");
+  assert.equal(appointState.factions.ordu, 56, "+6");
+  assert.equal(appointState.factions.sanayiciler, 49, "diğerleri -1");
+  assert.equal(fac.canAppoint, undefined, "eski ayrı atama yok");
 
   // normalizeState onarımı
   const broken = fac.normalizeState({ day: 3, factions: "bozuk" });
   assert.equal(broken.factions.sanayiciler, 50);
-  assert.equal(broken.ministerDay, 0);
+  assert.equal(broken.ministerDay, undefined);
 });
 
 test("FAZ4 — arayüz sözleşmeleri: hizip paneli, i18n, SW, oranlar", () => {
   const html = readProjectFile("index.html");
   assert.match(html, /id="factions-list"/);
-  assert.match(html, /id="fac-appoint"/);
+  assert.doesNotMatch(html, /id="fac-appoint"/);
+  assert.match(html, /data-i18n="fac\.help"/);
   assert.match(html, /src="src\/core\/factions\.js"/);
   const worker = readProjectFile("service-worker.js");
   assert.match(worker, /factions\.js/);
@@ -1571,7 +1543,7 @@ test("FAZ4 — arayüz sözleşmeleri: hizip paneli, i18n, SW, oranlar", () => {
   assert.match(game, /factions\.applyInvestment/);
   assert.match(game, /factions\.advance\(state\)/);
   assert.match(game, /factionBonus\.money/);
-  assert.match(game, /ministerDay: 0/);
+  assert.match(game, /factions\.applyAppointment\(/);
   assert.match(game, /function renderFactions\(\)/);
   const chronicle = readProjectFile("src/core/chronicle.js");
   assert.match(chronicle, /"hizip",/);
@@ -1824,41 +1796,23 @@ test("FAZ7 — büyük krizler: tetik, bekleme, etkiler, sözleşme", () => {
   assert.match(html, /src="src\/core\/crises\.js"/);
 });
 
-test("FAZ8 — gösterge paneli: sekme, dönem, trend/hizip/rakip sözleşmeleri", () => {
+test("gösterge paneli kaldırıldı: Kayıtlar grubu kronik, uyarı ve başarımları taşır", () => {
   const html = readProjectFile("index.html");
   assert.match(html, /data-tab="kayitlar"/);
-  assert.match(html, /id="dash-trends"/);
-  assert.match(html, /id="dash-factions-list"/);
-  assert.match(html, /id="dash-rivals-list"/);
-  assert.match(html, /data-period="30"/);
-  assert.match(html, /data-period="60"/);
-  assert.match(html, /data-period="120"/);
-  assert.match(html, /data-group="kayitlar"/);
+  assert.doesNotMatch(html, /id="dash-trends"/);
+  assert.doesNotMatch(html, /id="dash-rivals-list"/);
+  for (const cls of ["chronicle-panel", "alerts-panel", "achievements-panel"])
+    assert.match(
+      html,
+      new RegExp(`class="panel ${cls}" data-group="kayitlar"`),
+      cls,
+    );
   const game = readGameBundle();
-  assert.match(game, /function renderDashboard\(\)/);
-  assert.match(game, /dashboardPeriod = Number\(button\.dataset\.period\)/);
-  assert.match(
-    game,
-    /next === "kayitlar"\) \{[\s\S]{0,160}?renderDashboard\(\)/,
-    "gösterge paneli grubu açıldığında renderDashboard çağrılır",
-  );
-  assert.match(game, /historySeries\(state\.history, trend\.key\)/);
-  assert.match(game, /sparklinePoints\(series, 150, 36\)/);
-  assert.match(game, /scoreFor\(state\)/);
-  assert.match(game, /dashRivalsList/);
-  const i18n = readProjectFile("src/core/i18n.js");
-  assert.match(i18n, /"tab\.panel": "Panel"/);
-  assert.match(i18n, /"tab\.panel": "Dashboard"/);
-  assert.match(i18n, /"dash\.d120": "120 gün"/);
-  assert.match(i18n, /"dash\.d120": "120 days"/);
-  const css = readProjectFile("styles.css");
-  assert.match(css, /\.dash-trends/);
-  assert.match(css, /\.dash-rival-row\.you/);
-  // Tarihçe penceresi120 gün ile dönem üst sınırını karşılar
+  assert.doesNotMatch(game, /function renderDashboard\(\)/);
+  assert.doesNotMatch(game, /dashRivalsList/);
   const history = readProjectFile("src/core/history.js");
   assert.match(history, /HISTORY_LIMIT = 120/);
 });
-
 test("FAZ9 — tema: açık/koyu, ülke paletleri, tarayıcı saklama", () => {
   const theme = data.theme;
   assert.ok(Array.isArray(theme.THEMES) && theme.THEMES.length === 2);
@@ -2007,14 +1961,13 @@ test("FAZ11 — gizli başarım arayüzü ve sayaç sözleşmesi", () => {
   // Mod/zorluk anahtarları veriyle tutarlı
   const config = readProjectFile("src/core/game-config.js");
   assert.match(config, /endless:/);
-  assert.match(config, /challenge:/);
   assert.match(config, /sandbox:/);
   assert.match(config, /easy:/);
   assert.match(config, /hard:/);
   for (const achievement of data.achievements) {
     if (achievement.category === "mod")
       assert.ok(
-        /state\.mode === "(endless|challenge|sandbox)"/.test(
+        /state\.mode === "(endless|sandbox|survival)"/.test(
           achievement.check.toString(),
         ),
         `${achievement.id} mode kontrolü`,
@@ -2029,84 +1982,20 @@ test("FAZ11 — gizli başarım arayüzü ve sayaç sözleşmesi", () => {
   }
 });
 
-test("FAZ12 — günlük/haftalık meydan okuma: kimlik, senaryo, yerel skor", () => {
-  const chal = data.challenge;
-  // Kimlik biçimleri
-  const fixed = new Date(2026, 11, 12); // 2026-12-12 (Cumartesi)
-  assert.equal(chal.dailyId(fixed), "2026-12-12");
-  assert.match(chal.weeklyId(fixed), /^2026-W\d{2}$/);
-  assert.equal(chal.idFor("daily", fixed), "2026-12-12");
-  // Deterministik senaryo: aynı gün → aynı ülke/zorluk/düzenleme
-  const a = chal.scenarioFor("daily", fixed);
-  const b = chal.scenarioFor("daily", fixed);
-  assert.deepEqual({ ...a }, { ...b });
-  const weekScenario = chal.scenarioFor("weekly", fixed);
-  assert.ok(weekScenario.countryId);
-  assert.ok(["easy", "normal", "hard"].includes(weekScenario.difficulty));
-  assert.ok(Number.isFinite(weekScenario.moneyMod));
-  assert.ok(Number.isFinite(weekScenario.stabilityMod));
-  // Farklı gün → (neredeyse kesin) farklı senaryo (tohum değişir)
-  const other = chal.scenarioFor("daily", new Date(2026, 11, 13));
-  assert.notEqual(chal.dailyId(new Date(2026, 11, 13)), chal.dailyId(fixed));
-  assert.ok(other.countryId);
-  // Ülke kimliği gerçek listede
-  const countryIds = new Set(data.countries.map((country) => country.id));
-  assert.ok(countryIds.has(a.countryId));
-  assert.ok(countryIds.has(weekScenario.countryId));
-
-  // Yerel skor: saf çekirdek
-  const store = {};
-  assert.equal(chal.betterScore(store, "daily", "2026-12-12", 120), true);
-  assert.equal(
-    chal.betterScore(store, "daily", "2026-12-12", 120),
-    false,
-    "eşit skor yazılmaz",
-  );
-  assert.equal(chal.betterScore(store, "daily", "2026-12-12", 150), true);
-  assert.equal(
-    chal.betterScore(store, "daily", "2026-12-12", 140),
-    false,
-    "düşük skor yazılmaz",
-  );
-  assert.equal(chal.bestFor(store, "daily", "2026-12-12"), 150);
-  assert.equal(
-    chal.bestFor(store, "daily", "2026-12-13"),
-    null,
-    "eski güne ait skor yok",
-  );
-  assert.equal(chal.bestFor(store, "weekly", "2026-W50"), null);
-  // Bozuk kayıt
-  assert.equal(Object.keys(chal.parseStore("bozuk")).length, 0);
-  const parsedStore = chal.parseStore('{"daily":{"id":"x","score":10}}');
-  assert.equal(parsedStore.daily.id, "x");
-  assert.equal(parsedStore.daily.score, 10);
-  // Geçersiz girişler
-  assert.equal(chal.betterScore(store, "yok", "x", 99), false);
-  assert.equal(chal.betterScore(store, "daily", "x", NaN), false);
-
-  // Sözleşmeler
+test("günlük/haftalık meydan okumalar ve skor yarışı kaldırıldı", () => {
+  assert.equal(data.challenge, undefined);
+  assert.equal(fs.existsSync(path.join(root, "src/core/challenge.js")), false);
   const html = readProjectFile("index.html");
-  assert.match(html, /src="src\/core\/challenge\.js"/);
-  assert.match(html, /id="chal-daily-start"/);
-  assert.match(html, /id="chal-weekly-start"/);
-  assert.match(html, /id="challenge-box"/);
+  assert.doesNotMatch(html, /challenge\.js/);
+  assert.doesNotMatch(html, /id="challenge-box"/);
+  assert.doesNotMatch(html, /value="challenge"/);
   const worker = readProjectFile("service-worker.js");
-  assert.match(worker, /challenge\.js/);
+  assert.doesNotMatch(worker, /challenge\.js/);
   const game = readGameBundle();
-  assert.match(game, /function startChallenge\(kind\)/);
-  assert.match(game, /chalDailyStart\.addEventListener/);
-  assert.match(game, /state\.challenge = \{ kind, id \}/);
-  assert.match(game, /chal\.submit\(state\.challenge\.kind/);
-  assert.match(game, /renderChallengeBox\(\)/);
-  const i18n = readProjectFile("src/core/i18n.js");
-  assert.match(i18n, /"chal\.dailyToast": "Günlük meydan okuma başladı!"/);
-  assert.match(i18n, /"chal\.best": "Best: \{n\}"/);
-  const validation = readProjectFile("src/core/save-validation.js");
-  assert.match(validation, /"challenge"/);
-  const css = readProjectFile("styles.css");
-  assert.match(css, /\.challenge-box/);
+  assert.doesNotMatch(game, /function startChallenge/);
+  assert.doesNotMatch(game, /renderChallengeBox/);
+  assert.match(game, /delete state\.challenge/);
 });
-
 test("FAZ13 — kalıcı rekorlar: sanitize, oyun özeti, sözleşme", () => {
   const rec = data.records;
   // Bozuk/eksik kayıt → varsayılanlar
@@ -2177,7 +2066,11 @@ test("FAZ13 — kalıcı rekorlar: sanitize, oyun özeti, sözleşme", () => {
   assert.match(game, /recordOutcome\.improved/);
   const i18n = readProjectFile("src/core/i18n.js");
   assert.match(i18n, /"prof\.openAria": "Profili aç"/);
-  assert.match(i18n, /"prof\.bestScore": "Best power score"/);
+  assert.equal(
+    data.i18n.DICT.en["prof.bestScore"],
+    undefined,
+    "puan rekoru yok",
+  );
   assert.match(i18n, /"prof\.trophy"/);
   const css = readProjectFile("styles.css");
   assert.match(css, /\.profile-dialog/);
@@ -2306,8 +2199,8 @@ test("FAZ16 — v1/v2 kayıtları sorunsuz v3'e göç eder ve tüm sistemler aya
   data.routes.normalizeState(state);
   data.crises.normalizeState(state);
   data.tutorial.normalizeState(state);
-  // challenge/scenario sanitizasyonu (applyLoaded karşılığı)
-  if (state.challenge === undefined) state.challenge = null;
+  // scenario sanitizasyonu (applyLoaded karşılığı); meydan okuma alanı atılır
+  delete state.challenge;
   if (
     typeof state.scenario !== "string" ||
     !data.scenarios.findScenario(state.scenario)
@@ -2325,7 +2218,7 @@ test("FAZ16 — v1/v2 kayıtları sorunsuz v3'e göç eder ve tüm sistemler aya
   assert.equal(state.tutorialStep, 0);
   assert.equal(state.tutorialDone, false);
   assert.equal(state.tutorialSkipped, false);
-  assert.equal(state.challenge, null);
+  assert.equal(state.challenge, undefined);
   assert.equal(state.scenario, "none");
 
   // 5) v2 = imzalı modern kayıt; migrate aynısını yapar
@@ -2342,7 +2235,7 @@ test("FAZ16 — v1/v2 kayıtları sorunsuz v3'e göç eder ve tüm sistemler aya
   // Sözleşmeler
   const game = readGameBundle();
   assert.match(game, /state\.scenario = "none"/);
-  assert.match(game, /state\.challenge = null/);
+  assert.match(game, /delete state\.challenge/);
   assert.match(game, /chronicle\.migrate\(saved\)/);
 });
 
@@ -2449,45 +2342,34 @@ test("FAZ18 — içerik çift dilli, pick aktif dil verir, EN uyarısı kaldır�
   assert.equal(html.includes("lang-notice"), false);
 });
 
-test("FAZ20 — hikâye ve hayatta kalma modları entegre", () => {
-  // Mod seçici beş mod sunuyor
+test("hayatta kalma modu entegre, hikâye modu (30 günde biten) kaldırıldı", () => {
   const html = readProjectFile("index.html");
-  for (const mode of ["endless", "challenge", "sandbox", "story", "survival"])
+  for (const mode of ["endless", "sandbox", "survival"])
     assert.ok(html.includes(`value="${mode}"`), `seçicide ${mode}`);
-  // i18n etiketleri TR+EN
-  for (const key of ["mode.story", "mode.survival"])
-    assert.equal(typeof data.i18n.DICT.tr[key], "string");
-  for (const key of ["mode.story", "mode.survival"])
-    assert.equal(typeof data.i18n.DICT.en[key], "string");
-  // Hikâye sonu metinleri + baskı metinleri çift dilli
+  for (const mode of ["challenge", "story"])
+    assert.ok(!html.includes(`value="${mode}"`), `seçicide ${mode} kalmamalı`);
   for (const key of [
-    "story.kicker",
-    "story.doneTitle",
-    "story.doneDetail",
+    "mode.survival",
     "surv.pressureTitle",
     "surv.pressureDetail",
   ]) {
-    assert.equal(typeof data.i18n.DICT.tr[key], "string");
-    assert.equal(typeof data.i18n.DICT.en[key], "string");
+    assert.equal(typeof data.i18n.DICT.tr[key], "string", key);
+    assert.equal(typeof data.i18n.DICT.en[key], "string", key);
   }
-  // Oyun kodu: hikâye sonu + baskı + hikâye sonuç ekranı
+  assert.equal(data.i18n.DICT.tr["story.doneTitle"], undefined);
   const game = readGameBundle();
-  assert.match(game, /mode === "story" && state\.day >= STORY_DAY_LIMIT/);
-  assert.match(game, /state\.storyCompleted = true/);
+  assert.doesNotMatch(game, /STORY_DAY_LIMIT/);
   assert.match(game, /mode === "survival" &&/);
   assert.match(game, /SURVIVAL_PRESSURE_HIT/);
-  assert.match(game, /state\.storyCompleted\)/);
-  // startGame + sanitizeState yeni anahtarları biliyor
+  assert.match(game, /delete state\.storyCompleted/);
   const actions = fs.readFileSync(
     path.join(root, "src/app/actions.js"),
     "utf8",
   );
-  assert.match(actions, /storyCompleted: false/);
   assert.match(actions, /survivalPressureNoted: false/);
   const validation = fs.readFileSync(
     path.join(root, "src/core/save-validation.js"),
     "utf8",
   );
-  assert.match(validation, /"storyCompleted"/);
   assert.match(validation, /"survivalPressureNoted"/);
 });

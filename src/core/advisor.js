@@ -102,7 +102,7 @@
       id: "hazine-zayif",
       match: (state) => Number.isFinite(state.money) && state.money < 100,
       tip: {
-        icon: "¤",
+        icon: "$",
         title: { tr: "Hazine eriyor", en: "Treasury is draining" },
         detail: {
           tr: "Tasarruf politikasına geç ve büyük yatırımları hazine toparlanana kadar ertele.",
@@ -160,8 +160,8 @@
           en: "Grow research infrastructure",
         },
         detail: {
-          tr: "Laboratuvar sayını artır; teknoloji seviyesi yükseldikçe rakiplerden ayrışırsın.",
-          en: "Increase your lab count; as tech level rises you pull ahead of rivals.",
+          tr: "Laboratuvar sayını artır; teknoloji seviyesi yükseldikçe üretimin kalıcı olarak artar.",
+          en: "Increase your lab count; as tech level rises your output grows for good.",
         },
       },
     },

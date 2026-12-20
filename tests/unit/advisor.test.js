@@ -102,9 +102,10 @@ test("ilk üç gün yeni oyuncuya adım adım rehberlik verir", () => {
   );
 });
 
-test("kurulum ekranı hedefi açıklar", () => {
+test("kurulum ekranı sonsuz oyunu açıklar (zafer hedefi yok)", () => {
   const html = readProjectFile("index.html");
-  assert.match(html, /Hedef: 1000 güç puanı/);
+  assert.match(html, /Sonsuz oyun · Zafer yok, ülkeni ayakta tut/);
+  assert.doesNotMatch(html, /Hedef: 1000 güç puanı/);
 });
 
 test("kritik enerji ve düşük istikrar sırayla devreye girer", () => {

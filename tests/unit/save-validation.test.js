@@ -191,15 +191,18 @@ test("validateSave bölge sayısını data.regions ile eşit ister", () => {
   assert.equal(data.validateSave(bad), false);
 });
 
-test("validateSave gün sınırını zorlar (challenge = DAY_LIMIT)", () => {
+test("validateSave sonsuz üst bandı zorlar; eski challenge kaydı kabul edilir", () => {
+  // 60 günlük challenge sınırı kalktı: eski moddaki 61. gün kaydı geçerli.
+  const legacy = validSave({
+    state: minimalState({ mode: "challenge", day: 61 }),
+  });
+  assert.equal(data.validateSave(legacy), true);
   const over = validSave({
-    state: minimalState({ mode: "challenge", day: data.config.DAY_LIMIT + 1 }),
+    state: minimalState({ day: data.config.ENDLESS_DAY_CAP + 1 }),
   });
   assert.equal(data.validateSave(over), false);
-  const inside = validSave({
-    state: minimalState({ mode: "challenge", day: data.config.DAY_LIMIT }),
-  });
-  assert.equal(data.validateSave(inside), true);
+  const unknown = validSave({ state: minimalState({ mode: "god-mode" }) });
+  assert.equal(data.validateSave(unknown), false);
 });
 
 // ── sanitizeEventList ─────────────────────────────────────────────────
@@ -280,8 +283,13 @@ test("sanitizeState C7-C14 modül anahtarlarını korur", () => {
     "routes",
     "crisisLastDay",
     "tutorialStep",
-    "challenge",
     "scenario",
+    // v0.6 — ülke parası, yasalar, dönüş kararları
+    "currency",
+    "laws",
+    "lawChangedDay",
+    "pendingDecisions",
+    "decisionsBuiltDay",
     "nextEventDay",
     "paused",
     "ended",

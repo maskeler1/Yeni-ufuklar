@@ -2,12 +2,13 @@
 
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
-  const DAY_LIMIT = 60; // challenge modu gün sınırı (eski 60 günlük dönem)
-  // Madde-A — Challenge zafer puanı 220 iken iyi oynayan bir oyuncu 13-16. günde
-  // kazanıyordu. 1000 ile normal zorlukta iyi oyuncu ~46-58. günlerde erken
-  // zafer alır; erken zafere ulaşamayan ama 60. günde 1. olan da dönem sonu
-  // zaferi kazanır. Orta ve pasif oyuncu 1. sıraya çıkamaz.
-  const WINNING_SCORE = 1000; // challenge modu zafer puanı
+  // Oyun düz ve sonsuzdur: zafer puanı, sıralama ve gün sınırıyla biten mod
+  // yoktur. Eski "challenge" (60 gün / zafer puanı) ve "story" (30 gün) kayıtları
+  // yüklenirken sonsuz moda çevrilir (LEGACY_MODES).
+  // Başlangıç hazinesi: her ülkede aynı ve "birkaç fabrika" alacak kadar —
+  // 4 sanayi bölgesi (4 × 240) ya da 3–4 karışık yatırım. Ekranda ülkenin
+  // kendi parasıyla gösterilir (Türkiye'de ≈ ₺21 milyar, ABD'de ≈ $1 milyar).
+  const STARTING_TREASURY = 1000;
   const ENDLESS_DAY_CAP = 100_000; // sonsuz/sandbox için üst gün bandı (sanitize/validate)
   // Dönüm noktası ödülleri (tüm modlar): gün tam değere ulaştığında verilir.
   const DAY_MILESTONES = {
@@ -66,25 +67,22 @@
   const TICK_DURATION = 60_000;
   const SAVE_KEY = "yeni-ufuklar-save-v1";
 
-  // Mod tanımları:
-  //   endless   — varsayılan: gün sonsuza akar, zafer puanı yok, yenilgi var (FAZ 2)
-  //   challenge — 60 gün / 1000 puan + 1. sıra ile biter, yenilgi yok
+  // Mod tanımları (hepsi sonsuz; hiçbiri zaferle veya gün sınırıyla bitmez):
+  //   endless   — varsayılan: gün sonsuza akar, yenilgi var (iflas/çöküş/isyan)
   //   sandbox   — sonsuz akış, yenilgi yok (serbest oyun)
+  //   survival  — sonsuz + 15. günden sonra istikrar baskısı
   const MODES = {
-    endless: { endsByScore: false, endsByDay: false, allowsDefeat: true },
-    challenge: { endsByScore: true, endsByDay: true, allowsDefeat: false },
-    sandbox: { endsByScore: false, endsByDay: false, allowsDefeat: false },
-    // FAZ20 — Hikâye:30 günlük kampanya (yenilgi var, gün limiti biter).
-    story: { endsByScore: false, endsByDay: true, allowsDefeat: true },
-    // FAZ20 — Hayatta kalma: sonsuz +15. günden sonra istikrar baskısı.
-    survival: { endsByScore: false, endsByDay: false, allowsDefeat: true },
+    endless: { allowsDefeat: true },
+    sandbox: { allowsDefeat: false },
+    survival: { allowsDefeat: true },
   };
-  const STORY_DAY_LIMIT = 30;
+  // Kaldırılan modlar: eski kayıtlarda görülebilir, yüklenince endless olur.
+  const LEGACY_MODES = ["challenge", "story"];
   const SURVIVAL_PRESSURE_START = 15;
   const SURVIVAL_PRESSURE_EVERY = 3;
   const SURVIVAL_PRESSURE_HIT = 2;
   const DEFAULT_MODE = "endless";
-  const LEGACY_MODE = "challenge"; // modsuz eski kayıtlar challenge olarak yorumlanır
+  const LEGACY_MODE = "endless"; // modsuz veya kaldırılmış moddaki kayıtlar
 
   function isMode(value) {
     return (
@@ -93,14 +91,16 @@
     );
   }
 
+  function isLegacyMode(value) {
+    return typeof value === "string" && LEGACY_MODES.includes(value);
+  }
+
   function resolveMode(value) {
     return isMode(value) ? value : LEGACY_MODE;
   }
 
-  function dayLimitFor(mode) {
-    const resolved = resolveMode(mode);
-    if (resolved === "challenge") return DAY_LIMIT;
-    if (resolved === "story") return STORY_DAY_LIMIT;
+  // Hiçbir mod gün sınırıyla bitmez; doğrulama için tek üst bant kullanılır.
+  function dayLimitFor() {
     return ENDLESS_DAY_CAP;
   }
 
@@ -111,8 +111,7 @@
   };
 
   data.config = {
-    DAY_LIMIT,
-    WINNING_SCORE,
+    STARTING_TREASURY,
     ENDLESS_DAY_CAP,
     DAY_MILESTONES,
     RIVAL_SPEED_DAY_FACTOR,
@@ -130,13 +129,14 @@
     SAVE_KEY,
     difficultySettings,
     MODES,
-    STORY_DAY_LIMIT,
     SURVIVAL_PRESSURE_START,
     SURVIVAL_PRESSURE_EVERY,
     SURVIVAL_PRESSURE_HIT,
     DEFAULT_MODE,
     LEGACY_MODE,
+    LEGACY_MODES,
     isMode,
+    isLegacyMode,
     resolveMode,
     dayLimitFor,
   };

@@ -185,16 +185,16 @@ const { openGame, report } = require("./harness");
     const day3 = document.querySelector("#advisor-tip").textContent;
     state.day = 4;
     render();
-    // Mod ipucu mod-duyarlı: sonsuz → liderlik hedefi, challenge → 1000 puan
+    // Mod ipucu mod-duyarlı: sonsuz → zafer yok, hayatta kalma → baskı
     const modeSelect = document.querySelector("#mode-select");
     const readHint = () =>
       document.querySelector("#setup-hint-text")?.textContent ?? "";
     modeSelect.value = "endless";
     modeSelect.dispatchEvent(new Event("change"));
     const endlessHint = readHint();
-    modeSelect.value = "challenge";
+    modeSelect.value = "survival";
     modeSelect.dispatchEvent(new Event("change"));
-    const challengeHint = readHint();
+    const survivalHint = readHint();
     modeSelect.value = "endless";
     modeSelect.dispatchEvent(new Event("change"));
     return {
@@ -202,7 +202,7 @@ const { openGame, report } = require("./harness");
       day2,
       day3,
       endlessHint,
-      challengeHint,
+      survivalHint,
       modeDescribedby: modeSelect.getAttribute("aria-describedby"),
       resultModal: document
         .querySelector("#result-dialog")
@@ -229,11 +229,12 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Kurulum ipucu moda göre hedef gösteriyor",
-    tutorial.challengeHint.includes("1000 güç puanı") &&
-      tutorial.endlessHint.includes("liderlik tablosunda"),
+    tutorial.survivalHint.includes("istikrar baskısı") &&
+      tutorial.endlessHint.includes("Zafer yok") &&
+      !tutorial.endlessHint.includes("puan"),
     JSON.stringify({
       endless: tutorial.endlessHint,
-      challenge: tutorial.challengeHint,
+      survival: tutorial.survivalHint,
     }),
   );
   add(
@@ -264,7 +265,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(personalities),
   );
   add(
-    "Liderlik tablosunda kişilik rozeti var",
+    "Diplomasi kartlarında kişilik rozeti var",
     personalities.badges === 5 && personalities.sampleTitle.length > 0,
     `rozet=${personalities.badges}, örnek=${personalities.sampleTitle}`,
   );
@@ -277,9 +278,11 @@ const { openGame, report } = require("./harness");
       (tab) => tab.offsetParent !== null,
     );
     const visiblePanels = () =>
-      [...document.querySelectorAll(".side-column .panel[data-group]")]
+      [...document.querySelectorAll(".stage > [data-group]")]
+        .filter((panel) => panel.id !== "tutorial-panel")
         .filter((panel) => panel.offsetParent !== null)
         .map((panel) => panel.dataset.group);
+    document.querySelector('.side-tab[data-tab="ekonomi"]').click();
     const ekonomi = visiblePanels();
     document.querySelector('.side-tab[data-tab="diplomasi"]').click();
     const diplomasi = visiblePanels();
@@ -301,7 +304,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Diplomasi sekmesi diplomasi panellerine geçiyor",
-    mobile.diplomasi.length >= 2 &&
+    mobile.diplomasi.length >= 1 &&
       mobile.diplomasi.every((g) => g === "diplomasi"),
     JSON.stringify(mobile.diplomasi),
   );
@@ -322,16 +325,14 @@ const { openGame, report } = require("./harness");
   const desktop = await page.evaluate(() => {
     const tabs = [...document.querySelectorAll(".side-tab")];
     const active = document.querySelector(".side-tab.active");
-    const shown = [
-      ...document.querySelectorAll(".side-column .panel[data-group]"),
-    ]
+    const shown = [...document.querySelectorAll(".stage > [data-group]")]
       // Öğretici paneli tamamlayınca/atlantınca bilinçli olarak gizlenir (FAZ10)
       .filter((panel) => panel.id !== "tutorial-panel")
       .filter((panel) => panel.offsetParent !== null);
     return {
-      // Yeni düzende masaüstünde altı simge çubuğu görünürdür.
+      // Yeni düzende masaüstünde yedi grup (Harita ilk) görünürdür.
       tabsVisible:
-        tabs.length === 6 && tabs.every((tab) => tab.offsetParent !== null),
+        tabs.length === 7 && tabs.every((tab) => tab.offsetParent !== null),
       // Aynı anda yalnızca tek grup paneli açıktır.
       singleGroup:
         shown.length > 0 &&
@@ -340,7 +341,7 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "Masaüstünde altı simge görünür ve yalnızca tek grup paneli açıktır",
+    "Masaüstünde yedi grup görünür ve yalnızca tek grup paneli açıktır",
     desktop.tabsVisible === true && desktop.singleGroup === true,
     JSON.stringify(desktop),
   );
@@ -520,7 +521,8 @@ const { openGame, report } = require("./harness");
     const read = () => ({
       title: document.querySelector("#page-title").textContent,
       save: document.querySelector("#save-button").textContent,
-      tab: document.querySelector('[data-tab="devlet"]').textContent,
+      tab: document.querySelector('[data-tab="devlet"] .side-tab-label')
+        .textContent,
       lang: document.documentElement.lang,
       stored: localStorage.getItem("yeni-ufuklar-lang"),
       button: document.querySelector("#lang-button").textContent,
@@ -613,19 +615,19 @@ const { openGame, report } = require("./harness");
         Boolean(g.research?.branchPartner) &&
         document.querySelectorAll(".branch-group").length >= 2,
       krizler: Boolean(g.crises) && g.crises.CRISIS_TYPES.length === 3,
+      // Gösterge paneli sade düzende Kayıtlar grubuna (kronik + başarımlar) taşındı.
       dashboard:
-        Boolean(g.theme) &&
         Boolean(document.querySelector('[data-tab="kayitlar"]')) &&
-        Boolean(document.querySelector("#dash-trends")),
+        Boolean(document.querySelector("#chronicle-list")) &&
+        !document.querySelector("#dash-trends"),
       tema:
         Boolean(g.theme) && Boolean(document.querySelector("#theme-button")),
       ogretici:
         Boolean(g.tutorial) &&
         Boolean(document.querySelector("#tutorial-panel")),
       basarim25: g.achievements.length === 25,
-      challenge:
-        Boolean(g.challenge) &&
-        Boolean(document.querySelector("#chal-daily-start")),
+      // Günlük/haftalık challenge isteğe göre tamamen kaldırıldı.
+      challenge: !g.challenge && !document.querySelector("#chal-daily-start"),
       rekorlar:
         Boolean(g.records) &&
         Boolean(document.querySelector("#profile-dialog")),
@@ -645,11 +647,11 @@ const { openGame, report } = require("./harness");
     rotalar: "5/20 Ticaret rotaları",
     arastirmaDallari: "6/20 Araştırma dallanması",
     krizler: "7/20 Büyük krizler",
-    dashboard: "8/20 Gösterge paneli",
+    dashboard: "8/20 Gösterge paneli (Kayıtlar grubunda)",
     tema: "9/20 Tema",
     ogretici: "10/20 Öğretici",
     basarim25: "11/20 Başarım10→25",
-    challenge: "12/20 Günlük/haftalık challenge",
+    challenge: "12/20 Challenge kaldırıldı",
     rekorlar: "13/20 Rekorlar/profil",
     senaryolar: "14/20 Senaryolar",
     i18n: "18/20 i18n içerik",
@@ -1060,7 +1062,7 @@ const { openGame, report } = require("./harness");
       proposal.blockVisible === true &&
       proposal.cardCount >= 1 &&
       proposal.title.length > 5 &&
-      proposal.detail.includes("\u00a4") &&
+      /[₺$€¥₹]|R\$/.test(proposal.detail) &&
       proposal.hasCost === true &&
       proposal.moneyAfter < proposal.moneyBefore &&
       proposal.pendingAfter === proposal.pending - 1 &&
@@ -1197,37 +1199,26 @@ const { openGame, report } = require("./harness");
     }
     return { contract, offlineOk: offline.ok };
   })();
-  // Madde20/20 — Modlar: hikâye + hayatta kalma
+  // Madde20/20 — Modlar: hikâye ve challenge kaldırıldı, hayatta kalma kaldı
   const modes = await page.evaluate(() => {
     const select = document.querySelector("#mode-select");
     const g = globalThis.YeniUfuklarData;
     return {
       options: [...select.options].map((option) => option.value),
-      storyLabel: g.i18n.t("mode.story"),
       survivalLabel: g.i18n.t("mode.survival"),
-      storyEn: g.i18n.DICT.en["mode.story"],
       survivalEn: g.i18n.DICT.en["mode.survival"],
-      storyDayLimit: g.config.dayLimitFor("story"),
-      storyFlags: g.config.MODES.story,
+      storyGone: !g.config.MODES.story && !g.config.MODES.challenge,
       survivalFlags: g.config.MODES.survival,
-      storyDoneTitle: g.i18n.t("story.doneTitle"),
     };
   });
   add(
-    "Madde 20/20 Modlar (hikâye + hayatta kalma,5 mod,30 gün)",
-    modes.options.length === 5 &&
-      modes.options.includes("story") &&
+    "Madde 20/20 Modlar (sonsuz, serbest, hayatta kalma; zafer modları yok)",
+    modes.options.length === 3 &&
       modes.options.includes("survival") &&
-      modes.storyLabel === "Hikâye" &&
       modes.survivalLabel === "Hayatta kalma" &&
-      modes.storyEn === "Story" &&
       modes.survivalEn === "Survival" &&
-      modes.storyDayLimit === 30 &&
-      modes.storyFlags.endsByDay === true &&
-      modes.storyFlags.allowsDefeat === true &&
-      modes.survivalFlags.endsByDay === false &&
-      modes.survivalFlags.allowsDefeat === true &&
-      modes.storyDoneTitle.length > 0,
+      modes.storyGone === true &&
+      modes.survivalFlags.allowsDefeat === true,
     JSON.stringify(modes),
   );
 

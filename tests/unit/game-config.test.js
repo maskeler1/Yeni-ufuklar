@@ -29,9 +29,12 @@ const C = data.config;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test("temel sabitler tanımlı ve tutarlı", () => {
-  assert.ok(Number.isInteger(C.DAY_LIMIT) && C.DAY_LIMIT > 0);
-  assert.ok(Number.isFinite(C.WINNING_SCORE) && C.WINNING_SCORE > 0);
-  assert.ok(C.ENDLESS_DAY_CAP > C.DAY_LIMIT); // sonsuz mod daha uzun
+  // Zafer puanı ve 60 günlük dönem kaldırıldı: oyun düz ve sonsuz.
+  assert.equal(C.DAY_LIMIT, undefined);
+  assert.equal(C.WINNING_SCORE, undefined);
+  assert.ok(C.ENDLESS_DAY_CAP >= 100_000);
+  // Başlangıç hazinesi her ülkede aynı ve "birkaç fabrika" alacak kadar.
+  assert.equal(C.STARTING_TREASURY, 1000);
   assert.ok(C.TICK_DURATION > 0);
   assert.equal(typeof C.SAVE_KEY, "string");
   assert.ok(C.SAVE_KEY.length > 0);
@@ -48,21 +51,24 @@ test("temel sabitler tanımlı ve tutarlı", () => {
 
 test("mod listesi ve varsayılanlar", () => {
   // MODES: mod adı → bitiş kuralları
+  // Yalnız sonsuz modlar kaldı; hiçbiri zaferle ya da gün sınırıyla bitmez.
   assert.deepEqual(plain(Object.keys(C.MODES)), [
     "endless",
-    "challenge",
     "sandbox",
-    "story",
     "survival",
   ]);
   for (const [mode, rules] of Object.entries(C.MODES)) {
     assert.ok(C.isMode(mode));
-    assert.equal(typeof rules.endsByScore, "boolean");
-    assert.equal(typeof rules.endsByDay, "boolean");
+    assert.deepEqual(plain(Object.keys(rules)), ["allowsDefeat"]);
     assert.equal(typeof rules.allowsDefeat, "boolean");
   }
   assert.equal(C.DEFAULT_MODE, "endless");
-  assert.equal(C.LEGACY_MODE, "challenge");
+  assert.equal(C.LEGACY_MODE, "endless");
+  assert.deepEqual(plain(C.LEGACY_MODES), ["challenge", "story"]);
+  assert.equal(C.isMode("challenge"), false);
+  assert.equal(C.isLegacyMode("challenge"), true);
+  assert.equal(C.isLegacyMode("story"), true);
+  assert.equal(C.isLegacyMode("endless"), false);
   assert.ok(C.isMode(C.DEFAULT_MODE));
   assert.ok(C.isMode(C.LEGACY_MODE));
   assert.equal(C.isMode("yok"), false);
@@ -100,7 +106,9 @@ test("zorluk ayarları üç seviyeli", () => {
 });
 
 test("resolveMode bilinmeyen modu LEGACY_MODE'a düşürür", () => {
-  assert.equal(C.resolveMode("challenge"), "challenge");
+  // Kaldırılan modlar sonsuz moda çözülür.
+  assert.equal(C.resolveMode("challenge"), "endless");
+  assert.equal(C.resolveMode("story"), "endless");
   assert.equal(C.resolveMode("sandbox"), "sandbox");
   assert.equal(C.resolveMode("survival"), "survival");
   // Geçersiz değer → LEGACY_MODE (eski kayıtların modu)
@@ -110,15 +118,17 @@ test("resolveMode bilinmeyen modu LEGACY_MODE'a düşürür", () => {
   assert.equal(C.resolveMode(""), C.LEGACY_MODE);
 });
 
-test("dayLimitFor moda göre gün sınırı döndürür", () => {
-  assert.equal(C.dayLimitFor("challenge"), C.DAY_LIMIT);
-  assert.equal(C.dayLimitFor("story"), C.STORY_DAY_LIMIT);
-  assert.equal(C.dayLimitFor("endless"), C.ENDLESS_DAY_CAP);
-  assert.equal(C.dayLimitFor("sandbox"), C.ENDLESS_DAY_CAP);
-  assert.equal(C.dayLimitFor("survival"), C.ENDLESS_DAY_CAP);
-  // Bilinmeyen mod → resolveMode → LEGACY_MODE (challenge) sınırı
-  assert.equal(C.dayLimitFor("yok"), C.DAY_LIMIT);
-  assert.equal(C.dayLimitFor(null), C.DAY_LIMIT);
+test("dayLimitFor her modda aynı sonsuz üst bandı döndürür", () => {
+  for (const mode of [
+    "endless",
+    "sandbox",
+    "survival",
+    "challenge",
+    "story",
+    "yok",
+    null,
+  ])
+    assert.equal(C.dayLimitFor(mode), C.ENDLESS_DAY_CAP);
 });
 
 test("hayatta kalma baskısı kademeli", () => {

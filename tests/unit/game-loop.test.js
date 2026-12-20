@@ -33,10 +33,12 @@ test("olay çözümü ekrandaki seçenekler üzerinden çalışır", () => {
   assert.doesNotMatch(resolve, /currentEvent\.choices\[choiceIndex\]/);
 });
 
-test("kazanma koşulu puan ve sıralamayı birlikte değerlendirir", () => {
-  assert.match(game, /scoreFor\(state\) >= WINNING_SCORE && playerRank === 1/);
+test("kazanma koşulu yok: oyun yalnız yenilgiyle biter", () => {
+  assert.doesNotMatch(game, /WINNING_SCORE/);
+  assert.doesNotMatch(game, /DAY_LIMIT/);
+  assert.doesNotMatch(game, /getRanking/);
+  assert.match(game, /function endDefeat\(reason\)/);
   assert.match(game, /state\.ended = true;/);
-  assert.match(game, /state\.day >= DAY_LIMIT/);
 });
 
 test("kaynaklar günlük akışta tabana vurur", () => {
@@ -62,13 +64,14 @@ test("rakipler her gün kaynak üretir ve yatırım kararı alır", () => {
   assert.match(game, /rival\.score = scoreFor\(rival\)/);
 });
 
-test("her rakibe bir kişilik atanır ve liderlik tablosunda gösterilir", () => {
+test("her rakibe bir kişilik atanır ve diplomasi kartında gösterilir", () => {
   assert.match(
     game,
     /personality: globalThis\.YeniUfuklarData\.rivalAI\.personalityFor\(index\)/,
   );
-  assert.match(game, /leader-personality/);
-  assert.match(game, /personalityLabels\[personality\]/);
+  // Liderlik tablosu kaldırıldı; kişilik rozeti artık diplomasi kartında.
+  assert.match(game, /class="leader-personality"/);
+  assert.doesNotMatch(game, /leader-rank/);
 });
 
 test("rakipler altı günde bir birbirleriyle etkileşir", () => {

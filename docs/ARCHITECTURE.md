@@ -9,18 +9,20 @@ altında veri/fonksiyon paylaşır.
 1. **Veri** (`src/data/`) — ülkeler, projeler, araştırmalar, bölgeler, olaylar,
    başarım tanımları. Saf sabit veri; metinler `{tr, en}` çift dilli
    nesnelerdir (`i18n.pick` aktif dili seçer).
-2. **Çekirdek** (`src/core/`) — `game-config` (modlar, gün/zafer sabitleri,
+2. **Çekirdek** (`src/core/`) — `game-config` (modlar, gün sabitleri, başlangıç hazinesi,
    dönüm noktaları, zorluk ölçekleri), `rival-ai`, `history` (120 günlük
    halka), `achievements` (değerlendirici), `shortcuts`, `advisor`, `sfx`,
-   `war`, `save-validation` (şema + sanitize + `STATE_KEYS`), 
+   `war`, `save-validation` (şema + sanitize + `STATE_KEYS`),
    `save-integrity` (checksum), `i18n` (TR/EN kabuk + `pick` ile çift dilli
    içerik); **20 faz paketi modülleri:** `chronicle` (kronik + v3 migrate),
    `alerts` (bildirim eşikleri/susturma), `espionage` (casusluk),
    `factions` (hizipler + risk), `routes` (ticaret rotaları), `crises`
    (büyük kriz katmanı), `theme` (açık/koyu + ülke paletleri), `tutorial`
-   (öğretici), `challenge` (günlük/haftalık skor), `records` (rekorlar),
-   `scenarios` (başlangıç senaryoları), `telemetry` (yerel hata günlüğü,
-   varsayılan kapalı).
+   (öğretici), `records` (rekorlar), `scenarios` (başlangıç senaryoları),
+   `telemetry` (yerel hata günlüğü, varsayılan kapalı); **0.6.0:**
+   `currency` (ülke parası; satın alma gücü paritesiyle gösterim, kur ve
+   fiyat düzeyi kayması), `laws` (yasa kartları + ülke kimliği),
+   `return-decisions` (oyuna dönüşte en çok 3 bekleyen karar).
 3. **Uygulama** (`src/app/`) — üç dosya:
    - `core.js` — eleman seçicileri, üst düzey `let` durum (state, events,
      ticker …) ve paylaşım yardımcıları (`stabilityFloor`, `clampStability`).
@@ -38,27 +40,25 @@ iki bölge (`renderCountryPicker`→`startGame`, `selectRegion`→`desktopSaveAv
 
 ## Mod sistemi
 
-`MODES` = `{ endless (varsayılan), challenge, sandbox, story, survival }` —
-alanlar: `endsByScore`, `endsByDay`, `allowsDefeat`.
+`MODES` = `{ endless (varsayılan), sandbox, survival }` — tek alan:
+`allowsDefeat`. Zafer koşulu, sıralama ve gün sınırı yoktur (0.6.0).
 
-- **challenge:** zafer =60 gün /1000 puan; yenilgi yok.
-- **endless:** zafer yok; yenilgi koşulları aktif (collapse / bankruptcy /
-  uprising) → rekorlar ekranı.
-- **sandbox:** ne zafer ne yenilgi.
-- **story (FAZ20):** `endsByDay` + `STORY_DAY_LIMIT` =30;30. günde
-  `storyCompleted` ile "Hikâye tamamlandı" sonucu; yenilgi koşulları aktif.
+- **endless:** yenilgi koşulları aktif (collapse / bankruptcy / uprising) →
+  rekorlar ekranı.
+- **sandbox:** yenilgi yok.
 - **survival (FAZ20):** sonsuz + yenilgi;15. günden sonra her3 günde
   istikrar −2 (`SURVIVAL_PRESSURE_*` sabitleri).
 
 Mod seçimi menüde yapılır, `localStorage["yeni-ufuklar-mode"]` ve kayıt
-`state.mode` alanında saklanır; eski/modsuz kayıtlar `challenge` yorumlanır.
-`dayLimitFor(mode)` challenge→60, story→30, diğerleri→`ENDLESS_DAY_CAP`.
+`state.mode` alanında saklanır. Eski kayıtlardaki `challenge` / `story`
+(`LEGACY_MODES`) ve modsuz kayıtlar yüklenince `endless` olur.
+`dayLimitFor(mode)` her mod için `ENDLESS_DAY_CAP` döner.
 
 ## Kayıt hattı
 
 - `persistGame` → `sanitizeState` (izin listesi `STATE_KEYS` — kronik,
-  hizipler, casusluk, rotalar, kriz, tutorial, challenge, senaryo, hikâye /
-  hayatta kalma alanları dâhil) + `sanitizeEventList` →
+  hizipler, casusluk, rotalar, kriz, tutorial, senaryo, hayatta kalma,
+  para, yasa ve bekleyen karar alanları dâhil) + `sanitizeEventList` →
   `saveIntegrity.signPayload` (**version 3** + checksum + `chronicle`) →
   `writeSave(slot)` ve `auto` aynası. Electron'da
   `electron/save-bridge.cjs` dosyaya yazar.
@@ -66,7 +66,7 @@ Mod seçimi menüde yapılır, `localStorage["yeni-ufuklar-mode"]` ve kayıt
   `chronicle.migrate`: **v1/v2 → v3**, olaylardan kronik tohumu) →
   geçersizse otomatik yuvaya düş → `applyLoadedGame` (üst düzey
   `saved.chronicle`'ı state'e taşır; tüm yeni modüller `normalizeState`;
-  challenge/senaryo sanitizasyonu; mode normalize).
+  senaryo sanitizasyonu; eski challenge/story → endless).
 - Dürüst sınır: checksum anahtarı istemcidedir; ayrıntı README
   "Kayıt bütünlüğü".
 

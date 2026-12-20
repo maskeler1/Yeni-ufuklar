@@ -136,11 +136,11 @@ test("ses modülü sayfada game.js'den önce yüklenir", () => {
   assert.ok(sfxIndex < gameIndex, "sfx modülü game.js'den önce yüklenmeli");
 });
 
-test("mobil görünümde yan kolon panelleri sekmeli gruplanır", () => {
+test("yedi ekran grubu sekme çubuğunda, her grubun kartı orta alanda", () => {
   const html = readProjectFile("index.html");
   assert.match(html, /class="side-tabs" role="tablist"/);
-  // Altı masaüstü panel grubunun tamamı sekme çubuğunda temsil edilir.
   const groups = [
+    "harita",
     "ekonomi",
     "devlet",
     "ordu",
@@ -149,42 +149,21 @@ test("mobil görünümde yan kolon panelleri sekmeli gruplanır", () => {
     "kayitlar",
   ];
   for (const group of groups) {
-    assert.match(
-      html,
-      new RegExp(`data-tab="${group}"`),
-      `${group} sekmesi bulunmalı`,
-    );
-  }
-  // Her grubun en az bir paneli olmalı (Ordu tek panellidir: içinde savaş bölümü barındırır).
-  for (const group of groups) {
-    assert.equal(
+    assert.match(html, new RegExp(`data-tab="${group}"`), `${group} sekmesi`);
+    assert.ok(
       (html.match(new RegExp(`data-group="${group}"`, "g")) || []).length >= 1,
-      true,
-      `${group} grubunda en az 1 panel olmalı`,
+      `${group} grubunda en az 1 kart olmalı`,
     );
   }
-  // Çok panelli gruplar en az 2 panel barındırır — eski güçlü beklenti korunur.
-  for (const group of [
-    "ekonomi",
-    "devlet",
-    "diplomasi",
-    "arastirma",
-    "kayitlar",
-  ]) {
-    assert.equal(
+  for (const group of ["ekonomi", "devlet", "ordu", "diplomasi", "kayitlar"])
+    assert.ok(
       (html.match(new RegExp(`data-group="${group}"`, "g")) || []).length >= 2,
-      true,
-      `${group} grubunda en az 2 panel olmalı`,
+      `${group} grubunda en az 2 kart olmalı`,
     );
-  }
   const css = readProjectFile("styles.css");
   assert.match(
     css,
-    /@media \(max-width: 600px\)[\s\S]*?\.side-tabs \{ display: flex; \}/,
-  );
-  assert.match(
-    css,
-    /\.side-column \.panel\[data-group\]:not\(\.side-visible\) \{ display: none; \}/,
+    /\.stage > \[data-group\]:not\(\.side-visible\) \{ display: none; \}/,
   );
   const game = readGameBundle();
   assert.match(game, /function setSideTab\(tab,/);

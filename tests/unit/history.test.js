@@ -216,7 +216,9 @@ test("kayıt doğrulaması bozuk tarihçe alanlarını reddeder", () => {
   assert.equal(data.validateSave(nanHistory), false);
 
   const badDay = structuredClone(saved);
-  badDay.state.history = [{ ...goodEntry, day: 999 }];
+  badDay.state.history = [
+    { ...goodEntry, day: data.config.ENDLESS_DAY_CAP + 1 },
+  ];
   assert.equal(data.validateSave(badDay), false);
 
   const oversized = structuredClone(saved);

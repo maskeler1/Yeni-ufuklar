@@ -49,7 +49,7 @@
         state.energy = Math.max(0, state.energy - 30);
         return {
           id: "zengin",
-          detail: `Hazine +1000 (¤${state.money}), istikrar ${beforeStability}→${state.stability}, enerji −30.`,
+          detail: `Hazine +${data.currency?.format(state, 1000) ?? 1000} (${data.currency?.format(state, state.money) ?? state.money}), istikrar ${beforeStability}→${state.stability}, enerji −30.`,
         };
       },
     },

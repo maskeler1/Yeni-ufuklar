@@ -6,6 +6,24 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.6.0 — sade arayüz:** tek sabit üst çubuk (ülke, gün, hız, dört
+  kaynak + günlük değişim, tek Menü); solda 7 grup (Harita ilk; harita
+  yalnız kendi grubunda), sağda tek haber kartı (Ülkem / Dünya). Çift
+  Kaydet/Yükle, "Dünyada söz sahibi ol." başlığı, harita yanındaki işlevsiz
+  ok ve "Sonraki olaya atla" kaldırıldı. Vergi satırları sabit yükseklikte;
+  iki vergi ayarı tek kartta. Savaş şeridi yalnız Ordu grubunda.
+- **0.6.0 — zafer ve sıralama kaldırıldı:** challenge modu (1000 puan / 60
+  gün zaferi), hikâye modu (30 gün), günlük/haftalık challenge
+  (`src/core/challenge.js`), liderlik tablosu, ulusal hedef / liderlik
+  puanı, gösterge panelindeki rakip skorları ve ayrı "bakan atama" hizip
+  sistemi kaldırıldı. Eski challenge/hikâye kayıtları sonsuz modda açılır.
+- **0.6.0 — ülke paraları:** ₺ / $ / € / ¥ / ₹ / R$; satın alma gücü
+  paritesiyle gösterim (IMF WEO Ekim 2026 PPPEX; ECB kurları 14 Aralık
+  2026). Başlangıç hazinesi tüm ülkelerde 1000 birim (birkaç fabrikalık).
+- **0.6.0 — yasalar, ülke kimliği, bekleyen kararlar:** 5 yasa kartı (3
+  seçenek, bedel + 20 gün bekleme), yasalardan ve yatırımlardan doğan
+  kimlik etiketi, oyuna dönüşte en çok 3 karar kartı.
+
 - **Challenge dengesi:** zafer puanı 220 → **1000**. İyi oyuncu normal
   zorlukta erken zaferi ~46–58. günlerde alır (önce 13–16. gün); 60. günde
   1. sırada olan oyuncu dönem sonu zaferini yine kazanır.
