@@ -3196,3 +3196,18 @@ h1 {
   .top-resource.bump-up, .top-resource.bump-down, .project-card.just-bought,
   .side-tab.badge-pop::after { animation: none; }
 }
+
+/* Kaynak notu ("Fazlanın %100'ü satılıyor") kartın içinde kalır */
+.top-resource .resource-note {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+}
+/* Harita etiketi noktanın üstünde: altındaki ülke (oyuncunun altın ülkesi
+   dahil) görünür kalır */
+.map-marker {
+  flex-direction: column-reverse;
+  gap: 4px;
+  transform: translate(-50%, calc(-100% + 5px));
+}
