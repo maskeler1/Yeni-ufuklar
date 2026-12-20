@@ -27,6 +27,14 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
         id: violation.id,
         impact: violation.impact,
         nodes: violation.nodes.length,
+        // Hata ayıklamayı kolaylaştırır: hangi öğe, hangi renkler.
+        targets: violation.nodes.slice(0, 8).map((node) => {
+          const info = node.any?.[0]?.data;
+          const colors = info?.fgColor
+            ? ` ${info.fgColor}/${info.bgColor} ${info.contrastRatio}`
+            : "";
+          return `${node.target.join(" ")}${colors}`;
+        }),
       }));
     });
   const serious = (violations) =>

@@ -1,0 +1,167 @@
+"use strict";
+
+// v0.7 — Yeni görünüm, gerçek oyun verisiyle: masaüstü (1440×900) ve telefon
+// (390×844) ekran görüntüleri. Zorlayıcı veri: büyük ₺ tutarları, uzun ülke
+// adı (harita bilgi kartı), dolu haber akışı ve bekleyen işler.
+// Kontroller: yatay kaydırma yok, kaynak değerleri kutusuna sığıyor, konsol
+// hatası yok. Görüntüler screenshots/ klasörüne yazılır (CI'da yüklenir).
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { openGame, report } = require("./harness");
+
+const OUT = path.join(__dirname, "../../screenshots");
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { browser, page, errors } = await openGame();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const results = [];
+  const add = (name, ok, detail = "") =>
+    results.push({ name, ok: Boolean(ok), detail });
+
+  await page.click('.country-option[data-country="turkiye"]');
+  await page.click("#start-button");
+  await page.waitForTimeout(400);
+
+  // 40 gün oynat: haber akışı, kronik ve uyarılar dolsun.
+  await page.evaluate(() => {
+    for (let i = 0; i < 40; i += 1) advanceDay();
+    // Büyük hazine: ₺ milyar düzeyi
+    state.money = 2_400_000;
+    state.paused = true;
+    // Görüntü alınırken yeni olay penceresi açılmasın.
+    state.nextEventDay = 999999;
+    globalThis.YeniUfuklarData.returnDecisions.build(state);
+    render();
+  });
+  await page.waitForTimeout(300);
+
+  async function shot(name) {
+    await page.evaluate(() => {
+      document.querySelector("#toast")?.classList.remove("show");
+      document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+    // İsteğe bağlı: görüntüyü iş günlüğüne de yaz (artifact indirilemeyen
+    // ortamlar için). Yalnız elle tetiklenen çalıştırmada açılır.
+    if (process.env.NOVA_SHOTS_LOG === "true") {
+      const jpg = await page.screenshot({ type: "jpeg", quality: 72 });
+      const b64 = jpg.toString("base64");
+      const size = 8000;
+      for (let i = 0; i * size < b64.length; i += 1)
+        console.log(
+          `NOVA-SHOT ${name} ${i} ${b64.slice(i * size, (i + 1) * size)}`,
+        );
+    }
+  }
+
+  // Açık olay/karar pencereleri tıklamayı engellemesin.
+  const closeDialogs = () =>
+    page.evaluate(() =>
+      document.querySelectorAll("dialog[open]").forEach((d) => d.close()),
+    );
+
+  async function openGroup(group) {
+    await closeDialogs();
+    await page.click(`.side-tab[data-tab="${group}"]`);
+    await page.waitForTimeout(300);
+  }
+
+  async function layoutChecks(label) {
+    const m = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth - window.innerWidth,
+      clipped: [...document.querySelectorAll(".top-resource .resource-value")]
+        .filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1)
+        .map((el) => el.id),
+      money: document.getElementById("money-value")?.textContent,
+    }));
+    add(`${label}: yatay kaydırma yok`, m.scroll <= 1, `fark ${m.scroll}px`);
+    add(
+      `${label}: kaynak değerleri kutusuna sığıyor`,
+      m.clipped.length === 0,
+      `${m.money} · kesilen: ${m.clipped.join(",") || "yok"}`,
+    );
+  }
+
+  // ---- Masaüstü ----
+  await openGroup("harita");
+  await page.evaluate(() =>
+    globalThis.YeniUfuklarData.worldMap.selectCountry("CAF"),
+  );
+  await page.waitForTimeout(200);
+  const dossier = await page.evaluate(
+    () => document.querySelector(".map-country-card strong")?.textContent,
+  );
+  add(
+    "Uzun ülke adı bilgi kartında",
+    /Orta Afrika/.test(dossier || ""),
+    dossier,
+  );
+  await shot("masaustu-01-harita");
+  await layoutChecks("Masaüstü");
+
+  await openGroup("ekonomi");
+  await shot("masaustu-02-ekonomi");
+  await openGroup("devlet");
+  await shot("masaustu-03-devlet");
+  await openGroup("kayitlar");
+  await shot("masaustu-04-kayitlar");
+  await openGroup("diplomasi");
+  await shot("masaustu-05-diplomasi");
+
+  const ui = await page.evaluate(() => {
+    const tab = document.getElementById("tab-devlet");
+    const money = document.getElementById("money-value");
+    return {
+      devletCount: tab.dataset.count || "",
+      devletExpected: globalThis.YeniUfuklarData.uiFeedback.badgeText(
+        state.pendingDecisions.length,
+      ),
+      devletName: tab.getAttribute("aria-label") || tab.textContent.trim(),
+      tabText: tab.textContent.trim(),
+      moneyColor: getComputedStyle(money).color,
+      panelBg: getComputedStyle(document.querySelector(".news-card"))
+        .backgroundColor,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+    };
+  });
+  add(
+    "Devlet sekmesi bekleyen karar sayısını doğru gösterir",
+    ui.devletCount === ui.devletExpected && ui.tabText === "Devlet",
+    JSON.stringify(ui),
+  );
+  add(
+    "Hazine değeri altın",
+    ui.moneyColor === "rgb(245, 198, 97)",
+    ui.moneyColor,
+  );
+  add("Kart zemini sayfa zemininden farklı", ui.panelBg !== ui.bodyBg);
+
+  // Değer artınca kaynak kartı kısa bir işaret alır.
+  const bump = await page.evaluate(() => {
+    state.money += 50_000;
+    render();
+    return document.querySelector(".money-card").classList.contains("bump-up");
+  });
+  add("Hazine artınca kart işaretlenir", bump);
+
+  // ---- Telefon ----
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  await openGroup("ekonomi");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot("telefon-01-ekonomi");
+  await layoutChecks("Telefon");
+  await openGroup("harita");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot("telefon-02-harita");
+
+  add("Konsol hatası yok", errors.length === 0, errors.join(" | "));
+  await browser.close();
+  process.exit(report(results) ? 0 : 1);
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
