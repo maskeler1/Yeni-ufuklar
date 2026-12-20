@@ -3043,7 +3043,12 @@ h1 {
   background: var(--surface-3);
   color: var(--text);
 }
-.side-tab { position: relative; }
+.side-tab {
+  position: relative;
+  /* Tema değişince yazı ve zemin anında yeni rengine geçer (ara tonda
+     okunaksız kalmaz); yalnız çerçeve yumuşak geçer. */
+  transition: border-color .2s ease;
+}
 .side-tab.active { font-weight: 700; }
 :root:not([data-theme="light"]) .side-tab.active .side-tab-icon { color: var(--gold); }
 /* Bekleyen iş sayısı: metin içeriğini değiştirmez (sekme adı aynı kalır) */
