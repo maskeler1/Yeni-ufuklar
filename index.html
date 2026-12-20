@@ -504,6 +504,26 @@
             <div class="history-list" id="history-list" aria-live="polite">
               <div class="leaderboard-empty">Tarihçe için oyuna başla.</div>
             </div>
+            <div class="fiscal-policy export-policy" id="export-policy" role="group" aria-labelledby="export-policy-title">
+              <strong class="export-policy-title" id="export-policy-title" data-i18n="exp.title">İhracat payı</strong>
+              <label for="export-energy" data-i18n="exp.energy">Enerji fazlası</label>
+              <select id="export-energy">
+                <option value="100" data-i18n="exp.all">%100 · hepsini sat</option>
+                <option value="75">%75</option>
+                <option value="50">%50</option>
+                <option value="25">%25</option>
+                <option value="0" data-i18n="exp.none">%0 · stokta tut</option>
+              </select>
+              <label for="export-food" data-i18n="exp.food">Gıda fazlası</label>
+              <select id="export-food">
+                <option value="100" data-i18n="exp.all">%100 · hepsini sat</option>
+                <option value="75">%75</option>
+                <option value="50">%50</option>
+                <option value="25">%25</option>
+                <option value="0" data-i18n="exp.none">%0 · stokta tut</option>
+              </select>
+              <small id="export-note" data-i18n="exp.note">600 stok tamponunun üstündeki fazla seçtiğin oranda her gün satılır; satılmayan kısım stokta birikir (en çok 999).</small>
+            </div>
           </section>
 
             <article role="tabpanel" class="panel objective-panel" data-group="arastirma" aria-labelledby="tab-arastirma">

@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **Challenge dengesi:** zafer puanı 220 → **1000**. İyi oyuncu normal
+  zorlukta erken zaferi ~46–58. günlerde alır (önce 13–16. gün); 60. günde
+  1. sırada olan oyuncu dönem sonu zaferini yine kazanır.
+- **İhracat payı:** enerji ve gıda fazlasının ne kadarının satılacağı
+  oyuncuya bırakıldı (%100/%75/%50/%25/%0, varsayılan %100). Kayıtta
+  `exportShare` alanı; eski kayıtlar %100 ile açılır. Service worker
+  önbelleğine eksik `resource-trade.js` eklendi.
+
 - **NOVA yeniden markalama:** ürün adı "Yeni Ufuklar" → **NOVA**. Etkilenen
   alanlar: HTML başlığı, üst menü ve kurulum ekranı markası, TR/EN i18n
   (`brand.name`, `a11y.home`), Electron pencere başlığı ve AppUserModelId

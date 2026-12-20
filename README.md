@@ -82,7 +82,7 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
 - Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır; oyun zamanı seçilen kadeye göre aynı oranda hızlanır (60 günlük challenge 4×'te yaklaşık 15 dakikada biter).
 - **Sonraki olaya atla** düğmesi, olayın gününe kadar günü gün öne alır (en fazla 8 adım; olay tetiklenince oyun duraklar).
-- Enerji ve gıda999 tavanına dayanmaz: stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler.
+- Enerji ve gıda999 tavanına dayanmaz: 600 stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler. **İhracat payı** (Ekonomi → Ekonominin nabzı) enerji ve gıda için ayrı ayrı %100 / %75 / %50 / %25 / %0 seçilir; varsayılan %100. Satılmayan pay stokta birikir (en çok 999).
 
 ## Performans
 

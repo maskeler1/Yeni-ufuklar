@@ -573,6 +573,7 @@ h1 {
 .fiscal-policy label { color: var(--muted); font-size: 9px; }
 .fiscal-policy select { max-width: 145px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel-raised); color: var(--text); font: inherit; font-size: 9px; }
 .fiscal-policy small { grid-column: 1 / -1; color: var(--faint); font-size: 8px; line-height: 1.4; }
+.export-policy-title { grid-column: 1 / -1; color: var(--text); font-size: 10px; }
 
 
 /* Mobil dokunmatik kullanım: etkileşimli hedefler en az 44px olsun. */

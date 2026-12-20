@@ -1708,6 +1708,16 @@ function render() {
     : "balanced";
   elements.policyDescription.textContent =
     fiscalPolicies[elements.taxPolicy.value].description;
+  // Madde-B — ihracat payı seçicileri kayıttaki değeri gösterir.
+  const exportTrade = globalThis.YeniUfuklarData.resourceTrade;
+  if (exportTrade && elements.exportEnergy && elements.exportFood) {
+    elements.exportEnergy.value = String(
+      exportTrade.exportShare(state, "energy"),
+    );
+    elements.exportFood.value = String(exportTrade.exportShare(state, "food"));
+    elements.exportEnergy.disabled = Boolean(state.ended);
+    elements.exportFood.disabled = Boolean(state.ended);
+  }
   elements.score.textContent = formatNumber(score);
   const goalMode = resolveMode(state.mode);
   const rankingForGoal = getRanking();

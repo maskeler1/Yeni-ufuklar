@@ -26,6 +26,9 @@ function startGame() {
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
     taxHistory: [],
+    // Madde-B — enerji/gıda fazlasının ihracat payı (%; varsayılan hepsi)
+    exportShare: { energy: 100, food: 100 },
+    resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
     cabinetProposals: [],
@@ -2570,6 +2573,34 @@ elements.taxPolicy.addEventListener("change", () => {
   render();
   persistGame(false);
 });
+
+// Madde-B — oyuncu enerji/gıda fazlasının ne kadarını satacağını seçer.
+function changeExportShare(resource, select) {
+  const trade = globalThis.YeniUfuklarData.resourceTrade;
+  if (!state || state.ended || !trade) {
+    select.value = String(trade ? trade.exportShare(state, resource) : 100);
+    return;
+  }
+  if (!trade.setExportShare(state, resource, Number(select.value))) {
+    select.value = String(trade.exportShare(state, resource));
+    return;
+  }
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  showToast(
+    i18n
+      .t("exp.toast")
+      .replace("{r}", i18n.t(resource === "energy" ? "exp.energy" : "exp.food"))
+      .replace("{v}", String(state.exportShare[resource])),
+  );
+  render();
+  persistGame(false);
+}
+elements.exportEnergy?.addEventListener("change", () =>
+  changeExportShare("energy", elements.exportEnergy),
+);
+elements.exportFood?.addEventListener("change", () =>
+  changeExportShare("food", elements.exportFood),
+);
 
 elements.pauseButton.addEventListener("click", () => {
   if (!state || state.ended) {
