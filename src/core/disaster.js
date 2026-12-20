@@ -378,7 +378,7 @@
       gain,
       countryId: report.countryId,
       countryName: report.countryName,
-      toast: `${report.countryName} afetine ${AID_COST}₺ yardım gönderildi; +${gain} ilişki.`,
+      toast: `${report.countryName} afetine ${data.currency?.format(state, AID_COST) ?? AID_COST} yardım gönderildi; +${gain} ilişki.`,
     };
   }
 

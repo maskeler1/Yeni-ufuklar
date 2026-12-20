@@ -95,14 +95,12 @@
     {
       id: "kuresel-lider",
       icon: "👑",
-      title: { tr: "Küresel Lider", en: "Global Leader" },
+      title: { tr: "Köklü Devlet", en: "Enduring State" },
       description: {
-        tr: "Kazanma puanına (1000) ulaş.",
-        en: "Reach the winning score (1000).",
+        tr: "Ülkeni 200 gün ayakta tut.",
+        en: "Keep your country standing for 200 days.",
       },
-      check: (state, ctx) =>
-        (ctx && Number.isFinite(ctx.score) ? ctx.score : 0) >=
-        (data.config?.WINNING_SCORE ?? Infinity),
+      check: (state) => state.day >= 200,
     },
     {
       id: "ticaret-ustasi",
@@ -213,32 +211,26 @@
       check: (state) => state.mode === "sandbox" && state.stability >= 90,
     },
     {
-      id: "challenge-ustasi",
-      icon: "🏆",
-      title: { tr: "Challenge Ustası", en: "Challenge Master" },
+      id: "hayatta-kalan",
+      icon: "🛡️",
+      title: { tr: "Hayatta Kalan", en: "Survivor" },
       description: {
-        tr: "Challenge modunda kazanma puanına ulaş.",
-        en: "Reach the winning score in Challenge mode.",
+        tr: "Hayatta kalma modunda 60. güne ulaş.",
+        en: "Reach day 60 in Survival mode.",
       },
       category: "mod",
-      check: (state, ctx) =>
-        state.mode === "challenge" &&
-        (ctx && Number.isFinite(ctx.score) ? ctx.score : 0) >=
-          (data.config?.WINNING_SCORE ?? Infinity),
+      check: (state) => state.mode === "survival" && state.day >= 60,
     },
     {
       id: "zorluk-fatihi",
       icon: "💪",
       title: { tr: "Zorluk Fatihi", en: "Difficulty Conqueror" },
       description: {
-        tr: "Zor modda kazanma puanına ulaş.",
-        en: "Reach the winning score on Hard.",
+        tr: "Zor modda 100. güne ulaş.",
+        en: "Reach day 100 on Hard.",
       },
       category: "zorluk",
-      check: (state, ctx) =>
-        state.difficulty === "hard" &&
-        (ctx && Number.isFinite(ctx.score) ? ctx.score : 0) >=
-          (data.config?.WINNING_SCORE ?? Infinity),
+      check: (state) => state.difficulty === "hard" && state.day >= 100,
     },
     {
       id: "veteran",
@@ -256,14 +248,11 @@
       icon: "🧭",
       title: { tr: "Antrenör", en: "Coach" },
       description: {
-        tr: "Kolay modda kazanma puanına ulaş.",
-        en: "Reach the winning score on Easy.",
+        tr: "Kolay modda 60. güne ulaş.",
+        en: "Reach day 60 on Easy.",
       },
       category: "zorluk",
-      check: (state, ctx) =>
-        state.difficulty === "easy" &&
-        (ctx && Number.isFinite(ctx.score) ? ctx.score : 0) >=
-          (data.config?.WINNING_SCORE ?? Infinity),
+      check: (state) => state.difficulty === "easy" && state.day >= 60,
     },
     {
       id: "kurtaran",

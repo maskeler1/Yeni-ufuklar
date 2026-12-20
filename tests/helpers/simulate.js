@@ -39,17 +39,19 @@ const SCRIPTS = [
   "src/core/espionage.js",
   "src/core/factions.js",
   "src/core/taxes.js",
+  "src/core/laws.js",
+  "src/core/return-decisions.js",
   "src/core/ministers.js",
   "src/core/routes.js",
   "src/core/crises.js",
   "src/core/world-economy.js",
+  "src/core/currency.js",
   "src/core/world-military.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
   "src/core/save-code.js",
   "src/core/theme.js",
   "src/core/tutorial.js",
-  "src/core/challenge.js",
   "src/core/records.js",
   "src/core/scenarios.js",
   "src/core/telemetry.js",
@@ -535,7 +537,7 @@ function createSimulation(options = {}) {
   const {
     countryId = "turkiye",
     difficulty = "normal",
-    mode = "challenge",
+    mode = "endless",
     strategy = "passive",
     days = 60,
     seed = 20261212,
@@ -570,7 +572,7 @@ function createSimulation(options = {}) {
   const samples = [];
   const snapshot = () => {
     const raw = sim.read(
-      "JSON.stringify({ day: state.day, score: scoreFor(state), rank: getRanking().findIndex(e => e.isPlayer) + 1, leaderScore: getRanking()[0].score, leader: getRanking()[0].name, money: state.money, science: state.science, tech: state.tech, industry: state.industry, power: state.power, farms: state.farms, labs: state.labs, energy: state.energy, food: state.food, stability: state.stability, ended: state.ended })",
+      "JSON.stringify({ day: state.day, score: scoreFor(state), money: state.money, science: state.science, tech: state.tech, industry: state.industry, power: state.power, farms: state.farms, labs: state.labs, energy: state.energy, food: state.food, stability: state.stability, ended: state.ended })",
     );
     return JSON.parse(raw);
   };

@@ -1,8 +1,9 @@
 "use strict";
 
 // FAZ4 — İç siyaset / hizipler: dört hizip memnuniyeti, yatırım etkileri,
-// grev/ayaklanma/darbe riski,30 günde bir bakan atama ve memnuniyet
-// bonusları (gelir/bilim/gıda + savunma indirimi).
+// grev/ayaklanma/darbe riski ve memnuniyet bonusları (gelir/bilim/gıda +
+// savunma indirimi). Tek bakan sistemi vardır: kabinede (ministers.js) bir
+// bakanlığa atama yapılınca o bakanlığın bağlı olduğu hizip memnun olur.
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
@@ -18,7 +19,23 @@
   const BONUS_THRESHOLD = 70;
   const STRIKE_THRESHOLD = 30;
   const CRISIS_THRESHOLD = 10;
-  const MINISTER_INTERVAL = 30;
+  // Bakanlık → hizip bağı (kabine ataması memnuniyeti böyle etkiler).
+  const MINISTRY_FACTION = {
+    sanayi: "sanayiciler",
+    enerji: "sanayiciler",
+    hazine: "sanayiciler",
+    calisma: "sanayiciler",
+    ulasim: "sanayiciler",
+    tarim: "ciftciler",
+    savunma: "ordu",
+    icisleri: "ordu",
+    egitim: "aydinlar",
+    saglik: "aydinlar",
+    adalet: "aydinlar",
+    disisleri: "aydinlar",
+  };
+  const APPOINT_GAIN = 6;
+  const APPOINT_LOSS = 1;
 
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
@@ -34,10 +51,8 @@
       next[id] = Number.isFinite(value) ? clamp(value) : DEFAULT;
     }
     state.factions = next;
-    state.ministerDay =
-      Number.isInteger(state.ministerDay) && state.ministerDay >= 0
-        ? state.ministerDay
-        : 0;
+    // Eski ayrı "hizibe bakan atama" sistemi kaldırıldı.
+    delete state.ministerDay;
     return state;
   }
 
@@ -142,28 +157,17 @@
     return outcomes;
   }
 
-  function canAppoint(state) {
-    if (!state || state.ended) return false;
-    if (!Number.isInteger(state.day)) return false;
-    const last = Number.isInteger(state.ministerDay) ? state.ministerDay : 0;
-    return state.day - last >= MINISTER_INTERVAL;
-  }
-
-  function appoint(state, factionId) {
-    if (!state || state.ended) return { ok: false, error: t("fac.errEnded") };
-    if (!FACTIONS.some((entry) => entry.id === factionId))
-      return { ok: false, error: t("fac.errTarget") };
-    if (!canAppoint(state)) return { ok: false, error: t("fac.errCooldown") };
+  // Kabineye bakan atandığında çağrılır: bağlı hizip +6, diğerleri −1.
+  function applyAppointment(state, ministryId) {
+    const factionId = MINISTRY_FACTION[ministryId];
+    if (!isRecord(state) || !factionId) return null;
     normalizeState(state);
-    state.factions[factionId] = clamp(state.factions[factionId] + 15);
+    state.factions[factionId] = clamp(state.factions[factionId] + APPOINT_GAIN);
     for (const { id } of FACTIONS) {
-      if (id !== factionId) state.factions[id] = clamp(state.factions[id] - 3);
+      if (id !== factionId)
+        state.factions[id] = clamp(state.factions[id] - APPOINT_LOSS);
     }
-    state.ministerDay = state.day;
-    return {
-      ok: true,
-      toast: t("fac.appointed").replace("{n}", t(`fac.${factionId}`)),
-    };
+    return factionId;
   }
 
   data.factions = {
@@ -172,7 +176,9 @@
     BONUS_THRESHOLD,
     STRIKE_THRESHOLD,
     CRISIS_THRESHOLD,
-    MINISTER_INTERVAL,
+    MINISTRY_FACTION,
+    APPOINT_GAIN,
+    APPOINT_LOSS,
     normalizeState,
     applyInvestment,
     applyResearch,
@@ -180,7 +186,6 @@
     costFactor,
     defenseFactor,
     advance,
-    canAppoint,
-    appoint,
+    applyAppointment,
   };
 })(globalThis);

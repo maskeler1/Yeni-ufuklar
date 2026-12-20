@@ -1,8 +1,7 @@
 "use strict";
 
 const {
-  DAY_LIMIT,
-  WINNING_SCORE,
+  STARTING_TREASURY,
   TICK_DURATION,
   DAY_MILESTONES,
   RIVAL_SPEED_DAY_FACTOR,
@@ -10,7 +9,6 @@ const {
   SAVE_KEY,
   difficultySettings,
   MODES,
-  STORY_DAY_LIMIT,
   SURVIVAL_PRESSURE_START,
   SURVIVAL_PRESSURE_EVERY,
   SURVIVAL_PRESSURE_HIT,
@@ -22,7 +20,7 @@ const {
 } = globalThis.YeniUfuklarData.config;
 
 // İstikrar tabanı: yenilgi olan modlarda (endless) 0'a inebilir;
-// challenge/sandbox eski 20 tabanını korur.
+// sandbox eski 20 tabanını korur.
 function stabilityFloor() {
   const mode = resolveMode(state?.mode);
   return MODES[mode].allowsDefeat ? 0 : 20;
@@ -83,9 +81,6 @@ const elements = {
   spyCounterBuy: document.querySelector("#spy-counter-buy"),
   spyPending: document.querySelector("#spy-pending"),
   factionsList: document.querySelector("#factions-list"),
-  facMinister: document.querySelector("#fac-minister"),
-  facAppoint: document.querySelector("#fac-appoint"),
-  facAppointNote: document.querySelector("#fac-appoint-note"),
   taxList: document.querySelector("#tax-list"),
   taxSummary: document.querySelector("#tax-summary"),
   taxEffects: document.querySelector("#tax-effects"),
@@ -98,21 +93,14 @@ const elements = {
   proposalBlock: document.querySelector("#proposal-block"),
   proposalList: document.querySelector("#proposal-list"),
   routesList: document.querySelector("#routes-list"),
-  dashPeriods: document.querySelector(".dash-periods"),
   themeButton: document.querySelector("#theme-button"),
   tutPanel: document.querySelector("#tutorial-panel"),
-  chalDailyScenario: document.querySelector("#chal-daily-scenario"),
   profileButton: document.querySelector("#profile-button"),
   scenarioPicker: document.querySelector("#scenario-picker"),
   profileDialog: document.querySelector("#profile-dialog"),
   profileClose: document.querySelector("#profile-close"),
   profileDone: document.querySelector("#profile-done"),
   profileStats: document.querySelector("#profile-stats"),
-  chalDailyBest: document.querySelector("#chal-daily-best"),
-  chalDailyStart: document.querySelector("#chal-daily-start"),
-  chalWeeklyScenario: document.querySelector("#chal-weekly-scenario"),
-  chalWeeklyBest: document.querySelector("#chal-weekly-best"),
-  chalWeeklyStart: document.querySelector("#chal-weekly-start"),
   tutProgress: document.querySelector("#tut-progress"),
   tutIcon: document.querySelector("#tut-icon"),
   tutStepTitle: document.querySelector("#tut-step-title"),
@@ -120,9 +108,6 @@ const elements = {
   tutPrimary: document.querySelector("#tut-primary"),
   tutSkip: document.querySelector("#tut-skip"),
   themeIcon: document.querySelector("#theme-icon"),
-  dashTrends: document.querySelector("#dash-trends"),
-  dashFactionsList: document.querySelector("#dash-factions-list"),
-  dashRivalsList: document.querySelector("#dash-rivals-list"),
   policyDescription: document.querySelector("#policy-description"),
   newGame: document.querySelector("#new-game-button"),
   countryPill: document.querySelector("#country-pill"),
@@ -133,18 +118,14 @@ const elements = {
   energy: document.querySelector("#energy-value"),
   food: document.querySelector("#food-value"),
   science: document.querySelector("#science-value"),
-  moneyRate: document.querySelector("#money-rate"),
-  energyRate: document.querySelector("#energy-rate"),
-  foodRate: document.querySelector("#food-rate"),
-  scienceRate: document.querySelector("#science-rate"),
+  moneyNote: document.querySelector("#money-note"),
+  energyNote: document.querySelector("#energy-note"),
+  foodNote: document.querySelector("#food-note"),
+  scienceNote: document.querySelector("#science-note"),
   moneyTrend: document.querySelector("#money-trend"),
   energyTrend: document.querySelector("#energy-trend"),
   foodTrend: document.querySelector("#food-trend"),
   scienceTrend: document.querySelector("#science-trend"),
-  moneyMeter: document.querySelector("#money-meter"),
-  energyMeter: document.querySelector("#energy-meter"),
-  foodMeter: document.querySelector("#food-meter"),
-  scienceMeter: document.querySelector("#science-meter"),
   profileFlag: document.querySelector("#profile-flag"),
   profileCountry: document.querySelector("#profile-country"),
   profileCapital: document.querySelector("#profile-capital"),
@@ -153,12 +134,6 @@ const elements = {
   stabilityMeter: document.querySelector("#stability-meter"),
   tech: document.querySelector("#tech-value"),
   status: document.querySelector("#status-badge"),
-  score: document.querySelector("#player-score"),
-  goalProgress: document.querySelector("#goal-progress-bar"),
-  goalSub: document.querySelector("#goal-sub"),
-  goalTarget: document.querySelector("#goal-target"),
-  goalRank: document.querySelector("#goal-rank"),
-  leaderboard: document.querySelector("#leaderboard-list"),
   historyList: document.querySelector("#history-list"),
   historyCount: document.querySelector("#history-count"),
   achievementList: document.querySelector("#achievement-list"),
@@ -230,6 +205,21 @@ function formatNumber(value) {
   );
 }
 
+// Hazine tutarlarını oyuncunun ülkesinin parasıyla (piyasa kuruyla) yazar:
+// "₺16,6 milyar", "$790,0 milyon". Oyun içi değer (birim) her ülkede aynıdır.
+globalThis.YeniUfuklarData.i18n?.setMoneyFormatter?.((value) =>
+  formatMoney(value),
+);
+function formatMoney(value, options = {}) {
+  const currency = globalThis.YeniUfuklarData.currency;
+  if (!currency) return formatNumber(value);
+  return currency.format(
+    state ?? { countryId: selectedCountryId },
+    value,
+    options,
+  );
+}
+
 const fiscalPolicies = {
   balanced: {
     income: 1,
@@ -284,7 +274,11 @@ function ratesFor(game) {
   const factionBonus = globalThis.YeniUfuklarData.factions?.incomeBonus
     ? globalThis.YeniUfuklarData.factions.incomeBonus(game)
     : { money: 1, food: 1, science: 1 };
-  return {
+  // Yasa kartları: kalıcı günlük bütçe ve üretim etkisi (asgari ücret, …).
+  const law = globalThis.YeniUfuklarData.laws?.dailyEffects
+    ? globalThis.YeniUfuklarData.laws.dailyEffects(game)
+    : { money: 0, energy: 0, food: 0, science: 0 };
+  const rates = {
     money: Math.floor(
       (20 + game.industry * 13 + routeIncome(game, treaties) * 5) *
         incomeMultiplier *
@@ -308,6 +302,11 @@ function ratesFor(game) {
         factionBonus.science,
     ),
   };
+  rates.money += law.money;
+  rates.energy += law.energy;
+  rates.food += law.food;
+  rates.science += law.science;
+  return rates;
 }
 
 function scoreFor(game) {
@@ -331,7 +330,7 @@ function createRivals(playerId, difficulty) {
         id: country.id,
         name: country.shortName,
         flag: country.flag,
-        money: country.money,
+        money: STARTING_TREASURY,
         energy: country.energy,
         food: country.food,
         science: country.science,

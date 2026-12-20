@@ -81,6 +81,7 @@ const { openGame, report } = require("./harness");
   add("Ses çalarak hata üretmiyor", sfxOk === true);
 
   // 4) Kaydet → gösterge güncellenir
+  await page.click("#tools-button");
   await page.click("#save-button");
   await page.waitForTimeout(120);
   const saved = await page.evaluate(() => ({
@@ -96,27 +97,9 @@ const { openGame, report } = require("./harness");
   );
   add("Kayıt depoya yazıldı", saved.hasSave === true);
 
-  // 5) Zafer ekranı
+  // 5) Oyun sonu ekranı (yalnız yenilgi var; zafer ekranı kaldırıldı)
   const win = await page.evaluate(() => {
-    state.mode = "challenge"; // eski zafer davranışı yalnızca challenge modunda
-    state.money = 90000;
-    state.industry = 12;
-    state.power = 10;
-    state.farms = 10;
-    state.labs = 12;
-    state.tech = 30;
-    state.science = 80;
-    state.stability = 100;
-    state.rivals.forEach((r) => {
-      r.money = 0;
-      r.industry = 0;
-      r.power = 0;
-      r.farms = 0;
-      r.labs = 0;
-      r.tech = 0;
-      r.science = 0;
-      r.score = 0;
-    });
+    state.stability = 0;
     advanceDay();
     return {
       open: document.querySelector("#result-dialog").open,
@@ -128,16 +111,17 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "Zafer ekranı açılıyor",
-    win.open === true && win.kicker === "ZAFER",
+    "Oyun sonu ekranı açılıyor",
+    win.open === true && win.kicker === "REKORLAR",
     JSON.stringify(win),
   );
-  add("Zafer başlığı doğru", win.title === "Dünya lideri sensin", win.title);
+  add("Oyun sonu başlığı doğru", win.title === "Devlet çöktü", win.title);
   add(
-    "Sonuç istatistikleri dolu (≥4 hücre)",
-    win.statCells >= 4 &&
-      win.statText.includes("Güç puanı") &&
-      win.statText.includes("Başarım"),
+    "Sonuç istatistikleri dolu (≥3 hücre, puan yok)",
+    win.statCells >= 3 &&
+      win.statText.includes("Hazine") &&
+      win.statText.includes("Başarım") &&
+      !win.statText.includes("puan"),
     win.statText,
   );
 
@@ -178,33 +162,25 @@ const { openGame, report } = require("./harness");
     JSON.stringify(restart),
   );
 
-  // 8) Yenilgi ekranı
+  // 8) Yenilgi ekranı (iflas)
   const lose = await page.evaluate(() => {
-    state.mode = "challenge"; // dönem sonu testi challenge modunda
-    state.day = 59;
-    state.money = 10;
     state.nextEventDay = 999;
-    state.rivals.forEach((r) => {
-      r.money = 99999;
-      r.industry = 20;
-      r.power = 20;
-      r.farms = 20;
-      r.labs = 20;
-      r.tech = 40;
-      r.score = 9999;
-    });
-    advanceDay();
+    for (let i = 0; i < 7 && !state.ended; i += 1) {
+      state.money = 0;
+      state.stability = 60;
+      advanceDay();
+    }
     return {
       open: document.querySelector("#result-dialog").open,
       kicker: document.querySelector("#result-kicker").textContent,
-      title: document.querySelector("#result-title").textContent,
+      reason: state.endReason,
     };
   });
   add(
     "Yenilgi ekranı doğru gösteriliyor",
     lose.open === true &&
-      lose.kicker === "DÖNEM BİTTİ" &&
-      lose.title === "Dönem tamamlandı",
+      lose.kicker === "REKORLAR" &&
+      lose.reason === "bankruptcy",
     JSON.stringify(lose),
   );
 

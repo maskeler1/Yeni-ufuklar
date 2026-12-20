@@ -77,7 +77,7 @@ test("Kabuk bağlamı: i18n betiği, dil düğmesi ve SW kaydı yerinde", () => 
   const html = read("index.html");
   assert.match(html, /<script src="src\/core\/i18n\.js" defer><\/script>/);
   assert.match(html, /id="lang-button"/);
-  assert.match(html, /data-i18n="hero\.title"/);
+  assert.match(html, /data-i18n="tab\.harita"/);
   assert.match(html, /data-i18n-html="setup\.title"/);
   const sw = read("service-worker.js");
   assert.match(sw, /"\.\/src\/core\/i18n\.js"/);

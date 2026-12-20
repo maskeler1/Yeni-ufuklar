@@ -35,7 +35,7 @@ Sunucu açıkken (ayrı bir terminalde `python3 -m http.server 8080`) Playwright
 
 ```sh
 node tests/e2e/faz1.js       # kurulum, mod seçimi, temel akış, danışman, kayıt
-node tests/e2e/faz2.js       # zafer/yenilgi koşulları, araştırma, diplomasi, olaylar
+node tests/e2e/faz2.js       # yenilgi koşulları (zafer yok), araştırma, diplomasi, olaylar
 node tests/e2e/faz3.js       # veri bütünlüğü, başarımlar, dönüm noktaları, rakip AI
 node tests/e2e/faz4.js       # ses, kayıt göstergesi, sonuç ekranı, PWA
 node tests/e2e/final.js      # tam oyun akışı ve kayıt bozulmaları
@@ -69,20 +69,20 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a npm run test:electron`). Electron başlatılamıyorsa test sessizce atlar ve elle adımlar devreye girer:
 
 1. `npm start` — pencere açılır, kurulum ekranı ve mod seçimi görünür.
-2. Bir ülke seç, modu **Sonsuz / Challenge / Sandbox** olarak değiştir → **Oyna**.
-3. Birkaç gün ilerlet, **Kaydet** → üst çubukta "✓ Y1 · GÜN xx" göstergesi belirir.
-4. **Yükle** → aynı gün ve kaynaklar geri gelir; oyun duraklatılmış olarak açılır.
-5. **Araçlar → Dışa aktar / İçe aktar** ile aynı kaydı dosya olarak indir/yükle; **Kayıt kodunu al / Koddan yükle** ile kodu panoya kopyalayıp başka yere yapıştırabilirsin (sunucuya hiçbir şey gönderilmez).
-6. Uygulamayı kapat-aç → son kaydı aynı yuvadan yükleyebilirsin; hedef paneli seçili modun etiketini gösterir ("SONSUZ" veya "60 GÜN").
+2. Bir ülke seç, modu **Sonsuz / Sandbox / Hayatta kalma** olarak değiştir → **Oyna**.
+3. Birkaç gün ilerlet, **Menü → Kaydet** → üst çubukta "✓ GÜN xx" göstergesi belirir.
+4. **Menü → Yükle** → aynı gün ve kaynaklar geri gelir; oyun duraklatılmış olarak açılır.
+5. **Menü → Dışa aktar / İçe aktar** ile aynı kaydı dosya olarak indir/yükle; **Kayıt kodunu al / Koddan yükle** ile kodu panoya kopyalayıp başka yere yapıştırabilirsin (sunucuya hiçbir şey gönderilmez).
+6. Uygulamayı kapat-aç → son kaydı yükle; oyuna dönüşte "Masanda kararlar bekliyor" penceresi en çok 3 kartla bir kez açılır.
 7. Kayıt dosyalarını (`userData/saves/slot-*.json`) incele: `"version": 3` ve `"checksum"` alanları vardır; `state.mode` korunur.
 
 ## Oynanış zamanı
 
 - Varsayılan hızda 1 oyun günü 1 gerçek dakikadır.
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
-- Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır; oyun zamanı seçilen kadeye göre aynı oranda hızlanır (60 günlük challenge 4×'te yaklaşık 15 dakikada biter).
-- **Sonraki olaya atla** düğmesi, olayın gününe kadar günü gün öne alır (en fazla 8 adım; olay tetiklenince oyun duraklar).
-- Enerji ve gıda999 tavanına dayanmaz: 600 stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler. **İhracat payı** (Ekonomi → Ekonominin nabzı) enerji ve gıda için ayrı ayrı %100 / %75 / %50 / %25 / %0 seçilir; varsayılan %100. Satılmayan pay stokta birikir (en çok 999).
+- Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır; oyun zamanı seçilen kadeye göre aynı oranda hızlanır.
+- Olaylar kendiliğinden gelir; eski "Sonraki olaya atla" düğmesi kaldırıldı.
+- Enerji ve gıda999 tavanına dayanmaz: 600 stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler. **İhracat payı** (Ekonomi grubu) enerji ve gıda için ayrı ayrı %100 / %75 / %50 / %25 / %0 seçilir; varsayılan %100. Satılmayan pay stokta birikir (en çok 999). Stok fazlası satıldığı için tavanda duruyorsa üst çubuktaki kaynak kartı bunu küçük bir notla söyler.
 
 ## Performans
 
@@ -93,23 +93,45 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 
 ## Oyun modları
 
-- **Sonsuz (varsayılan):** Gün sınırsız akar; zafer yok. Anlık hedef liderlik tablosunda 1. sıraya yükselmektir ve hedef panelinde canlı gösterilir. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda krallık istatistikleri (rekorlar) ekranı açılır.
-- **Challenge:** 60 günlük dönem — 1000 güç puanına ulaşıp 1. sıradaysan erken zafer; ulaşamasan da 60. günde 1. sıradaysan dönem sonu zaferi; yenilgi yok. İyi oynayan bir oyuncu normal zorlukta zaferi genellikle 45-60. günler arasında alır.
+Oyunda zafer koşulu, sıralama ve rakip puan yarışı yoktur; oyun düz akar ve ülkeni ayakta tutarsın. Diğer ülkeler diplomasi, ticaret ve savaş için oyunda kalır.
+
+- **Sonsuz (varsayılan):** Gün sınırsız akar. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda rekorlar ekranı (gün, hazine, başarım) açılır.
 - **Sandbox:** Sonsuz ve yenilgisiz serbest oyun.
-- **Hikâye:** 30 günlük kampanya — gün limiti dolunca "Hikâye tamamlandı" sonucu; yenilgi koşulları aktif.
-- **Hayatta kalma:** Sonsuz mod +15. günden sonra düzenli istikrar baskısı (her 3 günde −2); yenilgi koşulları aktif.
+- **Hayatta kalma:** Sonsuz mod + 15. günden sonra düzenli istikrar baskısı (her 3 günde −2); yenilgi koşulları aktif.
+- Eski kayıtlardaki challenge ve hikâye modları yüklenince sonsuz moda geçer.
 - Tüm modlarda 30/60/100/150/200. gün dönüm noktaları ödül verir; gün ilerledikçe rakip AI hızı ve olay şiddeti artar.
+
+## Ekran düzeni (0.6.0)
+
+- **Üst çubuk (tek, sabit):** ülke, gün, duraklat ve hız, dört kaynak (hazine, enerji, gıda, bilim) ve yanlarında günlük değişim. Kaydet, yükle, yeni oyun, profil, dışa/içe aktar, kayıt kodu, dil, tema ve ses tek **Menü** düğmesinde toplanır. Ülke düğmesine basınca harita ülkene odaklanır; altında ülkenin kimliği yazar.
+- **Sol grup çubuğu:** Harita, Ekonomi, Devlet, Ordu, Diplomasi, Araştırma, Kayıtlar. Harita yalnız kendi grubunda, orta alanın tamamında görünür; diğer gruplar orta alanı iki sütunlu kartlarla doldurur. `Shift+1`…`Shift+7` grupları açar, `ESC` haritaya döner; hiçbir genişlikte boş hücre kalmaz.
+- **Sağ sütun:** tek haber kartı; **Ülkem** sekmesi ülkendeki son gelişmeleri, **Dünya** sekmesi dünya gündemini gösterir.
+- **Ekonomi:** tek vergi kartı (kalemler ve genel bütçe politikası birlikte; satırlar sabit yükseklikte), yatırımlar, bölgeler, ihracat payı ve tarihçe.
+- **Devlet:** istikrar ve ülke kimliği, hizipler (her hizbin ne istediği ve ne verdiği yazılı), yasalar, bekleyen kararlar ve tek bakan sistemi (bakanlıklar; atama ilgili hizbi biraz memnun eder).
+- **Ordu:** ordu ve savaş cephesi (savaş şeridi yalnız bu grupta görünür). **Diplomasi:** ülke kartları (rakip kişiliği simgesiyle). **Araştırma:** araştırma ağacı. **Kayıtlar:** kronik, başarımlar, uyarılar.
+
+## Ülke paraları
+
+- Her ülke kendi parasıyla oynar: Türkiye **₺**, ABD **$**, Almanya **€**, Japonya **¥**, Hindistan **₹**, Brezilya **R$**.
+- Oyun içi değer her ülkede aynıdır; yalnız gösterim değişir. Tutarlar **piyasa kuruyla** yerel paraya çevrilir (1 oyun birimi = 1.000 $): ₺15.000 yaklaşık 300 $ eder. Değer eşit olduğu için parası "değerli" olan ülke daha güçlü başlamaz.
+- **Başlangıç hazinesi** her ülkede **1 milyon $ değerindedir**: ABD'de $1,0 milyon, Türkiye'de ₺51,2 milyon, Almanya'da €930 bin, Japonya'da ¥162 milyon. Bu, 3-4 tipik yatırım (ör. Türkiye'de ₺12,3 milyonluk sanayi bölgesi) eder.
+- Başlangıç verisi (sabit): **ECB referans kurları, 14 Aralık 2026** (örn. 1 $ ≈ 51,23 ₺). Oyunda yerel fiyat düzeyi her ülkenin enflasyonuyla, kur da yavaşça kayar; oynanıştaki değer eşit kalır.
+
+## Yasalar, ülke kimliği ve bekleyen kararlar
+
+- **Yasalar (Devlet grubu):** asgari ücret, emeklilik yaşı, sağlık sistemi, çalışma süresi ve çevre yasası; her birinin üç seçeneği vardır. Seçilen seçenek bütçeye ve üretime her gün, istikrara 10 günde bir kalıcı etki eder; hizipler değişikliğe tepki verir. Değiştirmek bir bedel ister ve aynı yasa 20 gün içinde yeniden değiştirilemez.
+- **Ülke kimliği:** yasalar, bütçe politikası ve yatırımlardan hesaplanan bir etiket ("Refah devleti", "Serbest piyasa ülkesi", "Sanayi devleti", "Bilim ülkesi", "Güvenlik devleti" ya da "Dengeli devlet"). Üst çubukta ülke adının altında ve Devlet grubunda kısa açıklamasıyla görünür; ayrıca bonus vermez.
+- **Bekleyen kararlar:** kayıtlı oyuna döndüğünde ülkenin o anki durumundan (istikrar, hizipler, enerji/gıda, hazine, bilim, ticaret, bütçe) en çok 3 karar kartı hazırlanır ve bir kez öne çıkan pencerede gösterilir. Sen yokken zaman akmaz; kartlar Devlet grubunda karar verene kadar bekler.
 
 ## Yeni özellikler (0.5.0 özeti —20 faz paketi)
 
 - **Kronik paneli + bildirimler:** olay/kriz/savaş günlüğü, filtreler, susturulabilir uyarılar.
 - **Casusluk, hizipler, ticaret rotaları, krizler:** istihbarat şeridi,4 bakanlı hizip sistemi, gelir rotaları, dönemsel kriz mekaniği.
-- **Dashboard:** dönem trendleri, hizip/rakip listeleri, grafik performans kısıtı.
-- **Tema/paletler (6 ülke), öğretici paneli,25 başarım (kategori/gizli maskeli), challenge + rekor profili, başlangıç senaryoları (kriz/zengin).**
+- **Tema/paletler (6 ülke), öğretici paneli,25 başarım (kategori/gizli maskeli), rekor profili, başlangıç senaryoları (kriz/zengin).** (Dashboard, challenge, hikâye modu ve liderlik tablosu 0.6.0'da kaldırıldı.)
 - **Çift dilli içerik (TR+EN):** olay, başarım, danışman, araştırma ve proje metinleri; sonuç ekranı/durum çubuğu dahil arayüz i18n.
 - **Telemetri:** yerel hata günlüğü (varsayılan kapalı, ağ yok) + profil üzerinden dışa aktarma.
 - **PWA:** net önbellek stratejisi, "yeni sürüm hazır" bildirimi, çevrimdışı açılış testi.
-- **Modlar (5):** sonsuz, challenge, sandbox, **hikâye (30 gün)**, **hayatta kalma (istihbarat baskısı)**.
+- **Modlar:** sonsuz, sandbox, **hayatta kalma** (0.6.0'dan beri zafer koşullu modlar yok).
 - **Kayıt:** v3 şema + imza; v1/v2 sorunsuz göç (kronik dahil); `tests/e2e/gorsel.js` görsel regresyon.
 - **Denetim turu (0.5.0):** klavye kısayolu `3` hatası, kapatırken son dakika kaydı, CSP `style-src 'self'`, CI lint kapısı ve Electron'da asenkron IPC korunur.
 
@@ -119,10 +141,10 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 
 - Altı başlangıç ülkesi arasından seçim yap.
 - Kolay, normal veya zor rakip seviyesini belirle.
-- Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin (1×/2×/3×/4×) ya da **Sonraki olaya atla** ile günü öne alırsın.
-- **Kaydet** ve **Yükle** düğmeleriyle ilerlemeni aynı tarayıcı ve cihazda sakla.
+- Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin (1×/2×/3×/4×).
+- **Menü → Kaydet / Yükle** ile ilerlemeni aynı tarayıcı ve cihazda sakla.
 - **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2` hız (1×/2×; **3× ve 4× yalnız hız seçiciden**), `S` kaydet, `L` yükle. `3` tuşu hız seçmez.
-- **Panel grupları:** soldaki dikey simge çubuğunda altı grup vardır — `Shift+1`…`Shift+6` ile ekonomi, devlet, ordu, diplomasi, araştırma ve kayıtlar. Açık gruba tekrar basmak paneli kapatır; `ESC` da kapatır ve harita tüm genişliği doldurur (hiçbir genişlikte boş hücre kalmaz).
+- **Panel grupları:** soldaki dikey simge çubuğunda yedi grup vardır — `Shift+1`…`Shift+7` ile harita, ekonomi, devlet, ordu, diplomasi, araştırma ve kayıtlar. `ESC` haritaya döner (ayrıntı: "Ekran düzeni").
 - Kaynak tarihçesini takip et, başarımları aç ve danışman önerilerini uygula.
 - Hazine, enerji, gıda ve bilim her oyun gününde değişir.
 - Sanayi, enerji, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.
@@ -130,11 +152,10 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - Rastgele ulusal gelişmelerde karar vererek kaynaklarını ve istikrarını yönet.
 - Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.
 - Bilgisayar rakipleri kaynaklarına göre yatırım yapar ve zorluk seviyesine göre farklı hızda gelişir.
-- **Araçlar menüsü:** dosya olarak indir/yükle (`Dışa aktar` / `İçe aktar`) ve **kayıt kodu** ile taşıma (`Kayıt kodunu al` → panoya kopyala, `Koddan yükle` → yapıştır). Kayıt yalnız tarayıcının yerel deposunda tutulur; **sunucu tarafı kayıt yoktur**. Kayıt kodu sıkıştırılmış tek satırdır (`NOVA1:` ile başlar; 1. günde ~42 bin, 60. günde ~70 bin karakter — eski JSON kodunun dörtte biri kadar). Eski JSON kodları ve kayıt dosyaları yüklenmeye devam eder. Kod ve dosya imzalı olduğundan aynı tarayıcıda/cihazda geri yüklenir.
+- **Menü:** dosya olarak indir/yükle (`Dışa aktar` / `İçe aktar`) ve **kayıt kodu** ile taşıma (`Kayıt kodunu al` → panoya kopyala, `Koddan yükle` → yapıştır). Kayıt yalnız tarayıcının yerel deposunda tutulur; **sunucu tarafı kayıt yoktur**. Kayıt kodu sıkıştırılmış tek satırdır (`NOVA1:` ile başlar; 1. günde ~42 bin, 60. günde ~70 bin karakter — eski JSON kodunun dörtte biri kadar). Eski JSON kodları ve kayıt dosyaları yüklenmeye devam eder. Kod ve dosya imzalı olduğundan aynı tarayıcıda/cihazda geri yüklenir.
 - **Araştırma ağacı:**12 konu; basılamayan düğme "Araştır" yazmaz, nedenini (ön koşul adı veya **eksik bilim/hazine sayısını**) düğmede bir kez gösterir; ikinci bir eksik varsa (ör. bilimin yanında hazine) kartta yalnız o yazar. Katmanlar ızgarada dizilir: kartlar masaüstünde en az ~230 px genişlikte kalır, telefonda tek sütuna iner. En ucuz konu ilk gün açılabilir.
 - **İçerik:**32 rastgele olay (son3 olay kısa aralıkta tekrar etmez),6 yatırım türü,12 araştırma.
-- Liderlik tablosunda rakiplerinin güç endeksini takip et.
-- Challenge modunda 60 gün içinde 1000 güç puanına ulaşıp 1. sıraya çıkarak (ya da 60. günde 1. sırada kalarak) zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.
+- Hedef senin belirlediğin yoldur: zafer puanı, sıralama ya da rakip yarışı yoktur.
 
 Haritadaki kıta biçimleri ve ülke konumları temsili bir görselleştirmedir; ülke istatistikleri de oynanış dengesi için sadeleştirilmiştir.
 
@@ -142,7 +163,7 @@ Haritadaki kıta biçimleri ve ülke konumları temsili bir görselleştirmedir;
 
 - Her kayıt ve dışa aktarılan dosya, istemci tarafında üretilen gizli bir anahtarla bağlanan bir sağlama kodu (checksum) ile imzalanır (`src/core/save-integrity.js`); otomatik yuva da aynı imzayı taşır ve yüklemede doğrulanır.
 - Bozuk, değiştirilmiş veya imzası eşleşmeyen kayıt reddedilir; arayüz nazikçe uyarır ve varsa otomatik yuvadaki son geçerli kayda düşer.
-- Eski kayıtlar (imzasız, `version: 1`) açılışta kabul edilir; `mode` alanı yoksa challenge olarak yorumlanır ve sonraki kayıtta kendiliğinden imzalanır.
+- Eski kayıtlar (imzasız, `version: 1`) açılışta kabul edilir; `mode` alanı yoksa ya da eski challenge/hikâye modundaysa sonsuz mod olarak açılır ve sonraki kayıtta kendiliğinden imzalanır.
 - **Dürüst sınır:** Anahtar tarayıcının kendi deposundadır — konsol/erişim yetkisi olan bir saldırgan kaydı düzenleyip yeniden imzalayabilir. Bu koruma bozuk veriyi ve yeniden imzalanmamış düzenlemeleri yakalar; **kriptografik hile önleme değildir**. "Hile önlemi" kapsamındaki imkânsız değer sınırlandırması da aynı şekilde yalnız istemci tarafında çalışır.
 
 ## PWA ve çevrimdışı kullanım

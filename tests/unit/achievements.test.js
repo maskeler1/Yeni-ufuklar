@@ -124,19 +124,23 @@ test("zaten açılmış başarımlar tekrar değerlendirilmez", () => {
   );
 });
 
-test("küresel lider başarımı puan bağlamına göre açılır", () => {
+test("köklü devlet başarımı puana değil güne bağlıdır (zafer puanı yok)", () => {
   const state = baseState();
-  assert.deepEqual(
-    [...data.achievementEngine.evaluateAchievements(state, { score: 999 })],
-    [],
+  assert.equal(
+    data.achievementEngine
+      .evaluateAchievements(state, { score: 100000 })
+      .includes("kuresel-lider"),
+    false,
   );
-  assert.deepEqual(
-    [...data.achievementEngine.evaluateAchievements(state, { score: 1000 })],
-    ["kuresel-lider"],
+  const old = baseState({ day: 200 });
+  assert.ok(
+    data.achievementEngine
+      .evaluateAchievements(old, {})
+      .includes("kuresel-lider"),
   );
-  assert.deepEqual(
-    [...data.achievementEngine.evaluateAchievements(state, {})],
-    [],
+  assert.equal(
+    data.achievements.some((a) => a.id === "challenge-ustasi"),
+    false,
   );
 });
 

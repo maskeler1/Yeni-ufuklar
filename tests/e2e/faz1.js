@@ -40,7 +40,7 @@ const { openGame, report } = require("./harness");
       value: select.value,
       pref: localStorage.getItem("yeni-ufuklar-mode"),
     };
-    select.value = "challenge";
+    select.value = "survival";
     select.dispatchEvent(new Event("change"));
     const afterChange = localStorage.getItem("yeni-ufuklar-mode");
     select.value = "endless";
@@ -53,7 +53,6 @@ const { openGame, report } = require("./harness");
       prefAfterChange: afterChange,
       prefRestored: localStorage.getItem("yeni-ufuklar-mode"),
       options: [...select.options].map((option) => option.value),
-      storyLabel: select.querySelector('option[value="story"]')?.textContent,
       survivalLabel: select.querySelector('option[value="survival"]')
         ?.textContent,
     };
@@ -66,18 +65,18 @@ const { openGame, report } = require("./harness");
     JSON.stringify(modeMenu),
   );
   add(
-    "FAZ20 — beş mod sunuluyor (hikâye + hayatta kalma etiketli)",
+    "Üç mod sunuluyor (zafer koşullu modlar kaldırıldı)",
     Array.isArray(modeMenu.options) &&
-      modeMenu.options.length === 5 &&
-      modeMenu.options.includes("story") &&
+      modeMenu.options.length === 3 &&
+      !modeMenu.options.includes("story") &&
+      !modeMenu.options.includes("challenge") &&
       modeMenu.options.includes("survival") &&
-      modeMenu.storyLabel === "Hikâye" &&
       modeMenu.survivalLabel === "Hayatta kalma",
     JSON.stringify(modeMenu),
   );
   add(
     "Mod tercihi kayda yazılıyor",
-    modeMenu.prefAfterChange === "challenge" &&
+    modeMenu.prefAfterChange === "survival" &&
       modeMenu.prefRestored === "endless",
     JSON.stringify(modeMenu),
   );
@@ -174,12 +173,12 @@ const { openGame, report } = require("./harness");
     regions: document.querySelectorAll(".region-card").length,
     research: document.querySelectorAll(".research-card").length,
     diplomacy: document.querySelectorAll(".diplomacy-card").length,
-    leaderboard: document.querySelectorAll(".leader-row").length,
+    laws: document.querySelectorAll(".law-row").length,
     history: document.querySelectorAll(".history-row").length,
     achievements: document.querySelectorAll(".achievement-chip").length,
     advisor: document.querySelectorAll(".advisor-card").length,
     events: document.querySelectorAll(".event-item").length,
-    score: document.querySelector("#player-score").textContent,
+    money: document.querySelector("#money-value").textContent,
   }));
   add("Bölgeler render edildi", panels.regions === 3, `=${panels.regions}`);
   add(
@@ -192,11 +191,7 @@ const { openGame, report } = require("./harness");
     panels.diplomacy === 5,
     `=${panels.diplomacy}`,
   );
-  add(
-    "Liderlik tablosu render edildi",
-    panels.leaderboard === 6,
-    `=${panels.leaderboard}`,
-  );
+  add("Yasa kartları render edildi", panels.laws === 5, `=${panels.laws}`);
   add(
     "Kaynak tarihçesi render edildi",
     panels.history === 4,
@@ -214,9 +209,9 @@ const { openGame, report } = require("./harness");
   );
   add("Günlük gündem render edildi", panels.events >= 1, `=${panels.events}`);
   add(
-    "Skor HUD'da görünüyor",
-    /^\d+$/.test(panels.score.replace(/\./g, "")),
-    panels.score,
+    "Hazine üst çubukta ülke parasıyla görünüyor",
+    /^₺\d/.test(panels.money),
+    panels.money,
   );
 
   // 8) Etkileşim: yatırım butonu çalışıyor mu (çekirdek mekanik)

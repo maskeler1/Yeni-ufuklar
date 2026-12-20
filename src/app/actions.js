@@ -2,7 +2,11 @@
 
 let selectedScenarioId = "none";
 
+// Dönüş kararları oturum başına bir kez (ilk yüklemede) gösterilir.
+let returnCheckDone = false;
+
 function startGame() {
+  returnCheckDone = true;
   resetRecentEvents();
   if (!selectedCountryId) return;
   // Yeni oyun her zaman1× hızda başlar (ekgeçici: kullanıcı hızı sonra seçer).
@@ -14,7 +18,7 @@ function startGame() {
     ...country,
     countryId: country.id,
     day: 1,
-    money: country.money,
+    money: STARTING_TREASURY,
     energy: country.energy,
     food: country.food,
     science: country.science,
@@ -28,6 +32,13 @@ function startGame() {
     taxHistory: [],
     // Madde-B — enerji/gıda fazlasının ihracat payı (%; varsayılan hepsi)
     exportShare: { energy: 100, food: 100 },
+    // Yasa kartları (varsayılan seçenekler) ve dönüşte bekleyen kararlar
+    laws: globalThis.YeniUfuklarData.laws.defaults(),
+    lawChangedDay: {},
+    pendingDecisions: [],
+    decisionsBuiltDay: 0,
+    // Ülke parası (fiyat seviyesi + kur kayması); normalizeState kurar
+    currency: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -86,15 +97,12 @@ function startGame() {
       ordu: 50,
       aydinlar: 50,
     },
-    ministerDay: 0,
     routes: [],
     crisisLastDay: 0,
     tutorialStep: 0,
     tutorialDone: false,
     tutorialSkipped: false,
-    challenge: null,
     scenario: "none",
-    storyCompleted: false,
     survivalPressureNoted: false,
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
@@ -102,10 +110,10 @@ function startGame() {
     ended: false,
     endReason: null,
     recordScore: 0,
-    leadershipDays: 0,
     treasuryZeroDays: 0,
     unrestDays: 0,
   };
+  globalThis.YeniUfuklarData.currency?.normalizeState(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -267,7 +275,7 @@ function advanceDay() {
         globalThis.YeniUfuklarData.i18n.t("res.exportTitle"),
         globalThis.YeniUfuklarData.i18n
           .t("res.exportDetail")
-          .replace("{m}", String(resourceSettle.money)),
+          .replace("{m}", formatMoney(resourceSettle.money)),
         "ekonomi",
       );
     }
@@ -304,6 +312,10 @@ function advanceDay() {
   // (petrol, büyüme, enflasyon, işsizlik, bütçe, borç, ticaret, üretim).
   globalThis.YeniUfuklarData.worldEcon.tickDaily(state);
   globalThis.YeniUfuklarData.worldEcon.syncPlayer(state);
+  // Ülke parası: fiyat seviyesi enflasyonla, piyasa kuru enflasyon farkıyla kayar.
+  globalThis.YeniUfuklarData.currency?.tickDaily(state);
+  // Yasaların istikrar etkisi 10 günde bir uygulanır.
+  globalThis.YeniUfuklarData.laws?.tickDaily(state);
   // FAZ C3 — askeri güçler: oyuncu bakımı +167 ülkenin kuvvet değişimi
   globalThis.YeniUfuklarData.worldMil.tickPlayer(state);
   globalThis.YeniUfuklarData.worldMil.tickWorld(state);
@@ -430,7 +442,7 @@ function advanceDay() {
     addEvent(
       disasterNew.icon,
       `${disasterNew.title} · ${disasterNew.city}`,
-      `${disasterNew.countryName} · Ölüm ${disasterNew.deaths} · Hasar ${disasterNew.damage}₺ · Yeniden yapılanma ${disasterNew.reconstructionDays} gün · Müdahale %${disasterNew.responseScore}`,
+      `${disasterNew.countryName} · Ölüm ${disasterNew.deaths} · Hasar ${formatMoney(disasterNew.damage)} · Yeniden yapılanma ${disasterNew.reconstructionDays} gün · Müdahale %${disasterNew.responseScore}`,
       "afet",
     );
     showToast(`${disasterNew.title} — ${disasterNew.city}`, true);
@@ -492,15 +504,11 @@ function advanceDay() {
     );
   }
 
-  const ranking = getRanking();
-  const playerRank = ranking.findIndex((entry) => entry.isPlayer) + 1;
-  // Zafer/dönem sonu yalnızca challenge modunda (eski 60 günlük davranış);
-  // endless ve sandbox modlarında gün sonsuza akar (yenilgi koşulları FAZ 2'de).
+  // Oyun düz ve sonsuzdur: zafer puanı, sıralama ya da gün sınırıyla biten
+  // dönem yoktur. Yalnız yenilgi koşulları (iflas, çöküş, isyan) oyunu bitirir.
   const mode = resolveMode(state.mode);
-  const score = scoreFor(state);
-  // Rekorlar (tüm modlar): en yüksek puan ve en uzun liderlik takibi
-  state.recordScore = Math.max(state.recordScore ?? 0, score);
-  if (playerRank === 1) state.leadershipDays = (state.leadershipDays ?? 0) + 1;
+  // Rekor (tüm modlar): ulaşılan en yüksek ulusal güç.
+  state.recordScore = Math.max(state.recordScore ?? 0, scoreFor(state));
   state.treasuryZeroDays =
     moneyAtStart <= 0 ? (state.treasuryZeroDays ?? 0) + 1 : 0;
   state.unrestDays = state.stability <= 20 ? (state.unrestDays ?? 0) + 1 : 0;
@@ -520,47 +528,8 @@ function advanceDay() {
       );
     }
   }
-  if (mode === "challenge") {
-    if (scoreFor(state) >= WINNING_SCORE && playerRank === 1) {
-      state.ended = true;
-      addEvent(
-        "★",
-        "Küresel liderlik sağlandı",
-        "Ekonomik ve teknolojik hedefe ulaştın.",
-      );
-      showToast(globalThis.YeniUfuklarData.i18n.t("result.toastWin"));
-    } else if (state.day >= DAY_LIMIT) {
-      state.ended = true;
-      const winner = ranking[0];
-      if (winner?.isPlayer) {
-        addEvent(
-          "★",
-          "60 günlük dönem tamamlandı",
-          "Ülken dünya liderliğini korudu.",
-        );
-        showToast(globalThis.YeniUfuklarData.i18n.t("result.toastWinTerm"));
-      } else {
-        addEvent(
-          "⌁",
-          "60 günlük dönem tamamlandı",
-          `${winner?.name ?? "Bir rakip"} liderliği aldı. Yeni stratejiyle tekrar dene.`,
-        );
-        showToast(globalThis.YeniUfuklarData.i18n.t("result.toastEnd"), true);
-      }
-    }
-  } else if (mode === "story" && state.day >= STORY_DAY_LIMIT) {
-    // FAZ20 — Hikâye modu:30. gün kampanya sonu (ayakta kaldıysan tamamlandı).
-    state.ended = true;
-    state.storyCompleted = true;
-    addEvent(
-      "📖",
-      globalThis.YeniUfuklarData.i18n.t("story.doneTitle"),
-      globalThis.YeniUfuklarData.i18n.t("story.doneDetail"),
-    );
-    showToast(globalThis.YeniUfuklarData.i18n.t("story.doneTitle"));
-  }
-  if (MODES[mode].allowsDefeat && mode !== "challenge" && !state.ended) {
-    // Sonsuz/hikâye/hayatta kalma yenilgi koşulları (sandbox hariç)
+  if (MODES[mode].allowsDefeat && !state.ended) {
+    // Sonsuz/hayatta kalma yenilgi koşulları (sandbox hariç)
     if (state.stability <= 0) {
       endDefeat("collapse");
     } else if (state.treasuryZeroDays >= 7) {
@@ -905,20 +874,6 @@ function resolveEvent(choiceIndex) {
   render();
   persistGame(false);
   showToast(globalThis.YeniUfuklarData.i18n.t("evt.decided"));
-}
-
-function getRanking() {
-  if (!state) return [];
-  return [
-    {
-      id: state.countryId,
-      name: state.shortName,
-      flag: state.flag,
-      score: scoreFor(state),
-      isPlayer: true,
-    },
-    ...state.rivals.map((rival) => ({ ...rival, isPlayer: false })),
-  ].sort((a, b) => b.score - a.score);
 }
 
 function invest(projectId) {
@@ -1591,8 +1546,8 @@ function openUnrest() {
         <strong>${sol.icon} ${escapeHtml(t("unrest.sol." + sol.id))}</strong>
         <small>${escapeHtml(
           sol.money > 0
-            ? `${t("unrest.cost")}: −${sol.money}₺ · ${t("unrest.stability")}: ${stability}`
-            : `${t("unrest.cost")}:0₺ · ${t("unrest.stability")}: ${stability}`,
+            ? `${t("unrest.cost")}: −${formatMoney(sol.money)} · ${t("unrest.stability")}: ${stability}`
+            : `${t("unrest.cost")}: ${formatMoney(0)} · ${t("unrest.stability")}: ${stability}`,
         )}</small>
         <small>${escapeHtml(factionSummary)}</small>
       </span>
@@ -1671,7 +1626,7 @@ function openDisaster() {
     ["disaster.country", report.countryName],
     ["disaster.city", report.city],
     ["disaster.deaths", String(report.deaths)],
-    ["disaster.damage", `${report.damage}₺`],
+    ["disaster.damage", formatMoney(report.damage)],
     [
       "disaster.reconstruction",
       active
@@ -1764,11 +1719,13 @@ function sendDisasterAid() {
       ? i18n.t("disaster.aidLocalTitle")
       : i18n.t("disaster.aidForeignTitle"),
     res.domestic
-      ? i18n.t("disaster.aidLocalDetail").replace("{n}", String(res.amount))
+      ? i18n
+          .t("disaster.aidLocalDetail")
+          .replace("{n}", formatMoney(res.amount))
       : i18n
           .t("disaster.aidForeignDetail")
           .replace("{c}", report?.countryName ?? "")
-          .replace("{n}", String(res.amount))
+          .replace("{n}", formatMoney(res.amount))
           .replace("{g}", String(res.gain ?? 0)),
     "afet",
   );
@@ -2038,7 +1995,15 @@ function parseSave(raw) {
 function applyLoadedGame(saved) {
   const game = saved?.state;
   state = game;
-  if (!isMode(state.mode)) state.mode = LEGACY_MODE;
+  // Kaldırılan modlar (challenge/story) ve modsuz eski kayıtlar sonsuz moda
+  // geçer. O modlarda zaferle/gün sınırıyla biten oyun yeniden açılır;
+  // yenilgiyle bitmiş oyun (endReason dolu) bitmiş kalır.
+  if (!isMode(state.mode)) {
+    state.mode = LEGACY_MODE;
+    if (state.ended && !state.endReason) state.ended = false;
+  }
+  delete state.storyCompleted;
+  delete state.leadershipDays;
   globalThis.YeniUfuklarData.sanitizeState(state);
   if (!Array.isArray(state.history)) state.history = [];
   if (!Array.isArray(state.achievements)) state.achievements = [];
@@ -2058,6 +2023,10 @@ function applyLoadedGame(saved) {
   // FAZ C2 — dünya ekonomisi kaydı yoksa statik veriden kur (eski v1/v2/v3
   // kayıtları bozulmadan yüklenir; alan STATE_KEYS'te).
   globalThis.YeniUfuklarData.worldEcon?.ensure(state);
+  // Ülke parası kaydı (eski kayıtlarda yoksa başlangıç seviyesinden kurulur)
+  globalThis.YeniUfuklarData.currency?.normalizeState(state);
+  globalThis.YeniUfuklarData.laws?.normalizeState(state);
+  globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
   globalThis.YeniUfuklarData.worldMil?.normalizeState(state);
   // FAZ C4 — savaş kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -2071,16 +2040,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.daily?.normalizeState(state);
   globalThis.YeniUfuklarData.aiGoals?.normalizeState(state);
   globalThis.YeniUfuklarData.news?.normalizeState(state);
-  // FAZ16 — v1/v2 yüklemelerinde challenge/scenario alanları ya yok ya da
-  // bozuk olabilir; güvenli değerlere çek.
-  if (
-    state.challenge != null &&
-    (typeof state.challenge !== "object" ||
-      !["daily", "weekly"].includes(state.challenge.kind) ||
-      typeof state.challenge.id !== "string")
-  )
-    state.challenge = null;
-  if (state.challenge === undefined) state.challenge = null;
+  // Günlük/haftalık meydan okumalar kaldırıldı; eski kayıttaki alan atılır.
+  delete state.challenge;
   if (
     typeof state.scenario !== "string" ||
     !globalThis.YeniUfuklarData.scenarios.findScenario(state.scenario)
@@ -2110,7 +2071,102 @@ function applyLoadedGame(saved) {
   persistGame(false);
   if (state.ended) showResultScreen();
   showToast("Kayıt yüklendi. Devam etmek için oynat düğmesine bas.");
+  // Dönüşte bekleyen kararlar: ülkenin şu anki durumundan en çok 3 kart;
+  // bir kez belirgin pencerede gösterilir (zaman akmaz, yalnız karar bekler).
+  // Yalnız oturumun ilk yüklemesinde (oyuna dönüşte) çıkar; oyun içinde
+  // menüden yapılan yeniden yüklemeler pencereyi tekrar açmaz.
+  if (returnCheckDone) return;
+  returnCheckDone = true;
+  const fresh = globalThis.YeniUfuklarData.returnDecisions?.build(state) ?? [];
+  if (fresh.length && !state.ended) {
+    renderDecisions();
+    persistGame(false);
+    const dialog = document.getElementById("return-dialog");
+    if (dialog && !dialog.open) dialog.showModal();
+  }
 }
+
+// ---- Yasa kartları ve bekleyen kararlar: olaylar ---------------------------
+function closeReturnDialog() {
+  const dialog = document.getElementById("return-dialog");
+  if (dialog?.open) dialog.close();
+}
+document
+  .getElementById("return-close")
+  ?.addEventListener("click", closeReturnDialog);
+document
+  .getElementById("return-later")
+  ?.addEventListener("click", closeReturnDialog);
+
+function handleDecisionClick(event) {
+  const button = event.target.closest("[data-card][data-choice]");
+  if (!button || !state) return;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const outcome = globalThis.YeniUfuklarData.returnDecisions.resolve(
+    state,
+    button.dataset.card,
+    button.dataset.choice,
+  );
+  if (!outcome.ok) {
+    showToast(i18n.t(`decisions.err.${outcome.error}`), true);
+    return;
+  }
+  const { card, choice } = outcome;
+  const target = card.target
+    ? card.kind === "faction"
+      ? i18n.t(`fac.${card.target}`)
+      : (countryById(card.target)?.shortName ?? card.target)
+    : "";
+  addEvent(
+    "📌",
+    i18n.t(`decisions.${card.kind}.title`).replace("{x}", target),
+    i18n.t(`decisions.${card.kind}.${choice.id}`),
+    "sistem",
+  );
+  showToast(i18n.t("decisions.done"));
+  if (!state.pendingDecisions.length) closeReturnDialog();
+  render();
+  persistGame(false);
+}
+document
+  .getElementById("decisions-list")
+  ?.addEventListener("click", handleDecisionClick);
+document
+  .getElementById("return-list")
+  ?.addEventListener("click", handleDecisionClick);
+
+document.getElementById("laws-list")?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-law][data-option]");
+  if (!button || !state) return;
+  const data = globalThis.YeniUfuklarData;
+  const i18n = data.i18n;
+  const outcome = data.laws.change(
+    state,
+    button.dataset.law,
+    button.dataset.option,
+  );
+  if (!outcome.ok) {
+    showToast(i18n.t(`laws.err.${outcome.error}`), true);
+    return;
+  }
+  const lawName = i18n.t(`laws.${outcome.law.id}`);
+  const optionName = i18n.t(`laws.${outcome.law.id}.${outcome.after.id}`);
+  addEvent(
+    outcome.law.icon,
+    i18n.t("laws.changedTitle").replace("{l}", lawName),
+    `${optionName} · ${lawEffectText(outcome.after)} · ${formatMoney(-outcome.cost, { signed: true })}`,
+    "sistem",
+  );
+  showToast(
+    i18n
+      .t("laws.changedToast")
+      .replace("{l}", lawName)
+      .replace("{o}", optionName),
+  );
+  playSfx("click");
+  render();
+  persistGame(false);
+});
 
 async function loadGame() {
   resetRecentEvents();
@@ -2318,100 +2374,43 @@ function showResultScreen() {
   if (!state || !state.ended || resultShown || elements.resultDialog.open)
     return;
   resultShown = true;
-  const ranking = getRanking();
-  const playerRank = ranking.findIndex((entry) => entry.isPlayer) + 1;
-  const won = Boolean(ranking[0]?.isPlayer);
+  // Oyun yalnız yenilgiyle biter (iflas, çöküş, isyan); zafer ekranı yoktur.
   const unlocked = Array.isArray(state.achievements)
     ? state.achievements.length
     : 0;
   const recordOutcome = globalThis.YeniUfuklarData.records.submit({
-    score: scoreFor(state),
     day: state.day,
     money: state.money,
     tech: state.tech,
     achievements: unlocked,
-    won,
   });
   const i18n = globalThis.YeniUfuklarData.i18n;
   const statRow = (labelKey, value) =>
     `<div><span>${escapeHtml(i18n.t(labelKey))}</span><strong>${value}</strong></div>`;
-  const coreStats = `
-      ${statRow("result.statRank", `${playerRank}. / ${ranking.length}`)}
-      ${statRow("result.statScore", formatNumber(scoreFor(state)))}
-      ${statRow("result.statDay", String(state.day))}
-      ${statRow(
-        "result.statAchievements",
-        `${unlocked}/${achievements.length}`,
-      )}
-    `;
-  const defeat = state.endReason
-    ? {
-        title: i18n.t(
-          `${DEFEAT_KEYS[state.endReason] ?? state.endReason}.title`,
-        ),
-        summary: i18n.t(
-          `${DEFEAT_KEYS[state.endReason] ?? state.endReason}.summary`,
-        ),
-      }
+  const base = state.endReason
+    ? (DEFEAT_KEYS[state.endReason] ?? state.endReason)
     : null;
-  if (defeat) {
-    // Krallık istatistikleri / rekorlar ekranı (yenilgi)
-    elements.resultKicker.textContent = i18n.t("result.kickerRecords");
-    elements.resultTitle.textContent = defeat.title;
-    elements.resultSummary.textContent = defeat.summary;
-    elements.resultStats.innerHTML = `
-      ${statRow("result.bestScore", formatNumber(state.recordScore ?? 0))}
-      ${statRow(
-        "result.bestLeadership",
-        i18n
-          .t("result.daysUnit")
-          .replace("{n}", String(state.leadershipDays ?? 0)),
-      )}
+  elements.resultKicker.textContent = i18n.t("result.kickerRecords");
+  elements.resultTitle.textContent = base
+    ? i18n.t(`${base}.title`)
+    : i18n.t("result.title");
+  elements.resultSummary.textContent = base ? i18n.t(`${base}.summary`) : "";
+  elements.resultStats.innerHTML = `
+      ${statRow("result.statDay", String(state.day))}
+      ${statRow("result.statMoney", formatMoney(state.money))}
       ${statRow(
         "result.statAchievements",
         `${unlocked}/${achievements.length}`,
       )}
-      ${statRow("result.statDay", String(state.day))}
     `;
-  } else if (state.storyCompleted) {
-    elements.resultKicker.textContent = i18n.t("story.kicker");
-    elements.resultTitle.textContent = i18n.t("story.doneTitle");
-    elements.resultSummary.textContent = i18n.t("story.doneDetail");
-    elements.resultStats.innerHTML = coreStats;
-  } else {
-    elements.resultKicker.textContent = won
-      ? i18n.t("result.kickerWin")
-      : i18n.t("result.kickerEnd");
-    elements.resultTitle.textContent = won
-      ? i18n.t("result.winTitle")
-      : i18n.t("result.title");
-    elements.resultSummary.textContent = won
-      ? i18n.t("result.winSummary").replace("{name}", state.shortName)
-      : i18n.t("result.loseSummary").replace("{name}", ranking[0]?.name ?? "—");
-    elements.resultStats.innerHTML = coreStats;
-  }
   if (recordOutcome.improved.length) {
     elements.resultStats.insertAdjacentHTML(
       "beforeend",
-      `<div><span>🏆 ${escapeHtml(globalThis.YeniUfuklarData.i18n.t("prof.trophy"))}</span><strong>${recordOutcome.improved.length}</strong></div>`,
-    );
-  }
-  if (state.challenge && state.challenge.kind) {
-    const chal = globalThis.YeniUfuklarData.challenge;
-    const challengeScore = scoreFor(state);
-    chal.submit(state.challenge.kind, state.challenge.id, challengeScore);
-    const best = chal.getBest(state.challenge.kind);
-    const label =
-      state.challenge.kind === "weekly"
-        ? globalThis.YeniUfuklarData.i18n.t("chal.weekly")
-        : globalThis.YeniUfuklarData.i18n.t("chal.daily");
-    elements.resultStats.insertAdjacentHTML(
-      "beforeend",
-      `<div><span>${escapeHtml(label)} skoru</span><strong>${formatNumber(challengeScore)}${best !== null ? ` · 🏅${formatNumber(best)}` : ""}</strong></div>`,
+      `<div><span>🏆 ${escapeHtml(i18n.t("prof.trophy"))}</span><strong>${recordOutcome.improved.length}</strong></div>`,
     );
   }
   elements.resultDialog.showModal();
-  playSfx(defeat ? "error" : won ? "achievement" : "event");
+  playSfx("error");
 }
 
 // FAZ19 — PWA: yeni sürüm indirildiğinde kullanıcıya bilgi ver.
@@ -2505,50 +2504,6 @@ document.querySelectorAll(".project-card").forEach((button) => {
   button.addEventListener("click", () => invest(button.dataset.project));
 });
 
-// Madde5 — "Sonraki olaya atla": beklemek yerine olayın gününe kadar
-// günü gün öne alır. En fazla SKIP_EVENT_MAX_DAYS adım; olay tetiklenip
-// oyun duraklarsa (ya da pencere açılırsa) döngü durur.
-const SKIP_EVENT_MAX_DAYS = 8;
-
-function skipToNextEvent() {
-  const i18n = globalThis.YeniUfuklarData.i18n;
-  if (!state || state.ended) {
-    showToast(i18n.t("speed.skipBlocked"), true);
-    return;
-  }
-  if (state.paused) {
-    showToast(i18n.t("speed.skipBlocked"), true);
-    return;
-  }
-  if (document.querySelector("dialog[open]")) return;
-  const target = Math.min(
-    Math.max(state.day + 1, state.nextEventDay),
-    state.day + SKIP_EVENT_MAX_DAYS,
-  );
-  let jumped = 0;
-  while (
-    state.day < target &&
-    !state.ended &&
-    !state.paused &&
-    jumped < SKIP_EVENT_MAX_DAYS
-  ) {
-    if (document.querySelector("dialog[open]")) break;
-    advanceDay();
-    jumped += 1;
-  }
-  render();
-  showToast(
-    i18n
-      .t("speed.skipped")
-      .replace("{n}", String(jumped))
-      .replace("{d}", String(state.nextEventDay)),
-  );
-}
-
-document
-  .getElementById("skip-event-button")
-  ?.addEventListener("click", skipToNextEvent);
-
 elements.startButton.addEventListener("click", startGame);
 elements.newGame.addEventListener("click", () => setDialog(true));
 elements.dialogClose.addEventListener("click", () => setDialog(false));
@@ -2594,7 +2549,7 @@ elements.taxPolicy.addEventListener("change", () => {
   elements.policyDescription.textContent =
     fiscalPolicies[state.taxPolicy].description;
   addEvent(
-    "¤",
+    "%",
     "Ekonomi politikası değişti",
     fiscalPolicies[state.taxPolicy].description,
     "ekonomi",
@@ -2684,29 +2639,28 @@ function handleShortcut(event) {
   if (isFormFieldTarget(event.target)) return;
   if (document.querySelector("dialog[open]")) return;
 
-  // ESC: açık panel grubunu kapat (Madde7). Açık araçlar menüsü önce kapanır.
+  // ESC: açık menüyü kapatır; menü kapalıyken haritaya döner.
   if (event.key === "Escape") {
     if (toolsPanel && !toolsPanel.hidden) {
       setToolsMenuOpen(false);
       toolsButton.focus();
       return;
     }
-    if (activeSideTab !== null) {
+    if (activeSideTab !== DEFAULT_PANEL_GROUP) {
       event.preventDefault();
-      closeSidePanel();
+      setSideTab(DEFAULT_PANEL_GROUP);
     }
     return;
   }
 
-  // Shift+1…6: altı panel grubuna erişim (Madde7).
+  // Shift+1…7: yedi ekran grubuna erişim (1 = Harita).
   // event.code kullanılır; böylece klavye düzeninden bağımsızdır ve
   // shortcuts.js içindeki "1"/"2" hız kısayollarıyla çakışmaz.
   if (event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const digit = /^Digit([1-6])$/.exec(event.code || "");
+    const digit = /^Digit([1-7])$/.exec(event.code || "");
     if (digit) {
       event.preventDefault();
-      const group = PANEL_GROUPS[Number(digit[1]) - 1];
-      setSideTab(group, { toggle: true });
+      setSideTab(PANEL_GROUPS[Number(digit[1]) - 1]);
       return;
     }
   }
@@ -2791,10 +2745,12 @@ elements.resultClose.addEventListener("click", () => {
   if (elements.resultDialog.open) elements.resultDialog.close();
 });
 
-// ---- Masaüstü panel grubu (6 grup) -------------------------------------
+// ---- Ekran grupları (7 grup) --------------------------------------------
 // Grup anahtarları data-tab / data-group değerleriyle birebir aynıdır.
-// Geçersiz/eksik bir grup istendiğinde güvenli varsayılana (ilk grup) dönülür.
+// Orta alanda her an tam olarak bir grup görünür; harita da kendi grubudur.
+// Geçersiz/eksik bir grup istendiğinde güvenli varsayılana (harita) dönülür.
 const PANEL_GROUPS = [
+  "harita",
   "ekonomi",
   "devlet",
   "ordu",
@@ -2802,7 +2758,7 @@ const PANEL_GROUPS = [
   "arastirma",
   "kayitlar",
 ];
-// Kayıt dosyasına dokunmadan son açık grubu hatırlar (Madde11).
+// Kayıt dosyasına dokunmadan son açık grubu hatırlar.
 const PANEL_UI_KEY = "yeni-ufuklar-ui-panel";
 const DEFAULT_PANEL_GROUP = PANEL_GROUPS[0];
 
@@ -2821,75 +2777,82 @@ function readSavedPanelGroup() {
 
 function writeSavedPanelGroup(tab) {
   try {
-    if (tab === null) window.localStorage.removeItem(PANEL_UI_KEY);
-    else window.localStorage.setItem(PANEL_UI_KEY, tab);
+    window.localStorage.setItem(PANEL_UI_KEY, tab);
   } catch {
     /* özel mod / dolu kota: kalıcılık sessizce atlanır */
   }
 }
 
-function isSidePanelVisible() {
-  return document.querySelector(".side-column .panel.side-visible") !== null;
-}
-
 function setSideTab(tab, options = {}) {
-  const { toggle = false, persist = true } = options;
-  // Geçersiz veya artık bulunmayan grup → güvenli varsayılan grup.
-  // null = paneli kapat (bilinçli kapatma). Diğer geçersiz/değişen değerler
-  // güvenlik için varsayılan gruba döner.
-  const target =
-    tab === null ? null : isPanelGroup(tab) ? tab : DEFAULT_PANEL_GROUP;
-  // Açık simgeye tekrar basıldığında panel kapanır — yalnız masaüstünde.
-  // 600px altında mevcut sekme düzeni korunur: her zaman bir grup açıktır.
-  const canToggleClosed =
-    toggle &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(min-width: 601px)").matches;
-  const next = canToggleClosed && target === activeSideTab ? null : target;
-
+  const { persist = true, focus = false } = options;
+  const next = isPanelGroup(tab) ? tab : DEFAULT_PANEL_GROUP;
   activeSideTab = next;
 
   document.querySelectorAll(".side-tab").forEach((button) => {
-    const active = next !== null && button.dataset.tab === next;
+    const active = button.dataset.tab === next;
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", String(active));
-    if (active) button.setAttribute("tabindex", "0");
-    else button.setAttribute("tabindex", "-1");
+    button.setAttribute("tabindex", active ? "0" : "-1");
+    if (active && focus) button.focus();
   });
 
-  document
-    .querySelectorAll(".side-column .panel[data-group]")
-    .forEach((panel) => {
-      panel.classList.toggle(
-        "side-visible",
-        next !== null && panel.dataset.group === next,
-      );
-    });
-
-  // Panel kapandığında harita yeniden kullanılabilir alanın tamamını kaplar.
-  document.body.classList.toggle("side-panel-closed", next === null);
+  document.querySelectorAll(".stage [data-group]").forEach((panel) => {
+    panel.classList.toggle("side-visible", panel.dataset.group === next);
+  });
+  document.body.dataset.group = next;
 
   if (next === "kayitlar") {
     renderChronicle();
     renderAlerts();
-    renderDashboard();
   } else if (next === "ekonomi") {
-    // Ekonominin nabzı taşındı: grup açıldığında taze çizilir.
     if (typeof renderHistory === "function") renderHistory();
   }
 
   if (persist) writeSavedPanelGroup(next);
 }
 
-function closeSidePanel() {
-  if (activeSideTab === null) return;
-  setSideTab(null, { toggle: false });
+document.querySelectorAll(".side-tab").forEach((button) => {
+  button.addEventListener("click", () => setSideTab(button.dataset.tab));
+  // Ok tuşlarıyla gruplar arasında gezinme (ARIA tablist deseni).
+  button.addEventListener("keydown", (event) => {
+    if (
+      !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key)
+    )
+      return;
+    event.preventDefault();
+    const step =
+      event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
+    const index = PANEL_GROUPS.indexOf(activeSideTab);
+    const nextIndex =
+      (index + step + PANEL_GROUPS.length) % PANEL_GROUPS.length;
+    setSideTab(PANEL_GROUPS[nextIndex], { focus: true });
+  });
+});
+
+// Üst çubuktaki ülke düğmesi: haritayı açar ve kendi ülkenin kartını gösterir.
+document.getElementById("country-pill")?.addEventListener("click", () => {
+  setSideTab("harita");
+  const worldMap = globalThis.YeniUfuklarData?.worldMap;
+  const iso = state && worldMap?.playerIsoFor?.(state.countryId);
+  if (iso && worldMap?.selectCountry) worldMap.selectCountry(iso);
+});
+
+// ---- Haber kartı: Ülkem / Dünya sekmeleri --------------------------------
+function setNewsTab(tab) {
+  const next = tab === "dunya" ? "dunya" : "ulkem";
+  document.querySelectorAll(".news-tab").forEach((button) => {
+    const active = button.dataset.news === next;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+    button.setAttribute("tabindex", active ? "0" : "-1");
+  });
+  document.querySelectorAll(".news-pane").forEach((pane) => {
+    pane.hidden = pane.dataset.news !== next;
+  });
 }
 
-document.querySelectorAll(".side-tab").forEach((button) => {
-  button.addEventListener("click", () =>
-    setSideTab(button.dataset.tab, { toggle: true }),
-  );
+document.querySelectorAll(".news-tab").forEach((button) => {
+  button.addEventListener("click", () => setNewsTab(button.dataset.news));
 });
 
 // ---- Araçlar menüsü (Madde6) -------------------------------------------
@@ -2924,14 +2887,6 @@ if (toolsButton && toolsPanel) {
   });
 }
 
-elements.dashPeriods.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-period]");
-  if (!button) return;
-  dashboardPeriod = Number(button.dataset.period) || 30;
-  dashboardSignature = null; // dönem değişince zorunlu yeniden çizim
-  renderDashboard();
-});
-
 function syncThemeButton() {
   const prefs = globalThis.YeniUfuklarData.theme.getPrefs();
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -2965,57 +2920,6 @@ elements.tutSkip.addEventListener("click", () => {
   renderTutorial();
   showToast(globalThis.YeniUfuklarData.i18n.t("tut.skippedToast"), true);
 });
-
-function startChallenge(kind) {
-  const chal = globalThis.YeniUfuklarData.challenge;
-  const i18n = globalThis.YeniUfuklarData.i18n;
-  const { id, scenario } = chal.current(kind);
-  // Meydan okuma kendi sabit senaryosunu taşır — manuel senaryoyu bırak.
-  selectedScenarioId = "none";
-  elements.scenarioPicker
-    ?.querySelectorAll(".scenario-chip")
-    .forEach((chip) => {
-      const active = chip.dataset.scenario === "none";
-      chip.classList.toggle("active", active);
-      chip.setAttribute("aria-pressed", String(active));
-    });
-  chooseCountry(scenario.countryId);
-  elements.difficulty.value = scenario.difficulty;
-  if (elements.modeSelect) elements.modeSelect.value = "challenge";
-  startGame();
-  if (!state) return;
-  state.challenge = { kind, id };
-  state.money = Math.max(0, state.money + scenario.moneyMod);
-  state.stability = Math.max(
-    0,
-    Math.min(100, state.stability + scenario.stabilityMod),
-  );
-  const country = countryById(scenario.countryId);
-  addEvent(
-    "📅",
-    kind === "weekly" ? i18n.t("chal.weeklyEvent") : i18n.t("chal.dailyEvent"),
-    i18n
-      .t("chal.eventDetail")
-      .replace(
-        "{n}",
-        `${country?.flag ?? ""} ${country?.shortName ?? scenario.countryId} · ${i18n.t(`diff.${scenario.difficulty}`)}`,
-      ),
-    "sistem",
-  );
-  render();
-  persistGame(false);
-  showToast(
-    kind === "weekly" ? i18n.t("chal.weeklyToast") : i18n.t("chal.dailyToast"),
-  );
-  playSfx("achievement");
-}
-
-elements.chalDailyStart.addEventListener("click", () =>
-  startChallenge("daily"),
-);
-elements.chalWeeklyStart.addEventListener("click", () =>
-  startChallenge("weekly"),
-);
 
 elements.scenarioPicker.addEventListener("click", (event) => {
   const button = event.target.closest("[data-scenario]");
@@ -3190,15 +3094,6 @@ elements.spyCounterBuy.addEventListener("click", () => {
   if (outcome.ok) render();
 });
 
-elements.facAppoint.addEventListener("click", () => {
-  const outcome = globalThis.YeniUfuklarData.factions.appoint(
-    state,
-    elements.facMinister.value,
-  );
-  showToast(outcome.toast ?? outcome.error, !outcome.ok);
-  if (outcome.ok) render();
-});
-
 // FAZ B1 — vergi paneli: taslağı uygula / sıfırla.
 elements.taxApply.addEventListener("click", () => {
   if (!state) return;
@@ -3249,10 +3144,15 @@ elements.ministryList?.addEventListener("click", (event) => {
     const outcome = ministers.appoint(state, ministryId, candidateId);
     showToast(outcome.toast ?? i18n.t(outcome.error ?? ""), !outcome.ok);
     if (outcome.ok) {
+      // Tek bakan sistemi: atama, bakanlığın bağlı olduğu hizbi memnun eder.
+      const faction = globalThis.YeniUfuklarData.factions.applyAppointment(
+        state,
+        ministryId,
+      );
       addEvent(
         "\u{1f3db}\ufe0f",
         i18n.t("ministry.appoint"),
-        `${outcome.name} — ${i18n.t(`ministry.${ministryId}`)}`,
+        `${outcome.name} — ${i18n.t(`ministry.${ministryId}`)}${faction ? ` · ${i18n.t(`fac.${faction}`)} +${globalThis.YeniUfuklarData.factions.APPOINT_GAIN}` : ""}`,
         "sistem",
       );
       render();
@@ -3296,7 +3196,9 @@ elements.proposalList?.addEventListener("click", (event) => {
       .pendingProposals(state)
       .find((entry) => entry.id === proposalId);
     showToast(
-      i18n.t("proposal.errMoney").replace("{n}", String(proposal?.cost ?? 0)),
+      i18n
+        .t("proposal.errMoney")
+        .replace("{n}", formatMoney(proposal?.cost ?? 0)),
       true,
     );
     return;

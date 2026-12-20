@@ -612,7 +612,7 @@
       applied,
       toast: t("proposal.approvedToast").replace(
         "{n}",
-        cost.toLocaleString("tr-TR"),
+        data.currency?.format(state, cost) ?? cost.toLocaleString("tr-TR"),
       ),
     };
   }

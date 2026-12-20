@@ -31,16 +31,17 @@ test("madde11 · README klavye kısayollarını gerçek hâliyle yazıyor", () =
   assert.match(readme, /`Boşluk` duraklat/);
   assert.match(readme, /`S` kaydet/);
   assert.match(readme, /`L` yükle/);
-  assert.match(readme, /`Shift\+1`…`Shift\+6`/);
-  assert.match(readme, /`ESC` da kapatır/);
-  assert.match(readme, /Sonraki olaya atla/);
+  assert.match(readme, /`Shift\+1`…`Shift\+7`/);
+  assert.match(readme, /`ESC` haritaya döner/);
+  // Kaldırılan düğme yalnız "kaldırıldı" notuyla anılır.
+  assert.match(readme, /"Sonraki olaya atla" düğmesi kaldırıldı/);
 });
 
 test("madde11 · README yeni arayüzü ve kayıt yollarını anlatıyor", () => {
   assert.match(readme, /Kayıt kodunu al/);
   assert.match(readme, /Koddan yükle/);
   assert.match(readme, /sunucu tarafı kayıt yoktur/i);
-  assert.match(readme, /dikey simge çubuğunda altı grup/);
+  assert.match(readme, /dikey simge çubuğunda yedi grup/);
   assert.match(readme, /hiçbir genişlikte boş hücre kalmaz/);
 });
 
@@ -49,4 +50,14 @@ test("madde11 · README içerik sayfalarının gerçek sayısıyla uyumlu", () =
   assert.match(readme, /12 araştırma/);
   assert.match(readme, /6 yatırım türü/);
   assert.match(readme, /eksik bilim\/hazine sayısını/);
+});
+
+test("0.6 · README ülke paralarını, kaynaklarını ve kaldırılanları anlatıyor", () => {
+  assert.match(readme, /## Ülke paraları/);
+  assert.match(readme, /piyasa kuruyla/);
+  assert.match(readme, /1 milyon \$ değerindedir/);
+  assert.match(readme, /ECB referans kurları, 14 Aralık 2026/);
+  assert.match(readme, /zafer koşulu, sıralama ve rakip puan yarışı yoktur/);
+  assert.match(readme, /## Yasalar, ülke kimliği ve bekleyen kararlar/);
+  assert.doesNotMatch(readme, /1000 güç puanı/);
 });

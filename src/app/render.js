@@ -20,17 +20,16 @@ const perfStats = {
 globalThis.YeniUfuklarData.perf = perfStats;
 // Tarihçe sparkline imzası: içerik değişmedikçe yeniden çizilmez.
 let historySignature = null;
+let lastMoneyTextKey = null;
 let historyDrawAt = 0;
 // Liderlik tablosu imzası: sıra/skor değişmedikçe yeniden çizilmez.
-let leaderboardSignature = null;
 
 // Kurulum ipucu seçili moda göre dinamiktir (ARIA describedby hedefi).
 function updateSetupHint() {
   const hint = document.getElementById("setup-hint-text");
   if (!hint) return;
   const mode = resolveMode(elements.modeSelect?.value);
-  const key = mode === "challenge" ? "setup.hint" : "setup.hintEndless";
-  hint.textContent = globalThis.YeniUfuklarData.i18n.t(key);
+  hint.textContent = globalThis.YeniUfuklarData.i18n.t(`setup.hint.${mode}`);
 }
 
 function renderCountryPicker() {
@@ -83,7 +82,6 @@ function setDialog(open) {
         button.setAttribute("aria-pressed", "false");
       });
     }
-    renderChallengeBox();
     elements.setup.showModal();
   } else if (elements.setup.open) {
     elements.setup.close();
@@ -235,7 +233,7 @@ function renderResearch() {
         : "";
     return `<div class="${classes.join(" ")}">
       <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
-      <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${topic.cost} ${escapeHtml(i18n.t("res.sciUnit"))} / ¤ ${topic.money}</small>${badge}${reasonHtml}</span>
+      <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${topic.cost} ${escapeHtml(i18n.t("res.sciUnit"))} / ${escapeHtml(formatMoney(topic.money))}</small>${badge}${reasonHtml}</span>
       <button type="button" data-research="${escapeHtml(topic.id)}" data-reason="${escapeHtml(reasonKey)}" ${disabled ? 'disabled aria-disabled="true"' : ""} title="${escapeHtml(reasonText)}">${escapeHtml(buttonLabel)}</button>
     </div>`;
   };
@@ -360,9 +358,20 @@ function renderDiplomacy() {
             )} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⚡${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
           })()
         : "";
+      // Rakip kişiliği (eski liderlik tablosundaki rozet): ülkenin nasıl
+      // davrandığını kartta küçük bir simgeyle gösterir.
+      const rivalAI = globalThis.YeniUfuklarData.rivalAI;
+      const rival = state.rivals?.find((r) => r.id === country.id);
+      const personality = rival?.personality ?? null;
+      const persLabel = personality
+        ? rivalAI.personalityLabels[personality]
+        : "";
+      const persBadge = personality
+        ? ` <span class="leader-personality" title="${escapeHtml(persLabel)}" aria-label="${escapeHtml(persLabel)}">${rivalAI.personalityIcons[personality]}</span>`
+        : "";
       return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
-      <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
+      <span><strong>${escapeHtml(country.shortName)}${persBadge} <small>· ${Math.round(relation.relation)}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
@@ -373,7 +382,7 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(t("dip.sanctionTitle"))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < 150 || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(t("dip.normTitle"))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
-        <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (¤150 · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
+        <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (${escapeHtml(formatMoney(150))} · ⚡40)">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
         <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>
       </div>
     </article>`;
@@ -385,7 +394,7 @@ function renderDiplomacy() {
 
 function addEvent(symbol, title, detail, type = "olay") {
   events.unshift({ symbol, title, detail, day: state?.day ?? 1 });
-  events = events.slice(0, 4);
+  events = events.slice(0, 12); // "Ülkem" haber sekmesi: son 12 gelişme
   if (state) {
     globalThis.YeniUfuklarData.chronicle.append(state, {
       type,
@@ -521,26 +530,19 @@ function renderProfile() {
   if (!elements.profileStats) return;
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const records = globalThis.YeniUfuklarData.records.load();
-  const chal = globalThis.YeniUfuklarData.challenge;
-  const dailyBest = chal.getBest("daily");
-  const weeklyBest = chal.getBest("weekly");
   const rows = [
     [t("prof.games"), String(records.games)],
-    [t("prof.wins"), String(records.wins)],
-    [t("prof.bestScore"), formatNumber(records.bestScore)],
     [t("prof.bestDay"), String(records.bestDay)],
-    [t("prof.bestMoney"), formatNumber(records.bestMoney)],
+    [t("prof.bestMoney"), formatMoney(records.bestMoney)],
     [t("prof.bestTech"), String(records.bestTech)],
     [
       t("prof.bestAchievements"),
       `${records.bestAchievements}/${achievements.length}`,
     ],
-    [t("chal.daily"), dailyBest === null ? "—" : formatNumber(dailyBest)],
-    [t("chal.weekly"), weeklyBest === null ? "—" : formatNumber(weeklyBest)],
     [
       t("prof.current"),
       state
-        ? `${state.flag ?? ""} ${state.shortName} · GÜN ${state.day} · ${formatNumber(scoreFor(state))}`
+        ? `${state.flag ?? ""} ${state.shortName} · GÜN ${state.day}`
         : t("prof.noGame"),
     ],
     [
@@ -560,34 +562,6 @@ function renderProfile() {
   const exportButton = document.getElementById("telemetry-export");
   if (toggle && telemetry) toggle.checked = telemetry.isEnabled();
   if (exportButton && telemetry) exportButton.disabled = !telemetry.isEnabled();
-}
-
-function renderChallengeBox() {
-  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
-  const chal = globalThis.YeniUfuklarData.challenge;
-  for (const kind of ["daily", "weekly"]) {
-    const scenarioElement =
-      kind === "daily"
-        ? elements.chalDailyScenario
-        : elements.chalWeeklyScenario;
-    const bestElement =
-      kind === "daily" ? elements.chalDailyBest : elements.chalWeeklyBest;
-    if (!scenarioElement || !bestElement) continue;
-    const { scenario } = chal.current(kind);
-    const country = countryById(scenario.countryId);
-    const diffLabel = t(`diff.${scenario.difficulty}`);
-    const money =
-      scenario.moneyMod === 0
-        ? "¤±0"
-        : `¤${scenario.moneyMod > 0 ? "+" : ""}${scenario.moneyMod}`;
-    const stab = `⚖${scenario.stabilityMod > 0 ? "+" : ""}${scenario.stabilityMod}`;
-    scenarioElement.textContent = `${country?.flag ?? ""} ${country?.shortName ?? scenario.countryId} · ${diffLabel} · ${money} ${stab}`;
-    const best = chal.getBest(kind);
-    bestElement.textContent =
-      best === null
-        ? t("chal.noBest")
-        : t("chal.best").replace("{n}", String(best));
-  }
 }
 
 function renderTutorial() {
@@ -612,124 +586,6 @@ function renderTutorial() {
   elements.tutStepTitle.textContent = t(`tut.s${state.tutorialStep}.title`);
   elements.tutStepDetail.textContent = t(`tut.s${state.tutorialStep}.detail`);
   elements.tutPrimary.hidden = state.tutorialStep !== 0;
-}
-
-let dashboardPeriod = 30;
-let dashboardSignature = null;
-
-function renderDashboard() {
-  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
-  if (!state) {
-    if (elements.dashTrends)
-      elements.dashTrends.innerHTML =
-        '<div class="leaderboard-empty">Panel için oyuna başla.</div>';
-    if (elements.dashFactionsList) elements.dashFactionsList.innerHTML = "";
-    if (elements.dashRivalsList) elements.dashRivalsList.innerHTML = "";
-    dashboardSignature = null;
-    return;
-  }
-  const factionValues = Object.values(state.factions ?? {}).join(",");
-  const rivalScores = (state.rivals ?? []).map((r) => r.score).join(",");
-  const signature = `${dashboardPeriod}|${state.day}|${state.history?.length ?? 0}|${state.money}|${state.stability}|${factionValues}|${rivalScores}|${t("dash.eyebrow")}`;
-  if (signature === dashboardSignature) return;
-  dashboardSignature = signature;
-
-  // Dönem düğmeleri
-  if (elements.dashPeriods) {
-    elements.dashPeriods.querySelectorAll("[data-period]").forEach((button) => {
-      button.classList.toggle(
-        "active",
-        Number(button.dataset.period) === dashboardPeriod,
-      );
-    });
-  }
-
-  // Trenler: pencere içindeki seri + yön oku
-  const trends = [
-    { key: "money", label: "HAZİNE", icon: "$" },
-    { key: "food", label: "GIDA", icon: "✳" },
-    { key: "science", label: "BİLİM", icon: "⌬" },
-    { key: "stability", label: "İSTİKRAR", icon: "⚖" },
-  ];
-  if (elements.dashTrends) {
-    elements.dashTrends.innerHTML = trends
-      .map((trend) => {
-        const series = historySeries(state.history, trend.key).slice(
-          -dashboardPeriod,
-        );
-        if (!series.length)
-          return `<div class="dash-trend"><span class="dash-trend-label"><i aria-hidden="true">${trend.icon}</i>${trend.label}</span><span class="dash-trend-delta">—</span></div>`;
-        const first = series[0];
-        const latest = series[series.length - 1];
-        const delta = latest - first;
-        const dir = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
-        const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "＝";
-        const points = sparklinePoints(series, 150, 36);
-        return `<div class="dash-trend">
-          <span class="dash-trend-label"><i aria-hidden="true">${trend.icon}</i>${trend.label}</span>
-          <svg class="dash-spark ${dir}" viewBox="0 0 150 36" preserveAspectRatio="none" role="img" aria-label="${trend.label} ${dashboardPeriod} günlük eğilim"><polyline points="${points}" vector-effect="non-scaling-stroke"></polyline></svg>
-          <span class="dash-trend-meta"><strong>${formatNumber(latest)}</strong><span class="dash-trend-delta ${dir}">${arrow} ${formatNumber(Math.abs(delta))}</span></span>
-        </div>`;
-      })
-      .join("");
-  }
-
-  // Hizip özeti
-  if (elements.dashFactionsList) {
-    const factions = globalThis.YeniUfuklarData.factions;
-    elements.dashFactionsList.innerHTML = factions.FACTIONS.map((faction) => {
-      const value = Math.round(state.factions?.[faction.id] ?? 50);
-      const tone =
-        value >= factions.BONUS_THRESHOLD
-          ? "good"
-          : value <= factions.STRIKE_THRESHOLD
-            ? "bad"
-            : "mid";
-      return `<div class="dash-faction-row">
-        <span class="dash-faction-name">${faction.icon} ${escapeHtml(t(`fac.${faction.id}`))}</span>
-        <span class="dash-faction-bar"><i class="${tone}" data-value="${value}"></i></span>
-        <strong class="dash-faction-value ${tone}">${value}%</strong>
-      </div>`;
-    }).join("");
-    // Genişlikler CSSOM ile (CSP style-src 'self' → HTML style öznitesi yasak)
-    elements.dashFactionsList
-      .querySelectorAll(".dash-faction-bar i[data-value]")
-      .forEach((fill) => {
-        fill.style.width = `${fill.dataset.value}%`;
-      });
-  }
-
-  // Rakip karşılaştırması (oyuncu + rakipler)
-  if (elements.dashRivalsList) {
-    const rows = [
-      {
-        flag: state.flag ?? "🏳",
-        name: t("dash.you"),
-        score: scoreFor(state),
-        money: state.money,
-        tech: state.tech,
-        you: true,
-      },
-      ...(state.rivals ?? []).map((rival) => ({
-        flag: rival.flag ?? "🏳",
-        name: rival.name ?? rival.id,
-        score: Math.round(rival.score ?? 0),
-        money: Math.round(rival.money ?? 0),
-        tech: rival.tech ?? 0,
-        you: false,
-      })),
-    ].sort((a, b) => b.score - a.score);
-    elements.dashRivalsList.innerHTML = rows
-      .map(
-        (row, index) => `<div class="dash-rival-row${row.you ? " you" : ""}">
-        <span class="dash-rival-rank">${index + 1}</span>
-        <span class="dash-rival-name">${escapeHtml(row.flag)} ${escapeHtml(row.name)}</span>
-        <span class="dash-rival-score">${formatNumber(row.score)}</span>
-        <span class="dash-rival-sub">¤${formatNumber(row.money)} · ⚙${row.tech}</span>
-      </div>`,
-      )
-      .join("");
-  }
 }
 
 function renderRoutes() {
@@ -832,36 +688,27 @@ function renderFactions() {
         const num = document.createElement("strong");
         num.className = "faction-value";
         num.textContent = `${value}%`;
-        row.append(label, bar, num);
+        // Durum etiketi: bonusun açık olduğunu ya da kriz riskini söyler.
+        const status = document.createElement("small");
+        status.className = "faction-status";
+        if (value >= data.factions.BONUS_THRESHOLD) {
+          status.dataset.state = "bonus";
+          status.textContent = i18n.t(`fac.bonus.${faction.id}`);
+        } else if (value <= data.factions.CRISIS_THRESHOLD) {
+          status.dataset.state = "crisis";
+          status.textContent = i18n.t("fac.state.crisis");
+        } else if (value <= data.factions.STRIKE_THRESHOLD) {
+          status.dataset.state = "risk";
+          status.textContent = i18n.t("fac.state.strike");
+        } else {
+          status.dataset.state = "calm";
+          status.textContent = i18n.t(`fac.wants.${faction.id}`);
+        }
+        row.append(label, bar, num, status);
         return row;
       }),
     );
   }
-  const selector = elements.facMinister;
-  if (selector) {
-    const options = [...selector.options];
-    if (options.length !== data.factions.FACTIONS.length) {
-      selector.replaceChildren(
-        ...data.factions.FACTIONS.map(
-          (faction) => new Option(i18n.t(`fac.${faction.id}`), faction.id),
-        ),
-      );
-    } else {
-      options.forEach((option, index) => {
-        option.textContent = i18n.t(`fac.${data.factions.FACTIONS[index].id}`);
-      });
-    }
-  }
-  const can = data.factions.canAppoint(state);
-  elements.facAppoint.disabled = !can;
-  elements.facAppointNote.textContent = can
-    ? i18n.t("fac.appointReady")
-    : i18n
-        .t("fac.appointNext")
-        .replace(
-          "{n}",
-          String(state.ministerDay + data.factions.MINISTER_INTERVAL),
-        );
 }
 
 // FAZ B1 — vergi paneli: oran satırları (yapısal kurulum + değer
@@ -951,14 +798,16 @@ function syncTaxPanel() {
 
   // Gelir özeti (günlük / aylık / yıllık — mevcut → önerilen)
   if (elements.taxSummary) {
-    const fmt = (n) => n.toLocaleString("tr-TR");
-    const sign = (n) => (n > 0 ? `+${fmt(n)}` : fmt(n));
+    const fmt = (n) => formatMoney(n);
+    const sign = (n) => formatMoney(n, { signed: true });
     const parts = [
       `${i18n.t("taxrate.daily")}: ${fmt(preview.before.daily)} → ${fmt(preview.after.daily)} (${sign(preview.dailyDelta)})`,
       `${i18n.t("taxrate.monthly")}: ${fmt(preview.before.monthly)} → ${fmt(preview.after.monthly)}`,
       `${i18n.t("taxrate.yearly")}: ${fmt(preview.before.yearly)} → ${fmt(preview.after.yearly)}`,
     ];
-    const text = parts.join(" · ");
+    // Her satır ayrı: değer değişince satır sayısı sabit kalır, kart büyüyüp
+    // küçülmez.
+    const text = parts.join("\n");
     // Yalnız içerik değişince yaz (gereksiz DOM yazımını önle).
     if (elements.taxSummary.textContent !== text)
       elements.taxSummary.textContent = text;
@@ -1204,12 +1053,12 @@ function syncProposals() {
       detail.textContent = i18n
         .t(`proposal.detail.${proposal.kind}`)
         .replace("{m}", proposal.name)
-        .replace("{c}", String(proposal.cost));
+        .replace("{c}", formatMoney(proposal.cost));
 
       const meta = document.createElement("div");
       meta.className = "proposal-meta";
       const cost = document.createElement("span");
-      cost.textContent = `${i18n.t("proposal.cost")}: \u00a4${proposal.cost}`;
+      cost.textContent = `${i18n.t("proposal.cost")}: ${formatMoney(proposal.cost)}`;
       meta.append(cost);
       for (const [key, value] of Object.entries(proposal.benefit ?? {})) {
         const benefit = document.createElement("span");
@@ -1501,7 +1350,7 @@ function renderHistory() {
       <svg class="history-spark ${rising ? "up" : "down"}" viewBox="0 0 220 54" preserveAspectRatio="none" role="img" aria-label="${resource.label} eğilimi, ${series.length} günlük">
         <polyline points="${points}" vector-effect="non-scaling-stroke"></polyline>
       </svg>
-      <strong class="history-value">${formatNumber(latest)}</strong>
+      <strong class="history-value">${resource.key === "money" ? formatMoney(latest) : formatNumber(latest)}</strong>
     </div>`;
     })
     .join("");
@@ -1573,17 +1422,36 @@ function renderAdvisor() {
   </div>`;
 }
 
-function setResource(id, value, rate, capacity = 1000) {
+// Üst çubuktaki kaynak: değer + küçük günlük değişim. Hazine ülkenin kendi
+// parasıyla yazılır. Enerji/gıda stok tamponunda duruyorsa (fazlası satılıyor
+// ya da depo dolu) bunu söyleyen kısa bir not çıkar; kart "takıldı" görünmez.
+function setResource(id, value, rate) {
+  const isMoney = id === "money";
+  const fmt = (n, signed) =>
+    isMoney
+      ? formatMoney(n, { signed })
+      : `${signed && n > 0 ? "+" : ""}${formatNumber(n)}`;
   const valueElement = elements[id];
-  valueElement.textContent = formatNumber(value);
-  elements[`${id}Rate`].textContent =
-    `${rate >= 0 ? "+" : ""}${formatNumber(rate)}`;
+  valueElement.textContent = fmt(value, false);
   const trend = elements[`${id}Trend`];
-  trend.textContent = `${rate >= 0 ? "↗" : "↘"} ${rate >= 0 ? "+" : ""}${formatNumber(rate)}`;
+  trend.textContent = `${rate >= 0 ? "↗" : "↘"} ${fmt(rate, true)}`;
   trend.classList.toggle("positive", rate >= 0);
   trend.classList.toggle("negative", rate < 0);
-  elements[`${id}Meter`].style.width =
-    `${Math.max(3, Math.min(100, (value / capacity) * 100))}%`;
+  const note = elements[`${id}Note`];
+  if (!note) return;
+  let text = "";
+  const trade = globalThis.YeniUfuklarData.resourceTrade;
+  if ((id === "energy" || id === "food") && trade) {
+    const share = trade.exportShare(state, id);
+    if (value >= trade.RESOURCE_CAP) text = i18nApiT("res.noteFull");
+    else if (value >= trade.STOCK_RESERVE && share > 0)
+      text = i18nApiT("res.noteSelling").replace("{p}", String(share));
+  }
+  note.hidden = !text;
+  if (note.textContent !== text) note.textContent = text;
+  valueElement
+    .closest(".top-resource")
+    ?.classList.toggle("is-capped", Boolean(text));
 }
 
 function renderMap(country) {
@@ -1609,41 +1477,6 @@ function renderMap(country) {
   elements.countryCapital.textContent = country.capital;
 }
 
-function renderLeaderboard() {
-  const ranking = getRanking();
-  const lbSignature = `${state.countryId}:${state.day}:${ranking
-    .map((entry) => `${entry.id}:${Math.round(entry.score)}`)
-    .join(",")}`;
-  if (lbSignature === leaderboardSignature) return;
-  leaderboardSignature = lbSignature;
-  elements.leaderboard.innerHTML = ranking
-    .map((entry, index) => {
-      const rivalIndex = state.rivals.findIndex(
-        (rival) => rival.id === entry.id,
-      );
-      const personality = entry.isPlayer
-        ? null
-        : (entry.personality ??
-          globalThis.YeniUfuklarData.rivalAI.personalityFor(rivalIndex));
-      const icon = personality
-        ? globalThis.YeniUfuklarData.rivalAI.personalityIcons[personality]
-        : "";
-      const label = personality
-        ? globalThis.YeniUfuklarData.rivalAI.personalityLabels[personality]
-        : "";
-      return `
-    <div class="leader-row${entry.isPlayer ? " is-player" : ""}">
-      <span class="leader-rank">${String(index + 1).padStart(2, "0")}</span>
-      <span class="leader-flag" aria-hidden="true">${escapeHtml(entry.flag)}</span>
-      <span class="leader-country">${escapeHtml(entry.name)}${entry.isPlayer ? " · SEN" : ""}</span>
-      ${personality ? `<span class="leader-personality" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${icon}</span>` : ""}
-      <strong class="leader-score">${formatNumber(entry.score)}</strong>
-    </div>
-  `;
-    })
-    .join("");
-}
-
 function render() {
   const renderStartedAt = performance.now();
   if (!state) {
@@ -1664,15 +1497,24 @@ function render() {
     renderAiGoals();
     renderNews();
     renderRoutes();
-    renderDashboard();
+    renderLaws();
+    renderIdentity();
+    renderDecisions();
     renderTutorial();
     renderChronicle();
     renderAlerts();
     return;
   }
+  // Önce: statik metinlerdeki sabit tutarlar (ör. "Yatırım (¤200)") ülke parasıyla
+  // ve günün fiyat seviyesiyle yeniden yazılır (ülke ya da gün değişince). Dinamik metinler
+  // bundan sonra çizildiği için üzerine yazılmaz.
+  const moneyKey = `${state.countryId}|${state.day}`;
+  if (moneyKey !== lastMoneyTextKey) {
+    lastMoneyTextKey = moneyKey;
+    globalThis.YeniUfuklarData.i18n.apply();
+  }
   const country = countryById(state.countryId);
   const rates = ratesFor(state);
-  const score = scoreFor(state);
   elements.day.textContent = String(state.day).padStart(2, "0");
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
@@ -1722,33 +1564,16 @@ function render() {
     elements.exportEnergy.disabled = Boolean(state.ended);
     elements.exportFood.disabled = Boolean(state.ended);
   }
-  elements.score.textContent = formatNumber(score);
-  const goalMode = resolveMode(state.mode);
-  const rankingForGoal = getRanking();
-  const playerRankForGoal =
-    rankingForGoal.findIndex((entry) => entry.isPlayer) + 1;
-  const leaderScore = rankingForGoal[0]?.score ?? 0;
-  const goalTarget =
-    goalMode === "challenge" ? WINNING_SCORE : Math.max(leaderScore, score);
-  elements.goalSub.textContent =
-    goalMode === "challenge"
-      ? globalThis.YeniUfuklarData.i18n.t("goal.sub")
-      : globalThis.YeniUfuklarData.i18n.t("goal.subEndless");
-  elements.goalTarget.textContent = `/ ${formatNumber(goalTarget)}`;
-  elements.goalRank.textContent =
-    goalMode === "challenge" ? "" : `${playerRankForGoal}. sıra`;
-  elements.goalProgress.style.width = `${Math.min(100, goalTarget > 0 ? (score / goalTarget) * 100 : 100)}%`;
-  setResource("money", state.money, rates.money, 1800);
-  setResource("energy", state.energy, rates.energy, 350);
-  setResource("food", state.food, rates.food, 350);
-  setResource("science", state.science, rates.science, 350);
+  setResource("money", state.money, rates.money);
+  setResource("energy", state.energy, rates.energy);
+  setResource("food", state.food, rates.food);
+  setResource("science", state.science, rates.science);
   renderMap(country);
   // FAZ C2 — petrol fiyatı göstergesi (dunya ekonomisi simülasyonu)
   const oil = globalThis.YeniUfuklarData.worldEcon?.oilPrice(state);
   const oilEl = document.getElementById("oil-price");
   if (oilEl)
     oilEl.textContent = Number.isFinite(oil) ? `$${oil.toFixed(1)}` : "—";
-  renderLeaderboard();
   renderRegions();
   renderResearch();
   renderDiplomacy();
@@ -1766,7 +1591,9 @@ function render() {
   renderAiGoals();
   renderNews();
   renderRoutes();
-  renderDashboard();
+  renderLaws();
+  renderIdentity();
+  renderDecisions();
   renderTutorial();
   renderChronicle();
   renderAlerts();
@@ -1774,6 +1601,12 @@ function render() {
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
     const project = projects[button.dataset.project];
+    // Fiyat ülkenin kendi parasıyla (piyasa kuruyla) gösterilir.
+    const costEl = button.querySelector(".project-cost");
+    if (costEl) {
+      const text = `${formatMoney(project.money)} · ⚡ ${project.energy}`;
+      if (costEl.textContent !== text) costEl.textContent = text;
+    }
     button.disabled =
       state.ended ||
       state.money < project.money ||
@@ -1817,7 +1650,7 @@ function renderMilitary() {
   );
   put("mil-readiness", `%${Math.round(mil.readiness)}`);
   put("mil-morale", `%${Math.round(mil.morale)}`);
-  put("mil-upkeep", `${upkeep.total.toFixed(1)} / gün`);
+  put("mil-upkeep", `${formatMoney(upkeep.total)} / gün`);
   put("mil-pay", int(mil.monthlyPay));
   const branch = document.getElementById("mil-branch")?.value ?? "ground";
   const count = Math.max(
@@ -1828,7 +1661,7 @@ function renderMilitary() {
     ),
   );
   const cost = Math.ceil(count * (api.RECRUIT_COST[branch] ?? 0.5));
-  put("mil-cost", `${cost} 💰`);
+  put("mil-cost", formatMoney(cost));
 }
 
 // ---- FAZ C4 — savaş cephesi paneli ---------------------------------------
@@ -2058,7 +1891,7 @@ function renderDisaster() {
     </div>
     <div class="disaster-stats">
       <span>${escapeHtml(t("disaster.deaths"))}: <strong>${report.deaths}</strong></span>
-      <span>${escapeHtml(t("disaster.damage"))}: <strong>${report.damage}₺</strong></span>
+      <span>${escapeHtml(t("disaster.damage"))}: <strong>${escapeHtml(formatMoney(report.damage))}</strong></span>
       <span>${escapeHtml(t("disaster.severity"))}: <strong>${report.severity}/3</strong></span>
     </div>
     <p class="faith-note">${escapeHtml(t("disaster.ministries"))}: <strong>${escapeHtml(
@@ -2155,4 +1988,132 @@ function renderNews() {
       </article>`,
     )
     .join("");
+}
+
+// ---- Yasa kartları -------------------------------------------------------
+function lawEffectText(option) {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const e = option.effects ?? {};
+  const parts = [];
+  if (e.money)
+    parts.push(
+      `${t("laws.fx.money")} ${formatMoney(e.money, { signed: true })}/${t("laws.fx.day")}`,
+    );
+  for (const key of ["energy", "food", "science"]) {
+    if (e[key])
+      parts.push(
+        `${t(`laws.fx.${key}`)} ${e[key] > 0 ? "+" : ""}${e[key]}/${t("laws.fx.day")}`,
+      );
+  }
+  if (e.stability)
+    parts.push(
+      `${t("laws.fx.stability")} ${e.stability > 0 ? "+" : ""}${e.stability}/10 ${t("laws.fx.days")}`,
+    );
+  return parts.length ? parts.join(" · ") : t("laws.fx.none");
+}
+
+function renderLaws() {
+  const list = document.getElementById("laws-list");
+  if (!list) return;
+  const data = globalThis.YeniUfuklarData;
+  const t = (key) => data.i18n.t(key);
+  if (!state) {
+    list.innerHTML = `<div class="leaderboard-empty">${escapeHtml(t("laws.empty"))}</div>`;
+    return;
+  }
+  data.laws.normalizeState(state);
+  const signature = `${state.day}|${state.money >= data.laws.CHANGE_COST}|${JSON.stringify(state.laws)}|${state.ended}|${t("laws.title")}|${formatMoney(1)}`;
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+  list.innerHTML = data.laws.LAWS.map((law) => {
+    const current = state.laws[law.id];
+    const wait = data.laws.daysUntilChange(state, law.id);
+    const active = data.laws.optionOf(law, current);
+    const buttons = law.options
+      .map((option) => {
+        const isCurrent = option.id === current;
+        const gate = data.laws.canChange(state, law.id, option.id);
+        const disabled = isCurrent || !gate.ok;
+        return `<button type="button" class="law-option${isCurrent ? " active" : ""}" data-law="${escapeHtml(law.id)}" data-option="${escapeHtml(option.id)}" aria-pressed="${isCurrent}" ${disabled ? "disabled" : ""} title="${escapeHtml(lawEffectText(option))}">${escapeHtml(t(`laws.${law.id}.${option.id}`))}</button>`;
+      })
+      .join("");
+    const note =
+      wait > 0
+        ? t("laws.wait").replace("{n}", String(wait))
+        : state.money < data.laws.CHANGE_COST
+          ? t("laws.noMoney")
+          : "";
+    return `<div class="law-row" data-law-row="${escapeHtml(law.id)}">
+      <div class="law-head"><span class="law-icon" aria-hidden="true">${law.icon}</span><strong>${escapeHtml(t(`laws.${law.id}`))}</strong></div>
+      <div class="law-options" role="group" aria-label="${escapeHtml(t(`laws.${law.id}`))}">${buttons}</div>
+      <small class="law-effect">${escapeHtml(lawEffectText(active))}</small>
+      <small class="law-note">${escapeHtml(note)}</small>
+    </div>`;
+  }).join("");
+}
+
+// ---- Ülke kimliği --------------------------------------------------------
+function renderIdentity() {
+  const data = globalThis.YeniUfuklarData;
+  const label = document.getElementById("identity-label");
+  const detail = document.getElementById("identity-detail");
+  if (!state || !data.laws) {
+    if (label) label.textContent = "—";
+    if (detail) detail.textContent = "";
+    return;
+  }
+  const identity = data.laws.identity(state);
+  if (label && label.textContent !== identity.label)
+    label.textContent = identity.label;
+  if (detail && detail.textContent !== identity.detail)
+    detail.textContent = identity.detail;
+  // Üst çubuktaki ülke düğmesi: başkent yerine yönetim tipi.
+  if (
+    elements.countryCapital &&
+    elements.countryCapital.textContent !== identity.label
+  )
+    elements.countryCapital.textContent = identity.label;
+  if (elements.countryPill)
+    elements.countryPill.title = `${identity.label} — ${identity.detail}`;
+}
+
+// ---- Dönüşte bekleyen kararlar ------------------------------------------
+function decisionCardsHtml() {
+  const data = globalThis.YeniUfuklarData;
+  const t = (key) => data.i18n.t(key);
+  const cards = state?.pendingDecisions ?? [];
+  if (!cards.length)
+    return `<div class="leaderboard-empty">${escapeHtml(t("decisions.empty"))}</div>`;
+  return cards
+    .map((card) => {
+      const target = card.target
+        ? card.kind === "faction"
+          ? t(`fac.${card.target}`)
+          : (countryById(card.target)?.shortName ?? card.target)
+        : "";
+      const title = t(`decisions.${card.kind}.title`).replace("{x}", target);
+      const detail = t(`decisions.${card.kind}.detail`).replace("{x}", target);
+      const choices = data.returnDecisions
+        .choicesFor(card)
+        .map((choice) => {
+          const ok = data.returnDecisions.canChoose(state, card, choice);
+          const cost = choice.money
+            ? ` · ${formatMoney(choice.money, { signed: true })}`
+            : "";
+          return `<button type="button" class="ghost-button decision-choice" data-card="${escapeHtml(card.id)}" data-choice="${escapeHtml(choice.id)}" ${ok ? "" : "disabled"}>${escapeHtml(t(`decisions.${card.kind}.${choice.id}`))}${escapeHtml(cost)}</button>`;
+        })
+        .join("");
+      return `<article class="decision-card"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p><div class="decision-choices">${choices}</div></article>`;
+    })
+    .join("");
+}
+
+function renderDecisions() {
+  const list = document.getElementById("decisions-list");
+  const count = document.getElementById("decisions-count");
+  const html = decisionCardsHtml();
+  if (list && list.innerHTML !== html) list.innerHTML = html;
+  if (count) count.textContent = String(state?.pendingDecisions?.length ?? 0);
+  const dialogList = document.getElementById("return-list");
+  if (dialogList && dialogList.innerHTML !== html) dialogList.innerHTML = html;
 }

@@ -10,7 +10,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "../..");
-const dataFiles = ["src/core/i18n.js", "src/core/factions.js"];
+const dataFiles = [
+  "src/core/i18n.js",
+  "src/core/factions.js",
+  "src/core/ministers.js",
+];
 
 function readProjectFile(file) {
   return fs.readFileSync(path.join(root, file), "utf8");
@@ -49,7 +53,6 @@ test("eşikler ve hizip listesi tanımlı", () => {
   assert.equal(F.BONUS_THRESHOLD, 70);
   assert.equal(F.STRIKE_THRESHOLD, 30);
   assert.equal(F.CRISIS_THRESHOLD, 10);
-  assert.equal(F.MINISTER_INTERVAL, 30);
   assert.equal(F.FACTIONS.length, 4);
   for (const { id, icon } of F.FACTIONS) {
     assert.ok(typeof icon === "string" && icon.length > 0, `ikon yok: ${id}`);
@@ -65,7 +68,7 @@ test("normalizeState eksik hizipleri 50'ye tamamlar", () => {
     ordu: 50,
     aydinlar: 50,
   });
-  assert.equal(out.ministerDay, 0);
+  assert.equal(out.ministerDay, undefined);
   // Sınırlar uygulanır
   assert.equal(
     F.normalizeState({ factions: { sanayiciler: 400, ordu: -20 } }).factions
@@ -190,33 +193,24 @@ test("advance grev eşiğinde grev üretir", () => {
   assert.equal(out[0].faction, "ciftciler");
 });
 
-test("canAppoint / appoint bekleme kuralına uyar", () => {
-  const state = freshState({ day: 10, ministerDay: 0 });
-  assert.equal(F.canAppoint(state), false); // 10 < 30
-  const ready = freshState({ day: 31, ministerDay: 0 });
-  assert.equal(F.canAppoint(ready), true);
-
-  const ok = F.appoint(ready, "ordu");
-  assert.equal(ok.ok, true);
-  assert.ok(ok.toast.length > 0);
-  assert.equal(ready.factions.ordu, 65);
-  assert.equal(ready.factions.sanayiciler, 47);
-  assert.equal(ready.ministerDay, 31);
-  // Aynı gün ikinci atama engellenir
-  assert.equal(F.canAppoint(ready), false);
-  const again = F.appoint(ready, "ordu");
-  assert.equal(again.ok, false);
-  assert.equal(again.error, data.i18n.t("fac.errCooldown"));
-});
-
-test("appoint geçersiz hedef ve biten oyunu reddeder", () => {
-  const state = freshState({ day: 40 });
-  const bad = F.appoint(state, "yok-hizip");
-  assert.equal(bad.ok, false);
-  assert.equal(bad.error, data.i18n.t("fac.errTarget"));
-
-  const ended = freshState({ day: 40, ended: true });
-  const done = F.appoint(ended, "ordu");
-  assert.equal(done.ok, false);
-  assert.equal(done.error, data.i18n.t("fac.errEnded"));
+test("tek bakan sistemi: kabine ataması bağlı hizbi memnun eder", () => {
+  // Eski ayrı "hizibe bakan ata" sistemi kaldırıldı.
+  assert.equal(F.canAppoint, undefined);
+  assert.equal(F.appoint, undefined);
+  const state = freshState({ day: 5 });
+  assert.equal(F.applyAppointment(state, "savunma"), "ordu");
+  assert.equal(state.factions.ordu, 50 + F.APPOINT_GAIN);
+  assert.equal(state.factions.sanayiciler, 50 - F.APPOINT_LOSS);
+  assert.equal(F.applyAppointment(state, "tarim"), "ciftciler");
+  assert.equal(state.factions.ciftciler, 50 - F.APPOINT_LOSS + F.APPOINT_GAIN);
+  // Bilinmeyen bakanlık hiçbir şeyi değiştirmez
+  const before = JSON.stringify(state.factions);
+  assert.equal(F.applyAppointment(state, "yok"), null);
+  assert.equal(JSON.stringify(state.factions), before);
+  // 12 bakanlığın hepsi bir hizbe bağlı
+  for (const ministry of data.ministers.MINISTRIES)
+    assert.ok(
+      F.MINISTRY_FACTION[ministry.id],
+      `bağsız bakanlık: ${ministry.id}`,
+    );
 });

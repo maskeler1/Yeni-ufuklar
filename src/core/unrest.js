@@ -129,7 +129,7 @@
       icon: "🏛",
       weight: (state) => clamp((300 - (state.money ?? 0)) / 300, 0, 1),
       cause: (state) =>
-        `Hazine ${r0(state.money ?? 0)}₺; kamu maaşları zamanında ödenemiyor.`,
+        `Hazine ${data.currency?.format(state, state.money ?? 0) ?? r0(state.money ?? 0)}; kamu maaşları zamanında ödenemiyor.`,
       demands: "Maaş ödemesi ve personel güvencesi",
     },
     {

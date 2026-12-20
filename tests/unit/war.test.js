@@ -173,7 +173,7 @@ test("saldırı sonucu kayıt doğrulamasının sınırlarını bozmaz", () => {
   assert.equal(data.validateSave(withAttack), true);
 
   const badDay = structuredClone(saved);
-  badDay.state.diplomacy[0].lastAttackDay = 999;
+  badDay.state.diplomacy[0].lastAttackDay = data.config.ENDLESS_DAY_CAP + 1;
   assert.equal(data.validateSave(badDay), false);
 
   const notInt = structuredClone(saved);

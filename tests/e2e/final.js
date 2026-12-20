@@ -119,7 +119,8 @@ const fixtureSaveRaw = fs.readFileSync(
   // ---- Eski kayıt (v1) ve imzasız modern kayıt ----
   const legacyFlow = await page.evaluate(async (fixtureRaw) => {
     const preRaw = localStorage.getItem("yeni-ufuklar-save-v1-slot-1");
-    // a) Eski (imzasız, modesuz) kayıt → challenge olarak yüklenir + imzalanır
+    // a) Eski (imzasız, modesuz) kayıt → sonsuz modda yüklenir + imzalanır
+    //    (challenge modu kaldırıldı; eski kayıtlar sonsuz oyuna geçer)
     localStorage.setItem("yeni-ufuklar-save-v1-slot-1", fixtureRaw);
     await loadGame();
     const legacySaved = JSON.parse(
@@ -159,8 +160,8 @@ const fixtureSaveRaw = fs.readFileSync(
     };
   }, fixtureSaveRaw);
   add(
-    "Eski kayıt challenge olarak yüklenip yeniden imzalanıyor",
-    legacyFlow.legacy.mode === "challenge" &&
+    "Eski kayıt sonsuz modda yüklenip yeniden imzalanıyor",
+    legacyFlow.legacy.mode === "endless" &&
       legacyFlow.legacy.signed === true &&
       legacyFlow.legacy.day >= 1,
     JSON.stringify(legacyFlow.legacy),
@@ -188,15 +189,15 @@ const fixtureSaveRaw = fs.readFileSync(
       return Boolean(el) && el.offsetParent !== null;
     };
     // Yeni masaüstü düzeninde aynı anda yalnızca açık grup görünür.
-    // Altı grup sırayla açılıp o gruba ait panellerin göründüğü doğrulanır.
+    // Yedi grup (Harita ilk) sırayla açılıp o gruba ait panellerin göründüğü doğrulanır.
     const groupAudit = {};
     let historyVisible = false;
     for (const btn of document.querySelectorAll(".side-tab")) {
       if (!btn.classList.contains("active")) btn.click();
       const active = btn.dataset.tab;
-      const shown = [
-        ...document.querySelectorAll(".side-column .panel[data-group]"),
-      ].filter((panel) => panel.offsetParent !== null);
+      const shown = [...document.querySelectorAll(".stage > [data-group]")]
+        .filter((panel) => panel.id !== "tutorial-panel")
+        .filter((panel) => panel.offsetParent !== null);
       groupAudit[active] =
         shown.length > 0 &&
         shown.every((panel) => panel.dataset.group === active);
@@ -213,7 +214,7 @@ const fixtureSaveRaw = fs.readFileSync(
       ".advisor-panel",
       ".achievements-panel",
       ".military-panel",
-      ".news-panel",
+      ".news-card",
       "#war-panel",
     ].every((sel) => document.querySelector(sel) !== null);
 
@@ -228,7 +229,7 @@ const fixtureSaveRaw = fs.readFileSync(
       shortcutHint: visible(".shortcut-hint"),
       panelsInDom,
       allGroupsOk:
-        Object.keys(groupAudit).length === 6 &&
+        Object.keys(groupAudit).length === 7 &&
         Object.values(groupAudit).every(Boolean),
       historyPanel: historyVisible,
       muteVisible: visible("#mute-button"),
@@ -253,7 +254,7 @@ const fixtureSaveRaw = fs.readFileSync(
     ui.version,
   );
   add(
-    "Altı grup açıldığında kendi panelleri görünür (kısayol + paneller DOM'da)",
+    "Yedi grup açıldığında kendi panelleri görünür (kısayol + paneller DOM'da)",
     ui.shortcutHint === true &&
       ui.panelsInDom === true &&
       ui.allGroupsOk === true &&
@@ -340,6 +341,7 @@ const fixtureSaveRaw = fs.readFileSync(
     research: globalThis.YeniUfuklarData.researchTopics.length,
     achievements: globalThis.YeniUfuklarData.achievements.length,
     leaderboardRows: document.querySelectorAll(".leader-row").length,
+    diplomacyCards: document.querySelectorAll(".diplomacy-card").length,
     saveValid: globalThis.YeniUfuklarData.validateSave(
       JSON.parse(localStorage.getItem("yeni-ufuklar-save-v1-slot-1")),
     ),
@@ -353,9 +355,9 @@ const fixtureSaveRaw = fs.readFileSync(
     JSON.stringify(integrity),
   );
   add(
-    "Liderlik tablosu 6 ülke",
-    integrity.leaderboardRows === 6,
-    `=${integrity.leaderboardRows}`,
+    "Sıralama tablosu yok, diplomaside 5 ülke kartı var",
+    integrity.leaderboardRows === 0 && integrity.diplomacyCards === 5,
+    `sıra=${integrity.leaderboardRows}, kart=${integrity.diplomacyCards}`,
   );
   add("Kayıt dosyası doğrulamadan geçiyor", integrity.saveValid === true);
 

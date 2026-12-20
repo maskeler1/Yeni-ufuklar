@@ -92,8 +92,8 @@
         countryId: disaster.countryId,
         text:
           langOf() === "en"
-            ? `${disaster.title} in ${disaster.city}: ${disaster.deaths} deaths, damage ${disaster.damage}.`
-            : `${disaster.city} bölgesinde ${disaster.title}: ${disaster.deaths} ölü, ${disaster.damage}₺ hasar.`,
+            ? `${disaster.title} in ${disaster.city}: ${disaster.deaths} deaths, damage ${data.currency?.format(state, disaster.damage) ?? disaster.damage}.`
+            : `${disaster.city} bölgesinde ${disaster.title}: ${disaster.deaths} ölü, ${data.currency?.format(state, disaster.damage) ?? disaster.damage} hasar.`,
       });
     }
 
@@ -169,8 +169,8 @@
         countryId: state.countryId,
         text:
           langOf() === "en"
-            ? `Treasury at ${Math.round(state.money)}.`
-            : `Hazine ${Math.round(state.money)}₺.`,
+            ? `Treasury at ${data.currency?.format(state, state.money) ?? Math.round(state.money)}.`
+            : `Hazine ${data.currency?.format(state, state.money) ?? Math.round(state.money)}.`,
       });
     }
 

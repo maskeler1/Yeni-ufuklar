@@ -18,7 +18,8 @@ test("madde5 · hız seçeneği1×/2×/3×/4×", () => {
     ...html.matchAll(/<option value="(\d+)">\d+×<\/option>/g),
   ].map((m) => m[1]);
   assert.deepEqual(options, ["1", "2", "3", "4"]);
-  assert.match(html, /id="skip-event-button"/);
+  // "Sonraki olaya atla" kaldırıldı: olaylar zaten kendiliğinden gelir.
+  assert.doesNotMatch(html, /id="skip-event-button"/);
 });
 
 test("madde5 · kayıt3×/4× hızı geri yükler (eski1×/2× kayıt aynen)", () => {
@@ -28,16 +29,9 @@ test("madde5 · kayıt3×/4× hızı geri yükler (eski1×/2× kayıt aynen)", (
   );
 });
 
-test("madde5 · 'sonraki olaya atla' güvenli sınırlarla çalışıyor", () => {
-  assert.match(actions, /const SKIP_EVENT_MAX_DAYS = 8/);
-  assert.match(actions, /function skipToNextEvent\(\)/);
-  assert.match(actions, /if \(!state \|\| state\.ended\)/);
-  assert.match(actions, /if \(state\.paused\)/);
-  assert.match(actions, /document\.querySelector\("dialog\[open\]"\)/);
-  assert.match(
-    actions,
-    /document\s*\n?\s*\.getElementById\("skip-event-button"\)\s*\n?\s*\?\.addEventListener\("click", skipToNextEvent\)/,
-  );
+test("'sonraki olaya atla' kaldırıldı", () => {
+  assert.doesNotMatch(actions, /SKIP_EVENT_MAX_DAYS/);
+  assert.doesNotMatch(actions, /function skipToNextEvent\(\)/);
 });
 
 test("madde5 · kayıt doğrulaması3×/4× hızı kabul eder", () => {
@@ -59,16 +53,14 @@ test("madde5 · hız kısayolları1/2 olarak korunur (çakışma yok)", () => {
   );
 });
 
-test("madde5 · i18n anahtarları TR ve EN'de var", () => {
-  for (const key of [
-    "action.skipEvent",
-    "speed.skipped",
-    "speed.skipBlocked",
-  ]) {
+test("madde5 · hız i18n anahtarları TR ve EN'de var, atla metinleri kalktı", () => {
+  for (const key of ["speed.label", "speed.aria"]) {
     assert.equal(
       (i18n.match(new RegExp(`"${key}"`, "g")) || []).length,
       2,
       key,
     );
   }
+  for (const key of ["action.skipEvent", "speed.skipped", "speed.skipBlocked"])
+    assert.equal(i18n.includes(`"${key}"`), false, key);
 });
