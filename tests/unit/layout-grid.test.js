@@ -9,8 +9,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "../..");
-const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
-const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+// Windows checkout CRLF getirir; çok satırlı kalıplar için LF'ye indir.
+const css = fs
+  .readFileSync(path.join(root, "styles.css"), "utf8")
+  .replace(/\r\n/g, "\n");
+const html = fs
+  .readFileSync(path.join(root, "index.html"), "utf8")
+  .replace(/\r\n/g, "\n");
 
 function block(source, open) {
   const start = source.indexOf(open);

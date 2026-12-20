@@ -31,6 +31,17 @@ const fixture = JSON.parse(
   const results = [];
   const add = (name, ok, detail) =>
     results.push({ name, ok: Boolean(ok), detail });
+  // 0.6: Kaydet/Yükle tek Menü'nün içinde. Oyuna dönüşte açılan "bekleyen
+  // kararlar" penceresi önce kapatılır, sonra menü açılıp düğmeye basılır.
+  const clickMenu = async (selector) => {
+    await page.evaluate(() => {
+      const dialog = document.getElementById("return-dialog");
+      if (dialog?.open) dialog.close();
+      const panel = document.getElementById("tools-panel");
+      if (panel?.hidden) document.getElementById("tools-button").click();
+    });
+    await page.click(selector);
+  };
 
   const SAVE_KEY = "yeni-ufuklar-save-v1";
   const LEGACY_SLOT = `${SAVE_KEY}-slot-2`;
@@ -79,7 +90,7 @@ const fixture = JSON.parse(
   );
 
   // ---- 2. Kaydı yükle ----
-  await page.click("#load-button");
+  await clickMenu("#load-button");
   await page.waitForTimeout(500);
 
   const loaded = await page.evaluate(() => ({
@@ -188,7 +199,7 @@ const fixture = JSON.parse(
   );
 
   // ---- 3. Yeni kayıt oluştur (imzalı v3) ----
-  await page.click("#save-button");
+  await clickMenu("#save-button");
   await page.waitForTimeout(400);
 
   const afterSave = await page.evaluate(
@@ -229,7 +240,7 @@ const fixture = JSON.parse(
   // ---- 4. Kapat → aç → yeniden yükle ----
   await page.reload({ waitUntil: "load" });
   await page.waitForTimeout(500);
-  await page.click("#load-button");
+  await clickMenu("#load-button");
   await page.waitForTimeout(500);
 
   const reloaded = await page.evaluate(() => ({
@@ -260,7 +271,7 @@ const fixture = JSON.parse(
   );
   await page.reload({ waitUntil: "load" });
   await page.waitForTimeout(500);
-  await page.click("#load-button");
+  await clickMenu("#load-button");
   await page.waitForTimeout(500);
 
   const corrupted = await page.evaluate(() => ({

@@ -125,6 +125,10 @@ const { openGame, report } = require("./harness");
     };
     // Oyun kapalıyken ilerleme olmaz → devam ettir.
     state.paused = false;
+    // Bu kontrol günlük döngüyü ölçer, yenilgiyi değil: kendi başına akan
+    // 30 günde rastgele isyan/iflas (ana dalda da ~%8) oyunu bitirip testi
+    // düşürüyordu. Yenilgisiz moda geçilir; tüm günlük sistemler yine çalışır.
+    state.mode = "sandbox";
     for (let i = 0; i < 30; i++) D ? advanceDay() : null;
     const snap1 = {
       money: state.money,
