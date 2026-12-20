@@ -45,10 +45,10 @@ test("ui-feedback · bekleyen kararlar ve görülmemiş uyarılar sayılır", ()
   const fb = loadFeedback();
   const counts = (...args) => ({ ...fb.tabCounts(...args) });
   assert.deepEqual(counts(null, 0, 0), { devlet: 0, kayitlar: 0 });
-  assert.deepEqual(
-    counts({ pendingDecisions: [{}, {}] }, 5, 2),
-    { devlet: 2, kayitlar: 3 },
-  );
+  assert.deepEqual(counts({ pendingDecisions: [{}, {}] }, 5, 2), {
+    devlet: 2,
+    kayitlar: 3,
+  });
   // Görülen sayı toplamdan büyükse (geçmiş silindi) eksiye düşmez.
   assert.deepEqual(counts({}, 1, 4), { devlet: 0, kayitlar: 0 });
 });
@@ -74,20 +74,37 @@ test("görünüm · katmanlı yüzeyler ve altın yalnız önemli yerde", () => 
   // Eski altın vurgu (255, 200, 87) artık kullanılmıyor.
   assert.doesNotMatch(css, /rgba\(255, 200, 87,/);
   // Altın kullanılan yerler: hazine, ana düğme, seçili sekme simgesi, oyuncu ülkesi.
-  assert.match(css, /\.money-card \.resource-value \{ color: var\(--gold-text\); \}/);
-  assert.match(css, /:is\(\.start-button, #tax-apply\) \{[^}]*background: var\(--gold\);/);
-  assert.match(css, /\.side-tab\.active \.side-tab-icon \{ color: var\(--gold\); \}/);
+  assert.match(
+    css,
+    /\.money-card \.resource-value \{ color: var\(--gold-text\); \}/,
+  );
+  assert.match(
+    css,
+    /:is\(\.start-button, #tax-apply\) \{[^}]*background: var\(--gold\);/,
+  );
+  assert.match(
+    css,
+    /\.side-tab\.active \.side-tab-icon \{ color: var\(--gold\); \}/,
+  );
   assert.match(css, /\.wc\.home \{ fill: var\(--gold\);/);
   // Rozet sayısı CSS ile çizilir (sekme metni değişmez).
-  assert.match(css, /\.side-tab\[data-count\]::after \{[^}]*content: attr\(data-count\);/);
+  assert.match(
+    css,
+    /\.side-tab\[data-count\]::after \{[^}]*content: attr\(data-count\);/,
+  );
 });
 
 test("görünüm · 7–9 px yazı kalmadı, geri bildirim hareket azaltmada kapalı", () => {
   const css = read("styles.css");
   assert.doesNotMatch(css, /font-size: [6-9]px/);
-  const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  const reduced = css.slice(
+    css.lastIndexOf("@media (prefers-reduced-motion: reduce)"),
+  );
   assert.match(reduced, /\.top-resource\.bump-up/);
   assert.match(reduced, /\.project-card\.just-bought/);
   assert.match(reduced, /animation: none;/);
-  assert.match(css, /@media \(min-width: 1281px\) \{\s*\.dashboard \{ grid-template-columns: 196px minmax\(0, 1fr\) 320px; \}/);
+  assert.match(
+    css,
+    /@media \(min-width: 1281px\) \{\s*\.dashboard \{ grid-template-columns: 196px minmax\(0, 1fr\) 320px; \}/,
+  );
 });

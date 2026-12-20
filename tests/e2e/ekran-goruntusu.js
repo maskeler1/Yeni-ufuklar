@@ -74,7 +74,11 @@ const OUT = path.join(__dirname, "../../screenshots");
   const dossier = await page.evaluate(
     () => document.querySelector(".map-country-card strong")?.textContent,
   );
-  add("Uzun ülke adı bilgi kartında", /Orta Afrika/.test(dossier || ""), dossier);
+  add(
+    "Uzun ülke adı bilgi kartında",
+    /Orta Afrika/.test(dossier || ""),
+    dossier,
+  );
   await shot("masaustu-01-harita");
   await layoutChecks("Masaüstü");
 
@@ -105,16 +109,18 @@ const OUT = path.join(__dirname, "../../screenshots");
     ui.devletCount !== "" && ui.tabText === "Devlet",
     JSON.stringify(ui),
   );
-  add("Hazine değeri altın", ui.moneyColor === "rgb(245, 198, 97)", ui.moneyColor);
+  add(
+    "Hazine değeri altın",
+    ui.moneyColor === "rgb(245, 198, 97)",
+    ui.moneyColor,
+  );
   add("Kart zemini sayfa zemininden farklı", ui.panelBg !== ui.bodyBg);
 
   // Değer artınca kaynak kartı kısa bir işaret alır.
   const bump = await page.evaluate(() => {
     state.money += 50_000;
     render();
-    return document
-      .querySelector(".money-card")
-      .classList.contains("bump-up");
+    return document.querySelector(".money-card").classList.contains("bump-up");
   });
   add("Hazine artınca kart işaretlenir", bump);
 

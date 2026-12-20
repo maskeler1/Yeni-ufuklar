@@ -2949,7 +2949,8 @@ h1 {
 :root:not([data-theme="light"]) .panel:hover { border-color: var(--line-strong); }
 :root:not([data-theme="light"]) .resource-card::before,
 :root:not([data-theme="light"]) .resource-card::after { display: none; }
-.eyebrow, .season-label { color: var(--faint); letter-spacing: .08em; }
+:root:not([data-theme="light"]) :is(.eyebrow, .season-label) { color: var(--faint); }
+.eyebrow, .season-label { letter-spacing: .08em; }
 .panel-heading h2 { font-size: 17px; }
 .panel-intro { font-size: 12px; line-height: 1.5; }
 
@@ -3044,7 +3045,7 @@ h1 {
   padding: 0 5px;
   box-sizing: border-box;
   border-radius: 9px;
-  background: var(--orange);
+  background: #f2a65a;
   color: #1a1206;
   content: attr(data-count);
   font: 700 11px/18px var(--font);
@@ -3115,12 +3116,13 @@ h1 {
 .news-item { padding: 9px 10px; font-size: 12px; }
 .news-item[data-category] { border-left-width: 1px; }
 :root:not([data-theme="light"]) .news-item[data-category] { border-left-color: var(--line-card); }
-.news-cat { padding: 1px 7px; border-radius: 6px; background: rgba(106, 168, 240, .14); }
-.news-item[data-category="savas"] .news-cat { background: rgba(242, 139, 130, .16); color: #f28b82; }
-.news-item[data-category="dogal"] .news-cat { background: rgba(242, 166, 90, .16); color: #f2a65a; }
-.news-item[data-category="ekonomi"] .news-cat { background: rgba(91, 208, 138, .16); color: #5bd08a; }
-.news-item[data-category="ic"] .news-cat { background: rgba(242, 166, 90, .16); color: #f2a65a; }
-.news-item[data-category="kultur"] .news-cat { background: rgba(183, 160, 245, .16); color: #b7a0f5; }
+.news-cat { padding: 1px 7px; border-radius: 6px; }
+:root:not([data-theme="light"]) .news-cat { background: rgba(106, 168, 240, .14); }
+:root:not([data-theme="light"]) .news-item[data-category="savas"] .news-cat { background: rgba(242, 139, 130, .16); color: #f28b82; }
+:root:not([data-theme="light"]) .news-item[data-category="dogal"] .news-cat { background: rgba(242, 166, 90, .16); color: #f2a65a; }
+:root:not([data-theme="light"]) .news-item[data-category="ekonomi"] .news-cat { background: rgba(91, 208, 138, .16); color: #5bd08a; }
+:root:not([data-theme="light"]) .news-item[data-category="ic"] .news-cat { background: rgba(242, 166, 90, .16); color: #f2a65a; }
+:root:not([data-theme="light"]) .news-item[data-category="kultur"] .news-cat { background: rgba(183, 160, 245, .16); color: #b7a0f5; }
 :root:not([data-theme="light"]) .news-country { color: var(--text); }
 .news-text { font-size: 12px; }
 
