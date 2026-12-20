@@ -323,8 +323,10 @@ const fixtureSaveRaw = fs.readFileSync(
     `${perf.saveBytes} bayt`,
   );
   add(
-    "DOM makul boyutta (<2000 düğüm)",
-    perf.domNodes < 2000,
+    // 0.7.0: Ekonomi grubuna merkez bankası, ürün ticareti ve piyasalar
+    // panelleri eklendi; bütçe 2000'den 2050'ye çıktı.
+    "DOM makul boyutta (<2050 düğüm)",
+    perf.domNodes < 2050,
     `=${perf.domNodes}`,
   );
   add(

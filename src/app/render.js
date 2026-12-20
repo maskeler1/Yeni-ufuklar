@@ -2238,9 +2238,27 @@ function renderInflationCard() {
   }
 }
 
+// Ekonomi panelleri yalnız Ekonomi grubu açıkken çizilir; diğer gruplarda
+// içerikleri boşaltılır (DOM küçük kalsın, render hızlı kalsın).
+function economyPanelsVisible() {
+  return typeof activeSideTab !== "string" || activeSideTab === "ekonomi";
+}
+
+function clearEconomyNode(node) {
+  if (!node || !node.firstChild) return;
+  node.replaceChildren();
+  delete node.dataset.signature;
+  delete node.dataset.html;
+}
+
 function renderCentralBank() {
   const body = document.getElementById("bank-ledger-body");
   if (!body || !state) return;
+  if (!economyPanelsVisible()) {
+    for (const id of ["bank-ledger-body", "bank-stats", "bank-reserve-list"])
+      clearEconomyNode(document.getElementById(id));
+    return;
+  }
   const data = globalThis.YeniUfuklarData;
   const bank = data.centralBank;
   if (!bank) return;
@@ -2267,13 +2285,8 @@ function renderCentralBank() {
         );
       }
     };
-    rows.push(
-      `<tr class="bank-section"><th scope="rowgroup" colspan="3">${escapeHtml(t("bank.income"))}</th></tr>`,
-    );
+    // Önce gelirler, sonra giderler; tutarlar işaretli (+/−) ve renkli.
     addRows("income", bank.INCOME);
-    rows.push(
-      `<tr class="bank-section"><th scope="rowgroup" colspan="3">${escapeHtml(t("bank.expense"))}</th></tr>`,
-    );
     addRows("expense", bank.EXPENSE);
     rows.push(
       `<tr class="bank-net"><th scope="row">${escapeHtml(t("bank.net"))}</th><td>${escapeHtml(formatMoney(summary.daily.net, { signed: true }))}</td><td>${escapeHtml(formatMoney(summary.monthly.net, { signed: true }))}</td></tr>`,
@@ -2297,11 +2310,9 @@ function renderCentralBank() {
       [t("bank.printedTotal"), formatMoney(summary.printed)],
       [t("bank.reserveValue"), formatMoney(summary.reserveValue)],
     ];
+    // dt/dd çiftleri ızgarada sütun sütun dizilir (sarmalayıcı öğe yok).
     const html = cells
-      .map(
-        ([k, v]) =>
-          `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`,
-      )
+      .map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`)
       .join("");
     const wrapped = `<dl>${html}</dl>`;
     if (stats.innerHTML !== wrapped) stats.innerHTML = wrapped;
@@ -2325,13 +2336,6 @@ function renderCentralBank() {
     const button = document.getElementById("bank-print-button");
     if (button) button.disabled = Boolean(state.ended);
   }
-  const reserveAmount = document.getElementById("bank-reserve-amount");
-  if (reserveAmount) {
-    for (const option of reserveAmount.options) {
-      const label = formatMoney(Number(option.value));
-      if (option.textContent !== label) option.textContent = label;
-    }
-  }
   const list = document.getElementById("bank-reserve-list");
   if (list) {
     const r = summary.reserves;
@@ -2352,19 +2356,22 @@ function renderCentralBank() {
         r.eur * (data.markets?.price?.(state, "eurusd") ?? 1.08),
       ],
     ];
-    const html = items
-      .map(
-        ([name, qty, value]) =>
-          `<div class="bank-reserve"><span>${escapeHtml(name)}</span><span>${escapeHtml(qty)}</span><strong>${escapeHtml(formatMoney(value))}</strong></div>`,
-      )
-      .join("");
-    if (list.innerHTML !== html) list.innerHTML = html;
+    // Tek satır: "Altın 12,3 ons (₺…) · Dolar $0 (₺0) · Euro €0 (₺0)".
+    const text = items
+      .map(([name, qty, value]) => `${name} ${qty} (${formatMoney(value)})`)
+      .join(" · ");
+    if (list.textContent !== text) list.textContent = text;
   }
 }
 
 function renderGoods() {
   const body = document.getElementById("goods-body");
   if (!body || !state) return;
+  if (!economyPanelsVisible()) {
+    clearEconomyNode(body);
+    clearEconomyNode(document.getElementById("goods-seller"));
+    return;
+  }
   const data = globalThis.YeniUfuklarData;
   const goods = data.goods;
   if (!goods) return;
@@ -2386,7 +2393,7 @@ function renderGoods() {
           row.shortageDays > 0 ||
           (Number.isFinite(row.days) && row.days < goods.TARGET_DAYS);
         const netText = `${row.net > 0 ? "+" : ""}${n1(row.net)}`;
-        return `<tr class="${low ? "goods-low" : ""}"><th scope="row">${escapeHtml(row.icon)} ${escapeHtml(i18n.pick(row.name))}</th><td>${escapeHtml(n1(row.stock))} <small>(${escapeHtml(String(days))} ${escapeHtml(i18n.t("goods.days"))})</small></td><td class="${row.net < 0 ? "negative" : "positive"}">${escapeHtml(netText)}</td><td>${escapeHtml(formatMoney(row.price))}</td><td><input type="checkbox" class="goods-auto" data-good="${escapeHtml(row.id)}" ${row.auto ? "checked" : ""} ${state.ended ? "disabled" : ""} aria-label="${escapeHtml(i18n.t("goods.autoAria").replace("{g}", i18n.pick(row.name)))}" /></td></tr>`;
+        return `<tr class="${low ? "goods-low" : ""}"><th scope="row">${escapeHtml(row.icon)} ${escapeHtml(i18n.pick(row.name))}</th><td>${escapeHtml(`${n1(row.stock)} (${days} ${i18n.t("goods.days")})`)}</td><td class="${row.net < 0 ? "negative" : "positive"}">${escapeHtml(netText)}</td><td>${escapeHtml(formatMoney(row.price))}</td><td><input type="checkbox" class="goods-auto" data-good="${escapeHtml(row.id)}" ${row.auto ? "checked" : ""} ${state.ended ? "disabled" : ""} aria-label="${escapeHtml(i18n.t("goods.autoAria").replace("{g}", i18n.pick(row.name)))}" /></td></tr>`;
       })
       .join("");
   }
@@ -2441,6 +2448,7 @@ function renderGoods() {
 function renderMarkets() {
   const list = document.getElementById("market-list");
   if (!list || !state) return;
+  if (!economyPanelsVisible()) return clearEconomyNode(list);
   const data = globalThis.YeniUfuklarData;
   const markets = data.markets;
   if (!markets) return;
@@ -2471,7 +2479,7 @@ function renderMarkets() {
       const day = markets.dayChange(state, id);
       const month = markets.monthChange(state, id);
       const tone = day > 0.0005 ? "positive" : day < -0.0005 ? "negative" : "";
-      return `<div class="market-row"><span class="market-name">${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong><span class="market-change ${tone}" title="${escapeHtml(t("mkt.day"))}">${escapeHtml(signedPct(day))}</span><small>${escapeHtml(t("mkt.month"))} ${escapeHtml(signedPct(month))}</small></div>`;
+      return `<div class="market-row"><span class="market-name">${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong><span class="market-change ${tone}" title="${escapeHtml(t("mkt.day"))}">${escapeHtml(`${signedPct(day)} · ${t("mkt.month")} ${signedPct(month)}`)}</span></div>`;
     })
     .join("");
   if (list.innerHTML !== html) list.innerHTML = html;

@@ -2866,6 +2866,12 @@ function setSideTab(tab, options = {}) {
   } else if (next === "ekonomi") {
     if (typeof renderHistory === "function") renderHistory();
   }
+  // Ekonomi panelleri yalnız açıkken çizilir; grup değişince güncellenir.
+  if (state && typeof renderCentralBank === "function") {
+    renderCentralBank();
+    renderGoods();
+    renderMarkets();
+  }
 
   if (persist) writeSavedPanelGroup(next);
 }
@@ -3402,7 +3408,8 @@ function changeReserve(direction) {
   const bank = globalThis.YeniUfuklarData.centralBank;
   if (!bank || !state || state.ended) return;
   const asset = document.getElementById("bank-reserve-asset").value;
-  const amount = Number(document.getElementById("bank-reserve-amount").value);
+  // Para basma ve rezerv işlemleri aynı tutar seçicisini kullanır.
+  const amount = Number(document.getElementById("bank-print-amount").value);
   const result = bank.tradeReserve(state, asset, direction * amount);
   const name = globalThis.YeniUfuklarData.i18n.t(`bank.${asset}`);
   if (!result.ok)

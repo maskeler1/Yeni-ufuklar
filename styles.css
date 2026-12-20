@@ -3215,16 +3215,16 @@ h1 {
 /* ---- 1. aşama: merkez bankası, ürün ticareti, piyasalar ---------------- */
 .bank-stats dl {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 2px;
   margin: 0 0 12px;
-}
-.bank-stats dl > div {
+  padding: 8px 10px;
   background: var(--surface-2, var(--panel-raised));
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 8px 10px;
-  min-width: 0;
 }
 .bank-stats dt {
   color: var(--muted);
@@ -3232,7 +3232,7 @@ h1 {
   letter-spacing: .02em;
 }
 .bank-stats dd {
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--text);
   font-weight: 600;
   font-size: 14px;
@@ -3272,14 +3272,6 @@ h1 {
   font-weight: 600;
   font-size: 11px;
 }
-.bank-ledger .bank-section th {
-  text-align: left;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  padding-top: 9px;
-}
 .bank-ledger .bank-income td { color: var(--green); }
 .bank-ledger .bank-expense td { color: var(--red); }
 :root:not([data-theme="light"]) .bank-ledger .bank-income td { color: var(--up); }
@@ -3311,15 +3303,8 @@ h1 {
 }
 .bank-reserve-list {
   flex-basis: 100%;
-  display: grid;
-  gap: 4px;
-}
-.bank-reserve {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 8px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  line-height: 1.5;
 }
 .bank-note {
   color: var(--muted);
@@ -3328,7 +3313,6 @@ h1 {
   margin: 0;
 }
 .goods-table .goods-low th { color: var(--amber); }
-.goods-table small { color: var(--muted); }
 .goods-trade #goods-seller { flex: 1 1 220px; }
 .market-list {
   display: grid;
@@ -3338,7 +3322,6 @@ h1 {
 .market-row {
   display: grid;
   grid-template-columns: minmax(90px, 1fr) auto auto;
-  grid-template-areas: "name value change" "name month month";
   column-gap: 10px;
   align-items: baseline;
   padding: 8px 10px;
@@ -3348,10 +3331,6 @@ h1 {
   color: var(--text);
   font-size: 13px;
 }
-.market-row .market-name { grid-area: name; color: var(--muted); }
-.market-row strong { grid-area: value; text-align: right; }
-.market-row .market-change { grid-area: change; text-align: right; font-size: 12px; }
-.market-row small { grid-area: month; text-align: right; color: var(--muted); font-size: 11px; }
-@media (max-width: 600px) {
-  .bank-stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.market-row .market-name { color: var(--muted); }
+.market-row strong { text-align: right; }
+.market-row .market-change { text-align: right; font-size: 12px; }

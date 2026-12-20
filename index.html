@@ -502,7 +502,7 @@
                       </details>
                     </section>
           <section role="tabpanel" class="panel bank-panel" data-group="ekonomi" id="bank-panel" aria-labelledby="bank-title">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="bank.label">PARA POLİTİKASI</p><h2 id="bank-title" data-i18n="bank.title">Merkez Bankası</h2></div><span class="leader-icon" aria-hidden="true">⌂</span></div>
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="bank.label">PARA POLİTİKASI</p><h2 id="bank-title" data-i18n="bank.title">Merkez Bankası</h2></div></div>
             <div class="bank-stats" id="bank-stats" aria-live="polite"></div>
             <div class="bank-ledger-wrap">
               <table class="bank-ledger" id="bank-ledger">
@@ -511,7 +511,7 @@
               </table>
             </div>
             <div class="bank-row bank-print">
-              <label for="bank-print-amount" data-i18n="bank.printLabel">Para bas</label>
+              <label for="bank-print-amount" data-i18n="bank.reserveAmount">Tutar</label>
               <select id="bank-print-amount">
                 <option value="50">50</option>
                 <option value="100">100</option>
@@ -530,19 +530,13 @@
                 <option value="usd" data-i18n="bank.usd">Dolar</option>
                 <option value="eur" data-i18n="bank.eur">Euro</option>
               </select>
-              <label for="bank-reserve-amount" data-i18n="bank.reserveAmount">Tutar</label>
-              <select id="bank-reserve-amount">
-                <option value="50">50</option>
-                <option value="100">100</option>
-                <option value="250">250</option>
-              </select>
               <button type="button" class="ghost-button" id="bank-reserve-buy" data-i18n="bank.buy">Al</button>
               <button type="button" class="ghost-button" id="bank-reserve-sell" data-i18n="bank.sell">Sat</button>
             </div>
             <p class="bank-note" id="bank-note" data-i18n="bank.note">Basılan para hazineye hemen girer; karşılığında enflasyon yükselir, para değer kaybeder ve vergi gelirinin gerçek değeri erir. Rezerv kur kaybını yumuşatır.</p>
           </section>
           <section role="tabpanel" class="panel goods-panel" data-group="ekonomi" id="goods-panel" aria-labelledby="goods-title">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="goods.label">DIŞ TİCARET</p><h2 id="goods-title" data-i18n="goods.title">Ürün ticareti</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="goods.label">DIŞ TİCARET</p><h2 id="goods-title" data-i18n="goods.title">Ürün ticareti</h2></div></div>
             <div class="goods-table-wrap">
               <table class="goods-table">
                 <thead><tr><th scope="col" data-i18n="goods.col.good">Ürün</th><th scope="col" data-i18n="goods.col.stock">Stok</th><th scope="col" data-i18n="goods.col.net">Günlük</th><th scope="col" data-i18n="goods.col.price">Fiyat</th><th scope="col" data-i18n="goods.col.auto">Otomatik</th></tr></thead>
@@ -567,7 +561,7 @@
             <p class="bank-note" id="goods-note" aria-live="polite" data-i18n="goods.note">Satıcı ülke kendi stoğuna, seninle ilişkisine ve kişiliğine bakarak ne kadar satacağına karar verir. Kimse satmazsa dünya piyasası daha pahalıya satar.</p>
           </section>
           <section role="tabpanel" class="panel markets-panel" data-group="ekonomi" id="markets-panel" aria-labelledby="markets-title">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="mkt.label">PİYASALAR</p><h2 id="markets-title" data-i18n="mkt.title">Altın ve döviz</h2></div><span class="leader-icon" aria-hidden="true">◈</span></div>
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="mkt.label">PİYASALAR</p><h2 id="markets-title" data-i18n="mkt.title">Altın ve döviz</h2></div></div>
             <div class="market-list" id="market-list"></div>
             <p class="bank-note" data-i18n="mkt.note">Savaş, kriz ve afet olunca altın ve dolar yükselir; savaşta Avrupa varsa euro zayıflar.</p>
           </section>
