@@ -2138,10 +2138,11 @@ async function loadGame() {
   return showToast("Kayıt doğrulanamadı veya bozuk; yeni oyun başlat.", true);
 }
 
-function exportGame() {
-  if (!state)
-    return showToast("Dışa aktarmak için önce oyuna başlamalısın.", true);
-  const payload = JSON.stringify(
+// Madde10 — aynı imzalı yük hem dosya indirme hem de "kayıt kodu" olarak
+// kullanılır; biçim değişmez, sunucuya hiçbir şey gönderilmez.
+function buildExportPayload(pretty = true) {
+  if (!state) return null;
+  return JSON.stringify(
     globalThis.YeniUfuklarData.saveIntegrity.signPayload({
       version: 3,
       savedAt: new Date().toISOString(),
@@ -2155,8 +2156,14 @@ function exportGame() {
       telemetry: globalThis.YeniUfuklarData.telemetry?.exportLog(),
     }),
     null,
-    2,
+    pretty ? 2 : undefined,
   );
+}
+
+function exportGame() {
+  const payload = buildExportPayload();
+  if (!payload)
+    return showToast("Dışa aktarmak için önce oyuna başlamalısın.", true);
   const url = URL.createObjectURL(
     new Blob([payload], { type: "application/json" }),
   );
@@ -2168,29 +2175,93 @@ function exportGame() {
   showToast("Kayıt dosyası dışa aktarıldı.");
 }
 
-async function importGame(file) {
-  if (!file) return;
-  if (file.size > 256_000)
-    return showToast("Dosya 256 KB sınırını aşıyor.", true);
+// Madde10 — dosya ve yapıştırılan kod aynı doğrulama yolundan geçer.
+async function applySaveText(raw, origin) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (typeof raw !== "string" || !raw.trim()) {
+    showToast(i18n.t("save.codeEmpty"), true);
+    return false;
+  }
+  if (raw.length > 256_000) {
+    showToast(i18n.t("save.codeTooLong"), true);
+    return false;
+  }
   try {
-    const raw = await file.text();
     const saved = JSON.parse(raw);
     if (
       !globalThis.YeniUfuklarData.saveIntegrity.verifyPayload(saved) ||
       !globalThis.YeniUfuklarData.validateSave(saved)
     ) {
-      return showToast("Dosya geçersiz veya bu oyun sürümüyle uyumsuz.", true);
+      showToast(i18n.t("save.codeInvalid"), true);
+      return false;
     }
     await writeSave(SINGLE_SLOT, raw);
     await loadGame();
-    showToast("Kayıt içe aktarıldı.");
-  } catch (error) {
-    console.error("Kayıt içe aktarılamadı.", error);
-    showToast("Dosya okunamadı veya tarayıcı depolamasına yazılamadı.", true);
+    showToast(i18n.t("save.codeLoaded"));
+    return true;
+  } catch {
+    // Kullanıcı kodu/JSON'u bozuksa beklenen durum — yalnız uyarı göster.
+    showToast(i18n.t("save.codeInvalid"), true);
+    return false;
   } finally {
-    elements.importFile.value = "";
+    if (origin === "file") elements.importFile.value = "";
   }
 }
+
+async function importGame(file) {
+  if (!file) return;
+  // Erken uyarı: çok büyük dosyayı hiç okuma.
+  if (file.size > 256_000) {
+    showToast(globalThis.YeniUfuklarData.i18n.t("save.codeTooLong"), true);
+    elements.importFile.value = "";
+    return;
+  }
+  await applySaveText(await file.text(), "file");
+}
+
+// Madde10 — kayıt kodu: kopyala / yapıştır (sunucu yok, yerel imza aynen).
+function getSaveCodeArea() {
+  return document.getElementById("save-code-area");
+}
+
+function showSaveCode() {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  // Kod tek satır: panoya kopyalanıp yapıştırması kolay olsun.
+  const payload = buildExportPayload(false);
+  if (!payload) return showToast(i18n.t("save.codeNoGame"), true);
+  const area = getSaveCodeArea();
+  if (area) {
+    area.hidden = false;
+    area.value = payload;
+    area.focus();
+    area.select();
+  }
+  if (
+    navigator.clipboard &&
+    typeof navigator.clipboard.writeText === "function"
+  ) {
+    navigator.clipboard.writeText(payload).then(
+      () => showToast(i18n.t("save.codeCopied")),
+      () => showToast(i18n.t("save.codeShown")),
+    );
+  } else {
+    showToast(i18n.t("save.codeShown"));
+  }
+}
+
+async function loadSaveCode() {
+  const area = getSaveCodeArea();
+  const raw = area ? area.value : "";
+  const ok = await applySaveText(raw, "code");
+  if (ok && area) area.value = "";
+}
+
+document
+  .getElementById("save-code-get")
+  ?.addEventListener("click", showSaveCode);
+document.getElementById("save-code-load")?.addEventListener("click", () => {
+  void loadSaveCode();
+});
 
 // Denetim P1-1: yenilgi metinleri i18n'den okunur (TR/EN).
 const DEFEAT_KEYS = {

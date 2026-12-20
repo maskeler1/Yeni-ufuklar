@@ -824,6 +824,23 @@ h1 {
   body.side-panel-closed .dashboard { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Madde10 — kayıt kodu kutusu (Araçlar menüsü içinde) */
+.save-code-area {
+  width: 100%;
+  min-height: 74px;
+  margin-top: 6px;
+  padding: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, .28);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.save-code-area[hidden] { display: none; }
+
 /* Araçlar menüsü (Madde6): tek düğme altında toplanan eylemler */
 .tools-menu { position: relative; display: inline-flex; align-items: center; }
 .tools-toggle[aria-expanded="true"] {
