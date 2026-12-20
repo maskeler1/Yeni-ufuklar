@@ -86,3 +86,68 @@ test("madde4 · eksik bilim/hazine ve ön koşul nedenleri hesaplanıyor", () =>
     );
   }
 });
+
+// Madde-C — eksik bilim nedeni iki kez yazıyordu (kart satırı + düğme) ve
+// ileri katmanın 5 kartı geniş panelde dar sütunlara sıkışıyordu.
+test("madde-C · kapalı konunun nedeni yalnız düğmede yazar, kartta tekrar etmez", () => {
+  const { loadGame } = require("../helpers/simulate.js");
+  const sim = loadGame({ seed: 11 });
+  sim.run(
+    'selectedCountryId = "turkiye"; elements.difficulty.value = "normal"; elements.modeSelect.value = "endless"; startGame();',
+  );
+  sim.run("state.science = 0; state.money = 0; renderResearch();");
+  const html = sim.read("elements.researchList.innerHTML");
+  const cards = html.split('<div class="research-card').slice(1);
+  assert.equal(cards.length, data.researchTopics.length);
+  let checked = 0;
+  for (const card of cards) {
+    const button = card.match(/<button[^>]*>([^<]*)<\/button>/);
+    assert.ok(button, "kartta düğme yok");
+    const label = button[1].trim();
+    const reasons = [...card.matchAll(/class="research-reason"[^>]*>([^<]*)</g)]
+      .map((m) => m[1]);
+    for (const text of reasons) {
+      assert.ok(
+        !text.includes(label),
+        `neden iki kez yazıyor: düğme "${label}", satır "${text}"`,
+      );
+    }
+    if (/bilim eksik/.test(label)) checked += 1;
+  }
+  assert.ok(checked > 0, "en az bir düğme eksik bilimi göstermeli");
+
+  // Bilim tamam, hazine eksik: düğme hazineyi, satır ek bir şey yazmaz.
+  sim.run("state.science = 999; state.money = 0; renderResearch();");
+  const moneyOnly = sim.read("elements.researchList.innerHTML");
+  assert.match(moneyOnly, /hazine eksik<\/button>/);
+  for (const card of moneyOnly.split('<div class="research-card').slice(1)) {
+    if (!/hazine eksik<\/button>/.test(card)) continue;
+    assert.doesNotMatch(
+      card,
+      /research-reason/,
+      "düğme hazineyi yazıyorsa satırda tekrar olmamalı",
+    );
+  }
+
+  // İkisi de eksik: düğme bilimi, satır yalnız hazineyi yazar.
+  sim.run("state.science = 0; state.money = 0; renderResearch();");
+  const both = sim.read("elements.researchList.innerHTML");
+  assert.match(both, /data-reason="extra">\d+ hazine eksik</);
+});
+
+test("madde-C · araştırma katmanları okunur ızgarada (masaüstü + mobil)", () => {
+  const css = read("styles.css");
+  const tier = css.match(/\.tier-cards \{([^}]*)\}/);
+  assert.ok(tier, ".tier-cards kuralı yok");
+  assert.match(tier[1], /display:\s*grid/);
+  assert.match(
+    tier[1],
+    /repeat\(auto-fill,\s*minmax\(min\(2[0-9]{2}px,\s*100%\),\s*1fr\)\)/,
+    "kartlar en az ~200px genişlikte kalmalı, dar ekranda tek sütuna inmeli",
+  );
+  assert.match(
+    css,
+    /\.research-tree \.research-card \{[^}]*grid-template-columns:\s*29px minmax\(0,\s*1fr\)/,
+    "ağaç kartında düğme metnin altına inmeli",
+  );
+});

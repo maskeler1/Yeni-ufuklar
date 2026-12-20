@@ -131,7 +131,7 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.
 - Bilgisayar rakipleri kaynaklarına göre yatırım yapar ve zorluk seviyesine göre farklı hızda gelişir.
 - **Araçlar menüsü:** dosya olarak indir/yükle (`Dışa aktar` / `İçe aktar`) ve **kayıt kodu** ile taşıma (`Kayıt kodunu al` → panoya kopyala, `Koddan yükle` → yapıştır). Kayıt yalnız tarayıcının yerel deposunda tutulur; **sunucu tarafı kayıt yoktur**.
-- **Araştırma ağacı:**12 konu; basılamayan düğme "Araştır" yazmaz, nedenini (ön koşul adı veya **eksik bilim/hazine sayısını**) kartta ve düğmetipinde gösterir. En ucuz konu ilk gün açılabilir.
+- **Araştırma ağacı:**12 konu; basılamayan düğme "Araştır" yazmaz, nedenini (ön koşul adı veya **eksik bilim/hazine sayısını**) düğmede bir kez gösterir; ikinci bir eksik varsa (ör. bilimin yanında hazine) kartta yalnız o yazar. Katmanlar ızgarada dizilir: kartlar masaüstünde en az ~230 px genişlikte kalır, telefonda tek sütuna iner. En ucuz konu ilk gün açılabilir.
 - **İçerik:**32 rastgele olay (son3 olay kısa aralıkta tekrar etmez),6 yatırım türü,12 araştırma.
 - Liderlik tablosunda rakiplerinin güç endeksini takip et.
 - Challenge modunda 60 gün içinde 1000 güç puanına ulaşıp 1. sıraya çıkarak (ya da 60. günde 1. sırada kalarak) zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.

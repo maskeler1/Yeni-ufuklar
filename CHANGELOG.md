@@ -13,6 +13,9 @@ _Yeni değişiklikler bu başlık altında birikir._
   oyuncuya bırakıldı (%100/%75/%50/%25/%0, varsayılan %100). Kayıtta
   `exportShare` alanı; eski kayıtlar %100 ile açılır. Service worker
   önbelleğine eksik `resource-trade.js` eklendi.
+- **Araştırma ekranı:** eksik bilim/hazine nedeni artık yalnız düğmede
+  yazar (kartta tekrar etmiyordu); ileri katman ızgaraya geçti, kartlar
+  masaüstünde sıkışmaz, telefonda tek sütun.
 
 - **NOVA yeniden markalama:** ürün adı "Yeni Ufuklar" → **NOVA**. Etkilenen
   alanlar: HTML başlığı, üst menü ve kurulum ekranı markası, TR/EN i18n

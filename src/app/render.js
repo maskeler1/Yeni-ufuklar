@@ -209,7 +209,7 @@ function renderResearch() {
     // Düğme etiketi: basılamıyorsa nedenin kendisi (yalnızca gerçekten
     // basılabilirken "Araştır").
     const buttonLabel = disabled ? reasonText : i18n.t("sci.research");
-    // Satırda ayrıca eksik bilim/Hazine sayımı görünür (neden farklıysa).
+    // Satırda yalnız düğmedeki nedenden farklı eksik bilim/hazine görünür.
     const shortfall = disabled
       ? [
           reasonKey === "sci.needScience"
@@ -226,9 +226,13 @@ function renderResearch() {
           .filter(Boolean)
           .join(" · ")
       : "";
-    const reasonHtml = disabled
-      ? `<em class="research-reason" data-reason="${escapeHtml(reasonKey)}">${escapeHtml(reasonText)}${shortfall ? ` · ${escapeHtml(shortfall)}` : ""}</em>`
-      : "";
+    // Madde-C — ana neden YALNIZ düğmede yazar (eskiden kartta da tekrar
+    // ediyordu). Satırda yalnızca düğmedekinden farklı ek eksik görünür
+    // (ör. düğme "12 bilim eksik", satır "40 hazine eksik").
+    const reasonHtml =
+      disabled && shortfall
+        ? `<em class="research-reason" data-reason="extra">${escapeHtml(shortfall)}</em>`
+        : "";
     return `<div class="${classes.join(" ")}">
       <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
       <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${topic.cost} ${escapeHtml(i18n.t("res.sciUnit"))} / ¤ ${topic.money}</small>${badge}${reasonHtml}</span>
