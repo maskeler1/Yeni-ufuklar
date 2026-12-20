@@ -322,6 +322,9 @@
       "ach.newUnlocked": "Yeni başarım açıldı: {icon} {title}",
       "res.sciUnit": "bilim",
       "res.researchedSuffix": "teknolojisi araştırıldı.",
+      "res.exportTitle": "Fazla ürün ihracata gitti",
+      "res.exportDetail":
+        "Ordu bakımı stok fazlasından karşılandı; kısım ihracata dönüp ¤ {m} kazandırdı. İhracat geliri açık ticaret anlaşmalarıyla artar.",
       "proj.doneSuffix": "tamamlandı",
       "proj.startSuffix": "yatırımı üretime başladı.",
       "sci.complete": "Tamam",
@@ -1126,6 +1129,9 @@
       "ach.newUnlocked": "New achievement unlocked: {icon} {title}",
       "res.sciUnit": "science",
       "res.researchedSuffix": "technology researched.",
+      "res.exportTitle": "Surplus shipped abroad",
+      "res.exportDetail":
+        "Army upkeep was drawn from the stock surplus; the rest was exported for ¤ {m}. Export income grows with open trade treaties.",
       "proj.doneSuffix": "completed",
       "proj.startSuffix": "investment is now in production.",
       "sci.complete": "Done",

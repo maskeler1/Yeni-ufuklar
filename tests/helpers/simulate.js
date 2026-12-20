@@ -31,6 +31,7 @@ const SCRIPTS = [
   "src/core/unrest.js",
   "src/core/disaster.js",
   "src/core/daily.js",
+  "src/core/resource-trade.js",
   "src/core/ai-goals.js",
   "src/core/news.js",
   "src/core/chronicle.js",

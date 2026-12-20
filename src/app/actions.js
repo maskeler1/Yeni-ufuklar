@@ -244,6 +244,27 @@ function advanceDay() {
   // Denge: bilim tavanı yok (rakiplerde de yok) — 999 tavanı toplu
   // teknoloji dönüşümünü her gün 999'a sıkıştırıp yarışı kırıyordu.
   state.science += rates.science;
+  // Madde3 — enerji/gıda fazlası artık tavana yığılmaz: ordu bakımı
+  // stok fazlasından harcar, kalanı ihracata dönüşür (hazineye nakit).
+  const resourceSettle =
+    globalThis.YeniUfuklarData.resourceTrade?.settle?.(state);
+  if (resourceSettle && resourceSettle.money > 0) {
+    state.money = Math.min(
+      globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP,
+      state.money + resourceSettle.money,
+    );
+    if (!state.resourceExportNoted) {
+      state.resourceExportNoted = true;
+      addEvent(
+        "⇄",
+        globalThis.YeniUfuklarData.i18n.t("res.exportTitle"),
+        globalThis.YeniUfuklarData.i18n
+          .t("res.exportDetail")
+          .replace("{m}", String(resourceSettle.money)),
+        "ekonomi",
+      );
+    }
+  }
   advanceRivals();
   advanceRivalRelations();
   state.stability = clampStability(
