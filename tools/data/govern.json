@@ -1,0 +1,418 @@
+{
+  "TUR": [
+    "Cumhurbaşkanlığı sistemi",
+    "Alp Aksoy"
+  ],
+  "USA": [
+    "Federal başkanlık sistemi",
+    "Aylin Arslan"
+  ],
+  "GBR": [
+    "Anayasal monarşi (parlamenter)",
+    "Barış Aydın"
+  ],
+  "FRA": [
+    "Yarı başkanlık sistemi",
+    "Bora Başaran"
+  ],
+  "DEU": [
+    "Federal parlamenter cumhuriyet",
+    "Cemre Bozkurt"
+  ],
+  "RUS": [
+    "Başkanlık sistemi",
+    "Cansu Bulut"
+  ],
+  "CHN": [
+    "Tek parti devleti",
+    "Deniz Çelik"
+  ],
+  "JPN": [
+    "Anayasal monarşi (parlamenter)",
+    "Derya Cengiz"
+  ],
+  "IND": [
+    "Federal parlamenter cumhuriyet",
+    "Doruk Demirci"
+  ],
+  "ITA": [
+    "Parlamenter cumhuriyet",
+    "Ece Doğan"
+  ],
+  "ESP": [
+    "Anayasal monarşi (parlamenter)",
+    "Ege Ekinci"
+  ],
+  "BRA": [
+    "Federal başkanlık sistemi",
+    "Elif Ergün"
+  ],
+  "CAN": [
+    "Anayasal monarşi (parlamenter)",
+    "Eren Fırat"
+  ],
+  "AUS": [
+    "Anayasal monarşi (parlamenter)",
+    "Ferit Fidan"
+  ],
+  "KOR": [
+    "Başkanlık sistemi",
+    "Filiz Güneş"
+  ],
+  "PRK": [
+    "Tek parti devleti",
+    "Görkem Gürbüz"
+  ],
+  "SAU": [
+    "Mutlak monarşi",
+    "Güneş Hançer"
+  ],
+  "IRN": [
+    "Teokratik cumhuriyet",
+    "Hakan Harman"
+  ],
+  "ISR": [
+    "Parlamenter cumhuriyet",
+    "Hazal Işık"
+  ],
+  "EGY": [
+    "Başkanlık sistemi",
+    "Hilal İnce"
+  ],
+  "PAK": [
+    "Parlamenter cumhuriyet",
+    "İpek Kaplan"
+  ],
+  "BGD": [
+    "Parlamenter cumhuriyet",
+    "İnci Kaya"
+  ],
+  "IDN": [
+    "Başkanlık sistemi",
+    "Jale Koç"
+  ],
+  "MEX": [
+    "Federal başkanlık sistemi",
+    "Kaan Liman"
+  ],
+  "ARG": [
+    "Federal başkanlık sistemi",
+    "Kadir Mercan"
+  ],
+  "ZAF": [
+    "Federal parlamenter cumhuriyet",
+    "Kerem Mutlu"
+  ],
+  "NGA": [
+    "Federal cumhuriyet",
+    "Koray Nalbant"
+  ],
+  "UKR": [
+    "Yarı başkanlık sistemi",
+    "Lale Narin"
+  ],
+  "POL": [
+    "Parlamenter cumhuriyet",
+    "Leyla Orhan"
+  ],
+  "NLD": [
+    "Anayasal monarşi (parlamenter)",
+    "Melis Öztürk"
+  ],
+  "SWE": [
+    "Anayasal monarşi (parlamenter)",
+    "Merve Pekcan"
+  ],
+  "NOR": [
+    "Anayasal monarşi (parlamenter)",
+    "Mert Polat"
+  ],
+  "DNK": [
+    "Anayasal monarşi (parlamenter)",
+    "Mine Reis"
+  ],
+  "FIN": [
+    "Başkanlık sistemi",
+    "Murat Rençber"
+  ],
+  "CHE": [
+    "Federal konfederasyon",
+    "Nesli Sancak"
+  ],
+  "AUT": [
+    "Federal parlamenter cumhuriyet",
+    "Nur Sarı"
+  ],
+  "BEL": [
+    "Federal parlamenter monarşi",
+    "Okan Süzen"
+  ],
+  "PRT": [
+    "Yarı başkanlık sistemi",
+    "Oral Tekin"
+  ],
+  "GRC": [
+    "Parlamenter cumhuriyet",
+    "Ozan Uludağ"
+  ],
+  "CZE": [
+    "Parlamenter cumhuriyet",
+    "Pelin Uçar"
+  ],
+  "ROU": [
+    "Yarı başkanlık sistemi",
+    "Poyraz Vatan"
+  ],
+  "HUN": [
+    "Parlamenter cumhuriyet",
+    "Rüzgar Yalçın"
+  ],
+  "BGR": [
+    "Parlamenter cumhuriyet",
+    "Selin Yıldırım"
+  ],
+  "IRL": [
+    "Parlamenter cumhuriyet",
+    "Selim Zengin"
+  ],
+  "NZL": [
+    "Anayasal monarşi (parlamenter)",
+    "Sıla Zorlu"
+  ],
+  "SGP": [
+    "Tek parti devleti",
+    "Tarık Ateş"
+  ],
+  "THA": [
+    "Anayasal monarşi (parlamenter)",
+    "Tuna Budak"
+  ],
+  "VNM": [
+    "Tek parti devleti",
+    "Umut Çınar"
+  ],
+  "PHL": [
+    "Başkanlık sistemi",
+    "Volkan Erdem"
+  ],
+  "MYS": [
+    "Seçilmiş monarşi (parlamenter)",
+    "Yaren Eylül"
+  ],
+  "SAU_ALT": [
+    "—",
+    "Yusuf Gökçe"
+  ],
+  "KAZ": [
+    "Başkanlık sistemi",
+    "Zeynep Şahin"
+  ],
+  "UZB": [
+    "Başkanlık sistemi",
+    "Alp Harman"
+  ],
+  "BLR": [
+    "Başkanlık sistemi",
+    "Aylin Işık"
+  ],
+  "SYR": [
+    "Geçiş hükümeti",
+    "Barış İnce"
+  ],
+  "IRQ": [
+    "Federal parlamenter cumhuriyet",
+    "Bora Kaplan"
+  ],
+  "QAT": [
+    "Mutlak monarşi",
+    "Cemre Kaya"
+  ],
+  "ARE": [
+    "Federasyon (parlamenter monarşi)",
+    "Cansu Koç"
+  ],
+  "KWT": [
+    "Anayasal monarşi (parlamenter)",
+    "Deniz Liman"
+  ],
+  "JOR": [
+    "Anayasal monarşi (parlamenter)",
+    "Derya Mercan"
+  ],
+  "MAR": [
+    "Anayasal monarşi",
+    "Doruk Mutlu"
+  ],
+  "DZA": [
+    "Başkanlık sistemi",
+    "Ece Nalbant"
+  ],
+  "TUN": [
+    "Parlamenter cumhuriyet",
+    "Ege Narin"
+  ],
+  "KEN": [
+    "Başkanlık sistemi",
+    "Elif Orhan"
+  ],
+  "ETH": [
+    "Federal parlamenter cumhuriyet",
+    "Eren Öztürk"
+  ],
+  "GHA": [
+    "Başkanlık sistemi",
+    "Ferit Pekcan"
+  ],
+  "CIV": [
+    "Başkanlık sistemi",
+    "Filiz Polat"
+  ],
+  "SEN": [
+    "Başkanlık sistemi",
+    "Görkem Reis"
+  ],
+  "COD": [
+    "Yarı başkanlık sistemi",
+    "Güneş Rençber"
+  ],
+  "CMR": [
+    "Başkanlık sistemi",
+    "Hakan Sancak"
+  ],
+  "AGO": [
+    "Başkanlık sistemi",
+    "Hazal Sarı"
+  ],
+  "MOZ": [
+    "Başkanlık sistemi",
+    "Hilal Süzen"
+  ],
+  "ZWE": [
+    "Başkanlık sistemi",
+    "İpek Tekin"
+  ],
+  "TZA": [
+    "Başkanlık sistemi",
+    "İnci Uludağ"
+  ],
+  "UGA": [
+    "Başkanlık sistemi",
+    "Jale Uçar"
+  ],
+  "SDN": [
+    "Geçiş konseyi",
+    "Kaan Vatan"
+  ],
+  "LBY": [
+    "Hükûmet bölünmüş",
+    "Kadir Yalçın"
+  ],
+  "BOL": [
+    "Başkanlık sistemi",
+    "Kerem Yıldırım"
+  ],
+  "PER": [
+    "Başkanlık sistemi",
+    "Koray Zengin"
+  ],
+  "CHL": [
+    "Başkanlık sistemi",
+    "Lale Zorlu"
+  ],
+  "COL": [
+    "Başkanlık sistemi",
+    "Leyla Ateş"
+  ],
+  "VEN": [
+    "Başkanlık sistemi",
+    "Melis Budak"
+  ],
+  "ECU": [
+    "Başkanlık sistemi",
+    "Merve Çınar"
+  ],
+  "PRY": [
+    "Yarı başkanlık sistemi",
+    "Mert Erdem"
+  ],
+  "URY": [
+    "Başkanlık sistemi",
+    "Mine Eylül"
+  ],
+  "AFG": [
+    "Geçiş hükümeti",
+    "Murat Gökçe"
+  ],
+  "MMR": [
+    "Askeri yönetim",
+    "Nesli Şahin"
+  ],
+  "LKA": [
+    "Başkanlık sistemi",
+    "Nur Aksoy"
+  ],
+  "NPL": [
+    "Federal parlamenter cumhuriyet",
+    "Okan Arslan"
+  ],
+  "KHM": [
+    "Parlamenter monarşi",
+    "Oral Aydın"
+  ],
+  "LAO": [
+    "Tek parti devleti",
+    "Ozan Başaran"
+  ],
+  "MNG": [
+    "Başkanlık sistemi",
+    "Pelin Bozkurt"
+  ],
+  "BTN": [
+    "Anayasal monarşi (parlamenter)",
+    "Poyraz Bulut"
+  ],
+  "CUB": [
+    "Tek parti devleti",
+    "Rüzgar Çelik"
+  ],
+  "DOM": [
+    "Başkanlık sistemi",
+    "Selin Cengiz"
+  ],
+  "HTI": [
+    "Geçiş konseyi",
+    "Selim Demirci"
+  ],
+  "CRI": [
+    "Başkanlık sistemi",
+    "Sıla Doğan"
+  ],
+  "PAN": [
+    "Başkanlık sistemi",
+    "Tarık Ekinci"
+  ],
+  "GTM": [
+    "Başkanlık sistemi",
+    "Tuna Ergün"
+  ],
+  "HND": [
+    "Başkanlık sistemi",
+    "Umut Fırat"
+  ],
+  "SLV": [
+    "Başkanlık sistemi",
+    "Volkan Fidan"
+  ],
+  "NIC": [
+    "Başkanlık sistemi",
+    "Yaren Güneş"
+  ],
+  "JAM": [
+    "Anayasal monarşi (parlamenter)",
+    "Yusuf Gürbüz"
+  ],
+  "TTO": [
+    "Cumhuriyet",
+    "Zeynep Hançer"
+  ]
+}
