@@ -44,6 +44,17 @@ const OUT = path.join(__dirname, "../../screenshots");
     });
     await page.waitForTimeout(450);
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+    // İsteğe bağlı: görüntüyü iş günlüğüne de yaz (artifact indirilemeyen
+    // ortamlar için). Yalnız elle tetiklenen çalıştırmada açılır.
+    if (process.env.NOVA_SHOTS_LOG === "true") {
+      const jpg = await page.screenshot({ type: "jpeg", quality: 72 });
+      const b64 = jpg.toString("base64");
+      const size = 8000;
+      for (let i = 0; i * size < b64.length; i += 1)
+        console.log(
+          `NOVA-SHOT ${name} ${i} ${b64.slice(i * size, (i + 1) * size)}`,
+        );
+    }
   }
 
   // Açık olay/karar pencereleri tıklamayı engellemesin.
