@@ -2060,7 +2060,10 @@ function applyLoadedGame(saved) {
     saved.events,
     state.day,
   );
-  elements.speed.value = ["1", "2"].includes(saved.speed) ? saved.speed : "1";
+  // Madde5 —3×/4× dahil edilir; eski kayıt1×/2× ile aynen yüklenir.
+  elements.speed.value = ["1", "2", "3", "4"].includes(saved.speed)
+    ? saved.speed
+    : "1";
   elements.difficulty.value = state.difficulty;
   selectedCountryId = state.countryId;
   currentEvent = null;
@@ -2372,6 +2375,50 @@ document.querySelectorAll(".map-marker").forEach((marker) => {
 document.querySelectorAll(".project-card").forEach((button) => {
   button.addEventListener("click", () => invest(button.dataset.project));
 });
+
+// Madde5 — "Sonraki olaya atla": beklemek yerine olayın gününe kadar
+// günü gün öne alır. En fazla SKIP_EVENT_MAX_DAYS adım; olay tetiklenip
+// oyun duraklarsa (ya da pencere açılırsa) döngü durur.
+const SKIP_EVENT_MAX_DAYS = 8;
+
+function skipToNextEvent() {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!state || state.ended) {
+    showToast(i18n.t("speed.skipBlocked"), true);
+    return;
+  }
+  if (state.paused) {
+    showToast(i18n.t("speed.skipBlocked"), true);
+    return;
+  }
+  if (document.querySelector("dialog[open]")) return;
+  const target = Math.min(
+    Math.max(state.day + 1, state.nextEventDay),
+    state.day + SKIP_EVENT_MAX_DAYS,
+  );
+  let jumped = 0;
+  while (
+    state.day < target &&
+    !state.ended &&
+    !state.paused &&
+    jumped < SKIP_EVENT_MAX_DAYS
+  ) {
+    if (document.querySelector("dialog[open]")) break;
+    advanceDay();
+    jumped += 1;
+  }
+  render();
+  showToast(
+    i18n
+      .t("speed.skipped")
+      .replace("{n}", String(jumped))
+      .replace("{d}", String(state.nextEventDay)),
+  );
+}
+
+document
+  .getElementById("skip-event-button")
+  ?.addEventListener("click", skipToNextEvent);
 
 elements.startButton.addEventListener("click", startGame);
 elements.newGame.addEventListener("click", () => setDialog(true));

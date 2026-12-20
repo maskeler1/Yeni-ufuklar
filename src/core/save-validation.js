@@ -200,7 +200,10 @@
       )
     )
       return false;
-    if (saved.speed !== undefined && !["1", "2"].includes(saved.speed))
+    if (
+      saved.speed !== undefined &&
+      !["1", "2", "3", "4"].includes(saved.speed)
+    )
       return false;
     if (state.history !== undefined) {
       const historyKeys = data.history?.HISTORY_RESOURCE_KEYS ?? [

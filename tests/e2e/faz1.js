@@ -164,8 +164,8 @@ const { openGame, report } = require("./harness");
     os.map((o) => o.value),
   );
   add(
-    "Hız seçenekleri yalnız1× ve2×",
-    JSON.stringify(speedOptions) === '["1","2"]',
+    "Hız seçenekleri1×/2×/3×/4×",
+    JSON.stringify(speedOptions) === '["1","2","3","4"]',
     JSON.stringify(speedOptions),
   );
 
