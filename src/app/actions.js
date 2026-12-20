@@ -911,6 +911,15 @@ function invest(projectId) {
   );
   syncAchievements();
   render();
+  // v0.7 — satın alınan yatırım kartında kısa bir işaret.
+  const boughtCard = document.querySelector(
+    `.project-card[data-project="${projectId}"]`,
+  );
+  if (boughtCard) {
+    boughtCard.classList.remove("just-bought");
+    void boughtCard.offsetWidth;
+    boughtCard.classList.add("just-bought");
+  }
   persistGame(false);
   showToast(
     `${globalThis.YeniUfuklarData.i18n.pick(project.name)} ${globalThis.YeniUfuklarData.i18n.t("proj.startSuffix")}`,

@@ -1,0 +1,40 @@
+"use strict";
+
+// v0.7 — Arayüz geri bildirimi: kaynak değişim yönü ve sol menüdeki
+// bekleyen iş sayıları. Saf işlevler; DOM'a dokunmaz (render.js kullanır).
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+
+  // Küçük kayan nokta oynamaları "değişti" sayılmaz.
+  const EPSILON = 1e-6;
+
+  function changeDirection(previous, next) {
+    if (!Number.isFinite(previous) || !Number.isFinite(next)) return null;
+    if (next - previous > EPSILON) return "up";
+    if (previous - next > EPSILON) return "down";
+    return null;
+  }
+
+  // Rozet metni: 0 → boş (rozet gizlenir), 10 ve üstü → "9+".
+  function badgeText(count) {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    if (n === 0) return "";
+    return n > 9 ? "9+" : String(n);
+  }
+
+  // Devlet: bekleyen dönüş kararları. Kayıtlar: Kayıtlar grubu en son
+  // açıldığından beri gelen uyarılar.
+  function tabCounts(state, alertTotal, alertsSeen) {
+    const decisions = Array.isArray(state?.pendingDecisions)
+      ? state.pendingDecisions.length
+      : 0;
+    const total = Math.max(0, Math.floor(Number(alertTotal) || 0));
+    const seen = Math.max(0, Math.floor(Number(alertsSeen) || 0));
+    return {
+      devlet: decisions,
+      kayitlar: Math.max(0, total - Math.min(seen, total)),
+    };
+  }
+
+  data.uiFeedback = { changeDirection, badgeText, tabCounts };
+})(globalThis);

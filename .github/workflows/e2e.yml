@@ -75,6 +75,18 @@ jobs:
           node tests/e2e/electron-smoke.js
           node tests/e2e/final.js
 
+      - name: Yeni görünüm ekran görüntüleri (masaüstü + telefon)
+        run: node tests/e2e/ekran-goruntusu.js
+
+      - name: Ekran görüntülerini yükle
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ekran-goruntuleri
+          path: screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: C-faz browser tests (C1-C12)
         run: |
           node tests/e2e/faz-c1.js

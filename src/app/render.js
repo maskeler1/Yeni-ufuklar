@@ -1425,7 +1425,58 @@ function renderAdvisor() {
 // Üst çubuktaki kaynak: değer + küçük günlük değişim. Hazine ülkenin kendi
 // parasıyla yazılır. Enerji/gıda stok tamponunda duruyorsa (fazlası satılıyor
 // ya da depo dolu) bunu söyleyen kısa bir not çıkar; kart "takıldı" görünmez.
+// v0.7 — değer artınca/azalınca kaynak kartında kısa bir işaret.
+const lastResourceValues = {};
+function flashResource(id, value) {
+  const feedback = globalThis.YeniUfuklarData.uiFeedback;
+  const previous = lastResourceValues[id];
+  lastResourceValues[id] = value;
+  if (!feedback || previous === undefined) return;
+  const direction = feedback.changeDirection(previous, value);
+  const card = elements[id]?.closest(".top-resource");
+  if (!direction || !card) return;
+  card.classList.remove("bump-up", "bump-down");
+  void card.offsetWidth; // animasyonu baştan başlat
+  card.classList.add(direction === "up" ? "bump-up" : "bump-down");
+}
+
+// v0.7 — sol menüde bekleyen iş sayıları (Devlet: kararlar, Kayıtlar: yeni
+// uyarılar). Sayı data-count özniteliğinde; sekme adı (metin) değişmez.
+let alertsSeenCount = 0;
+function renderTabBadges() {
+  const data = globalThis.YeniUfuklarData;
+  const feedback = data.uiFeedback;
+  if (!feedback) return;
+  const alertTotal = data.alerts?.getHistory?.().length ?? 0;
+  if (activeSideTab === "kayitlar" || alertTotal < alertsSeenCount)
+    alertsSeenCount = alertTotal;
+  const counts = feedback.tabCounts(state, alertTotal, alertsSeenCount);
+  for (const [group, count] of Object.entries(counts)) {
+    const tab = document.getElementById(`tab-${group}`);
+    if (!tab) continue;
+    const text = feedback.badgeText(count);
+    const before = tab.dataset.count || "";
+    const label = tab.querySelector(".side-tab-label")?.textContent || "";
+    const name = text
+      ? `${label} (${data.i18n.t("tabs.pending").replace("{n}", text)})`
+      : null;
+    if (name && tab.getAttribute("aria-label") !== name)
+      tab.setAttribute("aria-label", name);
+    if (!name && tab.hasAttribute("aria-label"))
+      tab.removeAttribute("aria-label");
+    if (before === text) continue;
+    if (text) tab.dataset.count = text;
+    else delete tab.dataset.count;
+    if (text) {
+      tab.classList.remove("badge-pop");
+      void tab.offsetWidth;
+      tab.classList.add("badge-pop");
+    }
+  }
+}
+
 function setResource(id, value, rate) {
+  flashResource(id, value);
   const isMoney = id === "money";
   const fmt = (n, signed) =>
     isMoney
@@ -1597,6 +1648,7 @@ function render() {
   renderTutorial();
   renderChronicle();
   renderAlerts();
+  renderTabBadges();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
