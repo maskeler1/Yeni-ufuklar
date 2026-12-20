@@ -2256,7 +2256,7 @@ async function showSaveCode() {
   // sıkıştırmayı desteklemiyorsa eski tek satır JSON verilir.
   const json = buildCodePayload();
   if (!json) return showToast(i18n.t("save.codeNoGame"), true);
-  let payload = json;
+  let payload;
   try {
     payload = (await globalThis.YeniUfuklarData.saveCode?.encode(json)) || json;
   } catch {
