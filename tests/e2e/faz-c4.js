@@ -335,7 +335,8 @@ const { openGame, report } = require("./harness");
   // ---- 10/12 Eski kayıt geçişi ----
   const legacy = await page.evaluate(() => {
     const api = globalThis.YeniUfuklarData.war;
-    const old = { day: 7, countryId: "turkiye", money: 500 };
+    // 1. aşama: enerji kalktığı için engel artık yalnız hazine (290 birim).
+    const old = { day: 7, countryId: "turkiye", money: 100 };
     api.normalizeState(old);
     // Eski kayıtta savaş alanı yok → savaş başlatılamaz ama oyun çalışır.
     const res = api.declareWar(old, "abd", Math.random, old.day, {
