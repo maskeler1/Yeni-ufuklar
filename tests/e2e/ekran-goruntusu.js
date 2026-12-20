@@ -30,6 +30,8 @@ const OUT = path.join(__dirname, "../../screenshots");
     // Büyük hazine: ₺ milyar düzeyi
     state.money = 2_400_000;
     state.paused = true;
+    // Görüntü alınırken yeni olay penceresi açılmasın.
+    state.nextEventDay = 999999;
     globalThis.YeniUfuklarData.returnDecisions.build(state);
     render();
   });
@@ -44,7 +46,14 @@ const OUT = path.join(__dirname, "../../screenshots");
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
   }
 
+  // Açık olay/karar pencereleri tıklamayı engellemesin.
+  const closeDialogs = () =>
+    page.evaluate(() =>
+      document.querySelectorAll("dialog[open]").forEach((d) => d.close()),
+    );
+
   async function openGroup(group) {
+    await closeDialogs();
     await page.click(`.side-tab[data-tab="${group}"]`);
     await page.waitForTimeout(300);
   }
@@ -96,6 +105,9 @@ const OUT = path.join(__dirname, "../../screenshots");
     const money = document.getElementById("money-value");
     return {
       devletCount: tab.dataset.count || "",
+      devletExpected: globalThis.YeniUfuklarData.uiFeedback.badgeText(
+        state.pendingDecisions.length,
+      ),
       devletName: tab.getAttribute("aria-label") || tab.textContent.trim(),
       tabText: tab.textContent.trim(),
       moneyColor: getComputedStyle(money).color,
@@ -105,8 +117,8 @@ const OUT = path.join(__dirname, "../../screenshots");
     };
   });
   add(
-    "Devlet sekmesi bekleyen karar sayısını gösterir",
-    ui.devletCount !== "" && ui.tabText === "Devlet",
+    "Devlet sekmesi bekleyen karar sayısını doğru gösterir",
+    ui.devletCount === ui.devletExpected && ui.tabText === "Devlet",
     JSON.stringify(ui),
   );
   add(
