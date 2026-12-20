@@ -2219,18 +2219,23 @@ function renderInflationCard() {
   if (!value || !state) return;
   const data = globalThis.YeniUfuklarData;
   const inflation = data.currency?.inflationOf?.(state);
-  const text = pctText(inflation, 1);
+  // Kutuya sığsın diye tam sayı; ayrıntı merkez bankası panelinde.
+  const text = pctText(inflation, 0);
   if (value.textContent !== text) value.textContent = text;
   if (trend) {
     const info = data.currency?.infoFor?.(state.countryId);
     const rate = data.currency?.usdRate?.(state);
+    const usdCountry = info?.code === "USD";
+    const amount = usdCountry
+      ? 1 / (data.markets?.price?.(state, "eurusd") || 1.08)
+      : rate;
     const fx =
-      info && Number.isFinite(rate)
-        ? info.code === "USD"
-          ? `1 $ = ${localRateText(1 / (data.markets?.price?.(state, "eurusd") || 1.08), "€")}`
-          : `1 $ = ${localRateText(rate, info.symbol)}`
+      info && Number.isFinite(amount)
+        ? localRateText(amount, usdCountry ? "€" : info.symbol)
         : "—";
     if (trend.textContent !== fx) trend.textContent = fx;
+    const title = `1 $ = ${fx}`;
+    if (trend.title !== title) trend.title = title;
     trend.classList.toggle(
       "negative",
       (data.centralBank?.printBoost?.(state) ?? 0) > 5,
