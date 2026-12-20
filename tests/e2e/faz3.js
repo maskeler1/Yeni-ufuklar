@@ -178,6 +178,16 @@ const { openGame, report } = require("./harness");
     // adım sonunda orijinal değerler geri alınır.
     const factionBackup = { ...state.factions };
     for (const key of Object.keys(state.factions)) state.factions[key] = 60;
+    // İsyan ve afet de rastgele günlük istikrar kaybı (−4) verir; ölçüm
+    // yalnız milestone ödülünü yansıtsın diye bu adımda susturulur.
+    if (state.unrest) {
+      state.unrest.active = null;
+      state.unrest.lastDay = state.day;
+    }
+    if (state.disaster) {
+      state.disaster.active = null;
+      state.disaster.lastDay = state.day;
+    }
     const moneyBefore = state.money;
     const stabilityBefore = state.stability;
     advanceDay();
