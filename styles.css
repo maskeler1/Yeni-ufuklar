@@ -1771,6 +1771,17 @@ h1 {
   --amber: #9a6512;
   --red: #c04438;
   --orange: #ac5f1d;
+  /* v0.7 katmanları açık temada */
+  --surface-0: #ffffff;
+  --surface-1: #ffffff;
+  --surface-2: #f8faf7;
+  --surface-3: #e6ede4;
+  --line-card: rgba(28, 42, 34, 0.14);
+  --gold: #9a6a0a;
+  --gold-text: #7a5a0e;
+  --gold-ink: #ffffff;
+  --up: #2f7a3a;
+  --down: #c04438;
 }
 :root[data-theme="light"] body {
   background:
@@ -3079,6 +3090,8 @@ h1 {
   }
   :root:not([data-theme="light"]) .side-tab { border-color: transparent; background: transparent; }
   :root:not([data-theme="light"]) .side-tab:hover { border-color: transparent; }
+  :root[data-theme="light"] .side-tab { border-color: transparent; background: transparent; }
+  :root[data-theme="light"] .side-tab.active { border-color: var(--line-strong); background: var(--surface-3); color: var(--text); }
   .side-tab.active { font-weight: 600; }
   .side-tab[data-count]::after { position: static; margin-left: auto; }
 }
