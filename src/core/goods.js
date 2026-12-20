@@ -361,7 +361,6 @@
     if (left > 0) {
       earned += left * base * WORLD_BID;
       sold += left;
-      left = 0;
     }
     sold = r2(sold);
     earned = r2(earned);

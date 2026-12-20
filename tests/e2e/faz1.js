@@ -193,8 +193,9 @@ const { openGame, report } = require("./harness");
   );
   add("Yasa kartları render edildi", panels.laws === 5, `=${panels.laws}`);
   add(
+    // Hazine, gıda, bilim (enerji 1. aşamada kalktı).
     "Kaynak tarihçesi render edildi",
-    panels.history === 4,
+    panels.history === 3,
     `=${panels.history}`,
   );
   add(
