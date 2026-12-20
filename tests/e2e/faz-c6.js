@@ -197,7 +197,8 @@ const { openGame, report } = require("./harness");
     aidFlow.visible &&
       aidFlow.open &&
       aidFlow.title.includes("ABD") &&
-      aidFlow.types === 3 &&
+      // Enerji yardımı 0.7.0'da kalktı: para ve gıda kaldı.
+      aidFlow.types === 2 &&
       aidFlow.tiers === 3 &&
       /onay/.test(aidFlow.note),
     JSON.stringify(aidFlow),

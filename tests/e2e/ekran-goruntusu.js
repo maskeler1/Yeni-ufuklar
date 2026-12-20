@@ -26,7 +26,12 @@ const OUT = path.join(__dirname, "../../screenshots");
 
   // 40 gün oynat: haber akışı, kronik ve uyarılar dolsun.
   await page.evaluate(() => {
-    for (let i = 0; i < 40; i += 1) advanceDay();
+    // Görüntü için oyun 40 günde çökmesin (rastgele olaylar tohumsuz).
+    for (let i = 0; i < 40; i += 1) {
+      state.stability = Math.max(state.stability, 45);
+      state.food = Math.max(state.food, 300);
+      advanceDay();
+    }
     // Büyük hazine: ₺ milyar düzeyi
     state.money = 2_400_000;
     // 1. aşama: defterde "diğer" satırı şişmesin; sonra biraz para bas ve
