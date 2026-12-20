@@ -2136,6 +2136,20 @@ h1 {
   stroke-width: 1.8;
   filter: drop-shadow(0 0 4px rgba(125, 255, 224, 0.7));
 }
+/* Madde7 — oyunda etkileşim olmayan ülkeler soluk gösterilir (bilgi için
+   tıklanabilir kalır, diplomasi/ticaret yoktur). */
+.wc.dim { opacity: 0.38; }
+.wc.dim:hover { opacity: 0.8; }
+.map-card-note {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border: 1px dashed rgba(255, 200, 87, 0.35);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.45;
+}
+.map-card-note[hidden] { display: none; }
 .map-canvas {
   cursor: grab;
   touch-action: none;

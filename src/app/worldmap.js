@@ -371,15 +371,26 @@
     return marker?.dataset?.iso ?? null;
   }
 
+  // Madde7 — oyunda etkileşime girebileceğimiz ülkeler: yalnız oynanabilir
+  // altı ülke (işaretçiler `data-iso` taşır). Diğerleri soluk gösterilir.
+  function interactiveIsoSet() {
+    const set = new Set();
+    document
+      .querySelectorAll(".map-marker[data-iso]")
+      .forEach((marker) => set.add(marker.dataset.iso));
+    return set;
+  }
+
   // --- Ülke yollarını bir kez üret ----------------------------------------
   function buildPaths() {
     if (built || !els.group || !worldData()) return;
+    const interactive = interactiveIsoSet();
     const frag = document.createDocumentFragment();
     for (const c of worldData().COUNTRIES) {
       const path = document.createElementNS(SVG_NS, "path");
       path.setAttribute("d", c.path);
       path.setAttribute("id", `wc-${c.id}`);
-      path.setAttribute("class", "wc");
+      path.setAttribute("class", interactive.has(c.id) ? "wc" : "wc dim");
       // axe `aria-prohibited-attr`: path rolü etiketlamayı yasaklar → img rolü
       path.setAttribute("role", "img");
       path.setAttribute("aria-label", countryLabel(c));
@@ -555,6 +566,13 @@
     );
     setStat("map-stat-tech", `${m.techLevel}/10`);
     setStat("map-stat-relations", relationText(country.id));
+    // Madde7 — etkileşimsiz ülke: temel bilgi görünür, not düşülür.
+    const note = document.getElementById("map-card-note");
+    if (note) {
+      const canInteract = interactiveIsoSet().has(country.id);
+      note.hidden = canInteract;
+      note.textContent = canInteract ? "" : t("world.noInteraction");
+    }
     // FAZ C2 — canlı ekonomi alanları
     if (live) {
       setStat(

@@ -178,6 +178,8 @@
       "world.gdp": "GSYİH",
       "world.pc": "Kişi başı gelir",
       "world.inflation": "Enflasyon",
+      "world.noInteraction":
+        "Etkileşim yok: bu ülke için yalnız temel bilgi görünür; diplomasi ve ticaret yalnız oynanabilir altı ülkeyle yapılır.",
       "world.unemp": "İşsizlik",
       "world.budget": "Devlet bütçesi",
       "world.soldiers": "Asker sayısı",
@@ -1005,6 +1007,8 @@
       "world.gdp": "GDP",
       "world.pc": "GDP per capita",
       "world.inflation": "Inflation",
+      "world.noInteraction":
+        "No interaction: only basic info is shown for this country; diplomacy and trade exist only with the six playable nations.",
       "world.unemp": "Unemployment",
       "world.budget": "State budget",
       "world.soldiers": "Personnel",
