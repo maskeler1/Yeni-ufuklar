@@ -74,7 +74,7 @@ const data = loadData();
 
 test("oyun yapılandırması mevcut değerleri korur", () => {
   assert.equal(data.config.DAY_LIMIT, 60);
-  assert.equal(data.config.WINNING_SCORE, 220);
+  assert.equal(data.config.WINNING_SCORE, 1000);
   assert.equal(data.config.TICK_DURATION, 60_000);
   assert.equal(data.config.TICK_DURATION * data.config.DAY_LIMIT, 60 * 60_000);
   assert.equal(data.config.TICK_DURATION * 30, 30 * 60_000);

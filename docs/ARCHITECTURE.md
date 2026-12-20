@@ -41,7 +41,7 @@ iki bölge (`renderCountryPicker`→`startGame`, `selectRegion`→`desktopSaveAv
 `MODES` = `{ endless (varsayılan), challenge, sandbox, story, survival }` —
 alanlar: `endsByScore`, `endsByDay`, `allowsDefeat`.
 
-- **challenge:** zafer =60 gün /220 puan; yenilgi yok.
+- **challenge:** zafer =60 gün /1000 puan; yenilgi yok.
 - **endless:** zafer yok; yenilgi koşulları aktif (collapse / bankruptcy /
   uprising) → rekorlar ekranı.
 - **sandbox:** ne zafer ne yenilgi.

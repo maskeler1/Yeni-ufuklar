@@ -104,7 +104,7 @@ test("ilk üç gün yeni oyuncuya adım adım rehberlik verir", () => {
 
 test("kurulum ekranı hedefi açıklar", () => {
   const html = readProjectFile("index.html");
-  assert.match(html, /Hedef: 220 güç puanı/);
+  assert.match(html, /Hedef: 1000 güç puanı/);
 });
 
 test("kritik enerji ve düşük istikrar sırayla devreye girer", () => {

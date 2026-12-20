@@ -821,7 +821,7 @@
       "diff.normal": "Normal",
       "diff.hard": "Zor",
       "setup.hint":
-        "Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı",
+        "Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 1000 güç puanı",
       "setup.hintEndless":
         "Gerçek zamanlı · Tek oyunculu · Sınırsız gün · Hedef: liderlik tablosunda 1. sıra",
       "event.eyebrow": "ULUSAL GELİŞME",
@@ -1648,7 +1648,7 @@
       "diff.normal": "Normal",
       "diff.hard": "Hard",
       "setup.hint":
-        "Real-time · Single player · 60 days · Goal: 220 power score",
+        "Real-time · Single player · 60 days · Goal: 1000 power score",
       "setup.hintEndless":
         "Real-time · Single player · Unlimited days · Goal: rank #1 in the leaderboard",
       "event.eyebrow": "NATIONAL DEVELOPMENT",

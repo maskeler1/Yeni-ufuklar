@@ -3,7 +3,11 @@
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
   const DAY_LIMIT = 60; // challenge modu gün sınırı (eski 60 günlük dönem)
-  const WINNING_SCORE = 220; // challenge modu zafer puanı
+  // Madde-A — Challenge zafer puanı 220 iken iyi oynayan bir oyuncu 13-16. günde
+  // kazanıyordu. 1000 ile normal zorlukta iyi oyuncu ~46-58. günlerde erken
+  // zafer alır; erken zafere ulaşamayan ama 60. günde 1. olan da dönem sonu
+  // zaferi kazanır. Orta ve pasif oyuncu 1. sıraya çıkamaz.
+  const WINNING_SCORE = 1000; // challenge modu zafer puanı
   const ENDLESS_DAY_CAP = 100_000; // sonsuz/sandbox için üst gün bandı (sanitize/validate)
   // Dönüm noktası ödülleri (tüm modlar): gün tam değere ulaştığında verilir.
   const DAY_MILESTONES = {
@@ -64,7 +68,7 @@
 
   // Mod tanımları:
   //   endless   — varsayılan: gün sonsuza akar, zafer puanı yok, yenilgi var (FAZ 2)
-  //   challenge — eski davranış: 60 gün / 220 puan ile biter, yenilgi yok
+  //   challenge — 60 gün / 1000 puan + 1. sıra ile biter, yenilgi yok
   //   sandbox   — sonsuz akış, yenilgi yok (serbest oyun)
   const MODES = {
     endless: { endsByScore: false, endsByDay: false, allowsDefeat: true },

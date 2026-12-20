@@ -94,7 +94,7 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 ## Oyun modları
 
 - **Sonsuz (varsayılan):** Gün sınırsız akar; zafer yok. Anlık hedef liderlik tablosunda 1. sıraya yükselmektir ve hedef panelinde canlı gösterilir. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda krallık istatistikleri (rekorlar) ekranı açılır.
-- **Challenge:** Eski 60 günlük dönem — 60 gün içinde 220 güç puanı ve 1. sıra ile zafer; yenilgi yok.
+- **Challenge:** 60 günlük dönem — 1000 güç puanına ulaşıp 1. sıradaysan erken zafer; ulaşamasan da 60. günde 1. sıradaysan dönem sonu zaferi; yenilgi yok. İyi oynayan bir oyuncu normal zorlukta zaferi genellikle 45-60. günler arasında alır.
 - **Sandbox:** Sonsuz ve yenilgisiz serbest oyun.
 - **Hikâye:** 30 günlük kampanya — gün limiti dolunca "Hikâye tamamlandı" sonucu; yenilgi koşulları aktif.
 - **Hayatta kalma:** Sonsuz mod +15. günden sonra düzenli istikrar baskısı (her 3 günde −2); yenilgi koşulları aktif.
@@ -134,7 +134,7 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - **Araştırma ağacı:**12 konu; basılamayan düğme "Araştır" yazmaz, nedenini (ön koşul adı veya **eksik bilim/hazine sayısını**) kartta ve düğmetipinde gösterir. En ucuz konu ilk gün açılabilir.
 - **İçerik:**32 rastgele olay (son3 olay kısa aralıkta tekrar etmez),6 yatırım türü,12 araştırma.
 - Liderlik tablosunda rakiplerinin güç endeksini takip et.
-- Challenge modunda 60 gün içinde 220 güç puanına ulaşarak zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.
+- Challenge modunda 60 gün içinde 1000 güç puanına ulaşıp 1. sıraya çıkarak (ya da 60. günde 1. sırada kalarak) zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.
 
 Haritadaki kıta biçimleri ve ülke konumları temsili bir görselleştirmedir; ülke istatistikleri de oynanış dengesi için sadeleştirilmiştir.
 

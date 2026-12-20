@@ -227,7 +227,7 @@ const { openGame, report } = require("./harness");
   });
   add(
     "Kazanma koşulu tetikleniyor",
-    win.ended === true && win.score >= 220 && win.rank === 0,
+    win.ended === true && win.score >= 1000 && win.rank === 0,
     JSON.stringify(win),
   );
 

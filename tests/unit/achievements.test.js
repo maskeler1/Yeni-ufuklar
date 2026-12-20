@@ -127,11 +127,11 @@ test("zaten açılmış başarımlar tekrar değerlendirilmez", () => {
 test("küresel lider başarımı puan bağlamına göre açılır", () => {
   const state = baseState();
   assert.deepEqual(
-    [...data.achievementEngine.evaluateAchievements(state, { score: 219 })],
+    [...data.achievementEngine.evaluateAchievements(state, { score: 999 })],
     [],
   );
   assert.deepEqual(
-    [...data.achievementEngine.evaluateAchievements(state, { score: 220 })],
+    [...data.achievementEngine.evaluateAchievements(state, { score: 1000 })],
     ["kuresel-lider"],
   );
   assert.deepEqual(
