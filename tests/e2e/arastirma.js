@@ -86,7 +86,9 @@ const { openGame, report } = require("./harness");
     page.evaluate(() => {
       document.querySelector("#tab-arastirma")?.click();
       const cards = [
-        ...document.querySelectorAll('.research-tier[data-tier="2"] .research-card'),
+        ...document.querySelectorAll(
+          '.research-tier[data-tier="2"] .research-card',
+        ),
       ];
       return cards.map((c) => Math.round(c.getBoundingClientRect().width));
     });

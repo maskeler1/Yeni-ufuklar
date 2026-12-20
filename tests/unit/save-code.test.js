@@ -187,25 +187,29 @@ test("madde-D · 60 günlük kayıtta kod eski JSON'un en az %70 altında ve ger
   );
   // Kısaltılmış yük imzalı ve doğrulanıyor
   assert.equal(
-    sim.read(
-      `globalThis.YeniUfuklarData.saveIntegrity.verifyPayload(${json})`,
-    ),
+    sim.read(`globalThis.YeniUfuklarData.saveIntegrity.verifyPayload(${json})`),
     true,
   );
 
   const before = JSON.parse(
-    sim.read("JSON.stringify({ day: state.day, money: state.money, labs: state.labs })"),
+    sim.read(
+      "JSON.stringify({ day: state.day, money: state.money, labs: state.labs })",
+    ),
   );
   sim.run("state.day = 2; state.money = 1; state.labs = 0;");
   sim.ctx.__code = code;
   const ok = await sim.run('applySaveText(globalThis.__code, "code")');
   assert.equal(ok, true, "kısa kod yüklenmeli");
   const after = JSON.parse(
-    sim.read("JSON.stringify({ day: state.day, money: state.money, labs: state.labs })"),
+    sim.read(
+      "JSON.stringify({ day: state.day, money: state.money, labs: state.labs })",
+    ),
   );
   assert.equal(after.day, before.day);
   assert.equal(after.labs, before.labs);
-  assert.ok(Math.abs(after.money - before.money) <= Math.abs(before.money) * 1e-6);
+  assert.ok(
+    Math.abs(after.money - before.money) <= Math.abs(before.money) * 1e-6,
+  );
 });
 
 test("madde-D · eski JSON kodu ve 256 binden büyük kayıt dosyası hâlâ yükleniyor", async () => {
@@ -221,7 +225,10 @@ test("madde-D · eski JSON kodu ve 256 binden büyük kayıt dosyası hâlâ yü
   const legacy = sim.read("buildExportPayload(false)");
   sim.run("state.day = 4;");
   sim.ctx.__legacy = legacy;
-  assert.equal(await sim.run('applySaveText(globalThis.__legacy, "code")'), true);
+  assert.equal(
+    await sim.run('applySaveText(globalThis.__legacy, "code")'),
+    true,
+  );
   assert.equal(sim.read("state.day"), day);
 
   sim.ctx.__bad = "NOVA1:bozuk";
@@ -240,5 +247,8 @@ test("madde-D · 30. günden sonraki otomatik kayıt yeniden yüklenebiliyor", a
   );
   assert.equal(sim.read("state.day"), day);
   const bridge = require("../../electron/save-bridge.cjs");
-  assert.ok(bridge.MAX_PAYLOAD >= size * 4, "masaüstü kayıt köprüsü de büyük kaydı almalı");
+  assert.ok(
+    bridge.MAX_PAYLOAD >= size * 4,
+    "masaüstü kayıt köprüsü de büyük kaydı almalı",
+  );
 });

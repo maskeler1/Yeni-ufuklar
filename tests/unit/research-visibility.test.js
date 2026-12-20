@@ -104,8 +104,9 @@ test("madde-C · kapalı konunun nedeni yalnız düğmede yazar, kartta tekrar e
     const button = card.match(/<button[^>]*>([^<]*)<\/button>/);
     assert.ok(button, "kartta düğme yok");
     const label = button[1].trim();
-    const reasons = [...card.matchAll(/class="research-reason"[^>]*>([^<]*)</g)]
-      .map((m) => m[1]);
+    const reasons = [
+      ...card.matchAll(/class="research-reason"[^>]*>([^<]*)</g),
+    ].map((m) => m[1]);
     for (const text of reasons) {
       assert.ok(
         !text.includes(label),
