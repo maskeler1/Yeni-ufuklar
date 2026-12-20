@@ -113,9 +113,9 @@ Oyunda zafer koşulu, sıralama ve rakip puan yarışı yoktur; oyun düz akar v
 ## Ülke paraları
 
 - Her ülke kendi parasıyla oynar: Türkiye **₺**, ABD **$**, Almanya **€**, Japonya **¥**, Hindistan **₹**, Brezilya **R$**.
-- Oyun içi değer her ülkede aynıdır; yalnız gösterim değişir. Tutarlar **satın alma gücü paritesiyle** yerel paraya çevrilir: aynı hazine her ülkede yaklaşık aynı miktarda mal alır, bu yüzden parası "değerli" olan ülke daha güçlü başlamaz. Örnek: başlangıç hazinesi Türkiye'de ₺21,1 milyar, ABD'de $1,0 milyar, Almanya'da €719 milyon görünür.
-- Başlangıç verisi (sabit): satın alma gücü çarpanları **IMF World Economic Outlook, Ekim 2026 (PPPEX, 2026)**; piyasa kurları **ECB referans kurları, 14 Aralık 2026** (örn. 1 $ ≈ 51,23 ₺). Oyunda fiyat düzeyi her ülkenin enflasyonuyla, kur da yavaşça kayar; oynanıştaki değer eşit kalır.
-- **Başlangıç hazinesi** her ülkede aynıdır ve birkaç fabrikalık (3-4 tipik yatırım) paraya karşılık gelir.
+- Oyun içi değer her ülkede aynıdır; yalnız gösterim değişir. Tutarlar **piyasa kuruyla** yerel paraya çevrilir (1 oyun birimi = 1.000 $): ₺15.000 yaklaşık 300 $ eder. Değer eşit olduğu için parası "değerli" olan ülke daha güçlü başlamaz.
+- **Başlangıç hazinesi** her ülkede **1 milyon $ değerindedir**: ABD'de $1,0 milyon, Türkiye'de ₺51,2 milyon, Almanya'da €930 bin, Japonya'da ¥162 milyon. Bu, 3-4 tipik yatırım (ör. Türkiye'de ₺12,3 milyonluk sanayi bölgesi) eder.
+- Başlangıç verisi (sabit): **ECB referans kurları, 14 Aralık 2026** (örn. 1 $ ≈ 51,23 ₺). Oyunda yerel fiyat düzeyi her ülkenin enflasyonuyla, kur da yavaşça kayar; oynanıştaki değer eşit kalır.
 
 ## Yasalar, ülke kimliği ve bekleyen kararlar
 

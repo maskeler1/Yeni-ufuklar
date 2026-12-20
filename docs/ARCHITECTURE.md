@@ -20,8 +20,8 @@ altında veri/fonksiyon paylaşır.
    (büyük kriz katmanı), `theme` (açık/koyu + ülke paletleri), `tutorial`
    (öğretici), `records` (rekorlar), `scenarios` (başlangıç senaryoları),
    `telemetry` (yerel hata günlüğü, varsayılan kapalı); **0.6.0:**
-   `currency` (ülke parası; satın alma gücü paritesiyle gösterim, kur ve
-   fiyat düzeyi kayması), `laws` (yasa kartları + ülke kimliği),
+   `currency` (ülke parası; piyasa kuruyla gösterim, 1 birim = 1.000 $,
+   kur ve fiyat düzeyi kayması), `laws` (yasa kartları + ülke kimliği),
    `return-decisions` (oyuna dönüşte en çok 3 bekleyen karar).
 3. **Uygulama** (`src/app/`) — üç dosya:
    - `core.js` — eleman seçicileri, üst düzey `let` durum (state, events,

@@ -17,9 +17,10 @@ _Yeni değişiklikler bu başlık altında birikir._
   (`src/core/challenge.js`), liderlik tablosu, ulusal hedef / liderlik
   puanı, gösterge panelindeki rakip skorları ve ayrı "bakan atama" hizip
   sistemi kaldırıldı. Eski challenge/hikâye kayıtları sonsuz modda açılır.
-- **0.6.0 — ülke paraları:** ₺ / $ / € / ¥ / ₹ / R$; satın alma gücü
-  paritesiyle gösterim (IMF WEO Ekim 2026 PPPEX; ECB kurları 14 Aralık
-  2026). Başlangıç hazinesi tüm ülkelerde 1000 birim (birkaç fabrikalık).
+- **0.6.0 — ülke paraları:** ₺ / $ / € / ¥ / ₹ / R$; piyasa kuruyla
+  gösterim (ECB referans kurları, 14 Aralık 2026; 1 birim = 1.000 $).
+  Başlangıç hazinesi tüm ülkelerde 1 milyon $ değerinde (1000 birim,
+  birkaç fabrikalık).
 - **0.6.0 — yasalar, ülke kimliği, bekleyen kararlar:** 5 yasa kartı (3
   seçenek, bedel + 20 gün bekleme), yasalardan ve yatırımlardan doğan
   kimlik etiketi, oyuna dönüşte en çok 3 karar kartı.

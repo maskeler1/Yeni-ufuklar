@@ -1601,7 +1601,7 @@ function render() {
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
     const project = projects[button.dataset.project];
-    // Fiyat ülkenin kendi parasıyla (alım gücüne göre) gösterilir.
+    // Fiyat ülkenin kendi parasıyla (piyasa kuruyla) gösterilir.
     const costEl = button.querySelector(".project-cost");
     if (costEl) {
       const text = `${formatMoney(project.money)} · ⚡ ${project.energy}`;

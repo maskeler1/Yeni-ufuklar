@@ -205,7 +205,7 @@ function formatNumber(value) {
   );
 }
 
-// Hazine tutarlarını oyuncunun ülkesinin parasıyla (alım gücüne göre) yazar:
+// Hazine tutarlarını oyuncunun ülkesinin parasıyla (piyasa kuruyla) yazar:
 // "₺16,6 milyar", "$790,0 milyon". Oyun içi değer (birim) her ülkede aynıdır.
 globalThis.YeniUfuklarData.i18n?.setMoneyFormatter?.((value) =>
   formatMoney(value),

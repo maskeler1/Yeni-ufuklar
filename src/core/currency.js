@@ -1,41 +1,36 @@
 "use strict";
 
-// Ülke paraları ve alım gücü.
+// Ülke paraları (piyasa kuru).
 //
 // Oyun içi hazine "birim" olarak tutulur ve oynanış her ülkede aynıdır: bir
 // sanayi bölgesi her ülkede 240 birimdir. Ekranda bu birim, ülkenin kendi
-// parasına ALIM GÜCÜ (PPP) ile çevrilir. Böylece rakamlar gerçek hayattaki
-// gibi görünür (Türkiye'de ₺, ABD'de $, Japonya'da ¥ …) ama hiçbir ülke sırf
-// parası "değerli" diye güçlü olmaz.
+// parasına PİYASA KURUYLA çevrilir: 1 birim = UNIT_USD ABD doları. Böylece
+// başlangıç hazinesi (1000 birim) her ülkede 1 milyon $ değerindedir; ABD'de
+// $1,0 milyon, Türkiye'de yaklaşık ₺51 milyon görünür. Değer eşit olduğu için
+// hiçbir ülke sırf parası "değerli" diye güçlü başlamaz.
 //
-//   1 birim = UNIT_INTL_USD uluslararası dolar alım gücü
-//   yerel tutar = birim × UNIT_INTL_USD × PPP (yerel para / uluslararası $)
+//   yerel tutar = birim × UNIT_USD × kur (yerel para / 1 $) × fiyat seviyesi
 //
-// Başlangıç verisi (sabit, oyun başında kullanılır):
-//   • PPP: IMF World Economic Outlook, Ekim 2026, "Implied PPP conversion
-//     rate" (PPPEX), 2026 değeri.
-//   • Piyasa kuru: Avrupa Merkez Bankası referans kurları, 14 Aralık 2026,
-//     EUR çaprazından 1 ABD dolarına çevrildi.
-// Oyun içinde fiyat seviyesi ülkenin enflasyonuyla, piyasa kuru da ABD ile
+// Başlangıç verisi (sabit, oyun başında kullanılır): Avrupa Merkez Bankası
+// referans kurları, 14 Aralık 2026, EUR çaprazından 1 ABD dolarına çevrildi.
+// Oyun içinde yerel fiyat seviyesi ülkenin enflasyonuyla, kur da ABD ile
 // enflasyon farkıyla yavaşça kayar; oynanış değeri (birim) değişmez.
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
   const SOURCE = {
-    ppp: "IMF WEO Ekim 2026, PPPEX (2026)",
     fx: "ECB referans kurları, 14 Aralık 2026",
   };
-  const UNIT_INTL_USD = 1_000_000; // 1 oyun birimi ≈ 1 milyon uluslararası $
+  const UNIT_USD = 1_000; // 1 oyun birimi = 1.000 ABD doları (piyasa kuruyla)
   const US_INFLATION = 2.7; // kur kayması için ABD referans enflasyonu (%)
   const DAYS_PER_YEAR = 365;
 
-  // ppp: yerel para / uluslararası $ · usdRate: yerel para / 1 ABD doları
+  // usdRate: yerel para / 1 ABD doları (ECB, 14 Aralık 2026)
   const CURRENCIES = {
     turkiye: {
       iso: "TUR",
       code: "TRY",
       symbol: "₺",
-      ppp: 21.055,
       usdRate: 51.23,
       inflation: 30,
     },
@@ -43,7 +38,6 @@
       iso: "USA",
       code: "USD",
       symbol: "$",
-      ppp: 1,
       usdRate: 1,
       inflation: 2.7,
     },
@@ -51,7 +45,6 @@
       iso: "DEU",
       code: "EUR",
       symbol: "€",
-      ppp: 0.719,
       usdRate: 0.9299,
       inflation: 2.2,
     },
@@ -59,7 +52,6 @@
       iso: "JPN",
       code: "JPY",
       symbol: "¥",
-      ppp: 94.142,
       usdRate: 161.86,
       inflation: 2,
     },
@@ -67,7 +59,6 @@
       iso: "IND",
       code: "INR",
       symbol: "₹",
-      ppp: 20.024,
       usdRate: 92.19,
       inflation: 4.2,
     },
@@ -75,7 +66,6 @@
       iso: "BRA",
       code: "BRL",
       symbol: "R$",
-      ppp: 2.598,
       usdRate: 5.7655,
       inflation: 4.5,
     },
@@ -126,11 +116,13 @@
     return state;
   }
 
-  // Bir oyun birimi bu ülkede kaç yerel para eder (güncel fiyat seviyesiyle).
+  // Bir oyun birimi bu ülkede kaç yerel para eder: başlangıç kuru × yerel
+  // fiyat seviyesi (enflasyon). Kur kayması (fxDrift) ile ABD fiyat seviyesi
+  // çarpımı yerel fiyat seviyesine eşittir; iki kez sayılmaz.
   function localPerUnit(state) {
     const info = infoFor(state?.countryId);
     const level = finite(state?.currency?.priceLevel, 1);
-    return UNIT_INTL_USD * info.ppp * level;
+    return UNIT_USD * info.usdRate * level;
   }
 
   function toLocal(state, units) {
@@ -187,19 +179,20 @@
   function formatFor(countryId, units, options = {}) {
     if (!Number.isFinite(units)) return "—";
     const info = infoFor(countryId);
-    return formatLocal(units * UNIT_INTL_USD * info.ppp, info, options);
+    return formatLocal(units * UNIT_USD * info.usdRate, info, options);
   }
 
-  // Bir ülkenin yerel tutarını başka bir ülkenin parasına alım gücüyle çevirir.
+  // Bir ülkenin yerel tutarını başka bir ülkenin parasına başlangıç piyasa
+  // kuruyla çevirir (örn. ₺15.000 → yaklaşık $293).
   function convert(amount, fromId, toId) {
     const from = infoFor(fromId);
     const to = infoFor(toId);
-    return (amount / from.ppp) * to.ppp;
+    return (amount / from.usdRate) * to.usdRate;
   }
 
   data.currency = {
     SOURCE,
-    UNIT_INTL_USD,
+    UNIT_USD,
     US_INFLATION,
     CURRENCIES,
     infoFor,

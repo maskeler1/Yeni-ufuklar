@@ -54,8 +54,8 @@ test("madde11 · README içerik sayfalarının gerçek sayısıyla uyumlu", () =
 
 test("0.6 · README ülke paralarını, kaynaklarını ve kaldırılanları anlatıyor", () => {
   assert.match(readme, /## Ülke paraları/);
-  assert.match(readme, /satın alma gücü paritesiyle/);
-  assert.match(readme, /IMF World Economic Outlook, Ekim 2026/);
+  assert.match(readme, /piyasa kuruyla/);
+  assert.match(readme, /1 milyon \$ değerindedir/);
   assert.match(readme, /ECB referans kurları, 14 Aralık 2026/);
   assert.match(readme, /zafer koşulu, sıralama ve rakip puan yarışı yoktur/);
   assert.match(readme, /## Yasalar, ülke kimliği ve bekleyen kararlar/);
