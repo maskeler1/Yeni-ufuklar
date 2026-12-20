@@ -39,6 +39,26 @@
         state.labs += 1;
       },
     },
+    // Madde6 — yeni yatırım türleri
+    tech: {
+      name: { tr: "Yazılım vadisi", en: "Software valley" },
+      symbol: "⌘",
+      money: 300,
+      energy: 40,
+      apply: (state) => {
+        state.tech = (state.tech ?? 0) + 1;
+      },
+    },
+    port: {
+      name: { tr: "İhracat limanı", en: "Export port" },
+      symbol: "⚓",
+      money: 260,
+      energy: 25,
+      apply: (state) => {
+        state.money = (state.money ?? 0) + 90;
+        state.stability = Math.min(100, (state.stability ?? 0) + 4);
+      },
+    },
   };
   data.projects = projects;
 })(globalThis);

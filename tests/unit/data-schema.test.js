@@ -117,7 +117,9 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
     "farm",
     "industry",
     "lab",
+    "port",
     "power",
+    "tech",
   ]);
 
   for (const project of Object.values(data.projects)) {
@@ -128,11 +130,22 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
 
   const state = { industry: 0, power: 0, farms: 0, labs: 0 };
   for (const project of Object.values(data.projects)) project.apply(state);
-  assert.deepEqual({ ...state }, { industry: 1, power: 1, farms: 1, labs: 1 });
+  assert.deepEqual(
+    { ...state },
+    {
+      industry: 1,
+      power: 1,
+      farms: 1,
+      labs: 1,
+      tech: 1,
+      money: 90,
+      stability: 4,
+    },
+  );
 });
 
 test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => {
-  assert.equal(data.researchTopics.length, 10);
+  assert.equal(data.researchTopics.length, 12);
   const ids = new Set(data.researchTopics.map((topic) => topic.id));
   assert.equal(ids.size, data.researchTopics.length);
 
@@ -148,7 +161,7 @@ test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => 
 
 test("üç bölge ve rastgele olay seçenekleri eksiksizdir", () => {
   assert.equal(data.regions.length, 3);
-  assert.equal(data.randomEvents.length, 16);
+  assert.equal(data.randomEvents.length, 32);
 
   for (const event of data.randomEvents) {
     assert.equal(typeof event.title, "object");

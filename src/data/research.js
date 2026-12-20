@@ -145,6 +145,36 @@
       effect: "scienceMultiplier",
       factor: 1.25,
     },
+    {
+      // Madde6 — yeni araştırma seçeneği (geç oyun)
+      id: "quantum",
+      name: { tr: "Kuantum hesaplama", en: "Quantum computing" },
+      description: {
+        tr: "Bilim üretimini kalıcı olarak %30 artırır.",
+        en: "Permanently increases science output by 30%.",
+      },
+      cost: 180,
+      money: 700,
+      icon: "◈",
+      prerequisite: "automation",
+      effect: "scienceMultiplier",
+      factor: 1.3,
+    },
+    {
+      // Madde6 — yeni araştırma seçeneği (geç oyun)
+      id: "blue-economy",
+      name: { tr: "Mavi ekonomi", en: "Blue economy" },
+      description: {
+        tr: "Gıda üretimini kalıcı olarak %20 artırır.",
+        en: "Permanently increases food output by 20%.",
+      },
+      cost: 170,
+      money: 750,
+      icon: "≈",
+      prerequisite: "renewables",
+      effect: "foodMultiplier",
+      factor: 1.2,
+    },
   ];
   data.researchTopics = researchTopics;
 

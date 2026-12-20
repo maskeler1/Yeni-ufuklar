@@ -436,6 +436,409 @@
         },
       ],
     },
+    {
+      title: {
+        tr: "Enerji tasarrufu kampanyası",
+        en: "Energy saving campaign",
+      },
+      description: {
+        tr: "Hane ve fabrikalarda enerji tüketimi düşürülmeye çalışılıyor.",
+        en: "Households and factories are being asked to cut energy use.",
+      },
+      choices: [
+        {
+          title: { tr: "Kampanyayı başlat", en: "Launch the campaign" },
+          detail: {
+            tr: "120 hazine harca,10 enerji kazan.",
+            en: "Spend120 treasury, gain10 energy.",
+          },
+          effect: { money: -120, energy: 10 },
+        },
+        {
+          title: { tr: "Gönüllülere teşekkür et", en: "Thank the volunteers" },
+          detail: { tr: "3 istikrar kazan.", en: "Gain3 stability." },
+          effect: { stability: 3 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Deniz suyu arıtma tesisi", en: "Desalination plant" },
+      description: {
+        tr: "Kıyı şehirleri için içme suyu üretimi planlanıyor.",
+        en: "Coastal cities plan to produce drinking water.",
+      },
+      choices: [
+        {
+          title: { tr: "Tesisi kur", en: "Build the plant" },
+          detail: {
+            tr: "180 hazine ve20 enerji harca,50 gıda kazan.",
+            en: "Spend180 treasury and20 energy, gain50 food.",
+          },
+          effect: { money: -180, energy: -20, food: 50 },
+        },
+        {
+          title: { tr: "Projeyi ertele", en: "Postpone the project" },
+          detail: { tr: "5 istikrar kaybet.", en: "Lose5 stability." },
+          effect: { stability: -5 },
+        },
+      ],
+    },
+    {
+      title: {
+        tr: "Uluslararası film festivali",
+        en: "International film festival",
+      },
+      description: {
+        tr: "Şehrin sinema turizmi için güçlü bir tanıtım fırsatı.",
+        en: "A strong branding chance for the city's film tourism.",
+      },
+      choices: [
+        {
+          title: { tr: "Festivali düzenle", en: "Host the festival" },
+          detail: {
+            tr: "150 hazine harca,6 istikrar kazan.",
+            en: "Spend150 treasury, gain6 stability.",
+          },
+          effect: { money: -150, stability: 6 },
+        },
+        {
+          title: { tr: "Sponsor bul", en: "Find a sponsor" },
+          detail: {
+            tr: "40 hazine kazan,2 istikrar kaybet.",
+            en: "Gain40 treasury, lose2 stability.",
+          },
+          effect: { money: 40, stability: -2 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Tohum bankası projesi", en: "Seed bank project" },
+      description: {
+        tr: "Kuraklığa dayaklı tohumlar tarıma kazandırılıyor.",
+        en: "Drought-resistant seeds are being introduced to farming.",
+      },
+      choices: [
+        {
+          title: { tr: "Bankayı kur", en: "Set up the bank" },
+          detail: {
+            tr: "100 hazine ve10 enerji harca,45 gıda kazan.",
+            en: "Spend100 treasury and10 energy, gain45 food.",
+          },
+          effect: { money: -100, energy: -10, food: 45 },
+        },
+        {
+          title: { tr: "Dışarıdan al", en: "Import instead" },
+          detail: {
+            tr: "60 hazine harca,25 gıda kazan.",
+            en: "Spend60 treasury, gain25 food.",
+          },
+          effect: { money: -60, food: 25 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Yerli yazılım ihalesi", en: "Domestic software tender" },
+      description: {
+        tr: "Kamu kurumları için yerli yazılım alımı başlatılıyor.",
+        en: "Government agencies start procuring domestic software.",
+      },
+      choices: [
+        {
+          title: { tr: "İhaleyi aç", en: "Open the tender" },
+          detail: {
+            tr: "160 hazine harca,12 bilim kazan.",
+            en: "Spend160 treasury, gain12 science.",
+          },
+          effect: { money: -160, science: 12 },
+        },
+        {
+          title: { tr: "Açık rekabet", en: "Open competition" },
+          detail: {
+            tr: "8 bilim kazan,20 hazine kazan.",
+            en: "Gain8 science and20 treasury.",
+          },
+          effect: { science: 8, money: 20 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Uzaktan çalışma teşvigi", en: "Remote work incentive" },
+      description: {
+        tr: "Büyük şehirlerde trafik yükü ve maliyetler azalıyor.",
+        en: "Traffic load and costs drop in major cities.",
+      },
+      choices: [
+        {
+          title: { tr: "Teşviki ver", en: "Offer the incentive" },
+          detail: {
+            tr: "90 hazine harca,4 istikrar kazan.",
+            en: "Spend90 treasury, gain4 stability.",
+          },
+          effect: { money: -90, stability: 4 },
+        },
+        {
+          title: { tr: "Vergi indirimi", en: "Tax break" },
+          detail: {
+            tr: "120 hazine harca,6 istikrar kazan.",
+            en: "Spend120 treasury, gain6 stability.",
+          },
+          effect: { money: -120, stability: 6 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Jeotermal sondaj", en: "Geothermal drilling" },
+      description: {
+        tr: "İç bölgelerde yeni bir enerji kaynağı aranıyor.",
+        en: "A new energy source is sought inland.",
+      },
+      choices: [
+        {
+          title: { tr: "Sondaja başla", en: "Start drilling" },
+          detail: {
+            tr: "200 hazine ve25 enerji harca,40 enerji kazan.",
+            en: "Spend200 treasury and25 energy, gain40 energy.",
+          },
+          effect: { money: -200, energy: 15 },
+        },
+        {
+          title: { tr: "Danışman çağır", en: "Call a consultant" },
+          detail: {
+            tr: "60 hazine harca,8 bilim kazan.",
+            en: "Spend60 treasury, gain8 science.",
+          },
+          effect: { money: -60, science: 8 },
+        },
+      ],
+    },
+    {
+      title: {
+        tr: "Öğretmen yetiştirme programı",
+        en: "Teacher training program",
+      },
+      description: {
+        tr: "Eğitim kalitesini yükseltmek için kapsamlı bir kurs.",
+        en: "A broad course to raise education quality.",
+      },
+      choices: [
+        {
+          title: { tr: "Programı başlat", en: "Start the program" },
+          detail: {
+            tr: "110 hazine harca,10 bilim kazan.",
+            en: "Spend110 treasury, gain10 science.",
+          },
+          effect: { money: -110, science: 10 },
+        },
+        {
+          title: { tr: "Stajyerleri görevlendir", en: "Assign interns" },
+          detail: {
+            tr: "35 hazine harca,5 bilim ve2 istikrar kazan.",
+            en: "Spend35 treasury, gain5 science and2 stability.",
+          },
+          effect: { money: -35, science: 5, stability: 2 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Orman yangını önlemi", en: "Forest fire prevention" },
+      description: {
+        tr: "Kurak mevsim öncesi ormanlar için erken uyarı ağı kuruluyor.",
+        en: "An early-warning network goes up before the dry season.",
+      },
+      choices: [
+        {
+          title: { tr: "Ağı kur", en: "Build the network" },
+          detail: {
+            tr: "130 hazine ve15 enerji harca,5 istikrar kazan.",
+            en: "Spend130 treasury and15 energy, gain5 stability.",
+          },
+          effect: { money: -130, energy: -15, stability: 5 },
+        },
+        {
+          title: { tr: "Helikopter kirala", en: "Rent a helicopter" },
+          detail: {
+            tr: "90 hazine harca,3 istikrar kazan.",
+            en: "Spend90 treasury, gain3 stability.",
+          },
+          effect: { money: -90, stability: 3 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Kadın girişimcilik fonu", en: "Women entrepreneurs fund" },
+      description: {
+        tr: "Küçük işletmeler için düşük faizli kredi havuzu.",
+        en: "A low-interest credit pool for small businesses.",
+      },
+      choices: [
+        {
+          title: { tr: "Fonu kur", en: "Set up the fund" },
+          detail: {
+            tr: "140 hazine harca,7 istikrar kazan.",
+            en: "Spend140 treasury, gain7 stability.",
+          },
+          effect: { money: -140, stability: 7 },
+        },
+        {
+          title: { tr: "Faiz desteği ver", en: "Subsidise the rate" },
+          detail: {
+            tr: "70 hazine harca,4 istikrar kazan.",
+            en: "Spend70 treasury, gain4 stability.",
+          },
+          effect: { money: -70, stability: 4 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Yüksek hızlı tren hattı", en: "High-speed rail line" },
+      description: {
+        tr: "İki büyük şehir arasındaki süreyi kısaltma projesi.",
+        en: "A project to cut travel time between two big cities.",
+      },
+      choices: [
+        {
+          title: { tr: "Hattı planla", en: "Plan the line" },
+          detail: {
+            tr: "240 hazine ve30 enerji harca,10 istikrar kazan.",
+            en: "Spend240 treasury and30 energy, gain10 stability.",
+          },
+          effect: { money: -200, energy: -30, stability: 10 },
+        },
+        {
+          title: { tr: "Fizibilite yap", en: "Run a feasibility study" },
+          detail: {
+            tr: "50 hazine harca,6 bilim kazan.",
+            en: "Spend50 treasury, gain6 science.",
+          },
+          effect: { money: -50, science: 6 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Siber güvenlik tatbikatı", en: "Cybersecurity drill" },
+      description: {
+        tr: "Kritik altyapılara yönelik saldırılar sınanıyor.",
+        en: "Attacks on critical infrastructure are being rehearsed.",
+      },
+      choices: [
+        {
+          title: { tr: "Tatbikatı yap", en: "Run the drill" },
+          detail: {
+            tr: "80 hazine harca,9 bilim kazan.",
+            en: "Spend80 treasury, gain9 science.",
+          },
+          effect: { money: -80, science: 9 },
+        },
+        {
+          title: { tr: "Ekipleri eğit", en: "Train the teams" },
+          detail: {
+            tr: "55 hazine harca,6 bilim kazan.",
+            en: "Spend55 treasury, gain6 science.",
+          },
+          effect: { money: -55, science: 6 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Zeytin hasadı", en: "Olive harvest" },
+      description: {
+        tr: "Bu sezon rekolte beklentisinin üzerinde gerçekleşti.",
+        en: "This season's yield comes in above expectation.",
+      },
+      choices: [
+        {
+          title: { tr: "Depoyu doldur", en: "Fill the storehouse" },
+          detail: {
+            tr: "70 hazine kazan,30 gıda kazan.",
+            en: "Gain70 treasury and30 food.",
+          },
+          effect: { money: 70, food: 30 },
+        },
+        {
+          title: { tr: "İhracata gönder", en: "Ship it for export" },
+          detail: {
+            tr: "45 hazine kazan,20 gıda kazan.",
+            en: "Gain45 treasury and20 food.",
+          },
+          effect: { money: 45, food: 20 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Gençlik merkezleri", en: "Youth centers" },
+      description: {
+        tr: "Mahallelerde spor ve kültür için yeni alanlar açılıyor.",
+        en: "New spaces for sport and culture open in neighbourhoods.",
+      },
+      choices: [
+        {
+          title: { tr: "Merkezleri aç", en: "Open the centres" },
+          detail: {
+            tr: "120 hazine harca,8 istikrar kazan.",
+            en: "Spend120 treasury, gain8 stability.",
+          },
+          effect: { money: -120, stability: 8 },
+        },
+        {
+          title: { tr: "Gönüllü destek", en: "Volunteer support" },
+          detail: {
+            tr: "40 hazine harca,4 istikrar kazan.",
+            en: "Spend40 treasury, gain4 stability.",
+          },
+          effect: { money: -40, stability: 4 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Tedarik zinciri krizi", en: "Supply chain disruption" },
+      description: {
+        tr: "Limanlarda gecikmeler üretim planlarını aksatıyor.",
+        en: "Port delays disrupt production plans.",
+      },
+      choices: [
+        {
+          title: { tr: "Ek sefer koy", en: "Add extra runs" },
+          detail: {
+            tr: "100 hazine ve20 enerji harca,3 istikrar kaybet.",
+            en: "Spend100 treasury and20 energy, lose3 stability.",
+          },
+          effect: { money: -100, energy: -20, stability: -3 },
+        },
+        {
+          title: { tr: "Stok devri", en: "Draw down stock" },
+          detail: {
+            tr: "25 gıda ve2 istikrar kaybet.",
+            en: "Lose25 food and2 stability.",
+          },
+          effect: { food: -25, stability: -2 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Astronomi gözlemevi", en: "Astronomy observatory" },
+      description: {
+        tr: "Dağlık bölgede uluslararası bir gözlemevi kuruluyor.",
+        en: "An international observatory is built in the mountains.",
+      },
+      choices: [
+        {
+          title: { tr: "Gözlemeviyi kur", en: "Build the observatory" },
+          detail: {
+            tr: "210 hazine ve25 enerji harca,16 bilim kazan.",
+            en: "Spend210 treasury and25 energy, gain16 science.",
+          },
+          effect: { money: -200, energy: -25, science: 16 },
+        },
+        {
+          title: { tr: "Ortaklık öner", en: "Propose a partnership" },
+          detail: {
+            tr: "9 bilim kazan,30 hazine kazan.",
+            en: "Gain9 science and30 treasury.",
+          },
+          effect: { science: 9, money: 30 },
+        },
+      ],
+    },
   ];
 
   data.randomEvents = randomEvents;

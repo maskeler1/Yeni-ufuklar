@@ -52,7 +52,7 @@ test("madde4 · her ülkenin ilk gün açabileceği en az bir konu var", () => {
 });
 
 test("madde4 · konu sayısı ve bedeller korundu", () => {
-  assert.equal(data.researchTopics.length, 10);
+  assert.equal(data.researchTopics.length, 12);
   for (const topic of data.researchTopics) {
     assert.ok(topic.cost > 0 && topic.money > 0, topic.id);
   }

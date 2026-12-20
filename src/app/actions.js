@@ -3,6 +3,7 @@
 let selectedScenarioId = "none";
 
 function startGame() {
+  resetRecentEvents();
   if (!selectedCountryId) return;
   // Yeni oyun her zaman1× hızda başlar (ekgeçici: kullanıcı hızı sonra seçer).
   elements.speed.value = "1";
@@ -63,6 +64,9 @@ function startGame() {
         power: 0,
         farm: index === 2 ? 1 : 0,
         lab: index === 0 ? 1 : 0,
+        // Madde6 — yeni yatırım türleri (eski kayıtlarda0'dan başlar)
+        tech: 0,
+        port: 0,
       },
     })),
     selectedRegion: "capital",
@@ -797,8 +801,25 @@ function describeEffect(effect) {
   return parts.length ? `${parts.join(", ")}.` : "";
 }
 
+// Madde6 — aynı olay kısa aralıkta tekrar etmesin: son RECENT_EVENT_MEMORY
+// olay havuzdan çıkarılır (yalnız çalışma zamanı; kayıt şemasına dokunmaz).
+const RECENT_EVENT_MEMORY = 3;
+let recentEventTitles = [];
+
+function resetRecentEvents() {
+  recentEventTitles = [];
+}
+
 function triggerRandomEvent() {
-  const picked = randomEvents[Math.floor(Math.random() * randomEvents.length)];
+  const pool = randomEvents.filter(
+    (entry) => !recentEventTitles.includes(entry.title.tr),
+  );
+  const source = pool.length > 0 ? pool : randomEvents;
+  const picked = source[Math.floor(Math.random() * source.length)];
+  recentEventTitles = [picked.title.tr, ...recentEventTitles].slice(
+    0,
+    RECENT_EVENT_MEMORY,
+  );
   const severity = 1 + state.day / EVENT_SEVERITY_DAY_FACTOR;
   const event =
     severity === 1
@@ -919,7 +940,10 @@ function invest(projectId) {
   const region = state.regions.find(
     (entry) => entry.id === state.selectedRegion,
   );
-  if (region) region.buildings[projectId] += 1;
+  if (region) {
+    // Eski kayıtlarda yeni yatırım anahtarı olmayabilir →0'dan say.
+    region.buildings[projectId] = (region.buildings[projectId] || 0) + 1;
+  }
   state.stability = Math.min(100, state.stability + 1);
   addEvent(
     project.symbol,
@@ -2081,6 +2105,7 @@ function applyLoadedGame(saved) {
 }
 
 async function loadGame() {
+  resetRecentEvents();
   taxDraft = null;
   openMinistry = null;
   let outcome;

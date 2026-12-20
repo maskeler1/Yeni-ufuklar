@@ -307,6 +307,8 @@ h1 {
 .power-icon { background: rgba(233, 183, 102, .1); color: var(--amber); }
 .farm-icon { background: rgba(255, 223, 158, .1); color: var(--mint); }
 .lab-icon { background: rgba(140, 164, 232, .1); color: #9cafea; }
+.tech-icon { background: rgba(196, 132, 252, .1); color: #c484fc; }
+.port-icon { background: rgba(94, 214, 214, .1); color: #5ed6d6; }
 .project-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
 .project-copy strong { font-size: 9px; font-weight: 700; }
 .project-copy small { color: var(--muted); font-size: 8px; }

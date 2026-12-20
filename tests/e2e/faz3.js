@@ -1,7 +1,7 @@
 "use strict";
 
 // FAZ 3 — İçerik doğrulaması:
-// 16 olay, 10 araştırma, 25 başarım doğru yükleniyor mu; araştırma akışı,
+// 32 olay, 12 araştırma, 25 başarım doğru yükleniyor mu; araştırma akışı,
 // kilit/ön koşul, çarpan etkisi ve başarım açılışı çalışıyor mu?
 
 const { openGame, report } = require("./harness");
@@ -30,10 +30,10 @@ const { openGame, report } = require("./harness");
       ),
     ).size,
   }));
-  add("16 rastgele olay yüklendi", content.events === 16, `=${content.events}`);
+  add("32 rastgele olay yüklendi", content.events === 32, `=${content.events}`);
   add(
-    "10 araştırma teknolojisi yüklendi",
-    content.research === 10,
+    "12 araştırma teknolojisi yüklendi",
+    content.research === 12,
     `=${content.research}`,
   );
   add(
@@ -41,7 +41,7 @@ const { openGame, report } = require("./harness");
     content.achievements === 25,
     `=${content.achievements}`,
   );
-  add("Olay başlıkları benzersiz", content.uniqueEventTitles === 16);
+  add("Olay başlıkları benzersiz", content.uniqueEventTitles === 32);
 
   // 2) Arayüz tüm kartları çiziyor mu
   const cards = await page.evaluate(() => ({
@@ -49,8 +49,8 @@ const { openGame, report } = require("./harness");
     achievements: document.querySelectorAll(".achievement-chip").length,
   }));
   add(
-    "10 araştırma kartı çizildi",
-    cards.research === 10,
+    "12 araştırma kartı çizildi",
+    cards.research === 12,
     `=${cards.research}`,
   );
   add(
@@ -89,7 +89,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Araştırma rozeti güncelleniyor",
-    researched.badge.includes("1/10"),
+    researched.badge.includes("1/12"),
     researched.badge,
   );
 
