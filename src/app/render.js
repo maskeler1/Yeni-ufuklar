@@ -162,8 +162,9 @@ function renderResearch() {
       !complete && researchApi.branchLocked(topic.id, state.researched);
     const unlocked =
       !topic.prerequisite || state.researched.includes(topic.prerequisite);
-    const affordable =
-      state.science >= topic.cost && state.money >= topic.money;
+    const missingScience = Math.max(0, topic.cost - state.science);
+    const missingMoney = Math.max(0, topic.money - state.money);
+    const affordable = missingScience === 0 && missingMoney === 0;
     const classes = ["research-card"];
     if (complete) classes.push("complete");
     if (branchLocked) classes.push("branch-locked");
@@ -172,19 +173,66 @@ function renderResearch() {
       complete && hasPartner
         ? `<span class="branch-badge">${escapeHtml(i18n.t("sci.branchChosen"))}</span>`
         : "";
-    const buttonLabel = complete
-      ? i18n.t("sci.complete")
-      : branchLocked
-        ? i18n.t("sci.branchLocked")
-        : unlocked
-          ? i18n.t("sci.research")
-          : i18n.t("sci.locked");
+    // Madde4 — basılamayan düğme ASLA "Araştır" yazmaz: neden kapalı olduğunu
+    // ve kaç bilim/hazine eksik olduğunu düğmede ve satırda gösterir.
+    const prereqName = topic.prerequisite
+      ? i18n.pick(
+          researchTopics.find((entry) => entry.id === topic.prerequisite)
+            ?.name ?? { tr: "", en: "" },
+        )
+      : "";
+    const fill = (key, value) =>
+      i18n.t(key).replace("{n}", String(value)).replace("{m}", String(value));
+    let reasonKey = "";
+    let reasonText = "";
+    if (complete) {
+      reasonKey = "sci.complete";
+      reasonText = i18n.t("sci.complete");
+    } else if (branchLocked) {
+      reasonKey = "sci.branchLocked";
+      reasonText = i18n.t("sci.branchLocked");
+    } else if (!unlocked) {
+      reasonKey = "sci.needPrereq";
+      reasonText = fill("sci.needPrereq", prereqName);
+    } else if (missingScience > 0) {
+      reasonKey = "sci.needScience";
+      reasonText = fill("sci.needScience", missingScience);
+    } else if (missingMoney > 0) {
+      reasonKey = "sci.needMoney";
+      reasonText = fill("sci.needMoney", missingMoney);
+    } else if (state.ended) {
+      reasonKey = "sci.ended";
+      reasonText = i18n.t("sci.ended");
+    }
     const disabled =
       complete || branchLocked || !unlocked || !affordable || state.ended;
+    // Düğme etiketi: basılamıyorsa nedenin kendisi (yalnızca gerçekten
+    // basılabilirken "Araştır").
+    const buttonLabel = disabled ? reasonText : i18n.t("sci.research");
+    // Satırda ayrıca eksik bilim/Hazine sayımı görünür (neden farklıysa).
+    const shortfall = disabled
+      ? [
+          reasonKey === "sci.needScience"
+            ? ""
+            : missingScience > 0
+              ? fill("sci.needScience", missingScience)
+              : "",
+          reasonKey === "sci.needMoney"
+            ? ""
+            : missingMoney > 0
+              ? fill("sci.needMoney", missingMoney)
+              : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
+    const reasonHtml = disabled
+      ? `<em class="research-reason" data-reason="${escapeHtml(reasonKey)}">${escapeHtml(reasonText)}${shortfall ? ` · ${escapeHtml(shortfall)}` : ""}</em>`
+      : "";
     return `<div class="${classes.join(" ")}">
       <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
-      <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${topic.cost} ${escapeHtml(i18n.t("res.sciUnit"))} / ¤ ${topic.money}</small>${badge}</span>
-      <button type="button" data-research="${escapeHtml(topic.id)}" ${disabled ? "disabled" : ""}>${escapeHtml(buttonLabel)}</button>
+      <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${topic.cost} ${escapeHtml(i18n.t("res.sciUnit"))} / ¤ ${topic.money}</small>${badge}${reasonHtml}</span>
+      <button type="button" data-research="${escapeHtml(topic.id)}" data-reason="${escapeHtml(reasonKey)}" ${disabled ? 'disabled aria-disabled="true"' : ""} title="${escapeHtml(reasonText)}">${escapeHtml(buttonLabel)}</button>
     </div>`;
   };
   const tiers = new Map();

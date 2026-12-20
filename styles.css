@@ -336,6 +336,9 @@ h1 {
 .research-card button:hover:not(:disabled), .diplomacy-card button:hover:not(:disabled) { background: rgba(255, 200, 87, .15); }
 .research-card button:disabled, .diplomacy-card button:disabled { border-color: var(--line); background: transparent; color: var(--faint); cursor: not-allowed; }
 .research-card.complete { border-color: rgba(255, 200, 87, .25); }
+/* Madde4 — kapalı araştırma düğmesi nedenini ve eksik bilim sayısını gösterir. */
+.research-card button[data-reason]:not([data-reason=""]) { white-space: normal; max-width: 112px; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+.research-card .research-reason { display: block; margin-top: 3px; color: var(--faint); font-size: 8px; font-style: normal; line-height: 1.4; }
 .diplomacy-card { grid-template-columns: 27px 1fr; }
 .diplomacy-actions { display: flex; grid-column: 1 / -1; gap: 6px; padding-top: 6px; }
 .diplomacy-actions button { flex: 1; }

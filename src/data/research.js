@@ -38,8 +38,10 @@
         tr: "Sanayi ve ticaret gelirini kalıcı olarak %15 artırır.",
         en: "Permanently increases industry and trade income by 15%.",
       },
-      cost: 40,
-      money: 110,
+      // Madde4 — en ucuz konu ilk günlerde açılabilir: oyuncu18 bilimle
+      // başlar,15 bilim1. gün karşılanır (eski40 →5. güne kalıyordu).
+      cost: 15,
+      money: 50,
       icon: "⇄",
       prerequisite: null,
       effect: "moneyMultiplier",
