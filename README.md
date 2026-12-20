@@ -72,21 +72,23 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 2. Bir ülke seç, modu **Sonsuz / Challenge / Sandbox** olarak değiştir → **Oyna**.
 3. Birkaç gün ilerlet, **Kaydet** → üst çubukta "✓ Y1 · GÜN xx" göstergesi belirir.
 4. **Yükle** → aynı gün ve kaynaklar geri gelir; oyun duraklatılmış olarak açılır.
-5. Yuva seçiciden **2** veya **Otomatik** seçip tekrar kaydet/yükle; ikisi de çalışır.
+5. **Araçlar → Dışa aktar / İçe aktar** ile aynı kaydı dosya olarak indir/yükle; **Kayıt kodunu al / Koddan yükle** ile kodu panoya kopyalayıp başka yere yapıştırabilirsin (sunucuya hiçbir şey gönderilmez).
 6. Uygulamayı kapat-aç → son kaydı aynı yuvadan yükleyebilirsin; hedef paneli seçili modun etiketini gösterir ("SONSUZ" veya "60 GÜN").
-7. Kayıt dosyalarını (`userData/saves/slot-*.json`) incele: `"version": 2` ve `"checksum"` alanları vardır; `state.mode` korunur.
+7. Kayıt dosyalarını (`userData/saves/slot-*.json`) incele: `"version": 3` ve `"checksum"` alanları vardır; `state.mode` korunur.
 
 ## Oynanış zamanı
 
 - Varsayılan hızda 1 oyun günü 1 gerçek dakikadır.
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
-- Hız seçeneği 2× veya 4× olduğunda oyun zamanı aynı oranda hızlanır.
+- Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır; oyun zamanı seçilen kadeye göre aynı oranda hızlanır (60 günlük challenge 4×'te yaklaşık 15 dakikada biter).
+- **Sonraki olaya atla** düğmesi, olayın gününe kadar günü gün öne alır (en fazla 8 adım; olay tetiklenince oyun duraklar).
+- Enerji ve gıda999 tavanına dayanmaz: stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler.
 
 ## Performans
 
-- Gün akışı gerçek zamanlıdır; ticker her gerçek dakikada hız seçimi kadar (1×/2×/4×) gün ilerletir.
+- Gün akışı gerçek zamanlıdır; ticker her gerçek dakikada hız seçimi kadar (1×/2×/3×/4×) gün ilerletir.
 - Tarihçe halkası son **120 gün**le sınırlıdır; kayıt dosyaları bu yüzden sabit boyutludur.
-- Grafik (sparkline) çizimi içerik değişmedikçe tekrarlanmaz; **4× hızda ve 200+ gün**de yeniden çizim **2 saniyede bire** kısıtlanır.
+- Grafik (sparkline) çizimi içerik değişmedikçe tekrarlanmaz; **4× hızda ve 200+ gün**de yeniden çizim **2 saniyede bire** kısıtlanır (kademeler2×/3×/4× için de geçerlidir).
 - Ölçüm: oyun açıkken konsolda `YeniUfuklarData.perf` — `lastRenderMs` (son tam çizim), `lastHistoryMs` (son grafik çizimi), `renders` / `historyDraws` sayaçları. Elle kontrol: 200+ güne atla,4× hızı aç ve tıklayarak menüleri gez; `historyDraws` `renders`'tan belirgin şekilde yavaş artmalı, `lastRenderMs` tek haneli milisaniyelerde kalmalı.
 
 ## Oyun modları
@@ -117,9 +119,10 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 
 - Altı başlangıç ülkesi arasından seçim yap.
 - Kolay, normal veya zor rakip seviyesini belirle.
-- Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin.
+- Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin (1×/2×/3×/4×) ya da **Sonraki olaya atla** ile günü öne alırsın.
 - **Kaydet** ve **Yükle** düğmeleriyle ilerlemeni aynı tarayıcı ve cihazda sakla.
-- Klavye kısayollarıyla hızlıca duraklat, hız değiştir (`1`/`2`/`3` → 1×/2×/4×), kaydet ve yükle.
+- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2` hız (1×/2×; **3× ve 4× yalnız hız seçiciden**), `S` kaydet, `L` yükle. `3` tuşu hız seçmez.
+- **Panel grupları:** soldaki dikey simge çubuğunda altı grup vardır — `Shift+1`…`Shift+6` ile ekonomi, devlet, ordu, diplomasi, araştırma ve kayıtlar. Açık gruba tekrar basmak paneli kapatır; `ESC` da kapatır ve harita tüm genişliği doldurur (hiçbir genişlikte boş hücre kalmaz).
 - Kaynak tarihçesini takip et, başarımları aç ve danışman önerilerini uygula.
 - Hazine, enerji, gıda ve bilim her oyun gününde değişir.
 - Sanayi, enerji, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.
@@ -127,6 +130,9 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - Rastgele ulusal gelişmelerde karar vererek kaynaklarını ve istikrarını yönet.
 - Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.
 - Bilgisayar rakipleri kaynaklarına göre yatırım yapar ve zorluk seviyesine göre farklı hızda gelişir.
+- **Araçlar menüsü:** dosya olarak indir/yükle (`Dışa aktar` / `İçe aktar`) ve **kayıt kodu** ile taşıma (`Kayıt kodunu al` → panoya kopyala, `Koddan yükle` → yapıştır). Kayıt yalnız tarayıcının yerel deposunda tutulur; **sunucu tarafı kayıt yoktur**.
+- **Araştırma ağacı:**12 konu; basılamayan düğme "Araştır" yazmaz, nedenini (ön koşul adı veya **eksik bilim/hazine sayısını**) kartta ve düğmetipinde gösterir. En ucuz konu ilk gün açılabilir.
+- **İçerik:**32 rastgele olay (son3 olay kısa aralıkta tekrar etmez),6 yatırım türü,12 araştırma.
 - Liderlik tablosunda rakiplerinin güç endeksini takip et.
 - Challenge modunda 60 gün içinde 220 güç puanına ulaşarak zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.
 
