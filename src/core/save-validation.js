@@ -378,6 +378,8 @@
     "leadershipDays",
     "treasuryZeroDays",
     "unrestDays",
+    "exportShare",
+    "resourceExportNoted",
   ]);
   const RIVAL_KEYS = new Set([
     "id",
@@ -490,6 +492,20 @@
     // FAZ B1 — vergi oranları/geçmişi: eski kayıtlarda eksik ya da bozuk
     // olabilir; modül normalizeState ile tamamlar (kayıt sürümü geçişi).
     if (data.taxes?.normalizeState) data.taxes.normalizeState(state);
+
+    // Madde-B — ihracat payı (enerji/gıda): yalnız bilinen adımlar kalır;
+    // eski kayıtlarda alan yoktur → varsayılan %100 (eski davranış).
+    if (state.exportShare !== undefined) {
+      if (data.resourceTrade?.normalizeExportShare) {
+        state.exportShare = data.resourceTrade.normalizeExportShare(
+          state.exportShare,
+        );
+      } else {
+        delete state.exportShare;
+      }
+    }
+    if (state.resourceExportNoted !== undefined)
+      state.resourceExportNoted = state.resourceExportNoted === true;
 
     if (Array.isArray(state.achievements)) {
       const known = new Set(

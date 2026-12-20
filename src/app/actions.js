@@ -26,6 +26,9 @@ function startGame() {
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
     taxHistory: [],
+    // Madde-B — enerji/gıda fazlasının ihracat payı (%; varsayılan hepsi)
+    exportShare: { energy: 100, food: 100 },
+    resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
     cabinetProposals: [],
@@ -1868,6 +1871,11 @@ function confirmAid() {
 // açılışta birinciye göç ettirilir.
 const SINGLE_SLOT = "1";
 const BACKUP_SLOT = "auto";
+// Madde-D — kayıt/dosya/kod için üst sınır. Eski 256 bin sınırı, ~20. günden
+// sonra oyunun kendi otomatik kaydını bile reddediyordu (60. gün kaydı
+// ~320 bin, dışa aktarılan dosya ~500 bin karakter).
+const SAVE_INPUT_LIMIT =
+  globalThis.YeniUfuklarData.saveCode?.MAX_INPUT_LENGTH ?? 4_000_000;
 const LEGACY_SLOTS = ["2", "3", "auto"];
 const AUTO_SAVE_MS = 60_000;
 
@@ -2010,7 +2018,7 @@ async function persistGame(showNotice = true) {
 // Ham kayıt dizesini çözümler: imza + şema doğrulaması.
 function parseSave(raw) {
   if (!raw) return { error: "missing" };
-  if (raw.length > 256_000) return { error: "size" };
+  if (raw.length > SAVE_INPUT_LIMIT) return { error: "size" };
   let saved;
   try {
     saved = JSON.parse(raw);
@@ -2139,24 +2147,39 @@ async function loadGame() {
 }
 
 // Madde10 — aynı imzalı yük hem dosya indirme hem de "kayıt kodu" olarak
-// kullanılır; biçim değişmez, sunucuya hiçbir şey gönderilmez.
+// kullanılır; sunucuya hiçbir şey gönderilmez.
+function exportBody() {
+  return {
+    version: 3,
+    savedAt: new Date().toISOString(),
+    state,
+    events,
+    chronicle: globalThis.YeniUfuklarData.chronicle.sanitize(
+      state.chronicle,
+      state.day,
+    ),
+    speed: elements.speed.value,
+    telemetry: globalThis.YeniUfuklarData.telemetry?.exportLog(),
+  };
+}
+
 function buildExportPayload(pretty = true) {
   if (!state) return null;
   return JSON.stringify(
-    globalThis.YeniUfuklarData.saveIntegrity.signPayload({
-      version: 3,
-      savedAt: new Date().toISOString(),
-      state,
-      events,
-      chronicle: globalThis.YeniUfuklarData.chronicle.sanitize(
-        state.chronicle,
-        state.day,
-      ),
-      speed: elements.speed.value,
-      telemetry: globalThis.YeniUfuklarData.telemetry?.exportLog(),
-    }),
+    globalThis.YeniUfuklarData.saveIntegrity.signPayload(exportBody()),
     null,
     pretty ? 2 : undefined,
+  );
+}
+
+// Madde-D — kayıt kodu için tek satır yük: ondalıklar kısaltılır ve kayıt
+// bu hâliyle imzalanır (imza doğrulaması aynen çalışır).
+function buildCodePayload() {
+  if (!state) return null;
+  const saveCode = globalThis.YeniUfuklarData.saveCode;
+  const body = saveCode ? saveCode.trimNumbers(exportBody()) : exportBody();
+  return JSON.stringify(
+    globalThis.YeniUfuklarData.saveIntegrity.signPayload(body),
   );
 }
 
@@ -2182,12 +2205,15 @@ async function applySaveText(raw, origin) {
     showToast(i18n.t("save.codeEmpty"), true);
     return false;
   }
-  if (raw.length > 256_000) {
+  if (raw.length > SAVE_INPUT_LIMIT) {
     showToast(i18n.t("save.codeTooLong"), true);
     return false;
   }
   try {
-    const saved = JSON.parse(raw);
+    // Madde-D — kısa kod ("NOVA1:…") önce açılır; eski JSON kodu/dosya aynen.
+    const saveCode = globalThis.YeniUfuklarData.saveCode;
+    const json = saveCode ? await saveCode.toJson(raw) : raw;
+    const saved = JSON.parse(json);
     if (
       !globalThis.YeniUfuklarData.saveIntegrity.verifyPayload(saved) ||
       !globalThis.YeniUfuklarData.validateSave(saved)
@@ -2195,7 +2221,7 @@ async function applySaveText(raw, origin) {
       showToast(i18n.t("save.codeInvalid"), true);
       return false;
     }
-    await writeSave(SINGLE_SLOT, raw);
+    await writeSave(SINGLE_SLOT, json);
     await loadGame();
     showToast(i18n.t("save.codeLoaded"));
     return true;
@@ -2211,7 +2237,7 @@ async function applySaveText(raw, origin) {
 async function importGame(file) {
   if (!file) return;
   // Erken uyarı: çok büyük dosyayı hiç okuma.
-  if (file.size > 256_000) {
+  if (file.size > SAVE_INPUT_LIMIT) {
     showToast(globalThis.YeniUfuklarData.i18n.t("save.codeTooLong"), true);
     elements.importFile.value = "";
     return;
@@ -2224,11 +2250,18 @@ function getSaveCodeArea() {
   return document.getElementById("save-code-area");
 }
 
-function showSaveCode() {
+async function showSaveCode() {
   const i18n = globalThis.YeniUfuklarData.i18n;
-  // Kod tek satır: panoya kopyalanıp yapıştırması kolay olsun.
-  const payload = buildExportPayload(false);
-  if (!payload) return showToast(i18n.t("save.codeNoGame"), true);
+  // Madde-D — kod tek satır ve sıkıştırılmış ("NOVA1:…"); tarayıcı
+  // sıkıştırmayı desteklemiyorsa eski tek satır JSON verilir.
+  const json = buildCodePayload();
+  if (!json) return showToast(i18n.t("save.codeNoGame"), true);
+  let payload;
+  try {
+    payload = (await globalThis.YeniUfuklarData.saveCode?.encode(json)) || json;
+  } catch {
+    payload = json;
+  }
   const area = getSaveCodeArea();
   if (area) {
     area.hidden = false;
@@ -2256,9 +2289,9 @@ async function loadSaveCode() {
   if (ok && area) area.value = "";
 }
 
-document
-  .getElementById("save-code-get")
-  ?.addEventListener("click", showSaveCode);
+document.getElementById("save-code-get")?.addEventListener("click", () => {
+  void showSaveCode();
+});
 document.getElementById("save-code-load")?.addEventListener("click", () => {
   void loadSaveCode();
 });
@@ -2570,6 +2603,34 @@ elements.taxPolicy.addEventListener("change", () => {
   render();
   persistGame(false);
 });
+
+// Madde-B — oyuncu enerji/gıda fazlasının ne kadarını satacağını seçer.
+function changeExportShare(resource, select) {
+  const trade = globalThis.YeniUfuklarData.resourceTrade;
+  if (!state || state.ended || !trade) {
+    select.value = String(trade ? trade.exportShare(state, resource) : 100);
+    return;
+  }
+  if (!trade.setExportShare(state, resource, Number(select.value))) {
+    select.value = String(trade.exportShare(state, resource));
+    return;
+  }
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  showToast(
+    i18n
+      .t("exp.toast")
+      .replace("{r}", i18n.t(resource === "energy" ? "exp.energy" : "exp.food"))
+      .replace("{v}", String(state.exportShare[resource])),
+  );
+  render();
+  persistGame(false);
+}
+elements.exportEnergy?.addEventListener("change", () =>
+  changeExportShare("energy", elements.exportEnergy),
+);
+elements.exportFood?.addEventListener("change", () =>
+  changeExportShare("food", elements.exportFood),
+);
 
 elements.pauseButton.addEventListener("click", () => {
   if (!state || state.ended) {

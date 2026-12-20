@@ -44,6 +44,7 @@
     <script src="src/core/world-military.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="src/core/save-integrity.js" defer></script>
+    <script src="src/core/save-code.js" defer></script>
     <script src="src/core/theme.js" defer></script>
     <script src="src/core/tutorial.js" defer></script>
     <script src="src/core/challenge.js" defer></script>
@@ -504,6 +505,26 @@
             <div class="history-list" id="history-list" aria-live="polite">
               <div class="leaderboard-empty">Tarihçe için oyuna başla.</div>
             </div>
+            <div class="fiscal-policy export-policy" id="export-policy" role="group" aria-labelledby="export-policy-title">
+              <strong class="export-policy-title" id="export-policy-title" data-i18n="exp.title">İhracat payı</strong>
+              <label for="export-energy" data-i18n="exp.energy">Enerji fazlası</label>
+              <select id="export-energy">
+                <option value="100" data-i18n="exp.all">%100 · hepsini sat</option>
+                <option value="75">%75</option>
+                <option value="50">%50</option>
+                <option value="25">%25</option>
+                <option value="0" data-i18n="exp.none">%0 · stokta tut</option>
+              </select>
+              <label for="export-food" data-i18n="exp.food">Gıda fazlası</label>
+              <select id="export-food">
+                <option value="100" data-i18n="exp.all">%100 · hepsini sat</option>
+                <option value="75">%75</option>
+                <option value="50">%50</option>
+                <option value="25">%25</option>
+                <option value="0" data-i18n="exp.none">%0 · stokta tut</option>
+              </select>
+              <small id="export-note" data-i18n="exp.note">600 stok tamponunun üstündeki fazla seçtiğin oranda her gün satılır; satılmayan kısım stokta birikir (en çok 999).</small>
+            </div>
           </section>
 
             <article role="tabpanel" class="panel objective-panel" data-group="arastirma" aria-labelledby="tab-arastirma">
@@ -512,7 +533,7 @@
                 <span class="objective-icon" aria-hidden="true">◎</span>
               </div>
               <p class="objective-description">Rakiplerini geride bırak. Ekonomini büyüt, araştırmalara yatırım yap ve dünya sıralamasında ilk sıraya yüksel.</p>
-              <div class="goal-progress"><div class="goal-progress-label"><span>Liderlik puanın</span><span id="goal-rank"></span><strong><span id="player-score">0</span> <small id="goal-target">/ 220</small></strong></div><div class="progress-track"><span id="goal-progress-bar"></span></div></div>
+              <div class="goal-progress"><div class="goal-progress-label"><span>Liderlik puanın</span><span id="goal-rank"></span><strong><span id="player-score">0</span> <small id="goal-target">/ 1000</small></strong></div><div class="progress-track"><span id="goal-progress-bar"></span></div></div>
             </article>
           <section role="tabpanel" class="panel tutorial-panel" data-group="devlet" id="tutorial-panel" hidden aria-labelledby="tab-devlet">
             <div class="panel-heading compact-heading">
@@ -885,7 +906,7 @@
             <button type="button" class="ghost-button" id="chal-weekly-start" data-i18n="chal.start">Başla</button>
           </div>
         </div>
-        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint" data-i18n-dynamic>Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı</span></span><button class="start-button" id="start-button" type="button" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
+        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint" data-i18n-dynamic>Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 1000 güç puanı</span></span><button class="start-button" id="start-button" type="button" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
       </form>
     </dialog>
     <dialog class="event-dialog" id="event-dialog" aria-labelledby="event-title">

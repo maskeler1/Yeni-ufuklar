@@ -205,6 +205,14 @@
       "hist.label": "KAYNAK TARİHÇESİ",
       "hist.sub": "SON GÜNLER",
       "hist.title": "Ekonominin nabzı",
+      "exp.title": "İhracat payı",
+      "exp.energy": "Enerji fazlası",
+      "exp.food": "Gıda fazlası",
+      "exp.all": "%100 · hepsini sat",
+      "exp.none": "%0 · stokta tut",
+      "exp.note":
+        "600 stok tamponunun üstündeki fazla seçtiğin oranda her gün satılır; satılmayan kısım stokta birikir (en çok 999).",
+      "exp.toast": "İhracat payı güncellendi: {r} %{v}",
       "goal.label": "ULUSAL HEDEF",
       "goal.sub": "60 GÜN",
       "goal.subEndless": "SONSUZ",
@@ -821,7 +829,7 @@
       "diff.normal": "Normal",
       "diff.hard": "Zor",
       "setup.hint":
-        "Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 220 güç puanı",
+        "Gerçek zamanlı · Tek oyunculu · 60 gün · Hedef: 1000 güç puanı",
       "setup.hintEndless":
         "Gerçek zamanlı · Tek oyunculu · Sınırsız gün · Hedef: liderlik tablosunda 1. sıra",
       "event.eyebrow": "ULUSAL GELİŞME",
@@ -1034,6 +1042,14 @@
       "hist.label": "RESOURCE HISTORY",
       "hist.sub": "RECENT DAYS",
       "hist.title": "The economy's pulse",
+      "exp.title": "Export share",
+      "exp.energy": "Energy surplus",
+      "exp.food": "Food surplus",
+      "exp.all": "100% · sell all",
+      "exp.none": "0% · keep in stock",
+      "exp.note":
+        "Surplus above the 600 stock reserve is sold daily at the share you pick; the unsold part stays in stock (up to 999).",
+      "exp.toast": "Export share updated: {r} {v}%",
       "goal.label": "NATIONAL GOAL",
       "goal.sub": "60 DAYS",
       "goal.subEndless": "ENDLESS",
@@ -1648,7 +1664,7 @@
       "diff.normal": "Normal",
       "diff.hard": "Hard",
       "setup.hint":
-        "Real-time · Single player · 60 days · Goal: 220 power score",
+        "Real-time · Single player · 60 days · Goal: 1000 power score",
       "setup.hintEndless":
         "Real-time · Single player · Unlimited days · Goal: rank #1 in the leaderboard",
       "event.eyebrow": "NATIONAL DEVELOPMENT",

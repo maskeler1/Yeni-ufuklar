@@ -67,6 +67,8 @@ const elements = {
   difficulty: document.querySelector("#difficulty-select"),
   modeSelect: document.querySelector("#mode-select"),
   taxPolicy: document.querySelector("#tax-policy"),
+  exportEnergy: document.querySelector("#export-energy"),
+  exportFood: document.querySelector("#export-food"),
   kronikType: document.querySelector("#kronik-type"),
   kronikDay: document.querySelector("#kronik-day"),
   kronikClear: document.querySelector("#kronik-clear"),

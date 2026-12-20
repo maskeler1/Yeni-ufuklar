@@ -46,8 +46,10 @@ function challenge(seed, strategy) {
   }).final;
 }
 
+// Zafer: dönem bitti ve oyuncu 1. sırada (erken zafer = puan eşiği + 1. sıra,
+// dönem sonu zaferi = 60. günde 1. sıra).
 function didWin(entry) {
-  return Boolean(entry.ended) && entry.rank === 1 && entry.score >= 220;
+  return Boolean(entry.ended) && entry.rank === 1;
 }
 
 test("Madde1 —60. günde iyi oyuncu1. sırada, orta ve pasif değil", () => {
@@ -170,4 +172,27 @@ test("Madde2 — rakip büyümesi yavaşlar ve katlanan eski eğrinin çok altı
     run.final.score > topRival.score,
     "iyi oyuncu lider rakibi geçebilmeli (sonsuz mod hedefi)",
   );
+});
+
+// Madde-A — Challenge fazla kolaydı: iyi oyuncu 220 puanlık eşikle 13-16. günde
+// kazanıyordu. Zafer dönemin sonuna yakın gelmeli; erken bitiş yalnız gerçekten
+// güçlü bir ulusa (WINNING_SCORE) ve 1. sıraya bağlı.
+test("Madde-A — challenge zaferi dönemin sonuna yakın gelir", () => {
+  const cfg = readConfig();
+  assert.ok(
+    cfg.WINNING_SCORE >= 800,
+    `zafer puanı (${cfg.WINNING_SCORE}) iyi oyuncunun erken kazanmasını engelleyecek kadar yüksek olmalı`,
+  );
+  for (const seed of SEEDS) {
+    const good = challenge(seed, "good");
+    assert.ok(didWin(good), `tohum ${seed}: iyi oyuncu kazanmalı`);
+    assert.ok(
+      good.day >= 40,
+      `tohum ${seed}: iyi oyuncu zaferi 40. günden önce almamalı (gün ${good.day}, puan ${good.score})`,
+    );
+    assert.ok(
+      good.score >= cfg.WINNING_SCORE || good.day === DAYS,
+      `tohum ${seed}: zafer ya eşikle ya da dönem sonunda gelmeli (gün ${good.day}, puan ${good.score})`,
+    );
+  }
 });

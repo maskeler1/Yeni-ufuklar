@@ -7,7 +7,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const VALID_SLOTS = ["1", "2", "3", "auto"];
-const MAX_PAYLOAD = 256000;
+// Madde-D — eski 256000 sınırı ~20. günden sonraki kayıtları reddediyordu
+// (60. gün kaydı ~320 bin karakter). Oyun tarafı sınırıyla aynı.
+const MAX_PAYLOAD = 4000000;
 
 function saveFileFor(directory, slot) {
   if (!VALID_SLOTS.includes(String(slot)))

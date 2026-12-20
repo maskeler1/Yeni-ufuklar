@@ -60,19 +60,25 @@ const LEGACY_SAVE = fs.readFileSync(
   );
 
   // 2) Kayıt kodu üretiliyor ve imzalı yük biçiminde
-  const original = await page.evaluate(() => {
+  const original = await page.evaluate(async () => {
     document.getElementById("save-code-get").click();
+    await new Promise((resolve) => setTimeout(resolve, 250));
     const area = document.getElementById("save-code-area");
     let parsed = null;
     let parseError = null;
     try {
-      parsed = JSON.parse(area.value);
+      // Madde-D — kod kısa biçimde ("NOVA1:…"); açınca aynı imzalı yük
+      parsed = JSON.parse(
+        await globalThis.YeniUfuklarData.saveCode.toJson(area.value),
+      );
     } catch (error) {
       parseError = String(error);
     }
     return {
       hidden: area.hidden,
       length: area.value.length,
+      short: area.value.startsWith("NOVA1:"),
+      jsonLength: JSON.stringify(parsed || {}).length,
       version: parsed && parsed.version,
       hasChecksum: Boolean(parsed && parsed.checksum),
       hasState: Boolean(parsed && parsed.state),
@@ -82,9 +88,11 @@ const LEGACY_SAVE = fs.readFileSync(
     };
   });
   add(
-    "Kayıt kodu kutuya yazılıyor ve imzalı yük (version+checksum+state)",
+    "Kısa kayıt kodu kutuya yazılıyor, açınca imzalı yük (version+checksum+state)",
     original.hidden === false &&
+      original.short &&
       original.length > 500 &&
+      original.length < original.jsonLength * 0.4 &&
       original.version === 3 &&
       original.hasChecksum &&
       original.hasState,

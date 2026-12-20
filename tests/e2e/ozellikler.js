@@ -185,7 +185,7 @@ const { openGame, report } = require("./harness");
     const day3 = document.querySelector("#advisor-tip").textContent;
     state.day = 4;
     render();
-    // Mod ipucu mod-duyarlı: sonsuz → liderlik hedefi, challenge → 220 puan
+    // Mod ipucu mod-duyarlı: sonsuz → liderlik hedefi, challenge → 1000 puan
     const modeSelect = document.querySelector("#mode-select");
     const readHint = () =>
       document.querySelector("#setup-hint-text")?.textContent ?? "";
@@ -229,7 +229,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Kurulum ipucu moda göre hedef gösteriyor",
-    tutorial.challengeHint.includes("220 güç puanı") &&
+    tutorial.challengeHint.includes("1000 güç puanı") &&
       tutorial.endlessHint.includes("liderlik tablosunda"),
     JSON.stringify({
       endless: tutorial.endlessHint,

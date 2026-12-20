@@ -10,7 +10,9 @@
 //                 yatırım, savaş ve şoklar için ayrılan rezervdir.
 //   2) ORDU     — ordu bakımı (er + teçhizat) her gün stok fazlasından
 //                 enerji ve gıda harcar; fazla yoksa harcama yapılmaz.
-//   3) İHRACAT  — bakımdan artan fazla her gün paraya çevrilir. İhracat
+//   3) İHRACAT  — bakımdan artan fazlanın oyuncunun seçtiği payı
+//                 (`state.exportShare`, varsayılan %100) her gün paraya
+//                 çevrilir; kalan pay stokta birikir. İhracat
 //                 geliri açık ticaret anlaşması sayısına göre artar
 //                 (diplomasi → kaynak ekonomisi).
 //
@@ -37,8 +39,44 @@
   const ARMY_UPKEEP_ENERGY_DIVISOR = 60000; // ~194k er → ~3 enerji/gün
   const ARMY_UPKEEP_FOOD_DIVISOR = 50000; // ~194k er → ~3 gıda/gün
 
+  // Madde-B — Oyuncu fazlanın ne kadarını satacağını seçer (kaynak başına).
+  // Varsayılan %100: eski davranış (fazlanın tamamı ihracata gider).
+  // Satılmayan fazla stokta kalır; stok yine 999 tavanını geçemez.
+  const EXPORT_SHARE_STEPS = [0, 25, 50, 75, 100];
+  const DEFAULT_EXPORT_SHARE = 100;
+
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
+
+  // Geçerli payı döndürür; tanımsız/bozuk değer varsayılana (%100) düşer.
+  function normalizeShare(value) {
+    const num = Number(value);
+    return EXPORT_SHARE_STEPS.includes(num) ? num : DEFAULT_EXPORT_SHARE;
+  }
+
+  function exportShare(state, key) {
+    const shares = isRecord(state?.exportShare) ? state.exportShare : null;
+    return normalizeShare(shares ? shares[key] : undefined);
+  }
+
+  // Kayıttan/konsoldan gelen değeri temizler: yalnız bilinen adımlar kalır.
+  function normalizeExportShare(value) {
+    const source = isRecord(value) ? value : {};
+    return {
+      energy: normalizeShare(source.energy),
+      food: normalizeShare(source.food),
+    };
+  }
+
+  // Oyuncu seçimi: geçersiz kaynak/pay reddedilir (false döner).
+  function setExportShare(state, key, value) {
+    if (!isRecord(state) || (key !== "energy" && key !== "food")) return false;
+    const num = Number(value);
+    if (!EXPORT_SHARE_STEPS.includes(num)) return false;
+    state.exportShare = normalizeExportShare(state.exportShare);
+    state.exportShare[key] = num;
+    return true;
+  }
 
   // Açık ticaret anlaşmaları ihracatı güçlendirir (diplomasi bonusu).
   function tradeBonus(state) {
@@ -86,8 +124,8 @@
     for (const key of ["energy", "food"]) {
       const surplus = Math.max(0, (Number(state[key]) || 0) - STOCK_RESERVE);
       if (surplus <= 0) continue;
-      // Fazlanın tamamı ihracata gider: üretim tavana yığılmaz.
-      const units = Math.floor(surplus);
+      // Fazlanın oyuncunun seçtiği payı ihracata gider (varsayılan %100).
+      const units = Math.floor((surplus * exportShare(state, key)) / 100);
       if (units <= 0) continue;
       state[key] -= units;
       out[key] = units;
@@ -135,6 +173,7 @@
         (Number(state.energy) || 0) - STOCK_RESERVE,
       ),
       foodAboveReserve: Math.max(0, (Number(state.food) || 0) - STOCK_RESERVE),
+      share: normalizeExportShare(state.exportShare),
     };
   }
 
@@ -146,6 +185,11 @@
     MAX_TREATY_BONUS,
     ARMY_UPKEEP_ENERGY_DIVISOR,
     ARMY_UPKEEP_FOOD_DIVISOR,
+    EXPORT_SHARE_STEPS,
+    DEFAULT_EXPORT_SHARE,
+    exportShare,
+    normalizeExportShare,
+    setExportShare,
     tradeBonus,
     tradeTreatyCount,
     armyUpkeep,

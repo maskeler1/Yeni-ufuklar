@@ -97,8 +97,8 @@
       icon: "👑",
       title: { tr: "Küresel Lider", en: "Global Leader" },
       description: {
-        tr: "Kazanma puanına (220) ulaş.",
-        en: "Reach the winning score (220).",
+        tr: "Kazanma puanına (1000) ulaş.",
+        en: "Reach the winning score (1000).",
       },
       check: (state, ctx) =>
         (ctx && Number.isFinite(ctx.score) ? ctx.score : 0) >=

@@ -82,7 +82,7 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
 - Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır; oyun zamanı seçilen kadeye göre aynı oranda hızlanır (60 günlük challenge 4×'te yaklaşık 15 dakikada biter).
 - **Sonraki olaya atla** düğmesi, olayın gününe kadar günü gün öne alır (en fazla 8 adım; olay tetiklenince oyun duraklar).
-- Enerji ve gıda999 tavanına dayanmaz: stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler.
+- Enerji ve gıda999 tavanına dayanmaz: 600 stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler. **İhracat payı** (Ekonomi → Ekonominin nabzı) enerji ve gıda için ayrı ayrı %100 / %75 / %50 / %25 / %0 seçilir; varsayılan %100. Satılmayan pay stokta birikir (en çok 999).
 
 ## Performans
 
@@ -94,7 +94,7 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 ## Oyun modları
 
 - **Sonsuz (varsayılan):** Gün sınırsız akar; zafer yok. Anlık hedef liderlik tablosunda 1. sıraya yükselmektir ve hedef panelinde canlı gösterilir. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda krallık istatistikleri (rekorlar) ekranı açılır.
-- **Challenge:** Eski 60 günlük dönem — 60 gün içinde 220 güç puanı ve 1. sıra ile zafer; yenilgi yok.
+- **Challenge:** 60 günlük dönem — 1000 güç puanına ulaşıp 1. sıradaysan erken zafer; ulaşamasan da 60. günde 1. sıradaysan dönem sonu zaferi; yenilgi yok. İyi oynayan bir oyuncu normal zorlukta zaferi genellikle 45-60. günler arasında alır.
 - **Sandbox:** Sonsuz ve yenilgisiz serbest oyun.
 - **Hikâye:** 30 günlük kampanya — gün limiti dolunca "Hikâye tamamlandı" sonucu; yenilgi koşulları aktif.
 - **Hayatta kalma:** Sonsuz mod +15. günden sonra düzenli istikrar baskısı (her 3 günde −2); yenilgi koşulları aktif.
@@ -130,11 +130,11 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - Rastgele ulusal gelişmelerde karar vererek kaynaklarını ve istikrarını yönet.
 - Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.
 - Bilgisayar rakipleri kaynaklarına göre yatırım yapar ve zorluk seviyesine göre farklı hızda gelişir.
-- **Araçlar menüsü:** dosya olarak indir/yükle (`Dışa aktar` / `İçe aktar`) ve **kayıt kodu** ile taşıma (`Kayıt kodunu al` → panoya kopyala, `Koddan yükle` → yapıştır). Kayıt yalnız tarayıcının yerel deposunda tutulur; **sunucu tarafı kayıt yoktur**.
-- **Araştırma ağacı:**12 konu; basılamayan düğme "Araştır" yazmaz, nedenini (ön koşul adı veya **eksik bilim/hazine sayısını**) kartta ve düğmetipinde gösterir. En ucuz konu ilk gün açılabilir.
+- **Araçlar menüsü:** dosya olarak indir/yükle (`Dışa aktar` / `İçe aktar`) ve **kayıt kodu** ile taşıma (`Kayıt kodunu al` → panoya kopyala, `Koddan yükle` → yapıştır). Kayıt yalnız tarayıcının yerel deposunda tutulur; **sunucu tarafı kayıt yoktur**. Kayıt kodu sıkıştırılmış tek satırdır (`NOVA1:` ile başlar; 1. günde ~42 bin, 60. günde ~70 bin karakter — eski JSON kodunun dörtte biri kadar). Eski JSON kodları ve kayıt dosyaları yüklenmeye devam eder. Kod ve dosya imzalı olduğundan aynı tarayıcıda/cihazda geri yüklenir.
+- **Araştırma ağacı:**12 konu; basılamayan düğme "Araştır" yazmaz, nedenini (ön koşul adı veya **eksik bilim/hazine sayısını**) düğmede bir kez gösterir; ikinci bir eksik varsa (ör. bilimin yanında hazine) kartta yalnız o yazar. Katmanlar ızgarada dizilir: kartlar masaüstünde en az ~230 px genişlikte kalır, telefonda tek sütuna iner. En ucuz konu ilk gün açılabilir.
 - **İçerik:**32 rastgele olay (son3 olay kısa aralıkta tekrar etmez),6 yatırım türü,12 araştırma.
 - Liderlik tablosunda rakiplerinin güç endeksini takip et.
-- Challenge modunda 60 gün içinde 220 güç puanına ulaşarak zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.
+- Challenge modunda 60 gün içinde 1000 güç puanına ulaşıp 1. sıraya çıkarak (ya da 60. günde 1. sırada kalarak) zafer kazan; sonsuz modda hedef liderlik tablosunda 1. sıraya yükselmektir.
 
 Haritadaki kıta biçimleri ve ülke konumları temsili bir görselleştirmedir; ülke istatistikleri de oynanış dengesi için sadeleştirilmiştir.
 

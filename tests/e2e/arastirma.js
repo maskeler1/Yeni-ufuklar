@@ -60,22 +60,50 @@ const { openGame, report } = require("./harness");
     JSON.stringify(locked.emptyReason),
   );
 
-  // 3) Eksik bilim nedeni sayı içeriyor
+  // 3) Eksik bilim nedeni sayı içeriyor ve YALNIZ düğmede yazıyor (Madde-C)
   const scienceReason = await page.evaluate(() => {
     const button = document.querySelector('[data-research="smart-grid"]');
-    const reason = document.querySelector(
-      `.research-card [data-reason="sci.needScience"]`,
-    );
+    const card = button.closest(".research-card");
+    const label = button.textContent.trim();
     return {
-      label: button.textContent.trim(),
-      reason: reason ? reason.textContent.trim() : "",
-      hasNumber: /\d/.test(button.textContent),
+      label,
+      hasNumber: /\d/.test(label),
+      repeats: [...card.querySelectorAll(".research-reason")].some((em) =>
+        em.textContent.includes(label),
+      ),
     };
   });
   add(
-    "'N bilim eksik' hem düğmede hem satırda",
-    scienceReason.hasNumber && scienceReason.reason.includes("bilim eksik"),
+    "'N bilim eksik' düğmede bir kez yazıyor (kartta tekrar yok)",
+    scienceReason.hasNumber &&
+      scienceReason.label.includes("bilim eksik") &&
+      !scienceReason.repeats,
     JSON.stringify(scienceReason),
+  );
+
+  // 3b) İleri katman kartları okunabilir genişlikte (masaüstü ve mobil)
+  const widths = async () =>
+    page.evaluate(() => {
+      document.querySelector("#tab-arastirma")?.click();
+      const cards = [
+        ...document.querySelectorAll(
+          '.research-tier[data-tier="2"] .research-card',
+        ),
+      ];
+      return cards.map((c) => Math.round(c.getBoundingClientRect().width));
+    });
+  const desktop = await widths();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(150);
+  const mobile = await widths();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(150);
+  add(
+    "İleri katman kartları sıkışmıyor (≥200px)",
+    desktop.length > 0 &&
+      desktop.every((w) => w === 0 || w >= 200) &&
+      mobile.every((w) => w === 0 || w >= 200),
+    JSON.stringify({ desktop, mobile }),
   );
 
   // 4) Ön koşul nedeni adı gösteriyor
