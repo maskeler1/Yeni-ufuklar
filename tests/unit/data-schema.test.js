@@ -44,6 +44,7 @@ const dataFiles = [
   "src/core/world-military.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
+  "src/core/save-code.js",
   "src/core/theme.js",
   "src/core/tutorial.js",
   "src/core/challenge.js",
@@ -497,9 +498,9 @@ test("kayıt içindeki ülke kimliği ve görünen bilgiler güvenilir veriyle e
 
 test("oyun yükleyici JSON ayrıştırmadan önce aşırı büyük kayıtları sınırlar", () => {
   const game = readGameBundle();
-  assert.match(game, /raw\.length > 256_000/);
+  assert.match(game, /raw\.length > SAVE_INPUT_LIMIT/);
   assert.ok(
-    game.indexOf("raw.length > 256_000") <
+    game.indexOf("raw.length > SAVE_INPUT_LIMIT") <
       game.indexOf("saved = JSON.parse(raw)"),
   );
 });
@@ -517,7 +518,7 @@ test("tek kayıt yuvası ve dosya aktarımı arayüzü tanımlıdır", () => {
   assert.match(game, /function currentSaveKey\(\)/);
   assert.match(game, /function exportGame\(\)/);
   assert.match(game, /async function importGame\(file\)/);
-  assert.match(game, /file\.size > 256_000/);
+  assert.match(game, /file\.size > SAVE_INPUT_LIMIT/);
   assert.match(game, /validateSave\(saved\)/);
   assert.match(game, /getItem\(SAVE_KEY\)/);
 });

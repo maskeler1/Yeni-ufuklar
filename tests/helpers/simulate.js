@@ -46,6 +46,7 @@ const SCRIPTS = [
   "src/core/world-military.js",
   "src/core/save-validation.js",
   "src/core/save-integrity.js",
+  "src/core/save-code.js",
   "src/core/theme.js",
   "src/core/tutorial.js",
   "src/core/challenge.js",

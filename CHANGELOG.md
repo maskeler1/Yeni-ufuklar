@@ -16,6 +16,13 @@ _Yeni değişiklikler bu başlık altında birikir._
 - **Araştırma ekranı:** eksik bilim/hazine nedeni artık yalnız düğmede
   yazar (kartta tekrar etmiyordu); ileri katman ızgaraya geçti, kartlar
   masaüstünde sıkışmaz, telefonda tek sütun.
+- **Kısa kayıt kodu:** kod artık `NOVA1:` + sıkıştırılmış (deflate-raw,
+  base64url) yük; ondalıklar 7 basamağa kısaltılıp öyle imzalanır. 1. gün
+  ~145 bin → ~42 bin, 60. gün ~320 bin → ~68 bin karakter. Eski JSON
+  kodları ve dosyalar okunur. Yeni modül: `src/core/save-code.js`.
+- **Kayıt boyutu sınırı düzeltmesi:** oyun, kod/dosya ve Electron köprüsü
+  256 bin karakterden büyük kaydı reddediyordu; ~20. günden sonra oyunun
+  kendi otomatik kaydı bile yüklenemiyordu. Sınır 4 milyona çıkarıldı.
 
 - **NOVA yeniden markalama:** ürün adı "Yeni Ufuklar" → **NOVA**. Etkilenen
   alanlar: HTML başlığı, üst menü ve kurulum ekranı markası, TR/EN i18n
