@@ -1010,13 +1010,47 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   }
   assert.ok(config.RIVAL_SPEED_DAY_FACTOR > 0);
   assert.ok(config.EVENT_SEVERITY_DAY_FACTOR > 0);
+  // Madde2 — rakip büyümesi yavaşlayan eğriye çevrildi: doygunlaşan tempo,
+  // oyuncunun ordusuna/diplomasisine bağlı fren ve eski doğrusal çarpanın
+  // artık yalnız oyuncu gelirinde kullanıldığı doğrulanır.
+  assert.ok(config.RIVAL_GROWTH_CAP > 0);
+  assert.ok(config.RIVAL_GROWTH_HALFWAY > 0);
+  assert.ok(config.RIVAL_PRESSURE_CAP > 0);
+  for (const fn of ["rivalTempo", "rivalPressure", "rivalGrowthFactor"]) {
+    assert.equal(typeof config[fn], "function", `${fn} tanımlı değil`);
+  }
+  // Yavaşlayan eğri: artış her gün azalır (ikinci fark negatif).
+  const t = config.rivalTempo;
+  assert.ok(t(60) < 1 + 60 / 300, "60. günde tempo eski doğrusaldan düşük");
+  assert.ok(t(120) < 1 + 120 / 300, "120. günde tempo eski doğrusaldan düşük");
+  assert.ok(t(300) < 1 + 300 / 300, "300. günde tempo eski doğrusaldan düşük");
+  const step = (d) => t(d + 60) - t(d);
+  assert.ok(step(120) < step(0), "eğri yavaşlıyor (artış azalıyor)");
+  // Oyuncu baskısı: güç ve diplomasi arttıkça rakip çarpanı düşer.
+  const weak = config.rivalGrowthFactor({ power: 0, diplomacy: [] }, 60);
+  const armed = config.rivalGrowthFactor({ power: 40, diplomacy: [] }, 60);
+  const allied = config.rivalGrowthFactor(
+    { power: 10, diplomacy: [{}, {}, { alliance: true }] },
+    60,
+  );
+  assert.ok(armed < weak, "ordu gücü rakipleri frenliyor");
+  assert.ok(allied < weak, "diplomasi rakipleri frenliyor");
+  assert.ok(
+    config.rivalPressure({ power: 999, diplomacy: [] }) <=
+      config.RIVAL_PRESSURE_CAP,
+  );
   const game = readGameBundle();
   assert.match(game, /DAY_MILESTONES\[state\.day\]/);
-  assert.match(game, /1 \+ state\.day \/ RIVAL_SPEED_DAY_FACTOR/);
+  // Oyuncu geliri hâlâ doğrusal tempo kullanır (rakip değil).
+  assert.match(
+    game,
+    /1 \+ \(Number\.isFinite\(game\.day\) \? game\.day : 1\) \/ RIVAL_SPEED_DAY_FACTOR/,
+  );
+  assert.match(game, /rivalGrowthFactor\(\s*state,\s*state\.day,?\s*\)/);
   assert.match(game, /1 \+ state\.day \/ EVENT_SEVERITY_DAY_FACTOR/);
   assert.match(game, /function scaleEventEffect\(effect, severity\)/);
   assert.match(game, /function describeEffect\(effect\)/);
-  assert.match(game, /Math\.max\(1, Math\.round\(interval \/ daySpeed\)\)/);
+  assert.match(game, /Math\.max\(1, Math\.round\(interval \/ growthFactor\)\)/);
 });
 
 test("kayıt imzası: tur, bozulma, eski kayıt ve validate kuralları", () => {

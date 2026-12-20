@@ -169,6 +169,9 @@ const { openGame, report } = require("./harness");
     state.stability = 60;
     state.day = 29;
     state.nextEventDay = 999;
+    // bakanlık krizi (crises.advance, %4) da aynı şekilde milestone gününü
+    // rastgele bozmasın: soğuma gününü bugüne çekerek o adım dışına itilir.
+    state.crisisLastDay = state.day;
     events.length = 0; // olay akışı temizlensin (modül seviyesi liste)
     // Kriz izolasyonu: bakanlık krizleri (grev/ayaklanma/darbe) rastgele
     // milestone ödülünü bozar. Eşikler (grev≤30, kriz≤10) üzerine çıkarılır,

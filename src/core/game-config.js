@@ -19,8 +19,46 @@
     },
   };
   // Zorluk ölçekleri: gün ilerledikçe rakip AI hızı ve olay şiddeti artar.
-  const RIVAL_SPEED_DAY_FACTOR = 300; // rakip hızı = 1 + gün / 300
+  const RIVAL_SPEED_DAY_FACTOR = 300; // oyuncu geliri = 1 + gün / 300
   const EVENT_SEVERITY_DAY_FACTOR = 400; // olay şiddeti = 1 + gün / 400
+  // Madde2 — RAKİP BÜYÜMESİ: doğrusal `1 + gün/300` katlanan bir avantaj
+  // üretiyordu (120. günde Almanya ~1.728, oyuncu ~301). Yerine doygunlaşan
+  // (yavaşlayan) eğri: üst sınıra yaklaştıkça günlük büyüme artışı azalır.
+  const RIVAL_GROWTH_CAP = 0.6; // eğrinin toplam üst katkısı
+  const RIVAL_GROWTH_HALFWAY = 240; // üst katkının yarıya ulaştığı gün
+  // Madde2 — Rakipler oyuncunun ordusuna ve diplomasisine göre frenlenir:
+  // güçlü ordu caydırır, antlaşmalar/ittifaklar rakip pazarını daraltır.
+  const RIVAL_POWER_PRESSURE = 0.02; // oyuncunun ordu gücü birimi başına
+  const RIVAL_TREATY_PRESSURE = 0.03; // dış ilişki (antlaşma) başına
+  const RIVAL_ALLIANCE_PRESSURE = 0.06; // ittifak başına
+  // Oyuncunun baskısı üst sınırı: sonsuz modda baskı tükenmesin.
+  const RIVAL_PRESSURE_CAP = 0.55;
+
+  // Rakip büyüme çarpanı: yavaşlayan eğri (gün → ∞ olurken RIVAL_GROWTH_CAP).
+  function rivalTempo(day) {
+    const d = Math.max(0, Number.isFinite(Number(day)) ? Number(day) : 1);
+    return 1 + (RIVAL_GROWTH_CAP * d) / (d + RIVAL_GROWTH_HALFWAY);
+  }
+
+  // Oyuncunun gücü (ordu) ve diplomasisi (antlaşma/ittifak) rakipleri ne kadar
+  // frenliyor?0–RIVAL_PRESSURE_CAP arasında;1 / (1 + baskı) çarpanı döner.
+  function rivalPressure(state) {
+    const power = Math.max(0, Number(state?.power) || 0);
+    const treaties = Array.isArray(state?.diplomacy) ? state.diplomacy : [];
+    let alliances = 0;
+    for (const entry of treaties) if (entry && entry.alliance) alliances += 1;
+    const raw =
+      power * RIVAL_POWER_PRESSURE +
+      treaties.length * RIVAL_TREATY_PRESSURE +
+      alliances * RIVAL_ALLIANCE_PRESSURE;
+    return Math.min(RIVAL_PRESSURE_CAP, Math.max(0, raw));
+  }
+
+  // Rakiplerin büyüme/fren çarpanı: yavaşlayan tempo × oyuncu baskısı.
+  function rivalGrowthFactor(state, day) {
+    const pressure = rivalPressure(state);
+    return rivalTempo(day) / (1 + pressure);
+  }
   const TICK_DURATION = 60_000;
   const SAVE_KEY = "yeni-ufuklar-save-v1";
 
@@ -75,6 +113,15 @@
     DAY_MILESTONES,
     RIVAL_SPEED_DAY_FACTOR,
     EVENT_SEVERITY_DAY_FACTOR,
+    RIVAL_GROWTH_CAP,
+    RIVAL_GROWTH_HALFWAY,
+    RIVAL_POWER_PRESSURE,
+    RIVAL_TREATY_PRESSURE,
+    RIVAL_ALLIANCE_PRESSURE,
+    RIVAL_PRESSURE_CAP,
+    rivalTempo,
+    rivalPressure,
+    rivalGrowthFactor,
     TICK_DURATION,
     SAVE_KEY,
     difficultySettings,

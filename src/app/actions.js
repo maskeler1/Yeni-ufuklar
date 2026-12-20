@@ -624,11 +624,16 @@ function advanceDay() {
 }
 
 function advanceRivals() {
-  // Zorluk: gün ilerledikçe rakip geliri ve karar sıklığı hızlanır.
-  const daySpeed = 1 + state.day / RIVAL_SPEED_DAY_FACTOR;
+  // Madde2 — Zorluk: rakip geliri ve karar sıklığı YAVAŞLAYAN bir eğriyle
+  // artar (doygunlaşan tempo) ve oyuncunun ordusuna/diplomasisine göre
+  // frenlenir. Eski doğrusal `1 + gün/300` katlanan bir avantaj üretiyordu.
+  const growthFactor = globalThis.YeniUfuklarData.config.rivalGrowthFactor(
+    state,
+    state.day,
+  );
   state.rivals.forEach((rival) => {
     const growth =
-      (Number.isFinite(rival.growth) ? rival.growth : 1) * daySpeed;
+      (Number.isFinite(rival.growth) ? rival.growth : 1) * growthFactor;
     rival.money += Math.floor((20 + rival.industry * 13) * growth);
     rival.energy = Math.max(
       0,
@@ -666,7 +671,7 @@ function advanceRivals() {
         globalThis.YeniUfuklarData.rivalAI.profiles[state.difficulty]
           ?.decisionInterval ?? 3;
       rival.nextDecisionDay =
-        state.day + Math.max(1, Math.round(interval / daySpeed));
+        state.day + Math.max(1, Math.round(interval / growthFactor));
     }
     rival.score = scoreFor(rival);
     // FAZ C11 — AI hedefleri + memnuniyet (rakip).
