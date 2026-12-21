@@ -1410,7 +1410,7 @@ function yearbookHtml() {
     v === null || !Number.isFinite(v)
       ? "—"
       : `${v > 0 ? "+" : v < 0 ? "−" : ""}${dec(Math.abs(v), d)}`;
-  const gradeText = (g) => (g ? `${g} · ${t(`yb.grade.${g}`)}` : "—");
+  const gradeText = (g) => (g ? `${g} ${t(`yb.grade.${g}`)}` : "—");
   const row = (label, value, g) =>
     `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td><td>${escapeHtml(gradeText(g))}</td></tr>`;
   const rows = [
@@ -1422,11 +1422,14 @@ function yearbookHtml() {
       rep.grades.happiness,
     ),
     row(
-      t("yb.population"),
-      t("yb.populationValue")
-        .replace("{f}", signed(rep.fertility, 2))
-        .replace("{m}", signed(rep.median, 1)),
+      t("yb.fertility"),
+      `${dec(rep.fertilityEnd, 2)} (${signed(rep.fertility, 2)})`,
       rep.grades.population,
+    ),
+    row(
+      t("yb.median"),
+      `${dec(rep.medianEnd, 1)} (${signed(rep.median, 1)})`,
+      null,
     ),
     row(t("yb.treasury"), formatMoney(rep.money, { signed: true }), null),
   ].join("");
@@ -1449,7 +1452,7 @@ function yearbookHtml() {
     : "";
   return `<div class="soc-card yearbook-card"><p><strong>${escapeHtml(title)} · ${escapeHtml(
     t("yb.overall"),
-  )}: ${escapeHtml(gradeText(rep.overall))}</strong><small>${escapeHtml(extra)}</small>${now}</p><table class="goods-table"><thead><tr><th scope="col">${escapeHtml(
+  )}: ${escapeHtml(gradeText(rep.overall))}</strong><small>${escapeHtml(extra)}</small>${now}</p><table class="goods-table yearbook-table"><thead><tr><th scope="col">${escapeHtml(
     t("yb.col.area"),
   )}</th><th scope="col">${escapeHtml(t("yb.col.value"))}</th><th scope="col">${escapeHtml(
     t("yb.col.grade"),

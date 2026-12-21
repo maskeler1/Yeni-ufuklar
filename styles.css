@@ -3367,3 +3367,4 @@ h1 {
 .soc-card small { display: block; color: var(--muted); font-size: 11px; }
 .yearbook-card { grid-column: 1 / -1; }
 .yearbook-card table { margin-top: 6px; }
+.yearbook-table th, .yearbook-table td { white-space: normal; }

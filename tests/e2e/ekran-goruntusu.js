@@ -302,7 +302,7 @@ const OUT = path.join(__dirname, "../../screenshots");
   add(
     "Yıl sonu karnesi: yıl şimdiye kadar",
     yearbook.card &&
-      yearbook.rows === 5 &&
+      yearbook.rows === 6 &&
       /şimdiye kadar/.test(yearbook.text) &&
       /Genel not/.test(yearbook.text),
     JSON.stringify({ ...yearbook, text: yearbook.text.slice(0, 160) }),
