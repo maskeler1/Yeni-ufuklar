@@ -236,7 +236,7 @@ const OUT = path.join(__dirname, "../../screenshots");
   await shot("masaustu-09-ordu");
   const arms = await page.evaluate(() => ({
     rows: document.querySelectorAll("#arms-table tbody tr").length,
-    blocked: document.querySelectorAll("#arms-table tbody tr.mine-depleted")
+    blocked: document.querySelectorAll("#arms-table tbody tr.arms-blocked")
       .length,
     models: document.querySelectorAll("#arms-model option").length,
     packs: document.querySelectorAll("#merc-pack option").length,

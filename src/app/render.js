@@ -2325,11 +2325,11 @@ function renderArmy() {
   table.innerHTML = `<table class="goods-table arms-table"><thead><tr><th scope="col">${escapeHtml(t("army.col.model"))}</th><th scope="col">${escapeHtml(t("army.col.real"))}</th><th scope="col">${escapeHtml(t("army.col.price"))}</th></tr></thead><tbody>${snap.arms
     .map((m) => {
       const tag = m.block
-        ? ` · ${t(`army.block.${m.block}`)}`
+        ? t(`army.block.${m.block}`)
         : m.domestic
-          ? ` · ${t("army.domestic")}`
+          ? t("army.domestic")
           : "";
-      return `<tr${m.block ? ' class="mine-depleted"' : ""}><th scope="row" title="${escapeHtml(`${m.maker} · ${m.ref}`)}">${m.icon} ${escapeHtml(m.name)}${m.owned ? ` <b>×${escapeHtml(fmt(m.owned))}</b>` : ""}</th><td>${escapeHtml(realPrice(m))}</td><td title="${escapeHtml(t("army.perUnit").replace("{p}", formatMoney(m.price)).replace("{u}", formatMoney(m.upkeep)))}">${escapeHtml(formatMoney(m.price) + tag)}</td></tr>`;
+      return `<tr${m.block ? ' class="arms-blocked"' : ""}><th scope="row" title="${escapeHtml(`${m.maker} · ${m.ref}`)}">${m.icon} ${escapeHtml(m.name)}${m.owned ? ` <b>×${escapeHtml(fmt(m.owned))}</b>` : ""}${tag ? `<small>${escapeHtml(tag)}</small>` : ""}</th><td>${escapeHtml(realPrice(m))}</td><td title="${escapeHtml(t("army.perUnit").replace("{p}", formatMoney(m.price)).replace("{u}", formatMoney(m.upkeep)))}">${escapeHtml(formatMoney(m.price))}</td></tr>`;
     })
     .join("")}</tbody></table>`;
   const prevModel = modelSel?.value;
