@@ -14,35 +14,19 @@ const S = "globalThis.YeniUfuklarData.seasons";
 
 // ---- Takvim ---------------------------------------------------------------
 
-test("takvim 1 Haziran'da başlar, yıl 365 gün ve ay sınırları doğru", () => {
+test("takvim 1 Ocak'ta başlar, yıl 365 gün ve ay sınırları doğru", () => {
   const sim = loadGame();
-  assert.deepEqual(json(sim, `${S}.dateOf(1)`), {
-    year: 1,
-    month: 6,
-    dayOfMonth: 1,
-  });
-  // Haziran 30 gün: 31. gün 1 Temmuz.
-  assert.deepEqual(json(sim, `${S}.dateOf(31)`), {
-    year: 1,
-    month: 7,
-    dayOfMonth: 1,
-  });
-  // 1 Aralık = 184. gün, 1 Ocak (2. yıl) = 215. gün.
-  assert.deepEqual(json(sim, `${S}.dateOf(184)`), {
-    year: 1,
-    month: 12,
-    dayOfMonth: 1,
-  });
-  assert.deepEqual(json(sim, `${S}.dateOf(215)`), {
-    year: 2,
-    month: 1,
-    dayOfMonth: 1,
-  });
-  assert.deepEqual(json(sim, `${S}.dateOf(215 + 365)`), {
-    year: 3,
-    month: 1,
-    dayOfMonth: 1,
-  });
+  const at = (day) => json(sim, `${S}.dateOf(${day})`);
+  assert.deepEqual(at(1), { year: 1, month: 1, dayOfMonth: 1 });
+  // Ocak 31 gün: 32. gün 1 Şubat; şubat 28 gün: 60. gün 1 Mart.
+  assert.deepEqual(at(32), { year: 1, month: 2, dayOfMonth: 1 });
+  assert.deepEqual(at(60), { year: 1, month: 3, dayOfMonth: 1 });
+  // 1 Temmuz = 182. gün, 1 Aralık = 335. gün, 31 Aralık = 365. gün.
+  assert.deepEqual(at(182), { year: 1, month: 7, dayOfMonth: 1 });
+  assert.deepEqual(at(335), { year: 1, month: 12, dayOfMonth: 1 });
+  assert.deepEqual(at(365), { year: 1, month: 12, dayOfMonth: 31 });
+  assert.deepEqual(at(366), { year: 2, month: 1, dayOfMonth: 1 });
+  assert.deepEqual(at(366 + 365), { year: 3, month: 1, dayOfMonth: 1 });
 });
 
 test("her mevsim 3 ay; güney yarımkürede mevsimler terstir", () => {
@@ -62,12 +46,12 @@ test("her mevsim 3 ay; güney yarımkürede mevsimler terstir", () => {
   assert.equal(sim.read(`${S}.hemisphereOf("AUS")`), "south");
 });
 
-test("oyun başında Türkiye'de yaz, Brezilya'da kış", () => {
+test("oyun başında Türkiye'de kış, Brezilya'da yaz", () => {
   const tr = game({ countryId: "turkiye" });
-  assert.equal(tr.read(`${S}.calendar(state).season.id`), "yaz");
-  assert.match(tr.read(`${S}.formatDate(state)`), /Haziran, 1\. yıl/);
+  assert.equal(tr.read(`${S}.calendar(state).season.id`), "kis");
+  assert.match(tr.read(`${S}.formatDate(state)`), /^1 Ocak, 1\. yıl$/);
   const br = game({ countryId: "brezilya" });
-  assert.equal(br.read(`${S}.calendar(state).season.id`), "kis");
+  assert.equal(br.read(`${S}.calendar(state).season.id`), "yaz");
 });
 
 // ---- Rüzgarlar -------------------------------------------------------------
@@ -154,10 +138,10 @@ test("her ülkenin olay takvimi geçerli: aylar 1-12, en sık aylar içinde, yer
 
 test("mevsimi olmayan olay çıkmaz: Ocak'ta Türkiye'de orman yangını yok", () => {
   const sim = game({ countryId: "turkiye" });
-  sim.run("state.day = 215;"); // 1 Ocak
+  sim.run("state.day = 366;"); // 1 Ocak (2. yıl)
   assert.equal(Number(sim.read(`${S}.chanceOf(state, "orman")`)), 0);
   assert.ok(Number(sim.read(`${S}.chanceOf(state, "kar")`)) > 0, "kar var");
-  sim.run("state.day = 41;"); // 11 Temmuz
+  sim.run("state.day = 192;"); // 11 Temmuz
   assert.ok(Number(sim.read(`${S}.chanceOf(state, "orman")`)) > 0);
   assert.equal(Number(sim.read(`${S}.chanceOf(state, "kar")`)), 0);
 });
@@ -165,7 +149,7 @@ test("mevsimi olmayan olay çıkmaz: Ocak'ta Türkiye'de orman yangını yok", (
 test("uzun kuraklık yangını, yağmur seli artırır", () => {
   const sim = game({ countryId: "turkiye" });
   sim.run(
-    'state.day = 41; state.seasons.wind = "kible"; state.seasons.rain = false; state.seasons.dryDays = 0;',
+    'state.day = 192; state.seasons.wind = "kible"; state.seasons.rain = false; state.seasons.dryDays = 0;',
   );
   const fresh = Number(sim.read(`${S}.chanceOf(state, "orman")`));
   sim.run("state.seasons.dryDays = 25;");
@@ -175,7 +159,7 @@ test("uzun kuraklık yangını, yağmur seli artırır", () => {
   assert.ok(Number(sim.read(`${S}.chanceOf(state, "orman")`)) < dry);
   // Sel: 1 Kasım (sonbahar, en sık ay).
   sim.run(
-    'state.day = 154; state.seasons.wind = "kible"; state.seasons.rain = false; state.seasons.wetDays = 0;',
+    'state.day = 305; state.seasons.wind = "kible"; state.seasons.rain = false; state.seasons.wetDays = 0;',
   );
   const noRain = Number(sim.read(`${S}.chanceOf(state, "sel")`));
   sim.run('state.seasons.rain = true; state.seasons.wind = "lodos";');
@@ -185,7 +169,7 @@ test("uzun kuraklık yangını, yağmur seli artırır", () => {
 
 test("olay il seçer, bedeli hazineden düşer ve haber metni değişkendir", () => {
   const sim = game({ countryId: "turkiye" });
-  sim.run("state.day = 41; state.money = 5000;");
+  sim.run("state.day = 192; state.money = 5000;");
   const r = json(sim, `${S}.fire(state, "orman", 0.1, Math.random)`);
   assert.equal(r.type, "orman");
   const places = json(
@@ -201,7 +185,7 @@ test("olay il seçer, bedeli hazineden düşer ve haber metni değişkendir", ()
 
 test("aynı il bekleme süresinde tekrar seçilmez", () => {
   const sim = game({ countryId: "turkiye" });
-  sim.run("state.day = 41;");
+  sim.run("state.day = 192;");
   const seen = [];
   for (let i = 0; i < 5; i++) {
     sim.run("state.day += 1;");
@@ -228,7 +212,7 @@ test("bir yılda her ülkede mevsimine uygun olaylar çıkar", () => {
 
 test("büyük afet ülkenin coğrafyasına ve mevsimine uyar", () => {
   const sim = game({ countryId: "turkiye" });
-  sim.run("state.day = 41;"); // temmuz
+  sim.run("state.day = 192;"); // temmuz
   const allows = (c, t) =>
     sim.read(`${S}.allowsDisaster(state, ${JSON.stringify(c)}, "${t}")`);
   assert.equal(allows("turkiye", "volkan"), false, "Türkiye'de yanardağ yok");

@@ -6,7 +6,7 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
-- **0.8.0 — 2. aşama, mevsimler ve coğrafya:** takvim (oyun 1 Haziran'da
+- **0.8.0 — 2. aşama, mevsimler ve coğrafya:** takvim (oyun 1 Ocak'ta
   başlar, yıl 365 gün, her mevsim 3 ay, güney yarımkürede mevsimler ters).
   Her gün rüzgar ve yağış: Türkiye'de MGM'nin sekiz yön rüzgarı ve samyeli,
   diğer ülkelerde yerel rüzgarlar (Santa Ana, föhn, minuano, loo, musonlar).

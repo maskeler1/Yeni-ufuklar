@@ -2,8 +2,8 @@
 
 // 2. aşama — Mevsimler ve coğrafya.
 //
-// Takvim: 1 oyun günü = 1 takvim günü. Oyun 1 Haziran'da başlar ki yaz
-// olayları ilk oturumda görülsün; yıl 365 gün, her mevsim 3 ay (kış
+// Takvim: 1 oyun günü = 1 takvim günü. Oyun 1 Ocak'ta başlar; yıl 365
+// gün, her mevsim 3 ay (kış
 // aralık-şubat, ilkbahar mart-mayıs, yaz haziran-ağustos, sonbahar
 // eylül-kasım). Güney yarımküredeki ülkelerde mevsim adları terstir.
 //
@@ -56,8 +56,8 @@
     { tr: "Aralık", en: "December", days: 31 },
   ];
   const YEAR_DAYS = 365;
-  // 1 Haziran: 31+28+31+30+31 = 151 gün sonra.
-  const START_DAY_OF_YEAR = 151;
+  // Oyun 1 Ocak'ta başlar (yılın ilk günü).
+  const START_DAY_OF_YEAR = 0;
 
   const SEASONS = [
     { id: "kis", icon: "❄", name: { tr: "Kış", en: "Winter" } },
@@ -517,10 +517,10 @@
     kar: {
       icon: "🌨",
       title: { tr: "Yoğun kar", en: "Heavy snow" },
-      cooldown: 4,
+      cooldown: 6,
       chance: 0.1,
       cost: [8, 20, 45],
-      stability: [0, -1, -2],
+      stability: [0, 0, -1],
       food: [0, 0, -3],
       deaths: [
         [0, 0],
@@ -1522,13 +1522,16 @@
     const s = tickWeather(state, rng);
     if (!s) return null;
     const day = num(state.day, 1);
-    if (day < 3) return null;
+    // Açılış: ilk 10 gün mevsim olayı yok, 40. güne kadar yarı sıklıkta
+    // (oyun kışın başladığı için yeni oyuncu ilk haftalarda ezilmesin).
+    if (day < 10) return null;
+    const ramp = day < 40 ? 0.5 : 1;
     if (s.lastDay > 0 && day - s.lastDay < GLOBAL_COOLDOWN) return null;
     const candidates = [];
     for (const typeId of Object.keys(TYPES)) {
       const last = num(s.lastByType[typeId], -999);
       if (day - last < TYPES[typeId].cooldown) continue;
-      const p = chanceOf(state, typeId);
+      const p = chanceOf(state, typeId) * ramp;
       if (p > 0) candidates.push({ typeId, p });
     }
     // Her aday için ayrı zar; birden çok tutarsa en olası olan çıkar.

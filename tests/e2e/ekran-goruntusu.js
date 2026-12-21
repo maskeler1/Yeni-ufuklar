@@ -155,9 +155,9 @@ const OUT = path.join(__dirname, "../../screenshots");
   }));
   add(
     "Takvim ve mevsim kartı dolu",
-    /Tem/.test(season.date) &&
-      /YAZ/.test(season.label) &&
-      /Temmuz, 1\. yıl/.test(season.title) &&
+    /Şub/.test(season.date) &&
+      /KIŞ/.test(season.label) &&
+      /Şubat, 1\. yıl/.test(season.title) &&
       /Rüzgar:/.test(season.wind) &&
       season.risks >= 2,
     JSON.stringify(season),
