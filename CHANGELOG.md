@@ -15,7 +15,8 @@ _Yeni değişiklikler bu başlık altında birikir._
   bulununca ihtimal başa döner. İşletmedeki maden her gün gelir verir
   (defterde "Maden geliri"; altın ve gümüş piyasa fiyatına bağlı), petrol ham
   petrol stoğuna ekler, rezerv biter. Madende grev, kaza (kömürde 3 kat) ve
-  yeni damar olayları.
+  yeni damar olayları. Yapay zekâ ülkeleri de kendi yataklarında sondaj
+  yapar; dünyada aynı madenden çok işletme açıldıkça gelir düşer (rekabet).
 - **0.8.0 — 2. aşama, mevsimler ve coğrafya:** takvim (oyun 1 Ocak'ta
   başlar, yıl 365 gün, her mevsim 3 ay, güney yarımkürede mevsimler ters).
   Her gün rüzgar ve yağış: Türkiye'de MGM'nin sekiz yön rüzgarı ve samyeli,

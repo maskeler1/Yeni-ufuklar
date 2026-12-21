@@ -707,6 +707,42 @@
         });
       }
     }
+    // Yapay zekâ ülkeleri: kendi yataklarında sondaj ve üretim.
+    out.rivals = {};
+    for (const rival of Array.isArray(state.rivals) ? state.rivals : []) {
+      const rid = rival?.id;
+      if (!SITES[rid] || rid === state.countryId) continue;
+      const src = isRecord(m.rivals?.[rid]) ? m.rivals[rid] : {};
+      const ids = new Set(sitesOf(rid).map((x) => x.id));
+      const r = {
+        streak: clamp(Math.floor(num(src.streak)), 0, 20),
+        drill: null,
+        sites: {},
+        found: Math.max(0, Math.floor(num(src.found))),
+      };
+      if (isRecord(src.drill) && ids.has(src.drill.siteId)) {
+        const tier = TIERS.find((t) => t.id === src.drill.tier);
+        if (tier)
+          r.drill = {
+            siteId: src.drill.siteId,
+            tier: tier.id,
+            endDay: Math.max(0, Math.floor(num(src.drill.endDay))),
+          };
+      }
+      if (isRecord(src.sites)) {
+        for (const [id, x] of Object.entries(src.sites)) {
+          if (!ids.has(id) || !isRecord(x)) continue;
+          r.sites[id] = {
+            status: ["open", "depleted"].includes(x.status)
+              ? x.status
+              : "unknown",
+            left: Math.max(0, Math.floor(num(x.left))),
+            total: Math.max(1, Math.floor(num(x.total, num(x.left, 1)))),
+          };
+        }
+      }
+      out.rivals[rid] = r;
+    }
     state.mines = out;
     return out;
   }
@@ -834,7 +870,35 @@
     if (!mineral) return 0;
     // Büyük yatak daha çok üretir (pay 0,1 → ×0,8, pay 1 → ×1,4).
     const size = 0.75 + clamp(site.share, 0, 1) * 0.65;
-    return r2(mineral.value * size * priceFactor(state, site.mineral));
+    return r2(
+      mineral.value *
+        size *
+        priceFactor(state, site.mineral) *
+        supplyFactor(state, site.mineral),
+    );
+  }
+
+  // Rekabet: dünyada aynı madenden ne kadar çok işletme açıksa her birinin
+  // geliri o kadar düşer (bir işletmeden sonraki her biri −%3, en çok −%30).
+  function openCount(state, mineral) {
+    let n = 0;
+    const m = state?.mines;
+    if (!m) return 0;
+    for (const site of sitesOf(state.countryId))
+      if (site.mineral === mineral && m.sites[site.id]?.status === "open")
+        n += 1;
+    for (const [rid, r] of Object.entries(m.rivals ?? {})) {
+      if (!SITES[rid] || !isRecord(r?.sites)) continue;
+      for (const site of sitesOf(rid))
+        if (site.mineral === mineral && r.sites[site.id]?.status === "open")
+          n += 1;
+    }
+    return n;
+  }
+
+  function supplyFactor(state, mineral) {
+    const others = Math.max(0, openCount(state, mineral) - 1);
+    return clamp(1 - others * 0.03, 0.7, 1);
   }
 
   // Madende olaylar: grev, kaza, yeni damar. Kömürde kaza daha sık.
@@ -884,6 +948,7 @@
         out.events.push({ kind: "damar", site, days: add });
       }
     }
+    out.rivals = tickRivals(state, rng);
     out.income = r2(out.income);
     out.crude = r2(out.crude);
     if (out.income > 0) {
@@ -896,6 +961,126 @@
       );
     }
     return out;
+  }
+
+  // ------------------------------------------------------------ RAKİPLER
+  // Yapay zekâ ülkeleri de kendi yataklarında sondaj yapar: kişiliğine göre
+  // günlük bir ihtimalle, hazinesine göre kademe seçer. Bulduğu maden
+  // hazinesine gelir yazar ve dünyadaki arzı artırır (rekabet). Sondaj
+  // ihtimali kuralları oyuncununkiyle aynıdır.
+  const RIVAL_DRILL_CHANCE = {
+    tech: 0.05,
+    diplomatic: 0.035,
+    aggressive: 0.025,
+  };
+
+  function rivalState(state, rid) {
+    const m = ensure(state);
+    if (!isRecord(m.rivals)) m.rivals = {};
+    if (!isRecord(m.rivals[rid]))
+      m.rivals[rid] = { streak: 0, drill: null, sites: {}, found: 0 };
+    return m.rivals[rid];
+  }
+
+  function rivalChance(r, tierId) {
+    const tier = TIERS.find((t) => t.id === tierId) ?? TIERS[0];
+    return Math.min(
+      MAX_CHANCE,
+      Math.min(STREAK_CAP, BASE_CHANCE + r.streak * STEP) + tier.bonus,
+    );
+  }
+
+  function tickRivals(state, rng = Math.random) {
+    const events = [];
+    const day = num(state.day, 1);
+    for (const rival of Array.isArray(state.rivals) ? state.rivals : []) {
+      const rid = rival?.id;
+      if (!SITES[rid] || rid === state.countryId) continue;
+      const r = rivalState(state, rid);
+      const sites = sitesOf(rid);
+      // Sondaj sonucu
+      if (r.drill && day >= r.drill.endDay) {
+        const site = sites.find((x) => x.id === r.drill.siteId);
+        const p = rivalChance(r, r.drill.tier);
+        r.drill = null;
+        if (site && rng() < p) {
+          r.sites[site.id] = {
+            status: "open",
+            left: site.life,
+            total: site.life,
+          };
+          r.streak = 0;
+          r.found += 1;
+          events.push({ kind: "found", rival, site });
+        } else {
+          r.streak = Math.min(20, r.streak + 1);
+        }
+      }
+      // Yeni sondaj kararı
+      if (!r.drill) {
+        const want = RIVAL_DRILL_CHANCE[rival.personality] ?? 0.03;
+        const free = sites.filter(
+          (x) => (r.sites[x.id]?.status ?? "unknown") === "unknown",
+        );
+        if (free.length && rng() < want) {
+          const money = num(rival.money);
+          // Hazinenin yarısından fazlasını sondaja ayırmaz.
+          const tier = [...TIERS].reverse().find((t) => t.cost * 2 <= money);
+          if (tier) {
+            let total = 0;
+            for (const x of free) total += x.share;
+            let roll = rng() * total;
+            const site =
+              free.find((x) => (roll -= x.share) <= 0) ?? free[free.length - 1];
+            rival.money = money - tier.cost;
+            r.drill = {
+              siteId: site.id,
+              tier: tier.id,
+              endDay: day + tier.days,
+            };
+          }
+        }
+      }
+      // Üretim
+      for (const site of sites) {
+        const x = r.sites[site.id];
+        if (!x || x.status !== "open") continue;
+        rival.money = r2(num(rival.money) + dailyValue(state, site));
+        x.left = Math.max(0, x.left - 1);
+        if (x.left <= 0) x.status = "depleted";
+      }
+    }
+    for (const ev of events) postRivalNews(state, ev);
+    return events;
+  }
+
+  // Rakibin bulduğu maden "Dünya" haber sekmesine düşer.
+  function postRivalNews(state, ev) {
+    if (!Array.isArray(state.news)) state.news = [];
+    const lang = (() => {
+      try {
+        return data.i18n?.getLang?.() === "en" ? "en" : "tr";
+      } catch {
+        return "tr";
+      }
+    })();
+    const mineral = MINERALS[ev.site.mineral];
+    const name = mineral.name[lang] ?? mineral.name.tr;
+    const text =
+      lang === "en"
+        ? `${ev.rival.name ?? ev.rival.id} opened a new ${name.toLowerCase()} mine in ${ev.site.place}.`
+        : `${ev.rival.name ?? ev.rival.id}, ${ev.site.place} bölgesinde yeni bir ${name.toLocaleLowerCase("tr")} madeni açtı.`;
+    const day = num(state.day, 1);
+    state.news.unshift({
+      id: `n-maden-${day}-${ev.site.id}`,
+      category: "ekonomi",
+      icon: mineral.icon,
+      day,
+      countryId: ev.rival.id,
+      countryName: ev.rival.name ?? ev.rival.id,
+      text,
+    });
+    state.news = state.news.slice(0, 60);
   }
 
   // ------------------------------------------------------------ GÖRÜNÜM
@@ -983,6 +1168,20 @@
         cost: costOf(state, t.id),
       })),
       found: m.found,
+      rivals: (Array.isArray(state.rivals) ? state.rivals : [])
+        .filter((x) => SITES[x?.id] && x.id !== state.countryId)
+        .map((x) => {
+          const r = m.rivals?.[x.id];
+          const open = Object.values(r?.sites ?? {}).filter(
+            (y) => y.status === "open",
+          ).length;
+          return {
+            id: x.id,
+            name: x.name ?? x.id,
+            open,
+            drilling: Boolean(r?.drill),
+          };
+        }),
     };
   }
 
@@ -1003,7 +1202,11 @@
     startDrill,
     finishDrill,
     dailyValue,
+    supplyFactor,
+    openCount,
     tickDaily,
+    tickRivals,
+    rivalChance,
     formatTonnes,
     project,
     dotsPath,

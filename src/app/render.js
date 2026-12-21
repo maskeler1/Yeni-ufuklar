@@ -2612,6 +2612,14 @@ function renderMines() {
       .replace("{c}", `%${Math.round(snap.chances[0].chance * 100)}`)
       .replace("{n}", String(snap.streak));
   }
+  // Rakip ülkelerin açık madenleri (rekabet: aynı madenden çok işletme
+  // geliri düşürür).
+  const rivalText = snap.rivals
+    .filter((r) => r.open > 0)
+    .map((r) => `${r.name} ${r.open}`)
+    .join(", ");
+  if (rivalText)
+    status.textContent += ` ${t("mines.rivals").replace("{r}", rivalText)}`;
   const sig = [
     state.day,
     lang,

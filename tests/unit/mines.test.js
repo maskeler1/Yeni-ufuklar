@@ -237,3 +237,57 @@ test("eski kayıtta maden alanı yoksa kurulur, bozuk alan onarılır, temizleme
   );
   assert.ok(kept && kept.sites, "mines silinmedi");
 });
+
+test("yapay zekâ ülkeleri kendi yataklarında sondaj yapar ve maden açar", () => {
+  const run = createSimulation({ countryId: "turkiye", days: 200, seed: 5 });
+  const rivals = json(run.sim, "state.mines.rivals");
+  const found = Object.values(rivals).reduce((a, r) => a + r.found, 0);
+  assert.ok(found >= 3, `rakipler ${found} maden buldu`);
+  for (const [rid, r] of Object.entries(rivals)) {
+    const ids = json(run.sim, `${M}.sitesOf("${rid}").map((s) => s.id)`);
+    for (const id of Object.keys(r.sites)) assert.ok(ids.includes(id), id);
+  }
+  const news = json(
+    run.sim,
+    'state.news.filter((n) => n.id.startsWith("n-maden")).map((n) => n.text)',
+  );
+  assert.ok(news.length >= 1 && /madeni açtı/.test(news[0]), news[0]);
+});
+
+test("rakip sondajı oyuncununkiyle aynı ihtimal kurallarına uyar ve hazinenin yarısını aşmaz", () => {
+  const sim = game({ countryId: "turkiye" });
+  assert.equal(
+    Number(sim.read(`${M}.rivalChance({ streak: 0 }, "kesif")`)),
+    0.35,
+  );
+  assert.equal(
+    Number(sim.read(`${M}.rivalChance({ streak: 9 }, "kesif")`)),
+    0.9,
+  );
+  // Zar hep 0: sondaj kararı tutar; hazine 400 → yalnız keşif (150×2 ≤ 400).
+  sim.run(
+    "state.rivals.forEach((r) => { r.money = 400; }); state.mines.rivals = {};",
+  );
+  json(sim, `${M}.tickRivals(state, () => 0)`);
+  const r = json(sim, "state.mines.rivals.abd");
+  assert.equal(r.drill.tier, "kesif");
+  assert.equal(
+    Number(sim.read('state.rivals.find((x) => x.id === "abd").money')),
+    250,
+  );
+});
+
+test("rekabet: dünyada aynı madenden çok işletme geliri düşürür", () => {
+  const sim = game({ countryId: "turkiye" });
+  sim.run(
+    'state.mines.sites["tr-altin-usak"] = { status: "open", attempts: 1, left: 100, total: 360, stopped: 0, openedDay: 1 };',
+  );
+  const site = `${M}.siteById("turkiye", "tr-altin-usak")`;
+  const alone = Number(sim.read(`${M}.dailyValue(state, ${site})`));
+  sim.run(
+    'state.mines.rivals = { abd: { streak: 0, drill: null, found: 3, sites: { "us-altin-nevada": { status: "open", left: 9, total: 9 }, "us-altin-alaska": { status: "open", left: 9, total: 9 }, "us-altin-utah": { status: "open", left: 9, total: 9 } } } };',
+  );
+  const crowded = Number(sim.read(`${M}.dailyValue(state, ${site})`));
+  assert.ok(Math.abs(crowded / alone - 0.91) < 0.01, `${alone} → ${crowded}`);
+  assert.equal(Number(sim.read(`${M}.openCount(state, "altin")`)), 4);
+});

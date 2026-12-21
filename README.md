@@ -146,7 +146,7 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Sondaj:** keşif (150 birim, 6 gün), derin (300, 9 gün, +%10) ve ileri teknoloji (600, 12 gün, +%20). Aynı anda bir sondaj yapılır. İlk sondajda da maden çıkabilir: ihtimal %35'ten başlar, her başarısız sondajda %15 artar (en çok %90), maden bulununca %35'e döner. Bedel defterde "Sondaj" giderine yazılır.
 - **Üretim:** bulunan maden her gün gelir verir (defterde "Maden geliri"); büyük yatak daha çok üretir, altın ve gümüşün geliri piyasa fiyatıyla değişir. Petrol yatağı her gün ham petrol stoğuna ekler (ürün ticareti). Rezerv biter (yatağın büyüklüğüne göre 180–540 gün).
 - **Maden olayları:** grev (üretim 5 gün durur), kaza (can kaybı, üretim 7 gün durur; kömürde 3 kat sık) ve yeni damar (rezerv %25 büyür), o madenin bulunduğu yerde çıkar.
-- Yapay zekâ ülkeleri bu aşamada sondaj yapmaz.
+- **Yapay zekâ ülkeleri de sondaj yapar:** her rakip kendi yataklarında, kişiliğine göre (teknoloji odaklı daha sık, saldırgan daha seyrek) ve hazinesinin yarısını aşmayacak bir kademeyle sondaj başlatır; ihtimal kuralları oyuncununkiyle aynıdır. Bulduğu maden hazinesine gelir yazar ve "Dünya" haber sekmesine düşer. **Rekabet:** dünyada aynı madenden açık her ek işletme o madenin gelirini %3 düşürür (en çok %30).
 
 ## Yasalar, ülke kimliği ve bekleyen kararlar
 
