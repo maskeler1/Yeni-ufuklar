@@ -46,6 +46,8 @@
     "yasalar",
     "ticaret",
     "ihracat",
+    // 5. aşama: başka ülkelerden gelen yardım
+    "yardim",
     // 3. aşama: işletmedeki madenlerin geliri
     "maden",
     "basim",
@@ -59,6 +61,10 @@
     "arastirma",
     // 3. aşama: sondaj bedeli
     "sondaj",
+    // 5. aşama: doğum teşvikleri, yaşlanmanın sosyal güvenlik yükü, yardım
+    "tesvik",
+    "sosyal",
+    "yardim",
     "ithalat",
     "yasalar",
     "enflasyon",

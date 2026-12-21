@@ -394,6 +394,7 @@
     // 3. aşama: maden yatakları ve sondaj
     "mines",
     "army",
+    "society",
   ]);
   const RIVAL_KEYS = new Set([
     "id",

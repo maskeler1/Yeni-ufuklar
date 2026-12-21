@@ -48,6 +48,8 @@ function startGame() {
     mines: null,
     // 4. aşama — silah pazarı, paralı asker, yaptırım ve olay zincirleri
     army: null,
+    // 5. aşama — nüfus yapısı, teşvikler, ülkeler arası yardım, grev
+    society: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -129,6 +131,7 @@ function startGame() {
   globalThis.YeniUfuklarData.seasons?.normalizeState(state);
   globalThis.YeniUfuklarData.mines?.normalizeState(state);
   globalThis.YeniUfuklarData.army?.normalizeState(state);
+  globalThis.YeniUfuklarData.society?.normalizeState(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -290,8 +293,10 @@ function advanceDay() {
   if (resourceSettle && resourceSettle.money > 0) {
     const beforeExport = state.money;
     // 4. aşama: savaşta ve yaptırımda ihracat geliri düşer.
+    // 5. aşama: ticaret ortaklarının istikrarı da ihracata yansır.
     const tradeFactor =
-      globalThis.YeniUfuklarData.army?.tradeFactor?.(state) ?? 1;
+      (globalThis.YeniUfuklarData.army?.tradeFactor?.(state) ?? 1) *
+      (globalThis.YeniUfuklarData.society?.partnerFactor?.(state) ?? 1);
     state.money = Math.min(
       globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP,
       state.money + resourceSettle.money * tradeFactor,
@@ -488,6 +493,12 @@ function advanceDay() {
     showToast(`${disasterNew.title} — ${disasterNew.city}`, true);
     playSfx("error");
     if (disasterNew.domestic) openDisaster();
+    // 5. aşama: afet bir rakibi vurduysa yardım ister.
+    const aidAsk = globalThis.YeniUfuklarData.society?.onDisaster?.(
+      state,
+      disasterNew,
+    );
+    if (aidAsk) announceSocietyEvent(aidAsk);
   }
 
   // 2. aşama — günün havası ve mevsim olayı (yangın, sıcak, kar, sel...).
@@ -505,6 +516,9 @@ function advanceDay() {
   // 4. aşama — teçhizat bakımı, paralı asker ücreti, savaş ekonomisi,
   // düşman eylemleri ve olay zincirleri.
   advanceArmy();
+
+  // 5. aşama — nüfus yapısı, teşvik önerileri, yardım istekleri, grev.
+  advanceSociety();
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
@@ -2133,6 +2147,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.mines?.normalizeState(state);
   // 4. aşama — ordu kaydı yoksa kurulur (silah ve paralı asker yok).
   globalThis.YeniUfuklarData.army?.normalizeState(state);
+  // 5. aşama — toplum kaydı yoksa kurulur (gerçek nüfus verisiyle).
+  globalThis.YeniUfuklarData.society?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -2920,6 +2936,7 @@ function setSideTab(tab, options = {}) {
   }
   if (state && typeof renderMines === "function") renderMines();
   if (state && typeof renderArmy === "function") renderArmy();
+  if (state && typeof renderSociety === "function") renderSociety();
 
   if (persist) writeSavedPanelGroup(next);
 }
@@ -3826,3 +3843,172 @@ document.getElementById("merc-dismiss")?.addEventListener("click", () => {
 document
   .getElementById("arms-model")
   ?.addEventListener("change", () => render());
+
+// 5. aşama — toplum: günlük nüfus adımı, teşvik önerisi, yardım istekleri.
+function societyText(key, values = {}) {
+  return Object.entries(values).reduce(
+    (out, [k, v]) => out.replaceAll(`{${k}}`, String(v)),
+    globalThis.YeniUfuklarData.i18n.t(key),
+  );
+}
+
+function announceSocietyEvent(ev) {
+  const data = globalThis.YeniUfuklarData;
+  const soc = data.society;
+  if (!soc || !ev) return;
+  const name = (id) => data.i18n.pick(soc.incentiveById(id)?.name ?? "");
+  if (ev.kind === "proposal") {
+    const inc = soc.incentiveById(ev.id);
+    const title = societyText("soc.ev.proposalTitle", { n: name(ev.id) });
+    addEvent(
+      inc?.icon ?? "👶",
+      title,
+      societyText("soc.ev.proposalDetail", {
+        c: formatMoney(inc?.upfront ?? 0),
+        d: formatMoney(inc?.daily ?? 0),
+      }),
+      "ekonomi",
+    );
+    showToast(title);
+  } else if (ev.kind === "proposalLapsed") {
+    addEvent(
+      "⌛",
+      societyText("soc.ev.lapsedTitle", { n: name(ev.id) }),
+      societyText("soc.ev.lapsedDetail"),
+      "ekonomi",
+    );
+  } else if (ev.kind === "request") {
+    const title = societyText(`soc.ev.request.${ev.req.kind}`, {
+      c: ev.name,
+      p: ev.req.place,
+    });
+    addEvent(
+      ev.req.kind === "afet" ? "🆘" : "🌾",
+      title,
+      societyText("soc.ev.requestDetail", { d: ev.req.until - ev.req.day }),
+      "diplomasi",
+    );
+    showToast(title);
+  } else if (ev.kind === "requestExpired") {
+    addEvent(
+      "⌛",
+      societyText("soc.ev.expiredTitle", { c: ev.name }),
+      societyText("soc.ev.expiredDetail"),
+      "diplomasi",
+    );
+  } else if (ev.kind === "strike") {
+    const title = societyText("soc.ev.strikeTitle");
+    addEvent(
+      "✊",
+      title,
+      societyText("soc.ev.strikeDetail", {
+        r: new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(
+          ev.rate,
+        ),
+        m: formatMoney(ev.loss),
+      }),
+      "isyan",
+    );
+    showToast(title, true);
+  }
+}
+
+function advanceSociety() {
+  const soc = globalThis.YeniUfuklarData.society;
+  if (!soc || !state) return;
+  const res = soc.tickDaily(state);
+  if (!res) return;
+  for (const ev of res.events) announceSocietyEvent(ev);
+}
+
+document.getElementById("society-body")?.addEventListener("click", (event) => {
+  const button = event.target.closest?.("button[data-soc]");
+  if (!button) return;
+  const data = globalThis.YeniUfuklarData;
+  const soc = data.society;
+  if (!soc || !state || state.ended) return;
+  const action = button.dataset.soc;
+  const id = button.dataset.id;
+  const incName = (inc) => data.i18n.pick(inc?.name ?? "");
+  let result;
+  if (action === "approve") {
+    result = soc.approveIncentive(state);
+    if (!result.ok)
+      return result.error === "money"
+        ? economyToast("soc.noMoney", { m: formatMoney(result.cost) }, true)
+        : undefined;
+    addEvent(
+      result.incentive.icon,
+      societyText("soc.ev.approvedTitle", { n: incName(result.incentive) }),
+      societyText("soc.ev.approvedDetail", {
+        c: formatMoney(result.cost),
+        d: formatMoney(result.incentive.daily),
+      }),
+      "ekonomi",
+    );
+  } else if (action === "reject") {
+    result = soc.rejectIncentive(state);
+    if (!result.ok) return;
+    addEvent(
+      "✕",
+      societyText("soc.ev.rejectedTitle", { n: incName(result.incentive) }),
+      societyText("soc.ev.rejectedDetail"),
+      "ekonomi",
+    );
+  } else if (action === "cancel") {
+    result = soc.cancelIncentive(state, id);
+    if (!result.ok) return;
+    addEvent(
+      "✕",
+      societyText("soc.ev.cancelledTitle", { n: incName(result.incentive) }),
+      societyText("soc.ev.cancelledDetail"),
+      "ekonomi",
+    );
+  } else if (action === "help") {
+    result = soc.helpRequest(state, id);
+    if (!result.ok)
+      return economyToast(
+        result.error === "food" ? "soc.noFood" : "soc.noMoney",
+        { m: formatMoney(result.cost ?? 0), n: String(result.cost ?? 0) },
+        true,
+      );
+    addEvent(
+      result.req.kind === "afet" ? "🆘" : "🌾",
+      societyText("soc.ev.helpedTitle", { c: result.name }),
+      societyText("soc.ev.helpedDetail", { g: result.gain }),
+      "diplomasi",
+    );
+  } else if (action === "decline") {
+    result = soc.declineRequest(state, id);
+    if (!result.ok) return;
+    addEvent(
+      "✕",
+      societyText("soc.ev.declinedTitle", { c: result.name }),
+      societyText("soc.ev.declinedDetail"),
+      "diplomasi",
+    );
+  } else if (action === "ask") {
+    const kind = button.dataset.kind;
+    result = soc.askAid(state, kind);
+    if (!result.ok) {
+      const key =
+        result.error === "cooldown"
+          ? "soc.askWait"
+          : result.error === "noNeed"
+            ? `soc.noNeed.${kind}`
+            : "soc.nobody";
+      return economyToast(key, { d: String(result.left ?? 0) }, true);
+    }
+    addEvent(
+      kind === "afet" ? "🆘" : "🌾",
+      societyText("soc.ev.receivedTitle", { c: result.name }),
+      kind === "afet"
+        ? societyText("soc.ev.receivedMoney", { m: formatMoney(result.amount) })
+        : societyText("soc.ev.receivedFood", { n: result.amount }),
+      "diplomasi",
+    );
+  } else return;
+  playSfx("click");
+  render();
+  persistGame(false);
+});

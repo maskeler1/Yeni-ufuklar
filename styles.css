@@ -3359,3 +3359,9 @@ h1 {
 .mines-table tr.mine-depleted { opacity: .55; }
 .arms-table tr.arms-blocked { opacity: .55; }
 .arms-table th small { display: block; color: var(--muted); font-size: 10px; }
+
+/* 5. aşama — toplum paneli */
+.society-title { margin: 0 0 8px; font: 600 16px var(--display); letter-spacing: -.02em; }
+.soc-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.soc-card p { margin: 0 0 6px; }
+.soc-card small { display: block; color: var(--muted); font-size: 11px; }

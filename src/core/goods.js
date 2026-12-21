@@ -373,7 +373,11 @@
     }
     sold = r2(sold);
     // Savaşta ve yaptırımda ihracat geliri düşer (4. aşama).
-    earned = r2(earned * num(data.army?.tradeFactor?.(state), 1));
+    earned = r2(
+      earned *
+        num(data.army?.tradeFactor?.(state), 1) *
+        num(data.society?.partnerFactor?.(state), 1),
+    );
     g.stock[goodId] = r2(Math.max(0, g.stock[goodId] - sold));
     const cap = data.SANITIZE?.MONEY_CAP ?? 10_000_000;
     const before = num(state.money);
