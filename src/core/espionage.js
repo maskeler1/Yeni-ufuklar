@@ -520,16 +520,13 @@
       const relation = state.diplomacy?.find(
         (d) => d.countryId === op.targetId,
       );
-      let relationPenalty = 0;
-      let globalPenalty = 0;
-      let stabilityPenalty = 0;
-      if (caught) {
-        relationPenalty = SAB_CAUGHT_RELATION;
-        globalPenalty = SAB_SCANDAL;
-        stabilityPenalty = SAB_STABILITY;
-      } else {
-        relationPenalty = success ? SAB_SUSPECT : SAB_FAIL_RELATION;
-      }
+      const relationPenalty = caught
+        ? SAB_CAUGHT_RELATION
+        : success
+          ? SAB_SUSPECT
+          : SAB_FAIL_RELATION;
+      const globalPenalty = caught ? SAB_SCANDAL : 0;
+      const stabilityPenalty = caught ? SAB_STABILITY : 0;
       if (relation)
         relation.relation = Math.max(
           0,
