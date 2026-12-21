@@ -71,7 +71,8 @@ const { openGame, report } = require("./harness");
       wasDisabled,
       count: state.researched.length,
       hasSmartGrid: state.researched.includes("smart-grid"),
-      energyMultiplier: state.multipliers.energy,
+      moneyMultiplier: state.multipliers.money,
+      energyMultiplier: state.multipliers.energy ?? null,
       badge: document.querySelector("#research-level").textContent,
     };
   });
@@ -84,8 +85,10 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Araştırma çarpanı faktörden uygulanıyor",
-    Math.abs(researched.energyMultiplier - 1.2) < 1e-9,
-    `enerji=${researched.energyMultiplier}`,
+    // Akıllı şebeke 1. aşamada sanayi gelirini %6 artırır (enerji kalktı).
+    Math.abs(researched.moneyMultiplier - 1.06) < 1e-9 &&
+      researched.energyMultiplier === null,
+    `para=${researched.moneyMultiplier} enerji=${researched.energyMultiplier}`,
   );
   add(
     "Araştırma rozeti güncelleniyor",

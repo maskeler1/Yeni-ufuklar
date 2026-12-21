@@ -4,7 +4,7 @@
 //
 // Vergilerin dışında kalıcı yasalar: asgari ücret, emeklilik yaşı, sağlık
 // sistemi, çalışma süresi ve çevre yasası. Her yasanın 3 seçeneği vardır;
-// seçilen seçenek her gün bütçeye (oyun birimi), enerji/gıda/bilim üretimine
+// seçilen seçenek her gün bütçeye (oyun birimi), gıda/bilim üretimine
 // ve 10 günde bir istikrara etki eder. Değiştirmenin bir bedeli vardır
 // (hazine + ilgili hiziplerin tepkisi) ve aynı yasa LAW_COOLDOWN gün
 // içinde yeniden değiştirilemez.
@@ -20,7 +20,7 @@
   const STABILITY_EVERY = 10; // istikrar etkisi kaç günde bir uygulanır
   const CHANGE_COST = 120; // yasa değiştirme bedeli (oyun birimi)
 
-  // effects: money (günlük birim), energy/food/science (günlük),
+  // effects: money (günlük birim), food/science (günlük),
   // stability (10 günde bir), factions (değişiklik anında bir kez),
   // identity (kimlik eğilim puanları).
   const LAWS = [
@@ -102,7 +102,7 @@
         { id: "normal", effects: {}, factions: {}, identity: {} },
         {
           id: "uzun",
-          effects: { money: 7, stability: -2, energy: -1 },
+          effects: { money: 6, stability: -2 },
           factions: { sanayiciler: 5, ciftciler: -2, aydinlar: -3 },
           identity: { sanayi: 2 },
         },
@@ -115,14 +115,14 @@
       options: [
         {
           id: "gevsek",
-          effects: { money: 3, energy: 3, food: -1, stability: -1 },
+          effects: { money: 5, food: -1, stability: -1 },
           factions: { sanayiciler: 5, ciftciler: -4, aydinlar: -3 },
           identity: { sanayi: 2 },
         },
         { id: "dengeli", effects: {}, factions: {}, identity: {} },
         {
           id: "siki",
-          effects: { money: -3, energy: -2, food: 2, science: 1 },
+          effects: { money: -4, food: 2, science: 1 },
           factions: { ciftciler: 4, aydinlar: 4, sanayiciler: -5 },
           identity: { bilim: 1, refah: 1 },
         },
@@ -192,7 +192,7 @@
 
   // Günlük toplam etkiler (gelir/üretim hesabına eklenir).
   function dailyEffects(state) {
-    const total = { money: 0, energy: 0, food: 0, science: 0, stability: 0 };
+    const total = { money: 0, food: 0, science: 0, stability: 0 };
     for (const option of activeOptions(state)) {
       for (const key of Object.keys(total))
         total[key] += option.effects[key] ?? 0;

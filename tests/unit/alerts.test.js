@@ -58,7 +58,7 @@ test("uyarı türleri ve sınırlar tanımlı", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(A.TYPES)), [
     "hazine",
     "istikrar",
-    "enerji",
+    "enflasyon",
     "savas",
   ]);
   assert.equal(A.COOLDOWN_DAYS, 10);
@@ -71,15 +71,15 @@ test("eşik aşılmadığında uyarı tetiklenmez", () => {
   assert.equal(R.alerts.getHistory().length, 0);
 });
 
-test("hazine/istikrar/enerji eşikleri tetiklenir", () => {
+test("hazine/istikrar/enflasyon eşikleri tetiklenir", () => {
   const R = freshData();
   const fired = R.alerts.check(
-    stateOf({ day: 5, money: 40, stability: 20, energy: 10 }),
+    stateOf({ day: 5, money: 40, stability: 20, inflation: 80 }),
   );
   const types = fired.map((f) => f.type);
   assert.ok(types.includes("hazine"));
   assert.ok(types.includes("istikrar"));
-  assert.ok(types.includes("enerji"));
+  assert.ok(types.includes("enflasyon"));
   assert.equal(R.alerts.getHistory().length, 3);
   for (const f of fired) {
     assert.equal(f.day, 5);
@@ -129,14 +129,14 @@ test("sessize alınan uyarı tetiklenmez", () => {
   const R = freshData();
   assert.equal(R.alerts.setMuted("hazine", true), true);
   const fired = R.alerts.check(
-    stateOf({ day: 5, money: 10, stability: 10, energy: 5 }),
+    stateOf({ day: 5, money: 10, stability: 10, inflation: 90 }),
   );
   assert.equal(
     fired.filter((f) => f.type === "hazine").length,
     0,
     "sessize alınan tür tetiklenmemeli",
   );
-  assert.ok(fired.some((f) => f.type === "enerji"));
+  assert.ok(fired.some((f) => f.type === "enflasyon"));
   assert.ok(fired.some((f) => f.type === "istikrar"));
   // Geri açınca tetiklenir
   R.alerts.setMuted("hazine", false);
@@ -207,15 +207,15 @@ test("sessize alma yerel depolamaya yazılır", () => {
   const storage = makeStorage();
   const KEY = "yeni-ufuklar-alert-mutes"; // modül içi sabit
   const R = freshData(storage);
-  R.alerts.setMuted("enerji", true);
+  R.alerts.setMuted("enflasyon", true);
   const stored = JSON.parse(storage.getItem(KEY));
-  assert.ok(stored.includes("enerji"));
+  assert.ok(stored.includes("enflasyon"));
   // Yeni yükleme mütessizi okur
   const R2 = freshData(storage);
-  assert.equal(R2.alerts.isMuted("enerji"), true);
+  assert.equal(R2.alerts.isMuted("enflasyon"), true);
   // Geçersiz kayıt elenir
-  storage.setItem(KEY, JSON.stringify(["enerji", "yok-tür"]));
+  storage.setItem(KEY, JSON.stringify(["enflasyon", "yok-tür"]));
   const R3 = freshData(storage);
-  assert.equal(R3.alerts.isMuted("enerji"), true);
+  assert.equal(R3.alerts.isMuted("enflasyon"), true);
   assert.equal(R3.alerts.isMuted("yok-tür"), false);
 });

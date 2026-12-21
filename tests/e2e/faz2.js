@@ -39,7 +39,6 @@ const { openGame, report } = require("./harness");
     list.length = 0;
     list.push(original[0]); // Kuraklık: her iki seçim de kaynak gerektirir
     state.money = 0;
-    state.energy = 0;
     state.food = 0;
     state.science = 0;
     state.nextEventDay = state.day;
@@ -96,7 +95,6 @@ const { openGame, report } = require("./harness");
   // 3) Normal olay akışı: karşılanabilir seçim etkisini uygular
   const normalEvent = await page.evaluate(() => {
     state.money = 3000;
-    state.energy = 200;
     state.food = 200;
     state.science = 50;
     state.nextEventDay = state.day;
@@ -145,19 +143,18 @@ const { openGame, report } = require("./harness");
 
   await clearEvent();
 
-  // 5) Kenar durum: gıda ve enerji sıfıra düşünce istikrar düşer, kaynak 0'ın altına inmez
+  // 5) Kenar durum: gıda sıfıra düşünce istikrar düşer, kaynak 0'ın altına inmez
   const starvation = await page.evaluate(() => {
     state.farms = 0;
     state.food = 0;
     state.power = 0;
     state.industry = 10;
     state.labs = 0;
-    state.energy = 0;
     const stabilityBefore = state.stability;
     advanceDay();
     return {
       food: state.food,
-      energy: state.energy,
+      energy: state.energy ?? null,
       stabilityBefore,
       stabilityAfter: state.stability,
     };
@@ -165,7 +162,7 @@ const { openGame, report } = require("./harness");
   add(
     "Kaynaklar tabana vuruyor (0 altı yok)",
     starvation.food === 0 &&
-      starvation.energy === 0 &&
+      starvation.energy === null &&
       starvation.stabilityAfter < starvation.stabilityBefore,
     JSON.stringify(starvation),
   );

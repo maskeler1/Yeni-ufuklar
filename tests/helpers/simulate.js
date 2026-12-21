@@ -32,6 +32,9 @@ const SCRIPTS = [
   "src/core/disaster.js",
   "src/core/daily.js",
   "src/core/resource-trade.js",
+  "src/core/markets.js",
+  "src/core/central-bank.js",
+  "src/core/goods.js",
   "src/core/ai-goals.js",
   "src/core/news.js",
   "src/core/chronicle.js",
@@ -439,7 +442,6 @@ const strategies = {
     );
     const read = (expr) => sim.read(expr);
     money = read("state.money");
-    let energy = read("state.energy");
     let food = read("state.food");
     let guard = 0;
     while (guard < 16) {
@@ -449,8 +451,6 @@ const strategies = {
       for (const [id, project] of Object.entries(projects)) {
         const cost = Math.floor(project.money * costFactor);
         if (money < cost + 60) continue;
-        if (energy < project.energy + 15) continue;
-        if (id !== "power" && energy < 60) continue;
         if (id !== "farm" && food < 60) continue;
         const dInd = id === "industry" ? 1 : 0;
         const dPow = id === "power" ? 1 : 0;
@@ -459,14 +459,13 @@ const strategies = {
         const scoreGain = dInd * 10 + dPow * 7 + dFarm * 5 + dLab * 7;
         // Bileşik pay: sanayi geliri ve laboratuvar bilimi kalıcı değer taşır.
         const value = scoreGain + dInd * 13 * 0.9 + dLab * 2 * 6;
-        const ratio = value / (cost + project.energy * 1.5);
+        const ratio = value / cost;
         if (!best || ratio > best.ratio) best = { id, ratio };
       }
       if (!best) break;
       const before = money;
       sim.call("invest", best.id);
       money = read("state.money");
-      energy = read("state.energy");
       food = read("state.food");
       if (money >= before) break; // yatırım tutmadı → dur
     }
@@ -518,11 +517,10 @@ const strategies = {
       "globalThis.YeniUfuklarData.factions.costFactor(state)",
     );
     const sMoney = sim.read("state.money");
-    const sEnergy = sim.read("state.energy");
     for (const id of ["industry", "power", "farm", "lab"]) {
       const project = projects[id];
       const cost = Math.floor(project.money * costFactor);
-      if (sMoney >= cost + 320 && sEnergy >= project.energy + 45) {
+      if (sMoney >= cost + 320) {
         sim.call("invest", id);
         break;
       }
@@ -572,7 +570,7 @@ function createSimulation(options = {}) {
   const samples = [];
   const snapshot = () => {
     const raw = sim.read(
-      "JSON.stringify({ day: state.day, score: scoreFor(state), money: state.money, science: state.science, tech: state.tech, industry: state.industry, power: state.power, farms: state.farms, labs: state.labs, energy: state.energy, food: state.food, stability: state.stability, ended: state.ended })",
+      "JSON.stringify({ day: state.day, score: scoreFor(state), money: state.money, science: state.science, tech: state.tech, industry: state.industry, power: state.power, farms: state.farms, labs: state.labs, food: state.food, stability: state.stability, ended: state.ended })",
     );
     return JSON.parse(raw);
   };

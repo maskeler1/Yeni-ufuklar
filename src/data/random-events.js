@@ -24,10 +24,10 @@
             en: "Water conservation program",
           },
           detail: {
-            tr: "30 enerji harca, istikrarı 4 artır.",
-            en: "Spend 30 energy, raise stability by 4.",
+            tr: "18 hazine harca, istikrarı 4 artır.",
+            en: "Spend 18 treasury, raise stability by 4.",
           },
-          effect: { energy: -30, stability: 4 },
+          effect: { money: -18, stability: 4 },
         },
       ],
     },
@@ -41,10 +41,10 @@
         {
           title: { tr: "Üretimi hızlandır", en: "Ramp up production" },
           detail: {
-            tr: "80 hazine ve 20 enerji harca, 150 hazine kazan.",
-            en: "Spend 80 treasury and 20 energy, gain 150 treasury.",
+            tr: "58 hazine kazan, istikrarı 1 artır.",
+            en: "Gain 58 treasury, raise stability by 1.",
           },
-          effect: { money: 70, energy: -20, stability: 1 },
+          effect: { money: 58, stability: 1 },
         },
         {
           title: {
@@ -94,10 +94,10 @@
         {
           title: { tr: "Onarım ekipleri gönder", en: "Send repair crews" },
           detail: {
-            tr: "25 enerji harca, istikrarı 5 artır.",
-            en: "Spend 25 energy, raise stability by 5.",
+            tr: "15 hazine harca, istikrarı 5 artır.",
+            en: "Spend 15 treasury, raise stability by 5.",
           },
-          effect: { energy: -25, stability: 5 },
+          effect: { money: -15, stability: 5 },
         },
         {
           title: {
@@ -105,10 +105,10 @@
             en: "Reroute trade flows",
           },
           detail: {
-            tr: "60 hazine harca, 25 gıda ve 20 enerji kazan.",
-            en: "Spend 60 treasury, gain 25 food and 20 energy.",
+            tr: "60 hazine harca, 25 gıda kazan.",
+            en: "Spend 60 treasury, gain 25 food.",
           },
-          effect: { money: -60, food: 25, energy: 20 },
+          effect: { money: -60, food: 25 },
         },
       ],
     },
@@ -198,32 +198,32 @@
     },
     {
       title: {
-        tr: "Enerji piyasasında dalgalanma",
-        en: "Energy market volatility",
+        tr: "Petrol piyasasında dalgalanma",
+        en: "Oil market volatility",
       },
       description: {
-        tr: "Spot enerji fiyatları gün içinde sert oynuyor.",
-        en: "Spot energy prices are swinging sharply intraday.",
+        tr: "Ham petrol fiyatları gün içinde sert oynuyor; akaryakıt zammı kapıda.",
+        en: "Crude oil prices are swinging sharply; fuel price hikes loom.",
       },
       choices: [
         {
-          title: { tr: "Fazla enerjiyi sat", en: "Sell surplus energy" },
-          detail: {
-            tr: "35 enerji harca, 60 hazine kazan.",
-            en: "Spend 35 energy, gain 60 treasury.",
+          title: {
+            tr: "Stratejik stoktan sat",
+            en: "Sell from strategic stock",
           },
-          effect: { energy: -35, money: 60 },
+          detail: {
+            tr: "45 hazine kazan, istikrar 2 azalır.",
+            en: "Gain 45 treasury, lose 2 stability.",
+          },
+          effect: { money: 45, stability: -2 },
         },
         {
-          title: {
-            tr: "Fiyat düşmeden satın al",
-            en: "Buy before prices fall",
-          },
+          title: { tr: "Akaryakıt fiyatını sabitle", en: "Freeze fuel prices" },
           detail: {
-            tr: "50 hazine harca, 45 enerji kazan.",
-            en: "Spend 50 treasury, gain 45 energy.",
+            tr: "50 hazine harca, istikrarı 3 artır.",
+            en: "Spend 50 treasury, raise stability by 3.",
           },
-          effect: { money: -50, energy: 45 },
+          effect: { money: -50, stability: 3 },
         },
       ],
     },
@@ -400,11 +400,8 @@
         },
         {
           title: { tr: "Sürdürülebilir işlet", en: "Operate sustainably" },
-          detail: {
-            tr: "30 enerji harca, 70 hazine kazan.",
-            en: "Spend 30 energy, gain 70 treasury.",
-          },
-          effect: { energy: -30, money: 70 },
+          detail: { tr: "52 hazine kazan.", en: "Gain 52 treasury." },
+          effect: { money: 52 },
         },
       ],
     },
@@ -442,21 +439,21 @@
         en: "Energy saving campaign",
       },
       description: {
-        tr: "Hane ve fabrikalarda enerji tüketimi düşürülmeye çalışılıyor.",
-        en: "Households and factories are being asked to cut energy use.",
+        tr: "Hane ve fabrikalarda elektrik tüketimi düşürülmeye çalışılıyor; faturalar dertte.",
+        en: "Households and factories are asked to cut power use as bills climb.",
       },
       choices: [
         {
           title: { tr: "Kampanyayı başlat", en: "Launch the campaign" },
           detail: {
-            tr: "120 hazine harca,10 enerji kazan.",
-            en: "Spend120 treasury, gain10 energy.",
+            tr: "60 hazine harca, istikrarı 4 artır.",
+            en: "Spend 60 treasury, raise stability by 4.",
           },
-          effect: { money: -120, energy: 10 },
+          effect: { money: -60, stability: 4 },
         },
         {
           title: { tr: "Gönüllülere teşekkür et", en: "Thank the volunteers" },
-          detail: { tr: "3 istikrar kazan.", en: "Gain3 stability." },
+          detail: { tr: "İstikrarı 3 artır.", en: "Raise stability by 3." },
           effect: { stability: 3 },
         },
       ],
@@ -471,10 +468,10 @@
         {
           title: { tr: "Tesisi kur", en: "Build the plant" },
           detail: {
-            tr: "180 hazine ve20 enerji harca,50 gıda kazan.",
-            en: "Spend180 treasury and20 energy, gain50 food.",
+            tr: "192 hazine harca, 50 gıda kazan.",
+            en: "Spend 192 treasury, gain 50 food.",
           },
-          effect: { money: -180, energy: -20, food: 50 },
+          effect: { money: -192, food: 50 },
         },
         {
           title: { tr: "Projeyi ertele", en: "Postpone the project" },
@@ -521,10 +518,10 @@
         {
           title: { tr: "Bankayı kur", en: "Set up the bank" },
           detail: {
-            tr: "100 hazine ve10 enerji harca,45 gıda kazan.",
-            en: "Spend100 treasury and10 energy, gain45 food.",
+            tr: "106 hazine harca, 45 gıda kazan.",
+            en: "Spend 106 treasury, gain 45 food.",
           },
-          effect: { money: -100, energy: -10, food: 45 },
+          effect: { money: -106, food: 45 },
         },
         {
           title: { tr: "Dışarıdan al", en: "Import instead" },
@@ -589,23 +586,23 @@
     {
       title: { tr: "Jeotermal sondaj", en: "Geothermal drilling" },
       description: {
-        tr: "İç bölgelerde yeni bir enerji kaynağı aranıyor.",
-        en: "A new energy source is sought inland.",
+        tr: "İç bölgelerde jeotermal kaynak aranıyor; bölge halkı ucuz ısınma bekliyor.",
+        en: "A geothermal source is sought inland; locals hope for cheap heating.",
       },
       choices: [
         {
           title: { tr: "Sondaja başla", en: "Start drilling" },
           detail: {
-            tr: "200 hazine ve25 enerji harca,40 enerji kazan.",
-            en: "Spend200 treasury and25 energy, gain40 energy.",
+            tr: "120 hazine harca, istikrarı 3 artır.",
+            en: "Spend 120 treasury, raise stability by 3.",
           },
-          effect: { money: -200, energy: 15 },
+          effect: { money: -120, stability: 3 },
         },
         {
           title: { tr: "Danışman çağır", en: "Call a consultant" },
           detail: {
-            tr: "60 hazine harca,8 bilim kazan.",
-            en: "Spend60 treasury, gain8 science.",
+            tr: "60 hazine harca, 8 bilim kazan.",
+            en: "Spend 60 treasury, gain 8 science.",
           },
           effect: { money: -60, science: 8 },
         },
@@ -649,10 +646,10 @@
         {
           title: { tr: "Ağı kur", en: "Build the network" },
           detail: {
-            tr: "130 hazine ve15 enerji harca,5 istikrar kazan.",
-            en: "Spend130 treasury and15 energy, gain5 stability.",
+            tr: "139 hazine harca, istikrarı 5 artır.",
+            en: "Spend 139 treasury, raise stability by 5.",
           },
-          effect: { money: -130, energy: -15, stability: 5 },
+          effect: { money: -139, stability: 5 },
         },
         {
           title: { tr: "Helikopter kirala", en: "Rent a helicopter" },
@@ -699,10 +696,10 @@
         {
           title: { tr: "Hattı planla", en: "Plan the line" },
           detail: {
-            tr: "240 hazine ve30 enerji harca,10 istikrar kazan.",
-            en: "Spend240 treasury and30 energy, gain10 stability.",
+            tr: "200 hazine harca, istikrarı 10 artır.",
+            en: "Spend 200 treasury, raise stability by 10.",
           },
-          effect: { money: -200, energy: -30, stability: 10 },
+          effect: { money: -200, stability: 10 },
         },
         {
           title: { tr: "Fizibilite yap", en: "Run a feasibility study" },
@@ -799,10 +796,10 @@
         {
           title: { tr: "Ek sefer koy", en: "Add extra runs" },
           detail: {
-            tr: "100 hazine ve20 enerji harca,3 istikrar kaybet.",
-            en: "Spend100 treasury and20 energy, lose3 stability.",
+            tr: "112 hazine harca, istikrar 3 azalır.",
+            en: "Spend 112 treasury, lose 3 stability.",
           },
-          effect: { money: -100, energy: -20, stability: -3 },
+          effect: { money: -112, stability: -3 },
         },
         {
           title: { tr: "Stok devri", en: "Draw down stock" },
@@ -824,10 +821,10 @@
         {
           title: { tr: "Gözlemeviyi kur", en: "Build the observatory" },
           detail: {
-            tr: "210 hazine ve25 enerji harca,16 bilim kazan.",
-            en: "Spend210 treasury and25 energy, gain16 science.",
+            tr: "200 hazine harca, 16 bilim kazan.",
+            en: "Spend 200 treasury, gain 16 science.",
           },
-          effect: { money: -200, energy: -25, science: 16 },
+          effect: { money: -200, science: 16 },
         },
         {
           title: { tr: "Ortaklık öner", en: "Propose a partnership" },

@@ -79,9 +79,11 @@ test("eski kayıt alanları sanitizeState sonrası korunur", () => {
   // Ülke
   assert.equal(after.countryId, before.countryId);
   // Ekonomi
-  for (const key of ["money", "energy", "food", "science", "stability"]) {
+  for (const key of ["money", "food", "science", "stability"]) {
     assert.equal(after[key], before[key], `${key} korunmalı`);
   }
+  // 1. aşama: enerji kaynağı kalktı; eski kayıttaki stok atılır.
+  assert.equal(after.energy, undefined, "enerji atılmalı");
   // Diplomasi
   assert.deepEqual(after.diplomacy, before.diplomacy);
   // Askeri durum

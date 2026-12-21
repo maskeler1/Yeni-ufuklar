@@ -5,7 +5,6 @@
   const HISTORY_LIMIT = 120; // son 120 gün halkası (FAZ 3)
   const HISTORY_RESOURCE_KEYS = [
     "money",
-    "energy",
     "food",
     "science",
     "stability",
@@ -16,7 +15,6 @@
     return {
       day: state.day,
       money: state.money,
-      energy: state.energy,
       food: state.food,
       science: state.science,
       stability: state.stability,

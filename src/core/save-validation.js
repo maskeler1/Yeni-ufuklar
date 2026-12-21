@@ -70,7 +70,6 @@
     const numericFields = [
       "day",
       "money",
-      "energy",
       "food",
       "science",
       "stability",
@@ -100,7 +99,8 @@
     )
       return false;
 
-    const resourceKeys = ["money", "energy", "food", "science"];
+    // Eski kayıtlarda energy çarpanı da bulunur; yüklenince atılır.
+    const resourceKeys = ["money", "food", "science"];
     if (
       !resourceKeys.every((key) =>
         boundedNumber(state.multipliers[key], Number.MIN_VALUE, 1000),
@@ -120,7 +120,6 @@
           !shortText(rival.flag, 16) ||
           ![
             "money",
-            "energy",
             "food",
             "science",
             "industry",
@@ -217,7 +216,6 @@
     if (state.history !== undefined) {
       const historyKeys = data.history?.HISTORY_RESOURCE_KEYS ?? [
         "money",
-        "energy",
         "food",
         "science",
         "stability",
@@ -308,6 +306,8 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
   const MONEY_CAP = 10_000_000;
   const BUILDING_CAP = 10_000;
+  const isRecord = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
 
   // startGame state literal'ı + ülke spread'i (...country) + çalışma zamanı alanları
   const STATE_KEYS = new Set([
@@ -323,7 +323,6 @@
     "day",
     "mode",
     "money",
-    "energy",
     "food",
     "science",
     "stability",
@@ -386,6 +385,10 @@
     "lawChangedDay",
     "pendingDecisions",
     "decisionsBuiltDay",
+    // 1. aşama: merkez bankası, piyasalar, ürün ticareti
+    "centralBank",
+    "markets",
+    "goods",
   ]);
   const RIVAL_KEYS = new Set([
     "id",
@@ -395,7 +398,6 @@
     "stance",
     "personality",
     "money",
-    "energy",
     "food",
     "science",
     "stability",
@@ -408,6 +410,33 @@
     "growth",
     "nextDecisionDay",
   ]);
+
+  // Enerji araştırmalarının yeni (sanayi geliri) çarpanları.
+  const ENERGY_RESEARCH_MONEY = {
+    "smart-grid": 1.06,
+    renewables: 1.08,
+    nuclear: 1.1,
+  };
+
+  function migrateEnergy(state) {
+    const multipliers = isRecord(state.multipliers) ? state.multipliers : null;
+    if (multipliers && "energy" in multipliers) {
+      delete multipliers.energy;
+      const researched = Array.isArray(state.researched)
+        ? state.researched
+        : [];
+      let factor = 1;
+      for (const id of researched) factor *= ENERGY_RESEARCH_MONEY[id] ?? 1;
+      if (factor !== 1 && Number.isFinite(multipliers.money))
+        multipliers.money *= factor;
+    }
+    delete state.energy;
+    if (Array.isArray(state.rivals)) {
+      for (const rival of state.rivals)
+        if (isRecord(rival)) delete rival.energy;
+    }
+    if (isRecord(state.exportShare)) delete state.exportShare.energy;
+  }
 
   function clampNumber(value, min, max, fallback = min) {
     if (!Number.isFinite(value)) return fallback;
@@ -423,8 +452,11 @@
       data.config?.ENDLESS_DAY_CAP ??
       100_000;
 
+    // Enerji kaynağı oyundan kalktı (1. aşama). Eski kayıtlar taşınır:
+    // enerji stoğu atılır, enerji araştırmalarının çarpanı sanayi gelirine
+    // dönüşür (araştırma kartlarının yeni etkisiyle aynı oran).
+    migrateEnergy(state);
     state.money = clampNumber(state.money, 0, MONEY_CAP);
-    state.energy = clampNumber(state.energy, 0, 999);
     state.food = clampNumber(state.food, 0, 999);
     state.science = clampNumber(state.science, 0, 999);
     state.stability = clampNumber(state.stability, 0, 100, 50);
@@ -437,7 +469,6 @@
       for (const rival of state.rivals) {
         if (!rival || typeof rival !== "object") continue;
         rival.money = clampNumber(rival.money, 0, MONEY_CAP);
-        rival.energy = clampNumber(rival.energy, 0, 999);
         rival.food = clampNumber(rival.food, 0, 999);
         rival.science = clampNumber(rival.science, 0, 999);
         rival.stability = clampNumber(rival.stability, 0, 100, 50);
@@ -471,7 +502,7 @@
     }
 
     if (state.multipliers && typeof state.multipliers === "object") {
-      for (const key of ["money", "energy", "food", "science"]) {
+      for (const key of ["money", "food", "science"]) {
         if (key in state.multipliers) {
           state.multipliers[key] = clampNumber(
             state.multipliers[key],
@@ -501,7 +532,7 @@
     // olabilir; modül normalizeState ile tamamlar (kayıt sürümü geçişi).
     if (data.taxes?.normalizeState) data.taxes.normalizeState(state);
 
-    // Madde-B — ihracat payı (enerji/gıda): yalnız bilinen adımlar kalır;
+    // Madde-B — ihracat payı (gıda): yalnız bilinen adımlar kalır;
     // eski kayıtlarda alan yoktur → varsayılan %100 (eski davranış).
     if (state.exportShare !== undefined) {
       if (data.resourceTrade?.normalizeExportShare) {

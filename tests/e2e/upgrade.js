@@ -98,6 +98,8 @@ const fixture = JSON.parse(
     countryId: state?.countryId ?? null,
     money: state?.money ?? null,
     energy: state?.energy ?? null,
+    centralBank: Boolean(state?.centralBank),
+    goods: Boolean(state?.goods),
     food: state?.food ?? null,
     science: state?.science ?? null,
     stability: state?.stability ?? null,
@@ -128,7 +130,11 @@ const fixture = JSON.parse(
   add(
     "Ekonomi alanları korundu",
     loaded.money === F.money &&
-      loaded.energy === F.energy &&
+      // 1. aşama: enerji kaynağı kalktı; eski kayıttaki stok atılır,
+      // merkez bankası ve ürün stokları kurulur.
+      loaded.energy === null &&
+      loaded.centralBank === true &&
+      loaded.goods === true &&
       loaded.food === F.food &&
       loaded.science === F.science &&
       loaded.stability === F.stability,

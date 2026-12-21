@@ -309,7 +309,7 @@ test("sanitizeState para/bina sınırlarını uygular", () => {
     freshState({ money: 10 ** 12, energy: 5000, food: -50, science: -3 }),
   );
   assert.equal(out.money, data.SANITIZE.MONEY_CAP);
-  assert.equal(out.energy, 999); // kaynak tavanı
+  assert.equal(out.energy, undefined); // enerji kaynağı kalktı
   assert.equal(out.food, 0);
   assert.equal(out.science, 0);
 });

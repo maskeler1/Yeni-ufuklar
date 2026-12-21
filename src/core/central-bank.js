@@ -1,0 +1,529 @@
+"use strict";
+
+// 1. AŞAMA — MERKEZ BANKASI
+//
+// Hazineye giren ve çıkan her birim kaynağına göre deftere yazılır: vergiler
+// (KDV, gelir, kurumlar, ÖTV, gümrük, emlak), trafik ve vergi cezaları, dış
+// ticaret, para basımı; giderde ordu, savaş, yatırım, araştırma, ithalat,
+// afet ve olaylar. Deftere yazılmayan her değişiklik "diğer" satırına düşer,
+// böylece toplam her zaman hazinedeki gerçek değişime eşittir.
+//
+// Para basma: hazineye hemen para girer ama karşılığında
+//   - yıllık enflasyon basılan miktarın para tabanına oranıyla yükselir
+//     (printBoost, basmayı bırakınca yavaş yavaş söner),
+//   - ülke parası diğer paralara göre aynı oranda değer kaybeder (kur),
+//   - vergi gelirinin gerçek değeri erir (incomeFactor),
+//   - enflasyon yüksek kaldıkça halk huzursuzlanır (istikrar),
+//   - ithalat pahalılaşır (importFactor).
+// Altın, dolar ve euro rezervi basımın kura etkisini yumuşatır.
+//
+// Erişim: globalThis.YeniUfuklarData.centralBank
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+
+  const LEDGER_DAYS = 30; // aylık görünüm: son 30 gün
+  const PRINT_STEPS = [50, 100, 250, 500]; // oyun birimi
+  const PRINT_INFLATION = 80; // para tabanının %100'ü basılırsa +80 puan
+  const PRINT_BOOST_CAP = 300;
+  const PRINT_DECAY = 0.98; // günlük sönme (~34 günde yarıya)
+  const MIN_MONEY_BASE = 400;
+  const UNREST_THRESHOLD = 15; // bu puanın üstündeki basım enflasyonu huzursuzluk yaratır
+  const UNREST_DIVISOR = 300;
+  const RESERVE_SHIELD_MAX = 0.5; // rezerv kur kaybını en çok yarıya indirir
+
+  // Gelir kalemleri (sıra arayüzdeki sıradır)
+  const INCOME = [
+    "kdv",
+    "gelir",
+    "kurumlar",
+    "tuketim",
+    "gumruk",
+    "emlak",
+    "ithalatVergisi",
+    "ihracatVergisi",
+    "trafikCezasi",
+    "vergiCezasi",
+    "yasalar",
+    "ticaret",
+    "ihracat",
+    "basim",
+    "rezerv",
+    "diger",
+  ];
+  const EXPENSE = [
+    "ordu",
+    "savas",
+    "yatirim",
+    "arastirma",
+    "ithalat",
+    "yasalar",
+    "enflasyon",
+    "afet",
+    "olaylar",
+    "rezerv",
+    "diger",
+  ];
+  // Vergi gelirinin vergi türlerine dağılımı için gelir ağırlıkları
+  // (taxes.js'teki revenue değerleri ile aynı; modül yoksa yedek).
+  const TAX_KEYS = {
+    kdv: "kdv",
+    gelir: "gelir",
+    kurumlar: "kurumlar",
+    tuketim: "tuketim",
+    gumruk: "gumruk",
+    emlak: "emlak",
+    ithalat: "ithalatVergisi",
+    ihracat: "ihracatVergisi",
+  };
+  // Cezalar vergi gelirine oranla: trafik cezası sabit, vergi cezası
+  // ortalama vergi oranı yükseldikçe (kayıt dışılık) artar.
+  const TRAFFIC_FINE_SHARE = 0.015;
+  const TAX_FINE_BASE = 0.01;
+
+  const isRecord = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+  const num = (value, fallback = 0) =>
+    Number.isFinite(value) ? value : fallback;
+  const round2 = (value) => Math.round(value * 100) / 100;
+
+  function emptyDay(day) {
+    return { day: Number.isInteger(day) ? day : 1, income: {}, expense: {} };
+  }
+
+  function cleanBook(book, keys) {
+    const out = {};
+    if (!isRecord(book)) return out;
+    for (const key of keys) {
+      const value = Number(book[key]);
+      if (Number.isFinite(value) && value > 0) out[key] = round2(value);
+    }
+    return out;
+  }
+
+  function cleanDay(entry, fallbackDay) {
+    const day =
+      isRecord(entry) && Number.isInteger(entry.day) ? entry.day : fallbackDay;
+    return {
+      day,
+      income: cleanBook(entry?.income, INCOME),
+      expense: cleanBook(entry?.expense, EXPENSE),
+    };
+  }
+
+  function cleanReserves(value) {
+    const src = isRecord(value) ? value : {};
+    const positive = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+    return {
+      gold: positive(Number(src.gold)), // ons
+      usd: positive(Number(src.usd)), // oyun birimi (1 birim = 1.000 $)
+      eur: positive(Number(src.eur)), // 1.000 € cinsinden
+    };
+  }
+
+  // Kayıttan/eski kayıttan gelen alanı tamamlar ve temizler.
+  function normalizeState(state) {
+    if (!isRecord(state)) return null;
+    const src = isRecord(state.centralBank) ? state.centralBank : {};
+    const day = Number.isInteger(state.day) ? state.day : 1;
+    const days = Array.isArray(src.days)
+      ? src.days
+          .filter((entry) => isRecord(entry) && Number.isInteger(entry.day))
+          .slice(-LEDGER_DAYS)
+          .map((entry) => cleanDay(entry, day))
+      : [];
+    state.centralBank = {
+      printed: Math.max(0, num(Number(src.printed))),
+      printBoost: Math.min(
+        PRINT_BOOST_CAP,
+        Math.max(0, num(Number(src.printBoost))),
+      ),
+      unrestCarry: Math.min(0, Math.max(-1, num(Number(src.unrestCarry)))),
+      seen: Number.isFinite(src.seen) ? src.seen : num(state.money),
+      today: cleanDay(isRecord(src.today) ? src.today : emptyDay(day), day),
+      days,
+      reserves: cleanReserves(src.reserves),
+    };
+    return state.centralBank;
+  }
+
+  function ensure(state) {
+    if (!isRecord(state)) return null;
+    if (!isRecord(state.centralBank) || !isRecord(state.centralBank.today))
+      return normalizeState(state);
+    return state.centralBank;
+  }
+
+  function add(book, key, amount) {
+    book[key] = round2((book[key] ?? 0) + amount);
+  }
+
+  function put(cb, kind, amount) {
+    if (!Number.isFinite(amount) || amount === 0) return;
+    if (amount > 0)
+      add(cb.today.income, INCOME.includes(kind) ? kind : "diger", amount);
+    else
+      add(cb.today.expense, EXPENSE.includes(kind) ? kind : "diger", -amount);
+  }
+
+  // Deftere yazılmamış hazine değişimini "diğer" satırına alır.
+  function reconcile(state) {
+    const cb = ensure(state);
+    if (!cb) return 0;
+    const money = num(state.money);
+    const residual = round2(money - cb.seen);
+    if (Math.abs(residual) >= 0.01) put(cb, "diger", residual);
+    cb.seen = money;
+    return residual;
+  }
+
+  // Hazine `amount` kadar değişti (çağrıdan önce uygulanmış olmalı).
+  function record(state, kind, amount) {
+    const cb = ensure(state);
+    if (!cb || !Number.isFinite(amount)) return;
+    const money = num(state.money);
+    const residual = round2(money - cb.seen - amount);
+    if (Math.abs(residual) >= 0.01) put(cb, "diger", residual);
+    put(cb, kind, amount);
+    cb.seen = money;
+  }
+
+  // Bir işlemin hazineye etkisini ölçüp deftere yazar.
+  function track(state, kind, fn) {
+    const before = num(state?.money);
+    const result = fn();
+    if (isRecord(state)) record(state, kind, num(state.money) - before);
+    return result;
+  }
+
+  // Yeni günün başında: dünü kapatır, son 30 güne ekler.
+  function beginDay(state) {
+    const cb = ensure(state);
+    if (!cb) return;
+    reconcile(state);
+    const hasData =
+      Object.keys(cb.today.income).length ||
+      Object.keys(cb.today.expense).length;
+    if (hasData) {
+      cb.days.push(cb.today);
+      if (cb.days.length > LEDGER_DAYS)
+        cb.days.splice(0, cb.days.length - LEDGER_DAYS);
+    }
+    cb.today = emptyDay(state.day);
+  }
+
+  // Günlük vergi gelirini vergi türlerine ve cezalara böler.
+  function splitTaxIncome(state, amount) {
+    const out = {};
+    if (!(amount > 0)) return out;
+    const taxes = data.taxes;
+    const rates = isRecord(state?.taxRates)
+      ? state.taxRates
+      : (taxes?.defaultRates?.() ?? {});
+    const list = Array.isArray(taxes?.TAXES) ? taxes.TAXES : [];
+    const avgRate =
+      (num(rates.kdv, 20) + num(rates.gelir, 20) + num(rates.kurumlar, 20)) / 3;
+    const fineShare =
+      TRAFFIC_FINE_SHARE + Math.max(0, TAX_FINE_BASE + (avgRate - 20) * 0.0005);
+    const fines = amount * fineShare;
+    const taxPart = amount - fines;
+    let weightTotal = 0;
+    const weights = {};
+    for (const tax of list) {
+      const key = TAX_KEYS[tax.id];
+      if (!key) continue;
+      const weight =
+        Math.max(0, num(tax.revenue, 1)) * Math.max(0, num(rates[tax.id], 0));
+      weights[key] = weight;
+      weightTotal += weight;
+    }
+    if (weightTotal <= 0) {
+      out.kdv = round2(taxPart);
+    } else {
+      for (const [key, weight] of Object.entries(weights))
+        if (weight > 0) out[key] = round2((taxPart * weight) / weightTotal);
+    }
+    const traffic = amount * TRAFFIC_FINE_SHARE;
+    out.trafikCezasi = round2(traffic);
+    out.vergiCezasi = round2(fines - traffic);
+    return out;
+  }
+
+  // advanceDay: rates.money hazineye eklendikten sonra çağrılır.
+  // `before` eklemeden önceki hazine, `total` günlük net gelir (rates.money),
+  // `lawMoney` bunun yasalardan gelen kısmı.
+  function recordTaxIncome(state, before, total, lawMoney) {
+    const cb = ensure(state);
+    if (!cb) return;
+    const start = num(before);
+    // Önceki deftere yazılmamış değişim
+    const residual = round2(start - cb.seen);
+    if (Math.abs(residual) >= 0.01) put(cb, "diger", residual);
+    const law = num(lawMoney);
+    const tax = num(total) - law;
+    let written = 0;
+    if (tax > 0) {
+      for (const [key, value] of Object.entries(splitTaxIncome(state, tax))) {
+        put(cb, key, value);
+        written += value;
+      }
+    } else if (tax < 0) {
+      put(cb, "diger", tax);
+      written += tax;
+    }
+    put(cb, "yasalar", law);
+    written += law;
+    cb.seen = round2(start + written);
+    // Hazine tabana vurduysa fark "diğer" satırında düzelir.
+    reconcile(state);
+  }
+
+  // ---- Para basma ----------------------------------------------------------
+  function printBoost(state) {
+    const value = Number(state?.centralBank?.printBoost);
+    return Number.isFinite(value) ? Math.max(0, value) : 0;
+  }
+
+  // Son günlerin ortalama vergi geliri (para tabanı tahmini için).
+  function averageDailyTax(state) {
+    const days = Array.isArray(state?.centralBank?.days)
+      ? state.centralBank.days
+      : [];
+    if (!days.length) return 60;
+    let total = 0;
+    for (const entry of days) {
+      for (const key of Object.values(TAX_KEYS))
+        total += num(entry.income?.[key]);
+    }
+    return Math.max(10, total / days.length);
+  }
+
+  // Para tabanı: hazine + rezervler + bir aylık vergi geliri. Rezerve
+  // çevrilen para tabandan çıkmaz (yalnız biçim değiştirir).
+  function moneyBase(state) {
+    return Math.max(
+      MIN_MONEY_BASE,
+      num(state?.money) + reserveValue(state) + averageDailyTax(state) * 30,
+    );
+  }
+
+  function reserveValue(state) {
+    const cb = state?.centralBank;
+    if (!isRecord(cb?.reserves)) return 0;
+    const markets = data.markets;
+    const gold = num(markets?.price?.(state, "gold"), 0);
+    const eurusd = num(markets?.price?.(state, "eurusd"), 1);
+    const unitUsd = data.currency?.UNIT_USD ?? 1000;
+    return (
+      (cb.reserves.gold * gold) / unitUsd +
+      cb.reserves.usd +
+      cb.reserves.eur * eurusd
+    );
+  }
+
+  // Rezervin para tabanına oranı kadar kur kaybı yumuşar (en çok yarı).
+  function reserveShield(state) {
+    const ratio = reserveValue(state) / moneyBase(state);
+    return Math.min(RESERVE_SHIELD_MAX, Math.max(0, ratio * 0.5));
+  }
+
+  // Basmadan önce etkisini tahmin eder (arayüz önizlemesi).
+  function previewPrint(state, amount) {
+    const units = Math.max(0, num(Number(amount)));
+    const base = moneyBase(state);
+    const ratio = units / base;
+    const boost = Math.min(
+      PRINT_BOOST_CAP - printBoost(state),
+      ratio * PRINT_INFLATION,
+    );
+    const depreciation = ratio * (1 - reserveShield(state));
+    return {
+      amount: units,
+      ratio,
+      inflationRise: Math.max(0, boost),
+      depreciation,
+      stabilityHit: ratio > 0.3 ? 1 : 0,
+    };
+  }
+
+  function print(state, amount) {
+    if (!isRecord(state) || state.ended) return { ok: false, error: "ended" };
+    const units = Number(amount);
+    if (!PRINT_STEPS.includes(units)) return { ok: false, error: "amount" };
+    const cb = ensure(state);
+    const effect = previewPrint(state, units);
+    const cap = data.SANITIZE?.MONEY_CAP ?? 10_000_000;
+    const before = num(state.money);
+    state.money = Math.min(cap, before + units);
+    record(state, "basim", state.money - before);
+    cb.printed = round2(cb.printed + units);
+    cb.printBoost = Math.min(
+      PRINT_BOOST_CAP,
+      cb.printBoost + effect.inflationRise,
+    );
+    // Kur ve fiyat seviyesi hemen tepki verir.
+    data.currency?.normalizeState?.(state);
+    if (isRecord(state.currency)) {
+      state.currency.fxDrift =
+        num(state.currency.fxDrift, 1) * (1 + effect.depreciation);
+      state.currency.priceLevel =
+        num(state.currency.priceLevel, 1) * (1 + effect.ratio * 0.5);
+    }
+    if (effect.stabilityHit && Number.isFinite(state.stability))
+      state.stability = Math.max(0, state.stability - effect.stabilityHit);
+    return { ok: true, ...effect };
+  }
+
+  // Basım enflasyonu sönerken halkı huzursuz eder; günlük çağrılır.
+  function tickDaily(state) {
+    const cb = ensure(state);
+    if (!cb) return { stability: 0 };
+    let stability = 0;
+    const excess = Math.max(0, cb.printBoost - UNREST_THRESHOLD);
+    if (excess > 0) {
+      cb.unrestCarry -= excess / UNREST_DIVISOR;
+      while (cb.unrestCarry <= -1) {
+        cb.unrestCarry += 1;
+        stability -= 1;
+      }
+    } else {
+      cb.unrestCarry = 0;
+    }
+    if (stability && Number.isFinite(state.stability))
+      state.stability = Math.max(0, state.stability + stability);
+    cb.printBoost = round2(cb.printBoost * PRINT_DECAY);
+    if (cb.printBoost < 0.05) cb.printBoost = 0;
+    return { stability };
+  }
+
+  // Vergi gelirinin gerçek değeri basım enflasyonuyla erir.
+  function incomeFactor(state) {
+    return 1 / (1 + printBoost(state) / 200);
+  }
+
+  // Değer kaybeden para ithalatı pahalılaştırır.
+  function importFactor(state) {
+    return 1 + printBoost(state) / 200;
+  }
+
+  // ---- Rezervler -----------------------------------------------------------
+  const RESERVE_SPREAD = 0.01; // alış-satış farkı
+  const RESERVE_ASSETS = ["gold", "usd", "eur"];
+
+  // `units` oyun birimi karşılığı varlık alır (negatifse satar).
+  function tradeReserve(state, asset, units) {
+    if (!isRecord(state) || state.ended) return { ok: false, error: "ended" };
+    if (!RESERVE_ASSETS.includes(asset)) return { ok: false, error: "asset" };
+    const amount = Number(units);
+    if (!Number.isFinite(amount) || amount === 0)
+      return { ok: false, error: "amount" };
+    const cb = ensure(state);
+    const unitUsd = data.currency?.UNIT_USD ?? 1000;
+    const priceUnits =
+      asset === "gold"
+        ? num(data.markets?.price?.(state, "gold"), 3700) / unitUsd // 1 ons kaç birim
+        : asset === "eur"
+          ? num(data.markets?.price?.(state, "eurusd"), 1.08) // 1.000 € kaç birim
+          : 1;
+    if (amount > 0) {
+      if (num(state.money) < amount) return { ok: false, error: "money" };
+      const qty = amount / (priceUnits * (1 + RESERVE_SPREAD));
+      state.money -= amount;
+      cb.reserves[asset] = cb.reserves[asset] + qty;
+      record(state, "rezerv", -amount);
+      return { ok: true, asset, qty, units: amount };
+    }
+    const wanted = -amount;
+    const maxUnits = cb.reserves[asset] * priceUnits * (1 - RESERVE_SPREAD);
+    const units2 = Math.min(wanted, maxUnits);
+    if (!(units2 > 0)) return { ok: false, error: "reserve" };
+    const qty = units2 / (priceUnits * (1 - RESERVE_SPREAD));
+    cb.reserves[asset] = Math.max(0, cb.reserves[asset] - qty);
+    const cap = data.SANITIZE?.MONEY_CAP ?? 10_000_000;
+    const before = num(state.money);
+    state.money = Math.min(cap, before + units2);
+    record(state, "rezerv", state.money - before);
+    return { ok: true, asset, qty: -qty, units: -units2 };
+  }
+
+  // ---- Arayüz özeti --------------------------------------------------------
+  function sumBooks(entries) {
+    const income = {};
+    const expense = {};
+    for (const entry of entries) {
+      for (const [k, v] of Object.entries(entry.income ?? {}))
+        income[k] = round2((income[k] ?? 0) + v);
+      for (const [k, v] of Object.entries(entry.expense ?? {}))
+        expense[k] = round2((expense[k] ?? 0) + v);
+    }
+    const total = (book) =>
+      round2(Object.values(book).reduce((a, b) => a + b, 0));
+    return {
+      income,
+      expense,
+      totalIncome: total(income),
+      totalExpense: total(expense),
+    };
+  }
+
+  // Arayüz için: bugünün defteri (henüz yazılmamış değişim "diğer"e
+  // eklenmiş kopya) ve bugün dahil son 30 gün. Durumu değiştirmez.
+  function summary(state) {
+    const cb = state?.centralBank;
+    if (!isRecord(cb) || !isRecord(cb.today)) return null;
+    const today = {
+      day: cb.today.day,
+      income: { ...cb.today.income },
+      expense: { ...cb.today.expense },
+    };
+    const residual = round2(num(state.money) - num(cb.seen));
+    if (residual > 0)
+      today.income.diger = round2((today.income.diger ?? 0) + residual);
+    else if (residual < 0)
+      today.expense.diger = round2((today.expense.diger ?? 0) - residual);
+    const daily = sumBooks([today]);
+    const window = [...cb.days, today].slice(-LEDGER_DAYS);
+    const monthly = sumBooks(window);
+    return {
+      day: today.day,
+      daily: { ...daily, net: round2(daily.totalIncome - daily.totalExpense) },
+      monthly: {
+        ...monthly,
+        net: round2(monthly.totalIncome - monthly.totalExpense),
+        days: window.length,
+      },
+      printed: cb.printed,
+      printBoost: cb.printBoost,
+      reserves: { ...cb.reserves },
+      reserveValue: reserveValue(state),
+    };
+  }
+
+  data.centralBank = {
+    LEDGER_DAYS,
+    PRINT_STEPS,
+    PRINT_INFLATION,
+    PRINT_DECAY,
+    INCOME,
+    EXPENSE,
+    RESERVE_ASSETS,
+    normalizeState,
+    ensure,
+    record,
+    track,
+    reconcile,
+    beginDay,
+    splitTaxIncome,
+    recordTaxIncome,
+    printBoost,
+    moneyBase,
+    previewPrint,
+    print,
+    tickDaily,
+    incomeFactor,
+    importFactor,
+    reserveValue,
+    reserveShield,
+    tradeReserve,
+    summary,
+  };
+})(globalThis);

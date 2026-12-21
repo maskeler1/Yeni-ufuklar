@@ -82,7 +82,8 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
 - Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır; oyun zamanı seçilen kadeye göre aynı oranda hızlanır.
 - Olaylar kendiliğinden gelir; eski "Sonraki olaya atla" düğmesi kaldırıldı.
-- Enerji ve gıda999 tavanına dayanmaz: 600 stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler. **İhracat payı** (Ekonomi grubu) enerji ve gıda için ayrı ayrı %100 / %75 / %50 / %25 / %0 seçilir; varsayılan %100. Satılmayan pay stokta birikir (en çok 999). Stok fazlası satıldığı için tavanda duruyorsa üst çubuktaki kaynak kartı bunu küçük bir notla söyler.
+- Gıda 999 tavanına dayanmaz: 600 stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler. **İhracat payı** (Ekonomi grubu) gıda için %100 / %75 / %50 / %25 / %0 seçilir; varsayılan %100. Satılmayan pay stokta birikir (en çok 999). Stok fazlası satıldığı için tavanda duruyorsa üst çubuktaki kaynak kartı bunu küçük bir notla söyler.
+- Enerji kaynağı 1. aşamada (0.7.0) kaldırıldı; ayrıntı aşağıda "Ekonomi çekirdeği".
 
 ## Performans
 
@@ -103,10 +104,10 @@ Oyunda zafer koşulu, sıralama ve rakip puan yarışı yoktur; oyun düz akar v
 
 ## Ekran düzeni (0.6.0)
 
-- **Üst çubuk (tek, sabit):** ülke, gün, duraklat ve hız, dört kaynak (hazine, enerji, gıda, bilim) ve yanlarında günlük değişim. Kaydet, yükle, yeni oyun, profil, dışa/içe aktar, kayıt kodu, dil, tema ve ses tek **Menü** düğmesinde toplanır. Ülke düğmesine basınca harita ülkene odaklanır; altında ülkenin kimliği yazar.
+- **Üst çubuk (tek, sabit):** ülke, gün, duraklat ve hız, hazine, yıllık enflasyon (yanında 1 $'ın yerel para karşılığı), gıda ve bilim; kaynakların yanında günlük değişim. Kaydet, yükle, yeni oyun, profil, dışa/içe aktar, kayıt kodu, dil, tema ve ses tek **Menü** düğmesinde toplanır. Ülke düğmesine basınca harita ülkene odaklanır; altında ülkenin kimliği yazar.
 - **Sol grup çubuğu:** Harita, Ekonomi, Devlet, Ordu, Diplomasi, Araştırma, Kayıtlar. Harita yalnız kendi grubunda, orta alanın tamamında görünür; diğer gruplar orta alanı iki sütunlu kartlarla doldurur. `Shift+1`…`Shift+7` grupları açar, `ESC` haritaya döner; hiçbir genişlikte boş hücre kalmaz.
 - **Sağ sütun:** tek haber kartı; **Ülkem** sekmesi ülkendeki son gelişmeleri, **Dünya** sekmesi dünya gündemini gösterir.
-- **Ekonomi:** tek vergi kartı (kalemler ve genel bütçe politikası birlikte; satırlar sabit yükseklikte), yatırımlar, bölgeler, ihracat payı ve tarihçe.
+- **Ekonomi:** tek vergi kartı (kalemler ve genel bütçe politikası birlikte; satırlar sabit yükseklikte), merkez bankası, ürün ticareti, piyasalar, yatırımlar, bölgeler, ihracat payı ve tarihçe.
 - **Devlet:** istikrar ve ülke kimliği, hizipler (her hizbin ne istediği ve ne verdiği yazılı), yasalar, bekleyen kararlar ve tek bakan sistemi (bakanlıklar; atama ilgili hizbi biraz memnun eder).
 - **Ordu:** ordu ve savaş cephesi (savaş şeridi yalnız bu grupta görünür). **Diplomasi:** ülke kartları (rakip kişiliği simgesiyle). **Araştırma:** araştırma ağacı. **Kayıtlar:** kronik, başarımlar, uyarılar.
 
@@ -117,11 +118,22 @@ Oyunda zafer koşulu, sıralama ve rakip puan yarışı yoktur; oyun düz akar v
 - **Başlangıç hazinesi** her ülkede **1 milyon $ değerindedir**: ABD'de $1,0 milyon, Türkiye'de ₺51,2 milyon, Almanya'da €930 bin, Japonya'da ¥162 milyon. Bu, 3-4 tipik yatırım (ör. Türkiye'de ₺12,3 milyonluk sanayi bölgesi) eder.
 - Başlangıç verisi (sabit): **ECB referans kurları, 14 Aralık 2026** (örn. 1 $ ≈ 51,23 ₺). Oyunda yerel fiyat düzeyi her ülkenin enflasyonuyla, kur da yavaşça kayar; oynanıştaki değer eşit kalır.
 
+## Ekonomi çekirdeği (0.7.0, 1. aşama)
+
+Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://claude.ai/artifact/UQrxq7AqYqWuSpLn5B5k3W).
+
+- **Enerji kaldırıldı:** enerji kaynağı, üretimi, yatırımların enerji bedeli, enerji ihracatı, enerji yardımı ve enerji uyarısı oyundan çıktı. Eski "Enerji santrali" yatırımı **Savunma sanayii** oldu ve askerî gücü artırır. Akın ve savaş ilanının eski enerji bedeli paraya eklendi (akın 175, savaş ilanı 290 birim). Üç enerji araştırması (akıllı şebeke, yenilenebilir, nükleer) artık sanayi gelirini %6 / %8 / %10 artırır. Eski kayıtlar yüklenince enerji stoğu atılır, araştırılmış enerji konuları yeni gelir çarpanına çevrilir.
+- **Merkez bankası:** hazineye giren ve çıkan her birim kaynağına göre deftere yazılır ve **bugün** ile **son 30 gün** olarak gösterilir. Gelir: KDV, gelir, kurumlar, ÖTV, gümrük, emlak, ithalat ve ihracat vergileri, trafik ve vergi cezaları, yasalar, gıda ve ürün ihracatı, para basımı. Gider: ordu bakımı, savaş, yatırım, araştırma, ürün ithalatı, enflasyon kaybı, afet, olaylar. Deftere yazılmayan her değişiklik "Diğer" satırına düşer, böylece toplam her zaman hazinedeki gerçek değişime eşittir.
+- **Para basma:** 50 / 100 / 250 / 500 birim basılabilir. Para hazineye hemen girer; karşılığında yıllık enflasyon basılan miktarın para tabanına oranıyla yükselir, ülke parası diğer paralara göre aynı oranda değer kaybeder (kur), vergi gelirinin gerçek değeri erir, ithalat pahalılaşır ve basım enflasyonu yüksek kaldıkça istikrar düşer. Basmayı bırakınca basım enflasyonu yaklaşık 34 günde yarıya iner.
+- **Altın ve döviz rezervi:** merkez bankası altın, dolar ve euro alıp satabilir (%1 alış-satış farkı). Rezerv para basımının kura etkisini en çok yarıya kadar yumuşatır.
+- **Piyasalar:** altın, gümüş, dolar endeksi ve euro/dolar her gün oynar. Bir ülke saldırınca, savaş ilan edilince, kriz ya da afet olunca altın ve dolar yükselir; savaşta Avrupa ülkesi varsa euro ayrıca düşer, barış fiyatları yatıştırır. Dünyada ortalama 60 günde bir bölgesel çatışma çıkar ve haberlere düşer. Başlangıç: altın 3.694,52 $/ons ve gümüş 43,42 $/ons (meltvalue.com, 17 Aralık 2026), euro/dolar ECB 14 Aralık 2026.
+- **Ürün ticareti:** buğday, ayçiçek yağı, ham petrol ve pirinç. Her ülke bu ürünleri üretir ve tüketir; üretimin tüketime oranı gerçek veriden alınır (buğday ve pirinç: USDA FAS, Grain: World Markets and Trade, Aralık 2026; ham petrol: ABD Enerji Bilgi İdaresi; ayçiçek yağı yaklaşık, Türkiye 2025'te ~1,27 milyon ton ithal etti). Miktarlar oyun ölçeğinde "parti" cinsindendir. Satıcı ülkenin yapay zekâsı ne kadar satacağına kendi stoğuna, ihtiyacına, seninle ilişkisine, aranızda savaş olup olmadığına ve kişiliğine bakarak karar verir; kimse satmazsa dünya piyasası %15 pahalıya satar. Otomatik ithalat/ihracat ürün başına açılıp kapatılır (varsayılan açık); stok biterse kıtlık sürdükçe istikrar düşer. Petrol fiyatı dünya ekonomisindeki petrol fiyatını izler; savaş ve çatışma tahıl ve yağ fiyatlarını yükseltir.
+
 ## Yasalar, ülke kimliği ve bekleyen kararlar
 
 - **Yasalar (Devlet grubu):** asgari ücret, emeklilik yaşı, sağlık sistemi, çalışma süresi ve çevre yasası; her birinin üç seçeneği vardır. Seçilen seçenek bütçeye ve üretime her gün, istikrara 10 günde bir kalıcı etki eder; hizipler değişikliğe tepki verir. Değiştirmek bir bedel ister ve aynı yasa 20 gün içinde yeniden değiştirilemez.
 - **Ülke kimliği:** yasalar, bütçe politikası ve yatırımlardan hesaplanan bir etiket ("Refah devleti", "Serbest piyasa ülkesi", "Sanayi devleti", "Bilim ülkesi", "Güvenlik devleti" ya da "Dengeli devlet"). Üst çubukta ülke adının altında ve Devlet grubunda kısa açıklamasıyla görünür; ayrıca bonus vermez.
-- **Bekleyen kararlar:** kayıtlı oyuna döndüğünde ülkenin o anki durumundan (istikrar, hizipler, enerji/gıda, hazine, bilim, ticaret, bütçe) en çok 3 karar kartı hazırlanır ve bir kez öne çıkan pencerede gösterilir. Sen yokken zaman akmaz; kartlar Devlet grubunda karar verene kadar bekler.
+- **Bekleyen kararlar:** kayıtlı oyuna döndüğünde ülkenin o anki durumundan (istikrar, hizipler, gıda, hazine, bilim, ticaret, bütçe) en çok 3 karar kartı hazırlanır ve bir kez öne çıkan pencerede gösterilir. Sen yokken zaman akmaz; kartlar Devlet grubunda karar verene kadar bekler.
 
 ## Yeni özellikler (0.5.0 özeti —20 faz paketi)
 
@@ -146,8 +158,8 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2` hız (1×/2×; **3× ve 4× yalnız hız seçiciden**), `S` kaydet, `L` yükle. `3` tuşu hız seçmez.
 - **Panel grupları:** soldaki dikey simge çubuğunda yedi grup vardır — `Shift+1`…`Shift+7` ile harita, ekonomi, devlet, ordu, diplomasi, araştırma ve kayıtlar. `ESC` haritaya döner (ayrıntı: "Ekran düzeni").
 - Kaynak tarihçesini takip et, başarımları aç ve danışman önerilerini uygula.
-- Hazine, enerji, gıda ve bilim her oyun gününde değişir.
-- Sanayi, enerji, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.
+- Hazine, gıda ve bilim her oyun gününde değişir.
+- Sanayi, savunma sanayii, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.
 - Araştırma ağacında teknolojilerin kilidini aç; ön koşulları ve kaynak maliyetlerini gözet.
 - Rastgele ulusal gelişmelerde karar vererek kaynaklarını ve istikrarını yönet.
 - Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.

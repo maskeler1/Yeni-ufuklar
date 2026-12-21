@@ -3,9 +3,9 @@
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
   const profiles = {
-    easy: { reserve: 55, foodReserve: 55, decisionInterval: 5 },
-    normal: { reserve: 70, foodReserve: 70, decisionInterval: 3 },
-    hard: { reserve: 90, foodReserve: 90, decisionInterval: 2 },
+    easy: { foodReserve: 55, decisionInterval: 5 },
+    normal: { foodReserve: 70, decisionInterval: 3 },
+    hard: { foodReserve: 90, decisionInterval: 2 },
   };
 
   const personalities = ["aggressive", "diplomatic", "tech"];
@@ -44,20 +44,14 @@
     const profile = profiles[difficulty] || profiles.normal;
     const options = [
       {
+        // Savunma sanayii (eski enerji santrali): enerji yok, güç için.
         id: "power",
         money: 180,
-        energy: 10,
-        priority:
-          rival.energy < profile.reserve
-            ? 100 + (profile.reserve - rival.energy) * 0.8
-            : rival.power < 2
-              ? 32
-              : 12,
+        priority: rival.power < 2 ? 32 : 12,
       },
       {
         id: "farm",
         money: 160,
-        energy: 20,
         priority:
           rival.food < profile.foodReserve
             ? 98 + (profile.foodReserve - rival.food) * 0.8
@@ -68,7 +62,6 @@
       {
         id: "industry",
         money: 240,
-        energy: 30,
         priority:
           rival.industry < rival.labs + 2
             ? 72 + (rival.labs + 2 - rival.industry) * 8
@@ -79,7 +72,6 @@
       {
         id: "lab",
         money: 280,
-        energy: 35,
         priority:
           rival.labs < 2 || rival.science < 35
             ? 58 +
@@ -93,10 +85,7 @@
     return (
       applyPersonalityBias(rival, options)
         .sort((a, b) => b.priority - a.priority)
-        .find(
-          (project) =>
-            rival.money >= project.money && rival.energy >= project.energy,
-        ) || null
+        .find((project) => rival.money >= project.money) || null
     );
   }
 

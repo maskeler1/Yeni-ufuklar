@@ -89,8 +89,8 @@ test("saldırı olasılığı %15-%85 aralığında kalır", () => {
 });
 
 test("saldırı maliyeti ve bekleme süresi uygulanır", () => {
-  assert.equal(data.war.ATTACK_COST.money, 150);
-  assert.equal(data.war.ATTACK_COST.energy, 40);
+  assert.equal(data.war.ATTACK_COST.money, 175);
+  assert.equal(data.war.ATTACK_COST.energy, undefined);
   assert.equal(data.war.COOLDOWN_DAYS, 5);
 
   assert.equal(data.war.canAttack(player(), relation(), 10), true);
@@ -99,9 +99,10 @@ test("saldırı maliyeti ve bekleme süresi uygulanır", () => {
   poor.money = 100;
   assert.equal(data.war.canAttack(poor, relation(), 10), false);
 
+  // Enerji kaynağı kalktı: enerjisiz oyuncu da akın yapabilir.
   const noEnergy = player();
-  noEnergy.energy = 10;
-  assert.equal(data.war.canAttack(noEnergy, relation(), 10), false);
+  noEnergy.energy = 0;
+  assert.equal(data.war.canAttack(noEnergy, relation(), 10), true);
 
   const onCooldown = relation();
   onCooldown.lastAttackDay = 8;
@@ -118,8 +119,8 @@ test("başarılı saldırı ganimet transferi ve sonuçları uygular", () => {
   const outcome = data.war.resolveAttack(p, r, rel, 10, () => 0); // hep başarı
   assert.equal(outcome.success, true);
   assert.ok(outcome.gain > 0 && outcome.gain <= data.war.MAX_GAIN);
-  assert.equal(p.money, 1000 - 150 + outcome.gain);
-  assert.equal(p.energy, 60);
+  assert.equal(p.money, 1000 - 175 + outcome.gain);
+  assert.equal(p.energy, 100, "enerjiye dokunulmaz");
   assert.equal(r.money, 600 - outcome.gain);
   assert.equal(r.stability, 70);
   assert.equal(rel.lastAttackDay, 10);
@@ -134,8 +135,8 @@ test("başarısız saldırı ekonomiyi ve ilişkiyi cezalandırır", () => {
   const outcome = data.war.resolveAttack(p, r, rel, 10, () => 0.999); // hep başarısız
   assert.equal(outcome.success, false);
   assert.equal(outcome.gain, 0);
-  assert.equal(p.money, 850);
-  assert.equal(p.energy, 60);
+  assert.equal(p.money, 825);
+  assert.equal(p.energy, 100, "enerjiye dokunulmaz");
   assert.equal(r.money, 600);
   assert.equal(rel.relation, 10);
   assert.equal(p.stability, 75);

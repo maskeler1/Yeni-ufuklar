@@ -1,6 +1,6 @@
 "use strict";
 
-// Madde3 — enerji/gıda harcama ve ihracat testleri.
+// Madde3 — gıda harcama ve ihracat testleri (enerji 1. aşamada kalktı).
 //
 // Kabul:
 //   * Stok eşiğinin altı tampon olarak kalır (dokunulmaz).
@@ -35,45 +35,40 @@ test("stok eşiği ve tavan tanımlı", () => {
     rt.STOCK_RESERVE < rt.RESOURCE_CAP,
     "stok eşiği tavanın altında kalmalı",
   );
-  assert.ok(rt.EXPORT_PRICE.energy > rt.EXPORT_PRICE.food);
+  assert.ok(rt.EXPORT_PRICE.food > 0);
+  assert.equal(rt.EXPORT_PRICE.energy, undefined, "enerji ihracatı kalktı");
 });
 
 test("eşik altındaki stok tampon olarak korunur, ihracat geliri yoktur", () => {
-  const state = { energy: 300, food: 250, money: 100, military: null };
+  const state = { food: 250, money: 100, military: null };
   const before = plain(state);
   const out = rt.exportSurplus(state);
   assert.deepEqual(plain(state), before, "dokunulmaz tampon değişmemeli");
   assert.equal(out.money, 0);
-  assert.equal(out.energy, 0);
   assert.equal(out.food, 0);
 });
 
 test("eşik üstü fazlanın tamamı paraya döner ve tavana yığılmaz", () => {
-  const state = { energy: 999, food: 950, money: 0, military: null };
+  const state = { food: 950, money: 0, military: null };
   const out = rt.exportSurplus(state);
-  assert.equal(state.energy, rt.STOCK_RESERVE, "enerji eşikte sabitlenir");
   assert.equal(state.food, rt.STOCK_RESERVE, "gıda eşikte sabitlenir");
-  assert.ok(state.energy <= rt.STOCK_RESERVE && state.food <= rt.STOCK_RESERVE);
-  const expected =
-    Math.floor((999 - rt.STOCK_RESERVE) * rt.EXPORT_PRICE.energy) +
-    Math.floor((950 - rt.STOCK_RESERVE) * rt.EXPORT_PRICE.food);
-  assert.equal(out.energy, 999 - rt.STOCK_RESERVE);
   assert.equal(out.food, 950 - rt.STOCK_RESERVE);
-  assert.equal(out.money, expected);
+  assert.equal(
+    out.money,
+    Math.floor((950 - rt.STOCK_RESERVE) * rt.EXPORT_PRICE.food),
+  );
   assert.ok(out.money > 0, "fazla ürün gelire dönüşmeli");
 });
 
 test("açık ticaret anlaşmaları ihracat gelirini artırır (diplomasi bonusu)", () => {
-  const base = { energy: 800, food: 600, money: 0, diplomacy: [] };
+  const base = { food: 900, money: 0, diplomacy: [] };
   const one = {
-    energy: 800,
-    food: 600,
+    food: 900,
     money: 0,
     diplomacy: [{ countryId: "almanya", relation: 60, trade: true }],
   };
   const many = {
-    energy: 800,
-    food: 600,
+    food: 900,
     money: 0,
     diplomacy: Array.from({ length: 12 }, (_, i) => ({
       countryId: `c${i}`,
@@ -91,7 +86,6 @@ test("açık ticaret anlaşmaları ihracat gelirini artırır (diplomasi bonusu)
     "bonus üst sınırlı kalmalı",
   );
   assert.equal(rt.tradeTreatyCount(many), 12);
-  // Pakt/ittifak tek başına bonus vermez; yalnız açık ticaret anlaşması.
   const pactOnly = {
     diplomacy: [{ countryId: "x", relation: 80, pact: true, alliance: true }],
   };
@@ -99,77 +93,59 @@ test("açık ticaret anlaşmaları ihracat gelirini artırır (diplomasi bonusu)
 });
 
 test("ordu bakımı yalnız stok fazlasından harcar", () => {
-  // Fazla yokken dokunmaz.
-  const low = { energy: 500, food: 400, military: { active: 500000 } };
-  const outLow = rt.armyUpkeep(low);
-  assert.deepEqual(plain(outLow), { energy: 0, food: 0 });
-  assert.equal(low.energy, 500);
+  const low = { food: 400, military: { active: 500000 } };
+  assert.deepEqual(plain(rt.armyUpkeep(low)), { food: 0 });
+  assert.equal(low.food, 400);
 
-  // Fazla varken harcar, ama eşiğin altına indirmez.
-  const rich = { energy: 999, food: 999, military: { active: 1000000 } };
+  const rich = { food: 999, military: { active: 1000000 } };
   const outRich = rt.armyUpkeep(rich);
-  assert.ok(outRich.energy > 0 && outRich.food > 0, "fazladan harcamalı");
-  assert.ok(rich.energy >= rt.STOCK_RESERVE, "stok tamponu korunur");
+  assert.ok(outRich.food > 0, "fazladan harcamalı");
   assert.ok(rich.food >= rt.STOCK_RESERVE, "gıda tamponu korunur");
 
-  // Ordu yoksa harcama yok.
-  const noArmy = { energy: 999, food: 999, military: null };
-  assert.deepEqual(plain(rt.armyUpkeep(noArmy)), { energy: 0, food: 0 });
+  const noArmy = { food: 999, military: null };
+  assert.deepEqual(plain(rt.armyUpkeep(noArmy)), { food: 0 });
 });
 
 test("settle önce bakımı, sonra ihracatı uygular ve oyun bitince durur", () => {
   const state = {
-    energy: 999,
     food: 999,
     money: 500,
     military: { active: 600000 },
     diplomacy: [],
   };
   const out = rt.settle(state);
-  assert.ok(out.upkeep.energy > 0 || out.upkeep.food > 0);
-  assert.equal(
-    state.energy,
-    rt.STOCK_RESERVE,
-    "yatırımdan artan kısım ihracat",
-  );
+  assert.ok(out.upkeep.food > 0);
   assert.equal(state.food, rt.STOCK_RESERVE);
-  // `settle` parayı kendisi eklemez; geliri döndürür, `advanceDay` uygular.
   assert.equal(state.money, 500, "settle hazineyi kendisi değiştirmez");
   assert.ok(out.money > 0, "fazla ürün ihracat geliri üretmeli");
 
-  const ended = { ended: true, energy: 999, food: 999, money: 10 };
+  const ended = { ended: true, food: 999, money: 10 };
   const outEnded = rt.settle(ended);
   assert.equal(outEnded.money, 0);
-  assert.equal(ended.energy, 999, "bitmiş oyun değişmez");
+  assert.equal(ended.food, 999, "bitmiş oyun değişmez");
 });
 
 test("snapshot fazla miktarını ve ticaret bonusunu bildirir", () => {
-  const state = {
-    energy: 900,
-    food: 500,
-    diplomacy: [{ countryId: "a", trade: true }],
-  };
+  const state = { food: 900, diplomacy: [{ countryId: "a", trade: true }] };
   const snap = rt.snapshot(state);
   assert.equal(snap.reserve, rt.STOCK_RESERVE);
-  assert.equal(snap.energyAboveReserve, 900 - rt.STOCK_RESERVE);
-  assert.equal(snap.foodAboveReserve, 0);
+  assert.equal(snap.foodAboveReserve, 900 - rt.STOCK_RESERVE);
+  assert.equal(snap.energyAboveReserve, undefined);
   assert.equal(snap.tradeTreaties, 1);
   assert.ok(snap.bonus > 0 && snap.bonus <= rt.MAX_TREATY_BONUS);
 });
 
-test("advanceDay enerji/gıda fazlasını her gün settle ile çözer", () => {
+test("advanceDay gıda fazlasını her gün settle ile çözer", () => {
   const game = readGameBundle();
   assert.match(
     game,
     /globalThis\.YeniUfuklarData\.resourceTrade\?\.settle\?\.\(\s*state,?\s*\)/,
   );
-  // Fazla ürün hazineye eklenir ve ilk seferde oyuncuya bildirilir.
   assert.match(game, /resourceSettle\.money > 0/);
   assert.match(game, /state\.resourceExportNoted/);
   assert.match(game, /i18n\.t\("res\.exportTitle"\)/);
-  // Mevcut999 sert tavanı korunur (kayıt şeması değişmedi).
-  assert.match(game, /Math\.min\(999, state\.energy \+ rates\.energy\)/);
   assert.match(game, /Math\.min\(999, state\.food \+ rates\.food\)/);
+  assert.doesNotMatch(game, /state\.energy/, "enerji kaynağı kalktı");
 });
 
 test("i18n anahtarları TR ve EN olarak tanımlı", () => {
@@ -181,84 +157,71 @@ test("i18n anahtarları TR ve EN olarak tanımlı", () => {
   }
 });
 
-// Madde-B — oyuncu ihracat payını seçer (kaynak başına).
+// Madde-B — oyuncu ihracat payını seçer.
 test("ihracat payı varsayılanı %100: eski davranış korunur", () => {
   assert.deepEqual([...rt.EXPORT_SHARE_STEPS], [0, 25, 50, 75, 100]);
   assert.equal(rt.DEFAULT_EXPORT_SHARE, 100);
-  const state = { energy: 900, food: 800, money: 0 };
-  assert.equal(rt.exportShare(state, "energy"), 100);
+  const state = { food: 800, money: 0 };
+  assert.equal(rt.exportShare(state, "food"), 100);
   const out = rt.exportSurplus(state);
-  assert.equal(out.energy, 300);
   assert.equal(out.food, 200);
-  assert.equal(state.energy, rt.STOCK_RESERVE);
+  assert.equal(state.food, rt.STOCK_RESERVE);
 });
 
 test("ihracat payı yarıya inince fazlanın yarısı satılır, kalanı stokta kalır", () => {
-  const state = {
-    energy: 900,
-    food: 800,
-    money: 0,
-    exportShare: { energy: 50, food: 0 },
-  };
-  const out = rt.exportSurplus(state);
-  assert.equal(out.energy, 150, "enerji fazlasının yarısı satılmalı");
-  assert.equal(state.energy, 750, "satılmayan yarı stokta kalmalı");
-  assert.equal(out.food, 0, "%0 payda gıda satılmamalı");
-  assert.equal(state.food, 800, "gıda stokta tutulmalı");
-  assert.equal(out.money, Math.floor(150 * rt.EXPORT_PRICE.energy));
+  const half = { food: 800, money: 0, exportShare: { food: 50 } };
+  const out = rt.exportSurplus(half);
+  assert.equal(out.food, 100, "gıda fazlasının yarısı satılmalı");
+  assert.equal(half.food, 700, "satılmayan yarı stokta kalmalı");
+  assert.equal(out.money, Math.floor(100 * rt.EXPORT_PRICE.food));
+  const none = { food: 800, money: 0, exportShare: { food: 0 } };
+  assert.equal(rt.exportSurplus(none).food, 0, "%0 payda gıda satılmamalı");
+  assert.equal(none.food, 800);
 });
 
 test("setExportShare yalnız bilinen kaynak ve adımları kabul eder", () => {
-  const state = { energy: 700, food: 700 };
-  assert.equal(rt.setExportShare(state, "energy", 25), true);
-  assert.deepEqual(plain(state.exportShare), { energy: 25, food: 100 });
-  assert.equal(rt.setExportShare(state, "food", "0"), true);
-  assert.equal(state.exportShare.food, 0);
-  assert.equal(rt.setExportShare(state, "energy", 33), false);
+  const state = { food: 700 };
+  assert.equal(rt.setExportShare(state, "food", "25"), true);
+  assert.deepEqual(plain(state.exportShare), { food: 25 });
+  assert.equal(rt.setExportShare(state, "energy", 50), false, "enerji yok");
+  assert.equal(rt.setExportShare(state, "food", 33), false);
   assert.equal(rt.setExportShare(state, "money", 50), false);
-  assert.equal(rt.setExportShare(null, "energy", 50), false);
-  assert.deepEqual(plain(state.exportShare), { energy: 25, food: 0 });
+  assert.equal(rt.setExportShare(null, "food", 50), false);
+  assert.deepEqual(plain(state.exportShare), { food: 25 });
 });
 
 test("normalizeExportShare bozuk değerleri varsayılana düşürür", () => {
-  assert.deepEqual(plain(rt.normalizeExportShare(undefined)), {
-    energy: 100,
-    food: 100,
-  });
+  assert.deepEqual(plain(rt.normalizeExportShare(undefined)), { food: 100 });
   assert.deepEqual(
     plain(rt.normalizeExportShare({ energy: 75, food: -5, x: 1 })),
-    { energy: 75, food: 100 },
+    { food: 100 },
   );
-  assert.deepEqual(plain(rt.snapshot({ energy: 0, food: 0 }).share), {
-    energy: 100,
-    food: 100,
-  });
+  assert.deepEqual(plain(rt.snapshot({ food: 0 }).share), { food: 100 });
 });
 
-test("ihracat payı kayıtta korunur, bozuk değer temizlenir; arayüz seçicileri bağlı", () => {
+test("ihracat payı kayıtta korunur, bozuk değer temizlenir; arayüz seçicisi bağlı", () => {
   const { loadGame } = require("../helpers/simulate.js");
   const sim = loadGame({ seed: 7 });
   const kept = JSON.parse(
     sim.read(
-      "JSON.stringify(globalThis.YeniUfuklarData.sanitizeState({ energy: 1, food: 1, exportShare: { energy: 25, food: 0 }, resourceExportNoted: true }))",
+      "JSON.stringify(globalThis.YeniUfuklarData.sanitizeState({ food: 1, exportShare: { energy: 25, food: 0 }, resourceExportNoted: true }))",
     ),
   );
-  assert.deepEqual(kept.exportShare, { energy: 25, food: 0 });
+  assert.deepEqual(kept.exportShare, { food: 0 }, "eski enerji payı atılır");
   assert.equal(kept.resourceExportNoted, true);
   const fixed = JSON.parse(
     sim.read(
-      'JSON.stringify(globalThis.YeniUfuklarData.sanitizeState({ energy: 1, food: 1, exportShare: { energy: 42, food: "x" } }))',
+      'JSON.stringify(globalThis.YeniUfuklarData.sanitizeState({ food: 1, exportShare: { food: "x" } }))',
     ),
   );
-  assert.deepEqual(fixed.exportShare, { energy: 100, food: 100 });
+  assert.deepEqual(fixed.exportShare, { food: 100 });
 
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  for (const id of ["export-energy", "export-food"]) {
-    assert.match(html, new RegExp(`<select id="${id}">`));
-  }
+  assert.match(html, /<select id="export-food">/);
+  assert.doesNotMatch(html, /export-energy/);
   const game = readGameBundle();
   assert.match(game, /setExportShare\(state,\s*resource/);
-  assert.match(game, /exportShare:\s*\{\s*energy:\s*100,\s*food:\s*100\s*\}/);
+  assert.match(game, /exportShare:\s*\{\s*food:\s*100\s*\}/);
 });
 
 test("ihracat %0 seçilince oyunda stok tamponun üstünde birikir", () => {
@@ -270,13 +233,12 @@ test("ihracat %0 seçilince oyunda stok tamponun üstünde birikir", () => {
     seed: 3,
   });
   keep.sim.run(
-    'state.energy = 650; state.food = 650; globalThis.YeniUfuklarData.resourceTrade.setExportShare(state, "energy", 0); globalThis.YeniUfuklarData.resourceTrade.setExportShare(state, "food", 0); state.military = null;',
+    'state.food = 650; globalThis.YeniUfuklarData.resourceTrade.setExportShare(state, "food", 0); state.military = null;',
   );
   const moneyBefore = keep.sim.read("state.money");
   keep.sim.run("advanceDay();");
   assert.ok(
-    keep.sim.read("state.energy") > rt.STOCK_RESERVE ||
-      keep.sim.read("state.food") > rt.STOCK_RESERVE,
+    keep.sim.read("state.food") > rt.STOCK_RESERVE,
     "satış kapalıyken fazla stokta kalmalı",
   );
   assert.ok(Number.isFinite(moneyBefore));

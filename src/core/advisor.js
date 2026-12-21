@@ -29,14 +29,17 @@
       },
     },
     {
-      id: "kritik-enerji",
-      match: (state) => Number.isFinite(state.energy) && state.energy <= 15,
+      id: "yuksek-enflasyon",
+      match: (state) => Number(data.centralBank?.printBoost?.(state)) >= 25,
       tip: {
-        icon: "ϟ",
-        title: { tr: "Enerji açığı büyüyor", en: "Energy shortage growing" },
+        icon: "₺",
+        title: {
+          tr: "Basılan para fiyatları yükseltiyor",
+          en: "Printed money is driving up prices",
+        },
         detail: {
-          tr: "Enerji santrali kur; sanayi ve araştırma merkezleri enerjisiz üretim yapamaz.",
-          en: "Build a power plant — industry and research centers cannot produce without energy.",
+          tr: "Merkez bankası para basmayı bırakırsa enflasyon yavaşça söner; bu sırada vergi gelirinin gerçek değeri erir.",
+          en: "If the central bank stops printing, inflation slowly fades; until then tax revenue loses real value.",
         },
       },
     },
@@ -128,8 +131,6 @@
     {
       id: "ticaret-firsati",
       match: (state) =>
-        Number.isFinite(state.energy) &&
-        state.energy >= 15 &&
         Array.isArray(state.diplomacy) &&
         !state.diplomacy.some((entry) => entry && entry.trade),
       tip: {
@@ -139,8 +140,8 @@
           en: "Idle capacity: trade opportunity",
         },
         detail: {
-          tr: "15 enerji karşılığı günlük hazine geliri sağlayan ilk ticaret anlaşmasını yap.",
-          en: "Make your first trade deal — daily treasury income for 15 energy.",
+          tr: "Günlük hazine geliri sağlayan ilk ticaret anlaşmasını yap.",
+          en: "Make your first trade deal for daily treasury income.",
         },
       },
     },
@@ -149,8 +150,6 @@
       match: (state) =>
         Number.isFinite(state.money) &&
         state.money >= 280 &&
-        Number.isFinite(state.energy) &&
-        state.energy >= 35 &&
         Number.isFinite(state.labs) &&
         state.labs < 3,
       tip: {
@@ -167,11 +166,7 @@
     },
     {
       id: "sanayi-yatirimi",
-      match: (state) =>
-        Number.isFinite(state.money) &&
-        state.money >= 240 &&
-        Number.isFinite(state.energy) &&
-        state.energy >= 30,
+      match: (state) => Number.isFinite(state.money) && state.money >= 240,
       tip: {
         icon: "↗",
         title: {

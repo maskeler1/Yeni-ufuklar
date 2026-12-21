@@ -198,7 +198,7 @@ h1 {
 }
 .resource-top { display: flex; align-items: center; gap: 7px; }
 .resource-icon { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 6px; background: rgba(106, 168, 240, .1); color: var(--green); font-size: 13px; font-weight: 700; }
-.energy-card .resource-icon { background: rgba(106, 168, 240, .1); color: var(--amber); }
+.inflation-card .resource-icon { background: rgba(106, 168, 240, .1); color: var(--amber); }
 .food-card .resource-icon { background: rgba(156, 198, 247, .1); color: var(--mint); }
 .science-card .resource-icon { background: rgba(140, 164, 232, .1); color: #9cafea; }
 .resource-trend { margin-left: auto; font-size: 11px; font-weight: 700; }
@@ -209,7 +209,7 @@ h1 {
 .resource-caption b { color: #c8d4ee; font-weight: 600; }
 .resource-meter { position: absolute; right: 14px; bottom: 0; left: 14px; height: 2px; background: rgba(255, 255, 255, .07); border-radius: 3px 3px 0 0; overflow: hidden; }
 .resource-meter span { display: block; width: 40%; height: 100%; background: var(--grad-accent); box-shadow: 0 0 12px rgba(106, 168, 240, .7); transition: width .3s ease; }
-.energy-card .resource-meter span { background: var(--amber); }
+.inflation-card .resource-meter span { background: var(--amber); }
 .food-card .resource-meter span { background: var(--mint); }
 .science-card .resource-meter span { background: #9cafea; }
 
@@ -957,7 +957,7 @@ h1 {
 }
 .alerts-item--hazine,
 .alerts-item--istikrar,
-.alerts-item--enerji {
+.alerts-item--enflasyon {
   border-color: rgba(228, 126, 115, 0.45);
 }
 .alerts-item--savas {
@@ -2994,7 +2994,7 @@ h1 {
 .top-resource .resource-icon { width: 28px; height: 28px; border-radius: 8px; font-size: 15px; }
 :root:not([data-theme="light"]) .money-card .resource-value { color: var(--gold-text); }
 :root:not([data-theme="light"]) .money-card .resource-icon { background: rgba(242, 182, 64, .14); color: var(--gold); }
-:root:not([data-theme="light"]) .energy-card .resource-icon { background: rgba(106, 168, 240, .14); color: #6aa8f0; }
+:root:not([data-theme="light"]) .inflation-card .resource-icon { background: rgba(106, 168, 240, .14); color: #6aa8f0; }
 :root:not([data-theme="light"]) .food-card .resource-icon { background: rgba(91, 208, 138, .14); color: #5bd08a; }
 :root:not([data-theme="light"]) .science-card .resource-icon { background: rgba(183, 160, 245, .14); color: #b7a0f5; }
 :root:not([data-theme="light"]) :is(.positive, .resource-trend.positive) { color: var(--up); }
@@ -3211,3 +3211,126 @@ h1 {
   gap: 4px;
   transform: translate(-50%, calc(-100% + 5px));
 }
+
+/* ---- 1. aşama: merkez bankası, ürün ticareti, piyasalar ---------------- */
+.bank-stats dl {
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 2px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: var(--surface-2, var(--panel-raised));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.bank-stats dt {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .02em;
+}
+.bank-stats dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.bank-ledger-wrap,
+.goods-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.bank-ledger,
+.goods-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--text);
+}
+.bank-ledger th,
+.bank-ledger td,
+.goods-table th,
+.goods-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.bank-ledger th[scope="row"],
+.goods-table th[scope="row"],
+.bank-ledger thead th:first-child,
+.goods-table thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+.bank-ledger thead th,
+.goods-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 11px;
+}
+.bank-ledger .bank-income td { color: var(--green); }
+.bank-ledger .bank-expense td { color: var(--red); }
+:root:not([data-theme="light"]) .bank-ledger .bank-income td { color: var(--up); }
+:root:not([data-theme="light"]) .bank-ledger .bank-expense td { color: var(--down); }
+.bank-ledger .bank-net th,
+.bank-ledger .bank-net td {
+  font-weight: 700;
+  border-bottom: 0;
+  color: var(--text);
+}
+.bank-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--text);
+}
+.bank-row label { color: var(--muted); }
+.bank-row select { min-width: 0; max-width: 100%; }
+.bank-preview {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.bank-subtitle {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+.bank-reserve-list {
+  flex-basis: 100%;
+  color: var(--text);
+  line-height: 1.5;
+}
+.bank-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  margin: 0;
+}
+.goods-table .goods-low th { color: var(--amber); }
+.goods-trade #goods-seller { flex: 1 1 220px; }
+.market-list {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.market-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) auto auto;
+  column-gap: 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2, var(--panel-raised));
+  color: var(--text);
+  font-size: 13px;
+}
+.market-row .market-name { color: var(--muted); }
+.market-row strong { text-align: right; }
+.market-row .market-change { text-align: right; font-size: 12px; }

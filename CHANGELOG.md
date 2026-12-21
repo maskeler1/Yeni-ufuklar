@@ -6,6 +6,15 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.7.0 — 1. aşama, ekonomi çekirdeği:** enerji kaynağı kaldırıldı
+  (santral → savunma sanayii, enerji araştırmaları sanayi gelirine döndü,
+  eski kayıtlar taşınır). Merkez bankası: kaynak bazında günlük ve 30 günlük
+  gelir-gider defteri, para basma (enflasyon, kur kaybı, gelir erimesi,
+  istikrar baskısı), altın/dolar/euro rezervi. Piyasalar: altın, gümüş,
+  dolar endeksi, euro/dolar; savaş, akın, kriz ve afet şokları. Ürün
+  ticareti: buğday, ayçiçek yağı, ham petrol, pirinç; gerçek verili
+  üretim/tüketim oranları, satıcı yapay zekâsı, otomatik ithalat/ihracat,
+  kıtlık. Üst çubukta enerji kartının yerine enflasyon kartı.
 - **0.6.0 — sade arayüz:** tek sabit üst çubuk (ülke, gün, hız, dört
   kaynak + günlük değişim, tek Menü); solda 7 grup (Harita ilk; harita
   yalnız kendi grubunda), sağda tek haber kartı (Ülkem / Dünya). Çift

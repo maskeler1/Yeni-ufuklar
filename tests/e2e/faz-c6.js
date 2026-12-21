@@ -111,7 +111,6 @@ const { openGame, report } = require("./harness");
     const dip = globalThis.YeniUfuklarData.diplomacy;
     const before = {
       money: state.money,
-      energy: state.energy,
       relation: state.diplomacy.find((d) => d.countryId === "abd").relation,
     };
     const attempts = [
@@ -127,7 +126,6 @@ const { openGame, report } = require("./harness");
       attempts,
       after: {
         money: state.money,
-        energy: state.energy,
         relation: state.diplomacy.find((d) => d.countryId === "abd").relation,
       },
       before,
@@ -140,7 +138,6 @@ const { openGame, report } = require("./harness");
         a.ok === false && a.error === "not-approved" && a.unauthorized === true,
     ) &&
       unauthorized.after.money === unauthorized.before.money &&
-      unauthorized.after.energy === unauthorized.before.energy &&
       unauthorized.after.relation === unauthorized.before.relation,
     JSON.stringify(unauthorized.attempts),
   );
@@ -200,7 +197,8 @@ const { openGame, report } = require("./harness");
     aidFlow.visible &&
       aidFlow.open &&
       aidFlow.title.includes("ABD") &&
-      aidFlow.types === 3 &&
+      // Enerji yardımı 0.7.0'da kalktı: para ve gıda kaldı.
+      aidFlow.types === 2 &&
       aidFlow.tiers === 3 &&
       /onay/.test(aidFlow.note),
     JSON.stringify(aidFlow),

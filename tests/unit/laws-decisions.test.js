@@ -73,7 +73,6 @@ test("yasalar: 5 yasa, her birinin 3 seçeneği ve TR/EN metni var", () => {
   }
   assert.deepEqual(plain(L.dailyEffects(L.normalizeState({}))), {
     money: 0,
-    energy: 0,
     food: 0,
     science: 0,
     stability: 0,
@@ -190,14 +189,15 @@ test("kimlik: yasalar ve politika yönetim tipini değiştirir", () => {
 // ---- Dönüşte bekleyen kararlar ---------------------------------------------
 
 test("dönüş kararları: en çok 3 kart, öncelik sırasıyla, durumdan türer", () => {
-  const state = freshState({ stability: 40, energy: 50 });
+  const state = freshState({ stability: 40, food: 50 });
   state.factions.ciftciler = 30;
   const cards = R.build(state);
   assert.equal(cards.length, 3);
+  // Enerji kartı 1. aşamada kalktı; gıda açığı onun yerini alır.
   assert.deepEqual(plain(cards.map((card) => card.kind)), [
     "unrest",
     "faction",
-    "energy",
+    "food",
   ]);
   assert.equal(cards[1].target, "ciftciler");
   for (const card of cards) {

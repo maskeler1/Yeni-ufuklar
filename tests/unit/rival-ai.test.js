@@ -106,27 +106,28 @@ test("applyPersonalityBias kişiliğe göre önceliği değiştirir", () => {
 });
 
 test("chooseProject kaynak yeterliliğine göre proje döndürür", () => {
-  const rich = AI.chooseProject(rival({ money: 900, energy: 200 }), "normal");
+  const rich = AI.chooseProject(rival({ money: 900 }), "normal");
   assert.ok(rich, "zengin rakip proje seçemiyor");
   assert.equal(typeof rich.id, "string");
-  assert.ok(Number.isFinite(rich.money) && Number.isFinite(rich.energy));
+  assert.ok(Number.isFinite(rich.money));
+  assert.equal(rich.energy, undefined, "projeler enerji istemez");
 
   // Parasız rakip proje seçemez
-  const poor = AI.chooseProject(rival({ money: 0, energy: 0 }), "normal");
+  const poor = AI.chooseProject(rival({ money: 0 }), "normal");
   assert.equal(poor, null);
 });
 
 test("chooseProject bilinmeyen zorlukta normal profiline düşer", () => {
-  const a = AI.chooseProject(rival({ money: 900, energy: 200 }), "deluxe");
-  const b = AI.chooseProject(rival({ money: 900, energy: 200 }), "normal");
+  const a = AI.chooseProject(rival({ money: 900 }), "deluxe");
+  const b = AI.chooseProject(rival({ money: 900 }), "normal");
   assert.ok(a && b);
   assert.equal(a.id, b.id);
 });
 
 test("zorluk profilleri tutarlı", () => {
   // Kolay → yüksek rezerv, seyrek karar; zor → düşük rezerv, sık karar
-  assert.ok(AI.profiles.easy.reserve < AI.profiles.normal.reserve);
-  assert.ok(AI.profiles.hard.reserve > AI.profiles.normal.reserve);
+  assert.ok(AI.profiles.easy.foodReserve < AI.profiles.normal.foodReserve);
+  assert.ok(AI.profiles.hard.foodReserve > AI.profiles.normal.foodReserve);
   assert.ok(
     AI.profiles.easy.decisionInterval > AI.profiles.normal.decisionInterval,
   );
@@ -134,7 +135,7 @@ test("zorluk profilleri tutarlı", () => {
     AI.profiles.hard.decisionInterval < AI.profiles.normal.decisionInterval,
   );
   for (const profile of Object.values(AI.profiles)) {
-    assert.ok(Number.isFinite(profile.reserve) && profile.reserve > 0);
+    assert.equal(profile.reserve, undefined, "enerji rezervi kalktı");
     assert.ok(Number.isFinite(profile.foodReserve) && profile.foodReserve > 0);
     assert.ok(
       Number.isFinite(profile.decisionInterval) &&

@@ -89,7 +89,7 @@ test("düzen · sabit üst çubuk: ülke, gün, duraklat, hız, 4 kaynak, tek me
     "pause-button",
     "speed-select",
     "money-value",
-    "energy-value",
+    "inflation-value",
     "food-value",
     "science-value",
     "tools-button",

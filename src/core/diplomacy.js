@@ -132,7 +132,6 @@
   // Oyuncu seçer, onaylar. Onaysız ise REDDEDİLİR (izinsiz yardım YOK).
   const AID_TYPES = {
     money: { field: "money", key: "dip.aidMoney", scale: 1 },
-    energy: { field: "energy", key: "dip.aidEnergy", scale: 1 },
     food: { field: "food", key: "dip.aidFood", scale: 1 },
   };
   const AID_TIERS = [
@@ -167,12 +166,10 @@
     const gain = clamp(Math.round(amount / 25), 2, 15);
     if (rel) rel.relation = clamp(rel.relation + gain, 0, 100);
 
-    // Hedef ülke refahı (rakip) — para/enerji/gıda doğrudan gider.
+    // Hedef ülke refahı (rakip) — para/gıda doğrudan gider.
     const rival = state.rivals?.find((r) => r.id === countryId);
     if (rival) {
       if (type === "money") rival.money = (rival.money || 0) + amount;
-      if (type === "energy")
-        rival.energy = Math.min(999, (rival.energy || 0) + amount);
       if (type === "food")
         rival.food = Math.min(999, (rival.food || 0) + amount);
       rival.stability = Math.min(100, (rival.stability || 50) + 1);

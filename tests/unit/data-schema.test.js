@@ -30,6 +30,9 @@ const dataFiles = [
   "src/core/disaster.js",
   "src/core/daily.js",
   "src/core/resource-trade.js",
+  "src/core/markets.js",
+  "src/core/central-bank.js",
+  "src/core/goods.js",
   "src/core/ai-goals.js",
   "src/core/news.js",
   "src/core/chronicle.js",
@@ -95,9 +98,9 @@ test("altı ülkenin kimlikleri benzersiz ve kaynakları sayısaldır", () => {
   assert.equal(new Set(data.countries.map((country) => country.id)).size, 6);
 
   for (const country of data.countries) {
+    assert.equal(country.energy, undefined, "enerji kaynağı kalktı");
     for (const key of [
       "money",
-      "energy",
       "food",
       "science",
       "industry",
@@ -128,7 +131,7 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
 
   for (const project of Object.values(data.projects)) {
     assert.equal(Number.isFinite(project.money), true);
-    assert.equal(Number.isFinite(project.energy), true);
+    assert.equal(project.energy, undefined, "yatırımlar enerji istemez");
     assert.equal(typeof project.apply, "function");
   }
 
@@ -243,8 +246,7 @@ test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () =
 
 test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa göre karar verir", () => {
   const rival = {
-    energy: 20,
-    food: 100,
+    food: 20,
     power: 2,
     farms: 3,
     industry: 3,
@@ -253,17 +255,18 @@ test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa gör
     tech: 2,
     money: 1000,
   };
-  assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "power");
-  rival.energy = 120;
-  rival.food = 20;
   assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "farm");
   assert.equal(data.rivalAI.profiles.easy.decisionInterval, 5);
   assert.equal(data.rivalAI.profiles.normal.decisionInterval, 3);
   assert.equal(data.rivalAI.profiles.hard.decisionInterval, 2);
   assert.equal(
-    data.rivalAI.profiles.hard.reserve > data.rivalAI.profiles.easy.reserve,
+    data.rivalAI.profiles.hard.foodReserve >
+      data.rivalAI.profiles.easy.foodReserve,
     true,
   );
+  // Savunma sanayii (eski santral) zayıf rakipte öne çıkar.
+  const weak = { ...rival, food: 200, power: 0, money: 200 };
+  assert.equal(data.rivalAI.chooseProject(weak, "normal").id, "power");
 
   const limited = {
     energy: 20,
@@ -624,7 +627,7 @@ test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {
   const state = {
     day: 999,
     money: 999999999,
-    energy: -50,
+    energy: -50, // eski kayıt alanı: atılır
     food: NaN,
     science: 1e12,
     stability: 500,
@@ -669,7 +672,7 @@ test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {
   // Gün sınırı yok (eski 60 günlük dönem kalktı): 999. gün geçerlidir.
   assert.equal(state.day, 999);
   assert.equal(state.money, data.SANITIZE.MONEY_CAP);
-  assert.equal(state.energy, 0);
+  assert.equal(state.energy, undefined);
   assert.equal(state.food, 0);
   assert.equal(state.science, 999);
   assert.equal(state.stability, 100);
@@ -678,12 +681,12 @@ test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {
   assert.equal(state.farms, 0);
   assert.equal(state.tech, 0);
   assert.equal(state.rivals[0].money, 0);
-  assert.equal(state.rivals[0].energy, 999);
+  assert.equal(state.rivals[0].energy, undefined);
   assert.equal(state.rivals[0].stability, 0);
   assert.equal(state.rivals[0].score, 0);
   assert.equal(state.rivals[0].industry, 2);
   assert.equal(state.multipliers.money, 0.01);
-  assert.equal(state.multipliers.energy, 1000);
+  assert.equal(state.multipliers.energy, undefined);
   assert.equal(state.multipliers.science, 1);
   assert.equal(state.history.length, 1);
   assert.deepEqual([...state.achievements], ["mimar"]);
@@ -2130,13 +2133,13 @@ test("FAZ14 — başlangıç senaryoları: etkiler, menü, sözleşme", () => {
   assert.equal(poor.food, 0);
   assert.equal(poor.factions.ordu, 0);
 
-  // Zengin İstikrarsız: +1000 hazine, −30 istikrar, −30 enerji
+  // Zengin İstikrarsız: +1000 hazine, −30 istikrar (enerji kaynağı kalktı)
   const rich = { stability: 55, money: 700, food: 150, energy: 60 };
   const richOutcome = scen.apply(rich, "zengin");
   assert.equal(richOutcome.id, "zengin");
   assert.equal(rich.money, 1700);
   assert.equal(rich.stability, 25);
-  assert.equal(rich.energy, 30);
+  assert.equal(rich.energy, 60, "enerji alanına dokunulmaz");
   assert.equal(rich.scenario, "zengin");
 
   // Geçersiz id → null, state bozulmaz
