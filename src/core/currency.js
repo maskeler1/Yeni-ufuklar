@@ -5,8 +5,10 @@
 // Oyun içi hazine "birim" olarak tutulur ve oynanış her ülkede aynıdır: bir
 // sanayi bölgesi her ülkede 240 birimdir. Ekranda bu birim, ülkenin kendi
 // parasına PİYASA KURUYLA çevrilir: 1 birim = UNIT_USD ABD doları. Böylece
-// başlangıç hazinesi (1000 birim) her ülkede 1 milyon $ değerindedir; ABD'de
-// $1,0 milyon, Türkiye'de yaklaşık ₺51 milyon görünür. Değer eşit olduğu için
+// başlangıç hazinesi (1000 birim) her ülkede 500 milyon $ değerindedir; ABD'de
+// $500 milyon, Türkiye'de yaklaşık ₺25,6 milyar görünür. Ölçek silah
+// pazarıyla aynıdır (1 milyon $ = 2 birim): Leopard 2A8 ~33 milyon $ = 66 birim.
+// Değer eşit olduğu için
 // hiçbir ülke sırf parası "değerli" diye güçlü başlamaz.
 //
 //   yerel tutar = birim × UNIT_USD × kur (yerel para / 1 $) × fiyat seviyesi
@@ -21,7 +23,7 @@
   const SOURCE = {
     fx: "ECB referans kurları, 14 Aralık 2026",
   };
-  const UNIT_USD = 1_000; // 1 oyun birimi = 1.000 ABD doları (piyasa kuruyla)
+  const UNIT_USD = 500_000; // 1 oyun birimi = 500 bin ABD doları (piyasa kuruyla)
   const US_INFLATION = 2.7; // kur kayması için ABD referans enflasyonu (%)
   const DAYS_PER_YEAR = 365;
 

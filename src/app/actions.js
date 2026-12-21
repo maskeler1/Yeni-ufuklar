@@ -77,9 +77,12 @@ function startGame() {
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
-      .map((other, index) => ({
+      .map((other) => ({
         countryId: other.id,
-        relation: 5 + (index % 4) * 5,
+        relation: globalThis.YeniUfuklarData.diplomacy.startingRelation(
+          country.id,
+          other.id,
+        ),
         trade: false,
         pact: false,
         alliance: false,

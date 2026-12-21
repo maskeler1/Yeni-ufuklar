@@ -56,8 +56,8 @@ test("piyasa kuru: aynı birim her ülkede kendi parasıyla gerçekçi tutar", (
   const tr = C.toLocal({ countryId: "turkiye" }, units);
   const us = C.toLocal({ countryId: "abd" }, units);
   const jp = C.toLocal({ countryId: "japonya" }, units);
-  assert.equal(C.UNIT_USD, 1000);
-  assert.equal(us, 240_000); // $240 bin
+  assert.equal(C.UNIT_USD, 500_000);
+  assert.equal(us, 120_000_000); // $120 milyon
   // Türkiye'de aynı iş ₺ ile, ABD'de $ ile; oran piyasa kuru kadar
   assert.ok(Math.abs(tr / us - C.CURRENCIES.turkiye.usdRate) < 1e-9);
   assert.ok(Math.abs(jp / us - C.CURRENCIES.japonya.usdRate) < 1e-9);
@@ -81,15 +81,15 @@ test("oynanış değeri eşit: para yalnız gösterimdir", () => {
 
 test("biçim: kısa, okunur, işaretli", () => {
   const tr = { countryId: "turkiye" };
-  // Başlangıç hazinesi (1000 birim) = 1 milyon $ değerinde
-  assert.equal(C.format(tr, 1000, { lang: "tr" }), "₺51,2 milyon");
+  // Başlangıç hazinesi (1000 birim) = 500 milyon $ değerinde
+  assert.equal(C.format(tr, 1000, { lang: "tr" }), "₺25,6 milyar");
   assert.equal(
     C.format({ countryId: "abd" }, 1000, { lang: "en" }),
-    "$1.0 million",
+    "$500 million",
   );
   assert.equal(
     C.format({ countryId: "abd" }, 1000, { lang: "tr" }),
-    "$1,0 milyon",
+    "$500 milyon",
   );
   assert.match(C.format(tr, 50, { signed: true, lang: "tr" }), /^\+₺\d/);
   assert.match(C.format(tr, -50, { lang: "tr" }), /^−₺\d/);
@@ -138,7 +138,7 @@ test("ülke değişince kayıtlı fiyat seviyesi sıfırlanır, bozuk değer ona
   assert.equal(broken.currency.fxDrift, 1);
 });
 
-test("başlangıç hazinesi her ülkede 1 milyon $ değerinde ve birkaç fabrikalık", () => {
+test("başlangıç hazinesi her ülkede 500 milyon $ değerinde ve birkaç fabrikalık", () => {
   const cfg = data.config;
   const industry = 240;
   assert.equal(cfg.STARTING_TREASURY, 1000);
@@ -146,7 +146,7 @@ test("başlangıç hazinesi her ülkede 1 milyon $ değerinde ve birkaç fabrika
   assert.ok(cfg.STARTING_TREASURY < 6 * industry, "çok bol değil: 3-4 yatırım");
   assert.equal(
     C.toLocal({ countryId: "abd" }, cfg.STARTING_TREASURY),
-    1_000_000,
+    500_000_000,
   );
   for (const countryId of ["turkiye", "abd", "japonya"]) {
     const run = createSimulation({ countryId, days: 1 });

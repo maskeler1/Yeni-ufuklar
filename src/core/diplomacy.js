@@ -21,6 +21,34 @@
     { id: "ally", key: "dip.lvlAlly", min: 75, color: "#7fd4ff" },
   ];
 
+  // Başlangıç ilişkileri ülke çiftine göre (0–100). Eskiden hangi ülkeyle
+  // başlanırsa başlansın sıra numarasına göre 5/10/15/20 veriliyordu ve
+  // Türkiye için 1. günde herkes "Düşman" görünüyordu. Değerler bugünkü
+  // ittifak ve ticaret bağlarına göre seçilmiş oyun varsayımlarıdır
+  // (NATO, G7, BRICS); kaynaklı ölçüm değildir.
+  const STARTING_RELATIONS = {
+    "abd|almanya": 60,
+    "abd|japonya": 65,
+    "abd|turkiye": 35,
+    "abd|brezilya": 40,
+    "abd|hindistan": 45,
+    "almanya|turkiye": 40,
+    "almanya|japonya": 50,
+    "almanya|brezilya": 40,
+    "almanya|hindistan": 40,
+    "brezilya|turkiye": 35,
+    "hindistan|turkiye": 25,
+    "japonya|turkiye": 40,
+    "brezilya|hindistan": 45,
+    "brezilya|japonya": 35,
+    "hindistan|japonya": 50,
+  };
+  const STARTING_RELATION_DEFAULT = 30;
+  function startingRelation(a, b) {
+    const key = [String(a), String(b)].sort().join("|");
+    return STARTING_RELATIONS[key] ?? STARTING_RELATION_DEFAULT;
+  }
+
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const isRecord = (v) =>
     v !== null && typeof v === "object" && !Array.isArray(v);
@@ -332,6 +360,8 @@
   }
 
   data.diplomacy = {
+    startingRelation,
+    STARTING_RELATIONS,
     LEVELS,
     OPS,
     AID_TYPES,
