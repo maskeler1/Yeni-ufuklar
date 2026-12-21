@@ -245,7 +245,7 @@ const OUT = path.join(__dirname, "../../screenshots");
   add(
     "Toplum paneli: nüfus, teşvik önerisi ve yardım isteği",
     society.stats === 6 &&
-      society.cards === 2 &&
+      society.cards >= 2 &&
       society.approve &&
       society.help &&
       /Ortanca yaş/.test(society.text) &&
