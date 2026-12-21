@@ -74,6 +74,7 @@ function startGame() {
     aiGoals: null,
     news: [],
     newsLastDay: 0,
+    newsFillerDay: 0,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -467,7 +468,12 @@ function advanceDay() {
       unrestNew.cause,
       "isyan",
     );
-    showToast(`${type?.title ?? "Halk hareketi"} başladı — çözüm seç.`, true);
+    showToast(
+      globalThis.YeniUfuklarData.i18n
+        .t("danger.started")
+        .replace("{t}", type?.title ?? "Halk hareketi"),
+      true,
+    );
     playSfx("error");
     // Modal AÇILMAZ (kriz/hizip sistemiyle tutarlı): panel + bildirim yeter,
     // oyuncu "Çözüm Seç" ile dialogu açar. Rastgele modal günlük ilerlemeyi
@@ -898,11 +904,16 @@ function describeEffect(effect) {
     if (!label || typeof value !== "number" || value === 0) continue;
     if (lang === "en")
       parts.push(
-        value > 0 ? `gain ${value} ${label}` : `spend ${-value} ${label}`,
+        value > 0
+          ? `gain ${value} ${label}`
+          : `${key === "money" || key === "science" ? "spend" : "lose"} ${-value} ${label}`,
       );
     else
       parts.push(
-        value > 0 ? `${value} ${label} kazan` : `${-value} ${label} harca`,
+        value > 0
+          ? `${value} ${label} kazan`
+          : // Para ve bilim harcanır; gıda ve istikrar kaybedilir.
+            `${-value} ${label} ${key === "money" || key === "science" ? "harca" : "kaybet"}`,
       );
   }
   return parts.length ? `${parts.join(", ")}.` : "";
@@ -1738,7 +1749,7 @@ function openUnrest() {
     const stability =
       sol.stability > 0 ? `+${sol.stability}` : `${sol.stability}`;
     const factionSummary = Object.entries(sol.factions)
-      .map(([id, d]) => `${id} ${d > 0 ? "+" : ""}${d}`)
+      .map(([id, d]) => `${t("fac." + id)} ${d > 0 ? "+" : ""}${d}`)
       .join(" · ");
     return `<label class="envoy-option${affordable ? "" : " bad"}">
       <input type="radio" name="unrest-pick" value="${sol.id}"${
@@ -3235,6 +3246,15 @@ document
   .getElementById("unrest-dismiss")
   ?.addEventListener("click", closeUnrest);
 document.getElementById("unrest-close")?.addEventListener("click", closeUnrest);
+// Üst çubuktaki kırmızı uyarı: isyan varsa çözüm penceresi, yoksa Devlet
+// grubu (istikrar ve hazine kararları orada).
+document.getElementById("danger-badge")?.addEventListener("click", () => {
+  if (state?.unrest?.active) {
+    openUnrest();
+    return;
+  }
+  setSideTab("devlet", { focus: false });
+});
 document.getElementById("unrest-solutions")?.addEventListener("change", () => {
   document.getElementById("unrest-note")?.classList.remove("err");
 });

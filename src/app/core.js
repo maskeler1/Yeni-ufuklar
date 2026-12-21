@@ -284,7 +284,7 @@ function projectCost(game, projectId) {
   const project = globalThis.YeniUfuklarData.projects?.[projectId];
   if (!project) return Infinity;
   const factor = game
-    ? globalThis.YeniUfuklarData.factions?.costFactor?.(game) ?? 1
+    ? (globalThis.YeniUfuklarData.factions?.costFactor?.(game) ?? 1)
     : 1;
   return Math.floor(
     project.money *

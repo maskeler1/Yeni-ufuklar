@@ -3209,6 +3209,7 @@ h1 {
   100% { box-shadow: 0 0 0 10px rgba(242, 182, 64, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .danger-badge,
   .top-resource.bump-up, .top-resource.bump-down, .project-card.just-bought,
   .side-tab.badge-pop::after { animation: none; }
 }
@@ -3384,3 +3385,55 @@ h1 {
 .yearbook-card { grid-column: 1 / -1; }
 .yearbook-card table { margin-top: 6px; }
 .yearbook-table th, .yearbook-table td { white-space: normal; }
+
+/* Kırmızı uyarı: isyan, iflas, ayaklanma ve çöküş sayacı (üst çubuk) */
+.danger-badge {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 107, 96, .7);
+  border-radius: 999px;
+  background: rgba(255, 107, 96, .16);
+  color: #ffb4a8;
+  font: 700 13px/1.1 var(--display);
+  white-space: nowrap;
+  cursor: pointer;
+  animation: dangerPulse 1.6s ease-in-out infinite;
+}
+.danger-badge[hidden] { display: none; }
+.danger-badge.urgent { background: rgba(255, 107, 96, .32); color: #fff; }
+.danger-badge:hover, .danger-badge:focus-visible { border-color: #ff6b60; }
+:root[data-theme="light"] .danger-badge { color: #b3261e; background: rgba(255, 107, 96, .14); }
+:root[data-theme="light"] .danger-badge.urgent { color: #fff; background: #d9473b; }
+@keyframes dangerPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 96, .45); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 107, 96, 0); }
+}
+
+/* Telefon: göstergeler 2×2 ızgara (hepsi görünür, etiketler açık); grup
+   şeridi kaydırılabildiğini sağ kenardaki solmayla gösterir. */
+@media (max-width: 700px) {
+  .top-resources {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+  }
+  .top-resource,
+  .top-resource.money-card {
+    min-width: 0;
+    max-width: none;
+    padding: 5px 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .top-resource .eyebrow { display: block; font-size: 10px; }
+  .top-resource .resource-value { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+  .top-resource .resource-icon { width: 24px; height: 24px; font-size: 13px; }
+  .top-resource .resource-trend { grid-column: 2; font-size: 11px; }
+  .danger-badge { order: 9; }
+  .side-tabs {
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+    scroll-padding-right: 32px;
+  }
+}

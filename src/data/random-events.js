@@ -479,7 +479,7 @@
         },
         {
           title: { tr: "Projeyi ertele", en: "Postpone the project" },
-          detail: { tr: "5 istikrar kaybet.", en: "Lose5 stability." },
+          detail: { tr: "5 istikrar kaybet.", en: "Lose 5 stability." },
           effect: { stability: -5 },
         },
       ],
@@ -497,16 +497,16 @@
         {
           title: { tr: "Festivali düzenle", en: "Host the festival" },
           detail: {
-            tr: "150 hazine harca,6 istikrar kazan.",
-            en: "Spend150 treasury, gain6 stability.",
+            tr: "150 hazine harca, 6 istikrar kazan.",
+            en: "Spend 150 treasury, gain 6 stability.",
           },
           effect: { money: -150, stability: 6 },
         },
         {
           title: { tr: "Sponsor bul", en: "Find a sponsor" },
           detail: {
-            tr: "40 hazine kazan,2 istikrar kaybet.",
-            en: "Gain40 treasury, lose2 stability.",
+            tr: "40 hazine kazan, 2 istikrar kaybet.",
+            en: "Gain 40 treasury, lose 2 stability.",
           },
           effect: { money: 40, stability: -2 },
         },
@@ -515,7 +515,7 @@
     {
       title: { tr: "Tohum bankası projesi", en: "Seed bank project" },
       description: {
-        tr: "Kuraklığa dayaklı tohumlar tarıma kazandırılıyor.",
+        tr: "Kuraklığa dayanıklı tohumlar tarıma kazandırılıyor.",
         en: "Drought-resistant seeds are being introduced to farming.",
       },
       choices: [
@@ -530,8 +530,8 @@
         {
           title: { tr: "Dışarıdan al", en: "Import instead" },
           detail: {
-            tr: "60 hazine harca,25 gıda kazan.",
-            en: "Spend60 treasury, gain25 food.",
+            tr: "60 hazine harca, 25 gıda kazan.",
+            en: "Spend 60 treasury, gain 25 food.",
           },
           effect: { money: -60, food: 25 },
         },
@@ -547,16 +547,16 @@
         {
           title: { tr: "İhaleyi aç", en: "Open the tender" },
           detail: {
-            tr: "160 hazine harca,12 bilim kazan.",
-            en: "Spend160 treasury, gain12 science.",
+            tr: "160 hazine harca, 12 bilim kazan.",
+            en: "Spend 160 treasury, gain 12 science.",
           },
           effect: { money: -160, science: 12 },
         },
         {
           title: { tr: "Açık rekabet", en: "Open competition" },
           detail: {
-            tr: "8 bilim kazan,20 hazine kazan.",
-            en: "Gain8 science and20 treasury.",
+            tr: "8 bilim kazan, 20 hazine kazan.",
+            en: "Gain 8 science and 20 treasury.",
           },
           effect: { science: 8, money: 20 },
         },
@@ -572,16 +572,16 @@
         {
           title: { tr: "Teşviki ver", en: "Offer the incentive" },
           detail: {
-            tr: "90 hazine harca,4 istikrar kazan.",
-            en: "Spend90 treasury, gain4 stability.",
+            tr: "90 hazine harca, 4 istikrar kazan.",
+            en: "Spend 90 treasury, gain 4 stability.",
           },
           effect: { money: -90, stability: 4 },
         },
         {
           title: { tr: "Vergi indirimi", en: "Tax break" },
           detail: {
-            tr: "120 hazine harca,6 istikrar kazan.",
-            en: "Spend120 treasury, gain6 stability.",
+            tr: "120 hazine harca, 6 istikrar kazan.",
+            en: "Spend 120 treasury, gain 6 stability.",
           },
           effect: { money: -120, stability: 6 },
         },
@@ -625,16 +625,16 @@
         {
           title: { tr: "Programı başlat", en: "Start the program" },
           detail: {
-            tr: "110 hazine harca,10 bilim kazan.",
-            en: "Spend110 treasury, gain10 science.",
+            tr: "110 hazine harca, 10 bilim kazan.",
+            en: "Spend 110 treasury, gain 10 science.",
           },
           effect: { money: -110, science: 10 },
         },
         {
           title: { tr: "Stajyerleri görevlendir", en: "Assign interns" },
           detail: {
-            tr: "35 hazine harca,5 bilim ve2 istikrar kazan.",
-            en: "Spend35 treasury, gain5 science and2 stability.",
+            tr: "35 hazine harca, 5 bilim ve 2 istikrar kazan.",
+            en: "Spend 35 treasury, gain 5 science and 2 stability.",
           },
           effect: { money: -35, science: 5, stability: 2 },
         },
@@ -658,8 +658,8 @@
         {
           title: { tr: "Helikopter kirala", en: "Rent a helicopter" },
           detail: {
-            tr: "90 hazine harca,3 istikrar kazan.",
-            en: "Spend90 treasury, gain3 stability.",
+            tr: "90 hazine harca, 3 istikrar kazan.",
+            en: "Spend 90 treasury, gain 3 stability.",
           },
           effect: { money: -90, stability: 3 },
         },
@@ -675,16 +675,16 @@
         {
           title: { tr: "Fonu kur", en: "Set up the fund" },
           detail: {
-            tr: "140 hazine harca,7 istikrar kazan.",
-            en: "Spend140 treasury, gain7 stability.",
+            tr: "140 hazine harca, 7 istikrar kazan.",
+            en: "Spend 140 treasury, gain 7 stability.",
           },
           effect: { money: -140, stability: 7 },
         },
         {
           title: { tr: "Faiz desteği ver", en: "Subsidise the rate" },
           detail: {
-            tr: "70 hazine harca,4 istikrar kazan.",
-            en: "Spend70 treasury, gain4 stability.",
+            tr: "70 hazine harca, 4 istikrar kazan.",
+            en: "Spend 70 treasury, gain 4 stability.",
           },
           effect: { money: -70, stability: 4 },
         },
@@ -708,8 +708,8 @@
         {
           title: { tr: "Fizibilite yap", en: "Run a feasibility study" },
           detail: {
-            tr: "50 hazine harca,6 bilim kazan.",
-            en: "Spend50 treasury, gain6 science.",
+            tr: "50 hazine harca, 6 bilim kazan.",
+            en: "Spend 50 treasury, gain 6 science.",
           },
           effect: { money: -50, science: 6 },
         },
@@ -725,16 +725,16 @@
         {
           title: { tr: "Tatbikatı yap", en: "Run the drill" },
           detail: {
-            tr: "80 hazine harca,9 bilim kazan.",
-            en: "Spend80 treasury, gain9 science.",
+            tr: "80 hazine harca, 9 bilim kazan.",
+            en: "Spend 80 treasury, gain 9 science.",
           },
           effect: { money: -80, science: 9 },
         },
         {
           title: { tr: "Ekipleri eğit", en: "Train the teams" },
           detail: {
-            tr: "55 hazine harca,6 bilim kazan.",
-            en: "Spend55 treasury, gain6 science.",
+            tr: "55 hazine harca, 6 bilim kazan.",
+            en: "Spend 55 treasury, gain 6 science.",
           },
           effect: { money: -55, science: 6 },
         },
@@ -750,16 +750,16 @@
         {
           title: { tr: "Depoyu doldur", en: "Fill the storehouse" },
           detail: {
-            tr: "70 hazine kazan,30 gıda kazan.",
-            en: "Gain70 treasury and30 food.",
+            tr: "70 hazine kazan, 30 gıda kazan.",
+            en: "Gain 70 treasury and 30 food.",
           },
           effect: { money: 70, food: 30 },
         },
         {
           title: { tr: "İhracata gönder", en: "Ship it for export" },
           detail: {
-            tr: "45 hazine kazan,20 gıda kazan.",
-            en: "Gain45 treasury and20 food.",
+            tr: "45 hazine kazan, 20 gıda kazan.",
+            en: "Gain 45 treasury and 20 food.",
           },
           effect: { money: 45, food: 20 },
         },
@@ -775,16 +775,16 @@
         {
           title: { tr: "Merkezleri aç", en: "Open the centres" },
           detail: {
-            tr: "120 hazine harca,8 istikrar kazan.",
-            en: "Spend120 treasury, gain8 stability.",
+            tr: "120 hazine harca, 8 istikrar kazan.",
+            en: "Spend 120 treasury, gain 8 stability.",
           },
           effect: { money: -120, stability: 8 },
         },
         {
           title: { tr: "Gönüllü destek", en: "Volunteer support" },
           detail: {
-            tr: "40 hazine harca,4 istikrar kazan.",
-            en: "Spend40 treasury, gain4 stability.",
+            tr: "40 hazine harca, 4 istikrar kazan.",
+            en: "Spend 40 treasury, gain 4 stability.",
           },
           effect: { money: -40, stability: 4 },
         },
@@ -808,8 +808,8 @@
         {
           title: { tr: "Stok devri", en: "Draw down stock" },
           detail: {
-            tr: "25 gıda ve2 istikrar kaybet.",
-            en: "Lose25 food and2 stability.",
+            tr: "25 gıda ve 2 istikrar kaybet.",
+            en: "Lose 25 food and 2 stability.",
           },
           effect: { food: -25, stability: -2 },
         },
@@ -823,7 +823,7 @@
       },
       choices: [
         {
-          title: { tr: "Gözlemeviyi kur", en: "Build the observatory" },
+          title: { tr: "Gözlemevini kur", en: "Build the observatory" },
           detail: {
             tr: "200 hazine harca, 16 bilim kazan.",
             en: "Spend 200 treasury, gain 16 science.",
@@ -833,8 +833,8 @@
         {
           title: { tr: "Ortaklık öner", en: "Propose a partnership" },
           detail: {
-            tr: "9 bilim kazan,30 hazine kazan.",
-            en: "Gain9 science and30 treasury.",
+            tr: "9 bilim kazan, 30 hazine kazan.",
+            en: "Gain 9 science and 30 treasury.",
           },
           effect: { science: 9, money: 30 },
         },

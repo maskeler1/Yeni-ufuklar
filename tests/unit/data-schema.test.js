@@ -1044,7 +1044,10 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   assert.ok(p(300) > t(300), "oyuncu temposu rakipten yüksek kalır");
   // Teknolojinin bilime katkısı logaritmik: kendini besleyen döngü yok.
   assert.equal(config.techScience(8), 8);
-  assert.ok(config.techScience(1000) < 70, "teknoloji 1000 → bilim katkısı sınırlı");
+  assert.ok(
+    config.techScience(1000) < 70,
+    "teknoloji 1000 → bilim katkısı sınırlı",
+  );
   // Oyuncu baskısı: güç ve diplomasi arttıkça rakip çarpanı düşer.
   const weak = config.rivalGrowthFactor({ power: 0, diplomacy: [] }, 60);
   const armed = config.rivalGrowthFactor({ power: 40, diplomacy: [] }, 60);
@@ -1061,10 +1064,7 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   const game = readGameBundle();
   assert.match(game, /DAY_MILESTONES\[state\.day\]/);
   // Oyuncu geliri kendi doygunlaşan temposunu kullanır (rakip değil).
-  assert.match(
-    game,
-    /config\.playerTempo\(/,
-  );
+  assert.match(game, /config\.playerTempo\(/);
   assert.match(game, /rivalGrowthFactor\(\s*state,\s*state\.day,?\s*\)/);
   assert.match(game, /1 \+ state\.day \/ EVENT_SEVERITY_DAY_FACTOR/);
   assert.match(game, /function scaleEventEffect\(effect, severity\)/);

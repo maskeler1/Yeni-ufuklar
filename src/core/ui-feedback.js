@@ -30,8 +30,10 @@
       : 0;
     const total = Math.max(0, Math.floor(Number(alertTotal) || 0));
     const seen = Math.max(0, Math.floor(Number(alertsSeen) || 0));
+    // Çözülmeyen isyan da Devlet grubunda bekleyen bir karardır.
+    const unrest = state?.unrest?.active ? 1 : 0;
     return {
-      devlet: decisions,
+      devlet: decisions + unrest,
       kayitlar: Math.max(0, total - Math.min(seen, total)),
     };
   }

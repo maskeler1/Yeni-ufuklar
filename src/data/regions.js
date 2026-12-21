@@ -12,7 +12,7 @@
     {
       id: "north",
       name: "Kuzey bölgesi",
-      description: "Sanayi ve enerji koridoru",
+      description: "Sanayi ve lojistik koridoru",
       icon: "↗",
     },
     {

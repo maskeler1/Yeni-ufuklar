@@ -87,6 +87,7 @@
           <strong id="day-count">01</strong>
           <small class="calendar-date" id="calendar-date"></small>
         </div>
+        <button class="danger-badge" id="danger-badge" type="button" hidden></button>
         <button class="icon-button" id="pause-button" type="button" aria-label="Oyunu duraklat" title="Duraklat" data-i18n-attr="aria-label:action.pauseAria;title:action.pauseTitle">
           <span id="pause-icon" aria-hidden="true">Ⅱ</span>
         </button>
@@ -673,6 +674,10 @@
               <strong id="identity-label">—</strong>
               <small id="identity-detail"></small>
             </div>
+            <section class="unrest-strip" id="unrest-panel" aria-labelledby="unrest-panel-label" hidden>
+              <p class="eyebrow" id="unrest-panel-label" data-i18n="unrest.panelLabel">İSYAN / PROTESTO</p>
+              <div class="unrest-body" id="unrest-body" aria-live="polite"></div>
+            </section>
           </section>
           <section role="tabpanel" class="panel factions-panel" data-group="devlet" aria-labelledby="tab-devlet">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="fac.label">İÇ SİYASET</p><h2 data-i18n="fac.title">Hizipler</h2></div><span class="leader-icon" aria-hidden="true">⚖</span></div>
@@ -810,10 +815,6 @@
             <section class="faith-strip" id="faith-panel" aria-labelledby="faith-panel-label">
               <p class="eyebrow" id="faith-panel-label" data-i18n="faith.panelLabel">DİN VE KÜLTÜR</p>
               <div class="faith-body" id="faith-body" aria-live="polite"></div>
-            </section>
-            <section class="unrest-strip" id="unrest-panel" aria-labelledby="unrest-panel-label" hidden>
-              <p class="eyebrow" id="unrest-panel-label" data-i18n="unrest.panelLabel">İSYAN / PROTESTO</p>
-              <div class="unrest-body" id="unrest-body" aria-live="polite"></div>
             </section>
             <section class="disaster-strip" id="disaster-panel" aria-labelledby="disaster-panel-label" hidden>
               <p class="eyebrow" id="disaster-panel-label" data-i18n="disaster.panelLabel">DOĞAL AFET</p>
