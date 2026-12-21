@@ -85,6 +85,10 @@ const { openGame, report } = require("./harness");
       state.researched = ["a", "b"];
     state.tech = Math.max(3, state.tech ?? 0);
     if (!state.diplomacy.some((d) => d.trade)) state.diplomacy[0].trade = true;
+    // 0.16.0: başlangıç ilişkileri ülke çiftine göre, artık kimse 1. günde
+    // düşman değil; diplomasi haberi için zengin duruma bir ittifak eklenir.
+    if (!state.diplomacy.some((d) => d.alliance))
+      state.diplomacy[0].alliance = true;
     const cats = [...new Set(N.sources(state).map((x) => x.category))];
     return { cats, expected: N.CATEGORIES.map((c) => c.id) };
   });
