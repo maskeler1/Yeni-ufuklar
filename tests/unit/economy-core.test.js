@@ -107,6 +107,9 @@ test("daha çok basmak daha çok enflasyon ve kur kaybı getirir", () => {
 
 test("basmayı bırakınca basım enflasyonu söner", () => {
   const run = createSimulation({ days: 1, seed: 9 });
+  // Ölçülen şey sönme hızı, hayatta kalma değil: hiç oynanmayan oyun 40
+  // günde çökerse günlük adım durur. Yenilgisiz moda geçilir.
+  run.sim.run('state.mode = "sandbox";');
   run.sim.run("globalThis.YeniUfuklarData.centralBank.print(state, 500);");
   const first = run.sim.read("state.centralBank.printBoost");
   for (let i = 0; i < 40; i += 1) run.sim.run("advanceDay();");

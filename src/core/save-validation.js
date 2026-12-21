@@ -389,6 +389,8 @@
     "centralBank",
     "markets",
     "goods",
+    // 2. aşama: takvim ve mevsim olayları
+    "seasons",
   ]);
   const RIVAL_KEYS = new Set([
     "id",

@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.8.0 — 2. aşama, mevsimler ve coğrafya:** takvim (oyun 1 Ocak'ta
+  başlar, yıl 365 gün, her mevsim 3 ay, güney yarımkürede mevsimler ters).
+  Her gün rüzgar ve yağış: Türkiye'de MGM'nin sekiz yön rüzgarı ve samyeli,
+  diğer ülkelerde yerel rüzgarlar (Santa Ana, föhn, minuano, loo, musonlar).
+  Mevsime ve ile bağlı olaylar: orman yangını, sıcak dalgası, kuraklık, yoğun
+  kar ve okul tatili, çığ, sel, zirai don, fırtına (lodos, kasırga, tayfun,
+  siklon), hortum; altı ülkede gerçek il ve eyaletler, değişken büyüklük,
+  bekleme süresi, havaya bağlı ihtimal. Büyük afetler ülkenin coğrafyasına
+  ve mevsimine uyar (Türkiye'de yanardağ, yazın çığ yok); dünya afetlerinde
+  ülke adı yerine sayı çıkma hatası düzeldi. Ayçiçek yağı oranları USDA
+  verisiyle güncellendi. Sağ sütunda mevsim kartı, üst çubukta tarih.
 - **0.7.0 — 1. aşama, ekonomi çekirdeği:** enerji kaynağı kaldırıldı
   (santral → savunma sanayii, enerji araştırmaları sanayi gelirine döndü,
   eski kayıtlar taşınır). Merkez bankası: kaynak bazında günlük ve 30 günlük

@@ -191,6 +191,8 @@ const { openGame, report } = require("./harness");
       state.disaster.active = null;
       state.disaster.lastDay = state.day;
     }
+    // 2. aşama: mevsim olayı da bu adımda çıkmasın.
+    if (state.seasons) state.seasons.lastDay = state.day;
     const moneyBefore = state.money;
     const stabilityBefore = state.stability;
     advanceDay();

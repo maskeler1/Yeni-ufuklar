@@ -33,6 +33,7 @@
     <script src="src/core/markets.js" defer></script>
     <script src="src/core/central-bank.js" defer></script>
     <script src="src/core/goods.js" defer></script>
+    <script src="src/core/seasons.js" defer></script>
     <script src="src/core/ai-goals.js" defer></script>
     <script src="src/core/news.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
@@ -79,6 +80,7 @@
         <div class="date-block">
           <span class="eyebrow" data-i18n="top.day">GÜN</span>
           <strong id="day-count">01</strong>
+          <small class="calendar-date" id="calendar-date"></small>
         </div>
         <button class="icon-button" id="pause-button" type="button" aria-label="Oyunu duraklat" title="Duraklat" data-i18n-attr="aria-label:action.pauseAria;title:action.pauseTitle">
           <span id="pause-icon" aria-hidden="true">Ⅱ</span>
@@ -853,6 +855,14 @@
               <p class="news-note" data-i18n="news.note">Haberler silinmez; tümü kroniğe yazılır.</p>
             </div>
           </section>
+          <section class="panel season-card" id="season-panel" aria-labelledby="season-title">
+            <div class="panel-heading compact-heading">
+              <div><p class="eyebrow" id="season-label">MEVSİM</p><h2 id="season-title">—</h2></div>
+              <span class="season-icon" id="season-icon" aria-hidden="true">☀</span>
+            </div>
+            <p class="season-wind" id="season-wind"></p>
+            <dl class="season-risks" id="season-risks"></dl>
+          </section>
           <div class="shortcut-hint" role="note" aria-label="Klavye kısayolları" data-i18n-attr="aria-label:kb.aria">
             <span class="eyebrow" data-i18n="kb.label">KISAYOLLAR</span>
             <span><kbd>Boşluk</kbd> <span data-i18n="kb.pause">duraklat</span></span>
@@ -860,7 +870,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.7.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.8.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

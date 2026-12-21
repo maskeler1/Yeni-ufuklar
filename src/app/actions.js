@@ -42,6 +42,8 @@ function startGame() {
     centralBank: null,
     markets: null,
     goods: null,
+    // 2. aşama — takvim, rüzgar, yağış ve mevsim olayları
+    seasons: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -120,6 +122,7 @@ function startGame() {
   globalThis.YeniUfuklarData.markets?.normalizeState(state);
   globalThis.YeniUfuklarData.centralBank?.normalizeState(state);
   globalThis.YeniUfuklarData.goods?.normalizeState(state);
+  globalThis.YeniUfuklarData.seasons?.normalizeState(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -478,6 +481,15 @@ function advanceDay() {
     if (disasterNew.domestic) openDisaster();
   }
 
+  // 2. aşama — günün havası ve mevsim olayı (yangın, sıcak, kar, sel...).
+  const seasonal = trackMoney("afet", () =>
+    globalThis.YeniUfuklarData.seasons?.advance?.(state, Math.random),
+  );
+  if (seasonal) {
+    addEvent(seasonal.icon, seasonal.title, seasonal.detail, "afet");
+    if (seasonal.severity >= 2) showToast(seasonal.title, true);
+  }
+
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
     const wm = globalThis.YeniUfuklarData.worldMil;
@@ -830,10 +842,22 @@ function resetRecentEvents() {
 }
 
 function triggerRandomEvent() {
+  // 2. aşama: mevsime bağlı olaylar (ör. kuraklık) yalnız kendi
+  // mevsiminde çıkar.
+  const season =
+    globalThis.YeniUfuklarData.seasons?.calendar?.(state)?.season?.id;
+  const inSeason = (entry) =>
+    !Array.isArray(entry.seasons) || !season || entry.seasons.includes(season);
   const pool = randomEvents.filter(
     (entry) => !recentEventTitles.includes(entry.title.tr),
   );
-  const source = pool.length > 0 ? pool : randomEvents;
+  const seasonal = pool.filter(inSeason);
+  const source =
+    seasonal.length > 0
+      ? seasonal
+      : pool.length > 0
+        ? pool
+        : randomEvents.filter(inSeason);
   const picked = source[Math.floor(Math.random() * source.length)];
   recentEventTitles = [picked.title.tr, ...recentEventTitles].slice(
     0,
@@ -2087,6 +2111,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.markets?.normalizeState(state);
   globalThis.YeniUfuklarData.centralBank?.normalizeState(state);
   globalThis.YeniUfuklarData.goods?.normalizeState(state);
+  // 2. aşama — mevsim kaydı yoksa kurulur; tarih oyun gününden hesaplanır.
+  globalThis.YeniUfuklarData.seasons?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)

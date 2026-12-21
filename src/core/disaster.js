@@ -162,13 +162,19 @@
   }
 
   // ------------------------------------------------------------------- ŞEHİR
-  function cityFor(state, countryId) {
+  function cityFor(state, countryId, typeId, rng = Math.random) {
     if (countryId === state.countryId) {
+      // 2. aşama: gerçek il/eyalet (yoksa eski bölge adı).
+      const place = data.seasons?.placeFor?.(state, countryId, typeId, rng);
+      if (place) return place;
       const regions = Array.isArray(data.regions) ? data.regions : [];
       const idx = Math.floor(Math.random() * Math.max(1, regions.length));
       return regions[idx]?.name ?? "Başkent bölgesi";
     }
-    const c = data.world?.COUNTRIES?.[countryId];
+    const list = data.world?.COUNTRIES;
+    const c = Array.isArray(list)
+      ? list.find((x) => x?.id === countryId)
+      : list?.[countryId];
     return c?.capital ?? c?.name ?? countryId;
   }
 
@@ -199,10 +205,18 @@
     if (last > 0 && day - last < COOLDOWN) return null;
     if (rng() >= CHANCE) return null;
 
-    const type = TYPES[Math.floor(rng() * TYPES.length) % TYPES.length];
+    // Zar sırası korunur: önce tür zarı, sonra ülke. Tür, seçilen ülkenin
+    // coğrafyasına ve mevsimine uyan afetler arasından bu zarla seçilir
+    // (2. aşama: Türkiye'de yanardağ, yazın çığ çıkmaz; göktaşı çok seyrek).
+    const typeRoll = rng();
     // Ülke seçimi: %35 olasılıkla oyuncunun kendi ülkesi.
     const countryId = pickCountry(state, rng);
     const domestic = countryId === state.countryId;
+    const allowed = TYPES.filter(
+      (t) => data.seasons?.allowsDisaster?.(state, countryId, t.id) ?? true,
+    );
+    const pool = allowed.length ? allowed : TYPES;
+    const type = pickType(pool, typeRoll);
     const severity = 1 + Math.floor(rng() * 3); //1..3
     const response = domestic
       ? responseFor(state, type)
@@ -222,7 +236,7 @@
       4,
       r0(type.reconstruction * severity * (1 - response.score * 0.4)),
     );
-    const city = cityFor(state, countryId);
+    const city = cityFor(state, countryId, type.id, rng);
 
     const report = {
       type: type.id,
@@ -271,8 +285,27 @@
     return report;
   }
 
+  // Göktaşı çok seyrek; deprem, tsunami ve yanardağ hava kaynaklı
+  // afetlerden daha seyrek seçilir.
+  const TYPE_WEIGHT = { asteroit: 0.1, deprem: 0.4, tsunami: 0.4, volkan: 0.4 };
+  function pickType(pool, roll) {
+    let total = 0;
+    for (const t of pool) total += TYPE_WEIGHT[t.id] ?? 1;
+    let r = roll * total;
+    for (const t of pool) {
+      r -= TYPE_WEIGHT[t.id] ?? 1;
+      if (r <= 0) return t;
+    }
+    return pool[pool.length - 1];
+  }
+
   function pickCountry(state, rng) {
-    const ids = Object.keys(data.world?.COUNTRIES ?? {});
+    // Dünya listesi bir dizidir; ülke kimliği ISO3 kodudur (eskiden dizi
+    // sırası seçiliyordu ve haberde ülke adı yerine sayı çıkıyordu).
+    const list = data.world?.COUNTRIES;
+    const ids = Array.isArray(list)
+      ? list.map((c) => c?.id).filter((id) => typeof id === "string")
+      : Object.keys(list ?? {});
     if (!ids.length) return state.countryId;
     if (rng() < 0.35) return state.countryId;
     return ids[Math.floor(rng() * ids.length) % ids.length];
