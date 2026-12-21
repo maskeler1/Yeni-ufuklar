@@ -106,6 +106,7 @@ function startGame() {
     spyOps: [],
     intel: {},
     counterIntel: 0,
+    sabotage: { ops: [], last: {}, stats: {} },
     factions: {
       sanayiciler: 50,
       ciftciler: 50,
@@ -683,6 +684,22 @@ function advanceDay() {
     }
   }
   if (!state.ended) {
+    // Oyuncunun düşman ülkelere sabotajı: hazırlık süresi dolanlar.
+    for (const outcome of globalThis.YeniUfuklarData.espionage.resolveSabotage(
+      state,
+    )) {
+      addEvent(
+        outcome.caught ? "⚠" : outcome.success ? "🧨" : "✖",
+        outcome.title,
+        outcome.detail,
+        "casusluk",
+      );
+      showToast(outcome.toast, outcome.caught || !outcome.success);
+      playSfx(outcome.success && !outcome.caught ? "success" : "error");
+      renderAlerts();
+    }
+  }
+  if (!state.ended) {
     for (const alert of globalThis.YeniUfuklarData.alerts.check(state)) {
       showToast(alert.text, true);
       renderAlerts();
@@ -1116,6 +1133,23 @@ function conductDiplomacy(countryId, action) {
   );
   const country = countryById(countryId);
   if (!relation || !country) return;
+  if (action === "sabotage") {
+    const outcome = globalThis.YeniUfuklarData.espionage.startSabotage(
+      state,
+      countryId,
+    );
+    if (!outcome.ok) return showToast(outcome.error, true);
+    addEvent(
+      "🧨",
+      globalThis.YeniUfuklarData.i18n.t("sab.sentTitle"),
+      outcome.toast,
+      "casusluk",
+    );
+    showToast(outcome.toast);
+    render();
+    persistGame(false);
+    return;
+  }
   if (action === "spy") {
     const outcome = globalThis.YeniUfuklarData.espionage.send(state, countryId);
     if (!outcome.ok) return showToast(outcome.error, true);

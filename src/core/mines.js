@@ -739,6 +739,8 @@
             left: Math.max(0, Math.floor(num(x.left))),
             total: Math.max(1, Math.floor(num(x.total, num(x.left, 1)))),
           };
+          const stopped = Math.floor(num(x.stopped));
+          if (stopped > 0) r.sites[id].stopped = Math.min(30, stopped);
         }
       }
       out.rivals[rid] = r;
@@ -1045,6 +1047,11 @@
       for (const site of sites) {
         const x = r.sites[site.id];
         if (!x || x.status !== "open") continue;
+        // Oyuncunun sabotajı madeni birkaç gün durdurabilir.
+        if (num(x.stopped) > 0) {
+          x.stopped = Math.floor(num(x.stopped)) - 1;
+          continue;
+        }
         rival.money = r2(num(rival.money) + dailyValue(state, site));
         x.left = Math.max(0, x.left - 1);
         if (x.left <= 0) x.status = "depleted";

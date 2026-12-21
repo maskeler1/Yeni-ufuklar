@@ -397,6 +397,8 @@
     "society",
     "council",
     "yearbook",
+    // Oyuncunun düşman ülkelere sabotajı
+    "sabotage",
   ]);
   const RIVAL_KEYS = new Set([
     "id",

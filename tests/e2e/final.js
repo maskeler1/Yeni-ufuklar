@@ -325,8 +325,10 @@ const fixtureSaveRaw = fs.readFileSync(
   add(
     // 0.7.0: Ekonomi grubuna merkez bankası, ürün ticareti ve piyasalar
     // panelleri eklendi; bütçe 2000'den 2050'ye çıktı.
-    "DOM makul boyutta (<2050 düğüm)",
-    perf.domNodes < 2050,
+    // 0.15.0: her diplomasi kartına sabotaj düğmesi eklendi (5 düğme) ve
+    // sonraki küçük eklemelere pay bırakmak için bütçe 2100'e çıktı.
+    "DOM makul boyutta (<2100 düğüm)",
+    perf.domNodes < 2100,
     `=${perf.domNodes}`,
   );
   add(

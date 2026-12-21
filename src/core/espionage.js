@@ -151,6 +151,7 @@
     const level = state.counterIntel;
     state.counterIntel =
       Number.isInteger(level) && level >= 0 && level <= COUNTER_MAX ? level : 0;
+    normalizeSabotage(state);
     return state;
   }
 
@@ -312,6 +313,292 @@
     return outcomes;
   }
 
+  // ---- Oyuncunun sabotajı ------------------------------------------------
+  // Rakip ülkeye ajan gönderip altyapısına zarar verme: hazinesinden para,
+  // açık bir madeni, fabrikasını ya da savunma sanayisini hedef alır.
+  // Hazırlık birkaç gün sürer; yakalanan operasyon diplomatik skandaldır.
+  const SAB_COST = 250;
+  const SAB_DURATION = 4;
+  const SAB_COOLDOWN = 30; // aynı ülkeye iki operasyon arası (gönderim günü)
+  const SAB_MAX_OPS = 2;
+  const SAB_BASE_SUCCESS = 0.5;
+  const SAB_BASE_CATCH = 0.35;
+  const SAB_INTEL_DAYS = 30; // taze casus raporu operasyonu kolaylaştırır
+  const SAB_CAUGHT_RELATION = 25;
+  const SAB_SCANDAL = 4;
+  const SAB_STABILITY = 2;
+  const SAB_SUSPECT = 3; // başarılı ama iz bıraktı
+  const SAB_FAIL_RELATION = 5;
+  const SAB_MINE_DAYS = 10;
+
+  const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const r2 = (v) => Math.round(v * 100) / 100;
+
+  function sabState(state) {
+    if (!isRecord(state.sabotage)) state.sabotage = {};
+    const s = state.sabotage;
+    if (!Array.isArray(s.ops)) s.ops = [];
+    s.ops = s.ops
+      .filter(
+        (op) =>
+          isRecord(op) &&
+          typeof op.targetId === "string" &&
+          Number.isInteger(op.sendDay) &&
+          Number.isInteger(op.dueDay) &&
+          op.dueDay >= op.sendDay,
+      )
+      .slice(0, SAB_MAX_OPS);
+    if (!isRecord(s.last)) s.last = {};
+    if (!isRecord(s.stats)) s.stats = {};
+    for (const k of ["sent", "success", "caught", "damage"])
+      s.stats[k] = num(s.stats[k]);
+    return s;
+  }
+
+  function rivalOf(state, id) {
+    return state?.rivals?.find((r) => r.id === id) ?? null;
+  }
+
+  function freshIntel(state, targetId) {
+    const intel = state?.intel?.[targetId];
+    return Boolean(
+      intel && num(state.day, 1) - num(intel.day, -999) <= SAB_INTEL_DAYS,
+    );
+  }
+
+  function atWarWith(state, targetId) {
+    if (data.war?.warWith) return Boolean(data.war.warWith(state, targetId));
+    return false;
+  }
+
+  function sabotageChances(state, targetId) {
+    const tech = num(state?.tech);
+    const rival = rivalOf(state, targetId);
+    const gap = Math.max(0, num(rival?.tech) - tech);
+    const intel = freshIntel(state, targetId);
+    const war = atWarWith(state, targetId);
+    let success =
+      SAB_BASE_SUCCESS +
+      Math.min(0.2, tech * 0.01) -
+      gap * 0.02 +
+      (intel ? 0.1 : 0) +
+      (war ? 0.1 : 0);
+    let caught =
+      SAB_BASE_CATCH -
+      Math.min(0.15, tech * 0.01) +
+      gap * 0.02 -
+      (intel ? 0.05 : 0) +
+      (rival?.personality === "aggressive" ? 0.05 : 0);
+    success = Math.min(0.85, Math.max(0.25, success));
+    caught = Math.min(0.6, Math.max(0.1, caught));
+    return {
+      success: Math.round(success * 100) / 100,
+      caught: Math.round(caught * 100) / 100,
+      intel,
+      war,
+    };
+  }
+
+  function sabotageCooldown(state, targetId) {
+    const s = isRecord(state?.sabotage) ? state.sabotage : null;
+    const last = num(s?.last?.[targetId], -1e9);
+    return Math.max(0, last + SAB_COOLDOWN - num(state?.day, 1));
+  }
+
+  function sabotagePending(state, targetId) {
+    const ops = isRecord(state?.sabotage) ? state.sabotage.ops : null;
+    return Array.isArray(ops) && ops.some((op) => op.targetId === targetId);
+  }
+
+  function sabotageBlock(state, targetId) {
+    if (!state || state.ended) return "spy.errEnded";
+    if (!rivalOf(state, targetId) || targetId === state.countryId)
+      return "sab.errTarget";
+    if (sabotagePending(state, targetId)) return "sab.errPending";
+    const ops = isRecord(state.sabotage) ? state.sabotage.ops : null;
+    if (Array.isArray(ops) && ops.length >= SAB_MAX_OPS) return "sab.errMax";
+    if (sabotageCooldown(state, targetId) > 0) return "sab.errCooldown";
+    if (num(state.money) < SAB_COST) return "sab.errMoney";
+    return null;
+  }
+
+  function canSabotage(state, targetId) {
+    return sabotageBlock(state, targetId) === null;
+  }
+
+  function startSabotage(state, targetId) {
+    const block = sabotageBlock(state, targetId);
+    if (block) {
+      const text = t(block).replace(
+        "{d}",
+        String(sabotageCooldown(state, targetId)),
+      );
+      return { ok: false, error: text };
+    }
+    const s = sabState(state);
+    state.money = r2(num(state.money) - SAB_COST);
+    data.centralBank?.record?.(state, "ordu", -SAB_COST);
+    const op = {
+      targetId,
+      sendDay: num(state.day, 1),
+      dueDay: num(state.day, 1) + SAB_DURATION,
+    };
+    s.ops.push(op);
+    s.last[targetId] = op.sendDay;
+    s.stats.sent += 1;
+    return {
+      ok: true,
+      op,
+      toast: t("sab.sent")
+        .replace("{n}", countryName(targetId))
+        .replace("{d}", String(op.dueDay)),
+    };
+  }
+
+  // Başarılı operasyonun hasarı: para her zaman; ayrıca açık bir maden
+  // varsa durur, yoksa bir fabrika, o da yoksa savunma sanayisi zarar görür.
+  function applyDamage(state, targetId, rng) {
+    const rival = rivalOf(state, targetId);
+    if (!rival) return null;
+    const money = num(rival.money);
+    const loss = r2(Math.min(400, Math.max(30, money * 0.12), money));
+    rival.money = r2(money - loss);
+    const rm = state.mines?.rivals?.[targetId];
+    const open = rm?.sites
+      ? Object.entries(rm.sites).filter(
+          ([, x]) => x?.status === "open" && !(num(x.stopped) > 0),
+        )
+      : [];
+    let hit = "money";
+    let place = null;
+    if (open.length) {
+      const [siteId, x] = open[Math.floor(rng() * open.length)];
+      x.stopped = SAB_MINE_DAYS;
+      hit = "mine";
+      const site = data.mines?.siteById?.(targetId, siteId);
+      place = site?.place ?? siteId;
+    } else if (num(rival.industry) >= 2) {
+      rival.industry = num(rival.industry) - 1;
+      hit = "industry";
+    } else if (num(rival.power) >= 1) {
+      rival.power = num(rival.power) - 1;
+      hit = "power";
+    }
+    return { loss, hit, place, days: hit === "mine" ? SAB_MINE_DAYS : 0 };
+  }
+
+  function damageText(damage) {
+    const base = t("sab.dmgMoney").replace(
+      "{m}",
+      String(Math.round(damage.loss)),
+    );
+    if (damage.hit === "mine")
+      return `${base} ${t("sab.dmgMine")
+        .replace("{p}", String(damage.place))
+        .replace("{d}", String(damage.days))}`;
+    if (damage.hit === "industry") return `${base} ${t("sab.dmgIndustry")}`;
+    if (damage.hit === "power") return `${base} ${t("sab.dmgPower")}`;
+    return base;
+  }
+
+  // Günü gelen operasyonları sonuçlandırır. İlişki ve istikrar cezaları
+  // burada uygulanır; sonuçlar haber ve bildirim için döner.
+  function resolveSabotage(state, rng = Math.random) {
+    if (!state || !isRecord(state.sabotage)) return [];
+    const s = sabState(state);
+    const day = num(state.day, 1);
+    const due = s.ops.filter((op) => op.dueDay <= day);
+    if (!due.length) return [];
+    s.ops = s.ops.filter((op) => op.dueDay > day);
+    const outcomes = [];
+    for (const op of due) {
+      const chances = sabotageChances(state, op.targetId);
+      const success = rng() < chances.success;
+      const caught = rng() < chances.caught;
+      const name = countryName(op.targetId);
+      const damage = success ? applyDamage(state, op.targetId, rng) : null;
+      const relation = state.diplomacy?.find(
+        (d) => d.countryId === op.targetId,
+      );
+      let relationPenalty = 0;
+      let globalPenalty = 0;
+      let stabilityPenalty = 0;
+      if (caught) {
+        relationPenalty = SAB_CAUGHT_RELATION;
+        globalPenalty = SAB_SCANDAL;
+        stabilityPenalty = SAB_STABILITY;
+      } else {
+        relationPenalty = success ? SAB_SUSPECT : SAB_FAIL_RELATION;
+      }
+      if (relation)
+        relation.relation = Math.max(
+          0,
+          num(relation.relation) - relationPenalty,
+        );
+      if (globalPenalty && Array.isArray(state.diplomacy)) {
+        for (const other of state.diplomacy) {
+          if (other.countryId === op.targetId) continue;
+          other.relation = Math.max(0, num(other.relation) - globalPenalty);
+        }
+      }
+      if (stabilityPenalty)
+        state.stability = Math.max(
+          0,
+          num(state.stability, 50) - stabilityPenalty,
+        );
+      if (success) s.stats.success += 1;
+      if (caught) s.stats.caught += 1;
+      if (damage) s.stats.damage = r2(s.stats.damage + damage.loss);
+      const parts = [];
+      if (success) {
+        parts.push(t("sab.successDetail").replace("{n}", name));
+        parts.push(damageText(damage));
+      } else {
+        parts.push(t("sab.failDetail").replace("{n}", name));
+      }
+      if (caught)
+        parts.push(
+          t("sab.caughtDetail")
+            .replace("{n}", name)
+            .replace("{r}", String(SAB_CAUGHT_RELATION))
+            .replace("{g}", String(SAB_SCANDAL))
+            .replace("{s}", String(SAB_STABILITY)),
+        );
+      else
+        parts.push(
+          t("sab.suspectDetail")
+            .replace("{n}", name)
+            .replace("{r}", String(relationPenalty)),
+        );
+      outcomes.push({
+        ...op,
+        success,
+        caught,
+        damage,
+        relationPenalty,
+        globalPenalty,
+        stabilityPenalty,
+        title: caught
+          ? t("sab.caughtTitle")
+          : success
+            ? t("sab.successTitle")
+            : t("sab.failTitle"),
+        detail: parts.join(" "),
+        toast: caught
+          ? t("sab.caughtToast")
+          : success
+            ? t("sab.successToast")
+            : t("sab.failToast"),
+      });
+    }
+    return outcomes;
+  }
+
+  function normalizeSabotage(state) {
+    if (isRecord(state) && state.sabotage !== undefined) sabState(state);
+    return state;
+  }
+
   data.espionage = {
     SPY_COST,
     SPY_DURATION,
@@ -336,5 +623,20 @@
     reliabilityLabel,
     forcesOf,
     isoOf,
+    // Oyuncunun sabotajı
+    SAB_COST,
+    SAB_DURATION,
+    SAB_COOLDOWN,
+    SAB_MAX_OPS,
+    SAB_CAUGHT_RELATION,
+    SAB_SCANDAL,
+    SAB_MINE_DAYS,
+    sabotageChances,
+    sabotageCooldown,
+    sabotagePending,
+    canSabotage,
+    startSabotage,
+    resolveSabotage,
+    normalizeSabotage,
   };
 })(globalThis);

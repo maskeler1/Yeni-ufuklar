@@ -16,18 +16,23 @@
 //
 // Veri (üretim / tüketim oranı):
 //   Buğday ve pirinç — USDA FAS, Grain: World Markets and Trade, Aralık 2026
-//     (2026/27). Almanya için AB toplamı kullanıldı. Brezilya ve Japonya
-//     buğday üretimi raporda ayrı verilmediği için yaklaşık oran (≈0,6 ve
-//     ≈0,15). Türkiye pirinç: FAO 2022 çeltik üretiminden yaklaşık.
+//     (2026/27). Almanya için AB toplamı kullanıldı. Brezilya buğdayı:
+//     Conab Kasım 2026, 2026 hasadı 5,26 milyon ton, tüketim 13,2 milyon
+//     ton. Japonya buğdayı: MAFF 2024 mali yılı gıda kendine yeterlik
+//     oranı %16 (yerli üretim yaklaşık 1 milyon ton, talep 6,35 milyon ton).
+//     Türkiye pirinç: USDA FAS Ankara, Grain and Feed Update TU2026-0019
+//     (15 Temmuz 2026), 2026/27 öğütülmüş pirinç 580 / tüketim 790 bin ton.
 //   Ham petrol — ABD Enerji Bilgi İdaresi (EIA), üretim Ocak 2026; tüketim
 //     2026 (ABD 2023), Wikipedia derlemesi üzerinden.
 //   Ayçiçek yağı — USDA FAS, Oilseeds: World Markets and Trade, Kasım 2026
 //     (2026/27): Türkiye üretim 1.077 / tüketim 1.415 bin ton; AB 3.846 /
 //     5.488 (Almanya için); Hindistan tüketimi 3.630, ithalatı 3.850 bin ton
-//     (üretimi çok az). ABD, Brezilya ve Japonya raporda ayrı verilmiyor:
-//     ABD yaklaşık kendine yeterli (NSA: ithalat yok, 23 bin ton ihracat);
-//     Brezilya ve Japonya tahmindir. Brezilya buğday tüketimi USDA Aralık
-//     2026: 12,5 milyon ton (üretim ayrı verilmiyor, oran yaklaşık).
+//     (üretimi çok az, ayrı verilmiyor; oran tahmindir). ABD: National
+//     Sunflower Association, 2025/26 (Ocak 2026): üretim 189 / yurt içi
+//     kullanım 315 bin ton. Japonya: MAFF 2024 mali yılı bitkisel ve
+//     hayvansal yağlar kendine yeterliği %4 (ayçiçek yağı ayrı verilmiyor;
+//     hemen tamamı ithal). Brezilya için güvenilir bir üretim/tüketim
+//     kaynağı bulunamadı; oran tahmindir (ülke ağırlıkla soya yağı tüketir).
 //
 // Erişim: globalThis.YeniUfuklarData.goods
 (function (global) {
@@ -81,11 +86,11 @@
       wheat: 23.5 / 18.8,
       sunflowerOil: 1.077 / 1.415,
       crudeOil: 0.118 / 1.107,
-      rice: 0.65,
+      rice: 0.58 / 0.79,
     },
     abd: {
       wheat: 41.7 / 30.1,
-      sunflowerOil: 1,
+      sunflowerOil: 0.189 / 0.315,
       crudeOil: 13.246 / 20.25,
       rice: 5 / 4.7,
     },
@@ -96,14 +101,14 @@
       rice: 0,
     },
     brezilya: {
-      wheat: 0.6,
+      wheat: 5.26 / 13.2,
       sunflowerOil: 0.3,
       crudeOil: 3.953 / 3.163,
       rice: 7.4 / 7.3,
     },
     japonya: {
-      wheat: 0.15,
-      sunflowerOil: 0.05,
+      wheat: 0.16,
+      sunflowerOil: 0.04,
       crudeOil: 0.003 / 3.14,
       rice: 7.4 / 8,
     },

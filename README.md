@@ -182,6 +182,19 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 
 - **Yerleşim:** dar ekranda (700 px ve altı) bir ülkeye dokununca açılan bilgi kartı haritanın üstüne değil, haritanın hemen altına yerleşir; harita ve seçilen ülke açık kalır. Kart üç sütunlu gösterilir, ✕ ile kapanır. Ekran genişleyince kart yeniden haritanın sağ üst köşesine döner.
 
+## Oyuncunun sabotajı (0.15.0)
+
+- **Nasıl:** Diplomasi grubunda her rakip ülkenin kartında "🧨 Sabotaj" düğmesi vardır. Operasyon ¤250 tutar, 4 gün hazırlanır ve sonucu gün sonunda haber akışına düşer. Aynı ülkeye 30 günde bir, aynı anda en çok 2 operasyon yapılabilir. Düğmenin açıklamasında o anki başarı ve yakalanma ihtimali yazar.
+- **İhtimaller:** başarı %50, yakalanma %35 ile başlar. Teknoloji başarıyı artırır, yakalanmayı azaltır; rakip teknolojide öndeyse iş zorlaşır. Son 30 günde o ülkeden casus raporu varsa başarı +10 puan, yakalanma −5 puan; savaş hâlinde başarı +10 puan. Saldırgan kişilikli rakipte yakalanma +5 puandır. Başarı %25–85, yakalanma %10–60 arasında kalır.
+- **Hasar:** başarılı operasyon rakibin hazinesinin %12'sini götürür (en az ¤30, en çok ¤400). Ayrıca açık bir madeni varsa o maden 10 gün durur; yoksa bir fabrikası, o da yoksa savunma sanayisinden bir tesisi kaybeder.
+- **Sonuçlar:** yakalanan ekip hedefle ilişkiyi 25, diğer ülkelerle 4 düşürür ve istikrarı 2 azaltır. Yakalanmayan başarılı operasyon şüphe uyandırır (−3), başarısız ama fark edilmeyen operasyon −5 ilişkiye mal olur. Düşük ilişki rakibin misilleme eylemlerini (protesto, sabotaj, sınır saldırısı) sıklaştırır.
+
+## Veri kaynakları (0.15.0 güncellemesi)
+
+- **Ürünler (üretim / tüketim oranı):** Brezilya buğdayı 5,26 / 13,2 milyon ton (Conab, Kasım 2026); Japonya buğdayı %16 ve bitkisel yağlar %4 kendine yeterlik (MAFF, 2024 mali yılı); ABD ayçiçek yağı 189 / 315 bin ton (National Sunflower Association, 2025/26); Türkiye pirinci 580 / 790 bin ton (USDA FAS Ankara, Temmuz 2026). Brezilya ve Hindistan ayçiçek yağı üretimi için güvenilir bir rakam bulunamadı; bu iki oran tahmindir.
+- **Sıcak dalgası:** en yüksek sıcaklıklar ABD 56,7 °C Death Valley, Kaliforniya (WMO); Almanya 41,8 °C Möckern-Drewitz, Saksonya-Anhalt, Haziran 2026 (DWD); Brezilya 44,8 °C Araçuaí, Minas Gerais, Kasım 2023 (INMET); Hindistan 51 °C Phalodi, Rajasthan (IMD); Japonya 41,8 °C Isesaki, Gunma, Ağustos 2025 (JMA). Sıcak dalgalarının çıktığı bölgeler bu kayıtlara göre ağırlıklandırıldı.
+- **Tahmin kalanlar:** diğer afet türlerinin ülke bazında il/eyalet ağırlıkları ve aylık yağışlı gün oranları tek bir resmî tablodan alınamadı; mevsim takvimleri NOAA, IMD, INPE ve JMA'nın verdiği dönemlere uyar, ağırlıklar oyun içi tahmindir.
+
 ## Yasalar, ülke kimliği ve bekleyen kararlar
 
 - **Yasalar (Devlet grubu):** asgari ücret, emeklilik yaşı, sağlık sistemi, çalışma süresi ve çevre yasası; her birinin üç seçeneği vardır. Seçilen seçenek bütçeye ve üretime her gün, istikrara 10 günde bir kalıcı etki eder; hizipler değişikliğe tepki verir. Değiştirmek bir bedel ister ve aynı yasa 20 gün içinde yeniden değiştirilemez.
