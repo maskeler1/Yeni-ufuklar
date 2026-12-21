@@ -1569,6 +1569,7 @@ function render() {
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
   renderSeasons();
   renderMines();
+  renderArmy();
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
   // Duraklat/Devam et düğmesi: etiket + aria duruma göre değişsin.
   const pauseBtn = elements.pauseButton;
@@ -2244,6 +2245,132 @@ function renderInflationCard() {
       "negative",
       (data.centralBank?.printBoost?.(state) ?? 0) > 5,
     );
+  }
+}
+
+// 4. aşama — silah pazarı ve paralı asker paneli. Dinamik içerik yalnız
+// Ordu grubu açıkken çizilir (DOM küçük kalsın).
+function renderArmy() {
+  const data = globalThis.YeniUfuklarData;
+  const army = data.army;
+  if (!army || !state) return;
+  const table = document.getElementById("arms-table");
+  if (!table) return;
+  const i18n = data.i18n;
+  const t = i18n.t;
+  const en = i18n.getLang?.() === "en";
+  const snap = army.snapshot(state);
+  const fmt = (n) =>
+    new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+      maximumFractionDigits: 0,
+    }).format(Math.round(n));
+  const badge = document.getElementById("arms-power");
+  if (badge) {
+    badge.textContent = fmt(snap.equipPower);
+    badge.title = t("army.powerTitle").replace("{p}", fmt(snap.equipPower));
+  }
+  const status = document.getElementById("arms-status");
+  const modelSel = document.getElementById("arms-model");
+  const packSel = document.getElementById("merc-pack");
+  if (typeof activeSideTab === "string" && activeSideTab !== "ordu") {
+    clearEconomyNode(table);
+    clearEconomyNode(modelSel);
+    clearEconomyNode(packSel);
+    if (status) status.textContent = "";
+    return;
+  }
+  const parts = [
+    snap.atWar
+      ? t("army.st.war")
+          .replace("{d}", String(snap.warDays))
+          .replace("{i}", String(snap.warInflation))
+          .replace("{t}", String(Math.round(snap.tradeFactor * 100)))
+      : t("army.st.peace"),
+  ];
+  if (snap.sanctions)
+    parts.push(
+      t("army.st.sanctions")
+        .replace("{c}", snap.sanctions.by.join(", "))
+        .replace("{d}", String(snap.sanctions.left)),
+    );
+  if (snap.mercs.count > 0)
+    parts.push(
+      t("army.st.mercs")
+        .replace("{n}", fmt(snap.mercs.count))
+        .replace("{m}", String(snap.mercs.morale))
+        .replace("{p}", formatMoney(snap.mercs.daily)),
+    );
+  if (snap.upkeep.arms > 0)
+    parts.push(
+      t("army.st.upkeep").replace("{u}", formatMoney(snap.upkeep.arms)),
+    );
+  if (status) status.textContent = parts.join(" ");
+  const sig = [
+    state.day,
+    en,
+    state.countryId,
+    snap.arms.map((m) => `${m.owned}${m.block ?? ""}`).join(","),
+    snap.mercs.count,
+    Math.round(state.money / 10),
+  ].join("|");
+  if (table.dataset.signature === sig) return;
+  table.dataset.signature = sig;
+  const realPrice = (m) =>
+    t("army.unitM").replace(
+      "{v}",
+      new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+        maximumFractionDigits: 1,
+      }).format(m.usdM),
+    );
+  table.innerHTML = `<table class="goods-table arms-table"><thead><tr><th scope="col">${escapeHtml(t("army.col.model"))}</th><th scope="col">${escapeHtml(t("army.col.real"))}</th><th scope="col">${escapeHtml(t("army.col.price"))}</th><th scope="col">${escapeHtml(t("army.col.owned"))}</th></tr></thead><tbody>${snap.arms
+    .map((m) => {
+      const tag = m.block
+        ? ` · ${t(`army.block.${m.block}`)}`
+        : m.domestic
+          ? ` · ${t("army.domestic")}`
+          : "";
+      return `<tr${m.block ? ' class="mine-depleted"' : ""}><th scope="row" title="${escapeHtml(`${m.maker} · ${m.ref}`)}">${m.icon} ${escapeHtml(m.name)}</th><td>${escapeHtml(realPrice(m))}</td><td title="${escapeHtml(t("army.perUnit").replace("{p}", formatMoney(m.price)).replace("{u}", formatMoney(m.upkeep)))}">${escapeHtml(formatMoney(m.price) + tag)}</td><td>${escapeHtml(fmt(m.owned))}</td></tr>`;
+    })
+    .join("")}</tbody></table>`;
+  const prevModel = modelSel?.value;
+  if (modelSel) {
+    modelSel.innerHTML = snap.arms
+      .filter((m) => !m.block)
+      .map(
+        (m) =>
+          `<option value="${escapeHtml(m.id)}">${escapeHtml(
+            t("army.optModel")
+              .replace("{m}", m.name)
+              .replace("{n}", String(m.batch))
+              .replace("{c}", formatMoney(m.batchCost)),
+          )}</option>`,
+      )
+      .join("");
+    if ([...modelSel.options].some((o) => o.value === prevModel))
+      modelSel.value = prevModel;
+  }
+  const prevPack = packSel?.value;
+  if (packSel) {
+    packSel.innerHTML = snap.packs
+      .map(
+        (p) =>
+          `<option value="${escapeHtml(p.id)}">${escapeHtml(
+            t("army.optPack")
+              .replace("{p}", p.name)
+              .replace("{n}", fmt(p.size))
+              .replace("{c}", formatMoney(p.upfront))
+              .replace("{d}", formatMoney(p.daily)),
+          )}</option>`,
+      )
+      .join("");
+    if ([...packSel.options].some((o) => o.value === prevPack))
+      packSel.value = prevPack;
+  }
+  const dismiss = document.getElementById("merc-dismiss");
+  if (dismiss) dismiss.disabled = state.ended || snap.mercs.count <= 0;
+  for (const id of ["arms-buy", "merc-hire"]) {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = Boolean(state.ended);
   }
 }
 

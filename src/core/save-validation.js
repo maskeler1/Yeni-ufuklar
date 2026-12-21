@@ -393,6 +393,7 @@
     "seasons",
     // 3. aşama: maden yatakları ve sondaj
     "mines",
+    "army",
   ]);
   const RIVAL_KEYS = new Set([
     "id",

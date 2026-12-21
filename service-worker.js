@@ -42,6 +42,7 @@ const APP_ASSETS = [
   "./src/core/goods.js",
   "./src/core/seasons.js",
   "./src/core/mines.js",
+  "./src/core/army.js",
   "./src/core/ai-goals.js",
   "./src/core/news.js",
   "./src/core/save-validation.js",

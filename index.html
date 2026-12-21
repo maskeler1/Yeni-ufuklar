@@ -35,6 +35,7 @@
     <script src="src/core/goods.js" defer></script>
     <script src="src/core/seasons.js" defer></script>
     <script src="src/core/mines.js" defer></script>
+    <script src="src/core/army.js" defer></script>
     <script src="src/core/ai-goals.js" defer></script>
     <script src="src/core/news.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
@@ -776,6 +777,14 @@
             </form>
             <p class="mil-note" id="mil-note" aria-live="polite"></p>
           </section>
+          <section role="tabpanel" class="panel arms-panel" data-group="ordu" id="arms-panel" aria-labelledby="arms-title">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="army.label">SİLAH PAZARI · PARALI ASKER</p><h2 id="arms-title" data-i18n="army.title">Silah ve paralı asker</h2></div><span class="event-count" id="arms-power">0</span></div>
+            <p class="bank-note" id="arms-status" aria-live="polite"></p>
+            <div class="goods-table-wrap" id="arms-table"></div>
+            <div class="bank-row"><select id="arms-model" aria-label="Silah modeli" data-i18n-attr="aria-label:army.modelAria"></select><button type="button" class="small-action" id="arms-buy" data-i18n="army.buy">Satın al</button></div>
+            <div class="bank-row"><select id="merc-pack" aria-label="Paralı asker paketi" data-i18n-attr="aria-label:army.packAria"></select><button type="button" class="small-action" id="merc-hire" data-i18n="army.hire">Kirala</button><button type="button" class="small-action" id="merc-dismiss" data-i18n="army.dismiss">Sözleşmeyi bitir</button></div>
+            <p class="bank-note" data-i18n="army.note">Fiyatlar gerçek sözleşmelerden (1 milyon $ = 2 birim). Paralı asker hemen gelir ama günlük ücreti yüksektir; ücret ödenmezse ya da moral düşerse kaçar.</p>
+          </section>
           <section role="tabpanel" class="panel war-panel" data-group="ordu" id="war-panel" aria-labelledby="war-panel-label">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="war.panelLabel">SAVAŞ CEPHESİ</p><h2 id="war-panel-label" data-i18n="war.title">Savaş durumu</h2></div><span class="leader-icon" aria-hidden="true">⚔</span></div>
             <div class="war-list" id="war-list" aria-live="polite"></div>
@@ -891,7 +900,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.9.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.10.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

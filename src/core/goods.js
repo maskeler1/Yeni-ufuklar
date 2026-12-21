@@ -341,7 +341,11 @@
     let earned = 0;
     let sold = 0;
     const buyers = (state.rivals ?? [])
-      .filter((rival) => !atWarWith(state, rival.id))
+      .filter(
+        (rival) =>
+          !atWarWith(state, rival.id) &&
+          !data.army?.sanctionedBy?.(state, rival.id),
+      )
       .map((rival) => {
         const need = Math.max(
           0,
@@ -368,7 +372,8 @@
       sold += left;
     }
     sold = r2(sold);
-    earned = r2(earned);
+    // Savaşta ve yaptırımda ihracat geliri düşer (4. aşama).
+    earned = r2(earned * num(data.army?.tradeFactor?.(state), 1));
     g.stock[goodId] = r2(Math.max(0, g.stock[goodId] - sold));
     const cap = data.SANITIZE?.MONEY_CAP ?? 10_000_000;
     const before = num(state.money);
