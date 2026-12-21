@@ -6,6 +6,24 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.16.0 — Oyun testi düzeltmeleri:** üst çubukta kırmızı uyarı; çözülmeyen
+  isyanın, boş hazinenin (iflas), 20'nin altındaki istikrarın (ayaklanma) ve
+  çöküşe yakın istikrarın kalan gününü gösterir, tıklanınca çözüm penceresini
+  açar. İsyan kutusu Diplomasi'den Devlet grubuna taşındı, Devlet sekmesi de
+  rozet alır. Olay kararı hazineyi artık 9.999'a kesmiyor. Teknoloji döngüsü
+  kırıldı: teknolojinin bilime katkısı logaritmik, her seviye bir öncekinden
+  pahalı ve araştırma ağacı bitmeden 200 bilim yedekte kalır (Nükleer,
+  Kuantum, Mavi ekonomi alınabilir). Denge: oyuncu temposu doygunlaşır (5.
+  yılda ×7 yerine en çok ×2,4), aynı türden her yeni tesis (ilk 10'dan
+  sonra) %3 pahalı, sanayi büyüdükçe gıda talebi artar, ordusu zayıf
+  oyuncuya komşular daha sık sabotaj ve sınır saldırısı yapar. Para ölçeği
+  silah pazarıyla aynı (1 birim = 500 bin $; Türkiye hazinesi ₺25,6 milyar).
+  Başlangıç ilişkileri ülke çiftine göre; enflasyon ülkeye özgü bir tabana
+  iner. Telefonda göstergeler 2×2 ve sekme şeridi kaydırma ipucu taşır. Olay
+  metinlerinde boşluk ve yazım hataları, haberde ülke kimliği, isyan
+  penceresinde hizip adları düzeltildi. "Hazine …", "Petrol …" gibi durum
+  haberleri en çok 10 günde bir gelir; nüfus yıllık artış hızıyla değişir.
+
 - **0.15.0 — Oyuncunun sabotajı:** diplomasi kartlarında "Sabotaj" düğmesi.
   ¤250 ve 4 günlük hazırlıkla rakibin hazinesine, açık bir madenine,
   fabrikasına ya da savunma sanayisine zarar verilir. Başarı ve yakalanma

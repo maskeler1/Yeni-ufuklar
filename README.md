@@ -189,6 +189,14 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Hasar:** başarılı operasyon rakibin hazinesinin %12'sini götürür (en az ¤30, en çok ¤400). Ayrıca açık bir madeni varsa o maden 10 gün durur; yoksa bir fabrikası, o da yoksa savunma sanayisinden bir tesisi kaybeder.
 - **Sonuçlar:** yakalanan ekip hedefle ilişkiyi 25, diğer ülkelerle 4 düşürür ve istikrarı 2 azaltır. Yakalanmayan başarılı operasyon şüphe uyandırır (−3), başarısız ama fark edilmeyen operasyon −5 ilişkiye mal olur. Düşük ilişki rakibin misilleme eylemlerini (protesto, sabotaj, sınır saldırısı) sıklaştırır.
 
+## Oyun testi düzeltmeleri (0.16.0)
+
+- **Kırmızı uyarı:** üst çubukta, oyunu bitirebilecek bir durum varsa kalan gün yazar: çözülmeyen isyan (7. günde ordu bastırır), boş hazine (7 gün sonra iflas), 20'nin altındaki istikrar (7 gün sonra ayaklanma) ve 15'in altına inen istikrar (sıfırda çöküş). Tıklanınca isyan çözüm penceresi ya da Devlet grubu açılır. İsyan kutusu Devlet grubundadır.
+- **Bilim ve teknoloji:** teknolojinin günlük bilime katkısı ilk 10 seviyeden sonra logaritmiktir; her teknoloji seviyesi 100 + mevcut seviye kadar bilim ister (rakipler için de). Araştırma ağacında alınabilecek konu kaldıkça 200 bilim yedekte tutulur, fazlası teknolojiye döner.
+- **Denge:** oyuncu temposu 1 + 1,4 × gün / (gün + 300) (eskiden 1 + gün/300); aynı türden ayakta olan her tesis ilk 10'dan sonra yatırım fiyatını %3 artırır; sanayi arttıkça gıda talebi kareköküyle büyür; rakibin ordusu oyuncununkini aştıkça sabotaj ve sınır saldırısı olasılığı en çok 3 katına çıkar.
+- **Başlangıç ilişkileri** ülke çiftine göredir (ör. ABD–Japonya 65, ABD–Almanya 60, Türkiye–Hindistan 25); değerler ittifak ve ticaret bağlarına göre seçilmiş oyun varsayımlarıdır, ölçüm değildir. Enflasyon her ülkede %3'e değil, başlangıç değerinin %40'ına (en az %3) doğru yavaşça kayar.
+- **Nüfus** yıllık artış hızıyla değişir (yaklaşık: Türkiye %0,3, ABD %0,5, Almanya %0, Brezilya %0,4, Hindistan %0,9, Japonya −%0,4; 2024 civarı, yuvarlanmış).
+
 ## Veri kaynakları (0.15.0 güncellemesi)
 
 - **Ürünler (üretim / tüketim oranı):** Brezilya buğdayı 5,26 / 13,2 milyon ton (Conab, Kasım 2026); Japonya buğdayı %16 ve bitkisel yağlar %4 kendine yeterlik (MAFF, 2024 mali yılı); ABD ayçiçek yağı 189 / 315 bin ton (National Sunflower Association, 2025/26); Türkiye pirinci 580 / 790 bin ton (USDA FAS Ankara, Temmuz 2026). Brezilya ve Hindistan ayçiçek yağı üretimi için güvenilir bir rakam bulunamadı; bu iki oran tahmindir.
