@@ -173,7 +173,12 @@ const { openGame, report } = require("./harness");
   await clearEvent();
   const techUp = await page.evaluate(() => {
     const techBefore = state.tech;
-    state.science = 99;
+    // 0.16.0: araştırma ağacı bitmeden yedek stok korunur ve her seviye
+    // 100 + mevcut seviye bilim ister; eşiğin hemen altından başlanır.
+    state.science =
+      globalThis.YeniUfuklarData.config.SCIENCE_RESERVE +
+      techLevelCost(state.tech) -
+      1;
     advanceDay();
     return { techBefore, techAfter: state.tech, science: state.science };
   });
