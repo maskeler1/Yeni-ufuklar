@@ -21,8 +21,13 @@
 //     ≈0,15). Türkiye pirinç: FAO 2022 çeltik üretiminden yaklaşık.
 //   Ham petrol — ABD Enerji Bilgi İdaresi (EIA), üretim Ocak 2026; tüketim
 //     2026 (ABD 2023), Wikipedia derlemesi üzerinden.
-//   Ayçiçek yağı — yaklaşık; Türkiye 2025'te ~1,27 milyon ton ithal etti
-//     (UkrAgroConsult). Diğer ülkeler için oranlar tahmindir.
+//   Ayçiçek yağı — USDA FAS, Oilseeds: World Markets and Trade, Kasım 2026
+//     (2026/27): Türkiye üretim 1.077 / tüketim 1.415 bin ton; AB 3.846 /
+//     5.488 (Almanya için); Hindistan tüketimi 3.630, ithalatı 3.850 bin ton
+//     (üretimi çok az). ABD, Brezilya ve Japonya raporda ayrı verilmiyor:
+//     ABD yaklaşık kendine yeterli (NSA: ithalat yok, 23 bin ton ihracat);
+//     Brezilya ve Japonya tahmindir. Brezilya buğday tüketimi USDA Aralık
+//     2026: 12,5 milyon ton (üretim ayrı verilmiyor, oran yaklaşık).
 //
 // Erişim: globalThis.YeniUfuklarData.goods
 (function (global) {
@@ -74,19 +79,19 @@
   const SELF_SUFFICIENCY = {
     turkiye: {
       wheat: 23.5 / 18.8,
-      sunflowerOil: 0.45,
+      sunflowerOil: 1.077 / 1.415,
       crudeOil: 0.118 / 1.107,
       rice: 0.65,
     },
     abd: {
       wheat: 41.7 / 30.1,
-      sunflowerOil: 0.6,
+      sunflowerOil: 1,
       crudeOil: 13.246 / 20.25,
       rice: 5 / 4.7,
     },
     almanya: {
       wheat: 133.8 / 115.3,
-      sunflowerOil: 0.4,
+      sunflowerOil: 3.846 / 5.488,
       crudeOil: 0.032 / 2.062,
       rice: 0,
     },
@@ -104,7 +109,7 @@
     },
     hindistan: {
       wheat: 122.1 / 111.5,
-      sunflowerOil: 0.1,
+      sunflowerOil: 0.05,
       crudeOil: 0.564 / 5.271,
       rice: 144 / 125,
     },

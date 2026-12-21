@@ -5,6 +5,8 @@
   const randomEvents = [
     {
       title: { tr: "Kuraklık tehdidi", en: "Drought threat" },
+      // 2. aşama: yalnız yaz ve sonbaharda çıkar.
+      seasons: ["yaz", "sonbahar"],
       description: {
         tr: "Yağışlar azaldı; tarım bölgeleri sezon sonunda zorlanabilir.",
         en: "Rainfall has dropped; farming regions may struggle by season's end.",
@@ -170,6 +172,8 @@
     },
     {
       title: { tr: "Doğal afet", en: "Natural disaster" },
+      // Fırtına: kış, ilkbahar ve sonbahar.
+      seasons: ["kis", "ilkbahar", "sonbahar"],
       description: {
         tr: "Kuzey bölgelerinde şiddetli fırtına hasara yol açtı.",
         en: "A violent storm has caused damage in the northern regions.",

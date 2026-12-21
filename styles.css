@@ -3334,3 +3334,18 @@ h1 {
 .market-row .market-name { color: var(--muted); }
 .market-row strong { text-align: right; }
 .market-row .market-change { text-align: right; font-size: 12px; }
+
+/* 2. aşama — takvim ve mevsim kartı */
+.date-block { flex-wrap: wrap; row-gap: 0; }
+.calendar-date { flex-basis: 100%; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.calendar-date:empty { display: none; }
+.season-card { margin-top: 12px; }
+.season-card .panel-heading { margin-bottom: 8px; }
+.season-icon { font-size: 22px; line-height: 1; color: var(--gold-text); }
+.season-wind { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.season-risks { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; margin: 0; font-size: 12px; }
+.season-risks dt { color: var(--muted); }
+.season-risks dd { margin: 0; color: var(--text); font-weight: 600; text-align: right; }
+.season-risks .season-risk--2 { color: var(--amber); }
+.season-risks .season-risk--3,
+.season-risks .season-risk--4 { color: var(--red); }

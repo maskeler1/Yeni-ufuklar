@@ -1567,6 +1567,7 @@ function render() {
   const rates = ratesFor(state);
   elements.day.textContent = String(state.day).padStart(2, "0");
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
+  renderSeasons();
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
   // Duraklat/Devam et düğmesi: etiket + aria duruma göre değişsin.
   const pauseBtn = elements.pauseButton;
@@ -2488,4 +2489,55 @@ function renderMarkets() {
     })
     .join("");
   if (list.innerHTML !== html) list.innerHTML = html;
+}
+
+// 2. aşama — takvim, mevsim, rüzgar ve risk kartı. Gün değişmedikçe
+// yeniden çizilmez.
+const SEASON_RISK_KEYS = [
+  "",
+  "season.risk1",
+  "season.risk2",
+  "season.risk3",
+  "season.risk4",
+];
+function renderSeasons() {
+  const seasons = globalThis.YeniUfuklarData.seasons;
+  if (!seasons || !state) return;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const t = i18n.t;
+  const lang = i18n.getLang?.() === "en" ? "en" : "tr";
+  const snap = seasons.snapshot(state);
+  if (!snap) return;
+  const dateEl = document.getElementById("calendar-date");
+  if (dateEl) dateEl.textContent = snap.short;
+  const panel = document.getElementById("season-panel");
+  if (!panel) return;
+  const sig = [state.day, lang, state.countryId, snap.wind?.id].join("|");
+  if (panel.dataset.signature === sig) return;
+  panel.dataset.signature = sig;
+  const seasonName = seasons.pick(snap.season.name, lang);
+  document.getElementById("season-label").textContent =
+    `${t("season.label")} · ${seasonName.toLocaleUpperCase(lang === "en" ? "en" : "tr")}`;
+  document.getElementById("season-title").textContent = snap.date;
+  document.getElementById("season-icon").textContent = snap.season.icon;
+  const wind = snap.wind;
+  document.getElementById("season-wind").textContent = wind
+    ? `${t("season.wind")}: ${seasons.pick(wind.name, lang)} (${seasons.pick(wind.dir, lang)}). ${seasons.pick(wind.effect, lang)}`
+    : "";
+  const rows = snap.risks.map((r) => [
+    seasons.labelOf(state.countryId, r.type, lang),
+    t(SEASON_RISK_KEYS[r.level] || "season.risk1"),
+    `season-risk--${r.level}`,
+  ]);
+  rows.push([
+    t("season.dryDays"),
+    snap.rain ? t("season.rainToday") : String(snap.dryDays),
+    "",
+  ]);
+  document.getElementById("season-risks").innerHTML = rows
+    .map(
+      ([k, v, cls]) =>
+        `<dt>${escapeHtml(k)}</dt><dd${cls ? ` class="${cls}"` : ""}>${escapeHtml(v)}</dd>`,
+    )
+    .join("");
 }

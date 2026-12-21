@@ -145,6 +145,23 @@ const OUT = path.join(__dirname, "../../screenshots");
       /%/.test(bank.inflation || ""),
     JSON.stringify(bank),
   );
+  // 2. aşama: takvim ve mevsim kartı.
+  const season = await page.evaluate(() => ({
+    date: document.getElementById("calendar-date")?.textContent || "",
+    label: document.getElementById("season-label")?.textContent || "",
+    title: document.getElementById("season-title")?.textContent || "",
+    wind: document.getElementById("season-wind")?.textContent || "",
+    risks: document.querySelectorAll("#season-risks dt").length,
+  }));
+  add(
+    "Takvim ve mevsim kartı dolu",
+    /Tem/.test(season.date) &&
+      /YAZ/.test(season.label) &&
+      /Temmuz, 1\. yıl/.test(season.title) &&
+      /Rüzgar:/.test(season.wind) &&
+      season.risks >= 2,
+    JSON.stringify(season),
+  );
   await page.evaluate(() => window.scrollTo(0, 0));
   await openGroup("devlet");
   await shot("masaustu-03-devlet");
