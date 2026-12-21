@@ -2952,6 +2952,8 @@ function setSideTab(tab, options = {}) {
   if (state && typeof renderArmy === "function") renderArmy();
   if (state && typeof renderSociety === "function") renderSociety();
   if (state && typeof renderAdvisor === "function") renderAdvisor();
+  // Yıl sonu karnesi Ulusal karnesi panelinde, yalnız Kayıtlar açıkken.
+  if (state && typeof renderAchievements === "function") renderAchievements();
 
   if (persist) writeSavedPanelGroup(next);
 }
