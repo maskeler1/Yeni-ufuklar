@@ -366,6 +366,75 @@ const { openGame, report } = require("./harness");
     JSON.stringify(longRun),
   );
 
+  // ---- 9b Oyuncunun sabotajı (UI + gün sonu çözümü) ----
+  const sab = await page.evaluate(() => {
+    const esp = globalThis.YeniUfuklarData.espionage;
+    state.ended = false;
+    state.money = 5000;
+    state.stability = 70;
+    state.sabotage = { ops: [], last: {}, stats: {} };
+    render();
+    const target = state.rivals[0];
+    const btn = document.querySelector(
+      `[data-diplomacy="${target.id}"][data-action="sabotage"]`,
+    );
+    const visible = Boolean(btn) && !btn.disabled;
+    const title = btn?.title || "";
+    btn?.click();
+    const pending =
+      document.getElementById("spy-pending")?.textContent.trim() || "";
+    const money = state.money;
+    const ops = state.sabotage.ops.length;
+    const disabledAfter = document.querySelector(
+      `[data-diplomacy="${target.id}"][data-action="sabotage"]`,
+    )?.disabled;
+    // Gün sonu çözümü: başarılı, yakalanmadı.
+    const orig = esp.resolveSabotage;
+    const seqVals = [0.01, 0.99, 0];
+    let i = 0;
+    let captured = [];
+    esp.resolveSabotage = (st) => {
+      const out = orig(st, () => seqVals[i++] ?? 0.5);
+      captured = captured.concat(out);
+      return out;
+    };
+    try {
+      for (let d = 0; d < esp.SAB_DURATION && !state.ended; d++) advanceDay();
+    } finally {
+      esp.resolveSabotage = orig;
+    }
+    render();
+    const feed = document.body.textContent;
+    return {
+      visible,
+      title,
+      pending,
+      money,
+      ops,
+      disabledAfter,
+      resolved: captured.length,
+      success: captured[0]?.success,
+      lostMoney: captured[0]?.damage?.loss > 0,
+      left: state.sabotage.ops.length,
+      inFeed: /Sabotaj başarılı/.test(feed),
+    };
+  });
+  add(
+    "Sabotaj UI ile başlıyor (bedel, bekleyen kayıt, düğme kilitlenir)",
+    sab.visible &&
+      /başarı %\d+/.test(sab.title) &&
+      sab.money === 5000 - 250 &&
+      sab.ops === 1 &&
+      /Sabotaj:/.test(sab.pending) &&
+      sab.disabledAfter === true,
+    JSON.stringify(sab),
+  );
+  add(
+    "Sabotaj gün sonunda sonuçlanır ve rakip zarar görür",
+    sab.resolved === 1 && sab.success && sab.lostMoney && sab.left === 0,
+    JSON.stringify(sab),
+  );
+
   // ---- 10 Konsol ----
   add(
     "Konsol hatası yok",

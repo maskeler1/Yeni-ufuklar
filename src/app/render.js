@@ -282,6 +282,20 @@ function dipGate(dip, countryId, action) {
   return check.ok;
 }
 
+// Sabotaj düğmesinin açıklaması: bedel, süre, başarı ve yakalanma ihtimali;
+// bekleme süresi varsa onu söyler.
+function sabotageTitle(esp, countryId) {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const wait = esp.sabotageCooldown(state, countryId);
+  if (wait > 0) return t("sab.errCooldown").replace("{d}", String(wait));
+  const c = esp.sabotageChances(state, countryId);
+  return t("sab.costTitle")
+    .replace("{c}", String(esp.SAB_COST))
+    .replace("{d}", String(esp.SAB_DURATION))
+    .replace("{s}", String(Math.round(c.success * 100)))
+    .replace("{k}", String(Math.round(c.caught * 100)));
+}
+
 function renderDiplomacy() {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const esp = globalThis.YeniUfuklarData.espionage;
@@ -296,17 +310,24 @@ function renderDiplomacy() {
     }
     if (elements.spyPending) {
       const ops = Array.isArray(state?.spyOps) ? state.spyOps : [];
-      elements.spyPending.textContent = ops.length
-        ? ops
-            .map((op) =>
-              t("spy.pendingItem")
-                .replace(
-                  "{n}",
-                  countryById(op.targetId)?.shortName ?? op.targetId,
-                )
-                .replace("{d}", String(op.returnDay)),
-            )
-            .join(" · ")
+      const sabOps = Array.isArray(state?.sabotage?.ops)
+        ? state.sabotage.ops
+        : [];
+      const nameOf = (id) => countryById(id)?.shortName ?? id;
+      const items = [
+        ...ops.map((op) =>
+          t("spy.pendingItem")
+            .replace("{n}", nameOf(op.targetId))
+            .replace("{d}", String(op.returnDay)),
+        ),
+        ...sabOps.map((op) =>
+          t("sab.pendingItem")
+            .replace("{n}", nameOf(op.targetId))
+            .replace("{d}", String(op.dueDay)),
+        ),
+      ];
+      elements.spyPending.textContent = items.length
+        ? items.join(" · ")
         : t("spy.pendingNone");
     }
   };
@@ -382,6 +403,7 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(t("dip.sanctionTitle"))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < 150 || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(t("dip.normTitle"))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sabotage" ${esp.canSabotage(state, country.id) ? "" : "disabled"} title="${escapeHtml(sabotageTitle(esp, country.id))}">🧨 ${escapeHtml(t("sab.send"))}</button>
         <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (${escapeHtml(formatMoney(war.ATTACK_COST.money))})">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
         <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>
       </div>

@@ -25,10 +25,23 @@
 //   Türkiye sel ve çığ — AFAD 2019 doğa kaynaklı olay istatistikleri: sel
 //     en çok Samsun, Trabzon, Afyonkarahisar, Zonguldak, Aksaray; çığ
 //     Kahramanmaraş, Tunceli, Artvin, Erzurum, Van, Hakkâri.
-//   Diğer ülkeler — ay ve bölgeler bilinen iklim takvimine göre yaklaşıktır
-//     (ABD kasırga mevsimi haziran-kasım, Hindistan musonu haziran-eylül,
-//     Brezilya'da yangınlar kurak mevsimde, Japonya'da tayfun yaz sonu).
-//   Yağışlı gün oranları oyun için yaklaşık değerlerdir.
+//   En yüksek sıcaklıklar (sıcak dalgası ölçüsü ve yerleri):
+//     ABD 56,7 °C Furnace Creek, Death Valley (Kaliforniya), 1913 — WMO
+//     dünya rekoru. Almanya 41,8 °C Möckern-Drewitz (Saksonya-Anhalt),
+//     Haziran 2026, DWD onayı (önceki 41,2 °C Kuzey Ren-Vestfalya, 2019).
+//     Brezilya 44,8 °C Araçuaí (Minas Gerais), Kasım 2023 — INMET.
+//     Hindistan 51 °C Phalodi (Rajasthan), Mayıs 2016 — IMD. Japonya
+//     41,8 °C Isesaki (Gunma), 5 Ağustos 2025; ardından Shizuoka, Saitama,
+//     Hyogo, Gifu, Tochigi, Kochi — JMA (nippon.com derlemesi).
+//   Diğer ülkelerin olay ayları ve bölgeleri bilinen iklim takvimine göre
+//     verildi (NOAA: kasırga mevsimi 1 Haziran-30 Kasım, en yoğun ağustos-
+//     ekim; hortum en çok mayısta. IMD: güneybatı musonu haziran-eylül,
+//     siklonlar mayıs ve ekim-aralıkta. INPE: Amazon yangınları ağustos-
+//     eylülde. JMA: tayfun en çok ağustos-eylülde). Bu ay ve bölge
+//     ağırlıkları tek bir resmî tablodan alınmadı; kaynak bulunamayan
+//     ağırlıklar oyun içi tahmindir.
+//   Yağışlı gün oranları oyun için yaklaşık değerlerdir; ülke bazında aylık
+//     yağışlı gün tablosu bulunamadı.
 //
 // Erişim: globalThis.YeniUfuklarData.seasons
 (function (global) {
@@ -780,7 +793,7 @@
       ],
     },
     abd: {
-      maxTemp: 53,
+      maxTemp: 56.7,
       orman: {
         months: [6, 7, 8, 9, 10, 11],
         peak: [8, 9],
@@ -799,10 +812,10 @@
         months: [6, 7, 8, 9],
         peak: [7],
         places: [
+          ["Kaliforniya", 5],
           ["Arizona", 5],
           ["Teksas", 4],
           ["Nevada", 3],
-          ["Kaliforniya", 3],
           ["Oklahoma", 1],
           ["Louisiana", 1],
         ],
@@ -905,7 +918,7 @@
       ],
     },
     almanya: {
-      maxTemp: 41,
+      maxTemp: 41.8,
       orman: {
         months: [4, 5, 6, 7, 8, 9],
         peak: [7, 8],
@@ -921,10 +934,12 @@
         months: [6, 7, 8],
         peak: [7],
         places: [
+          ["Saksonya-Anhalt", 3],
+          ["Brandenburg", 3],
+          ["Kuzey Ren-Vestfalya", 3],
           ["Baden-Württemberg", 3],
           ["Renanya-Palatina", 2],
           ["Bavyera", 2],
-          ["Hessen", 2],
           ["Saksonya", 2],
           ["Berlin", 2],
         ],
@@ -1007,8 +1022,10 @@
         ],
       },
       sicak: {
-        months: [12, 1, 2, 3, 9, 10],
+        months: [12, 1, 2, 3, 9, 10, 11],
+        peak: [11],
         places: [
+          ["Minas Gerais", 4],
           ["São Paulo", 3],
           ["Rio de Janeiro", 3],
           ["Mato Grosso do Sul", 2],
@@ -1196,13 +1213,14 @@
         months: [7, 8],
         peak: [8],
         places: [
+          ["Gunma", 5],
           ["Saitama", 4],
-          ["Tokyo", 4],
-          ["Gunma", 3],
+          ["Shizuoka", 4],
           ["Gifu", 3],
-          ["Shizuoka", 3],
-          ["Kyoto", 2],
-          ["Osaka", 2],
+          ["Tochigi", 2],
+          ["Hyogo", 2],
+          ["Tokyo", 2],
+          ["Kochi", 1],
         ],
       },
       kar: {

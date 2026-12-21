@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.15.0 — Oyuncunun sabotajı:** diplomasi kartlarında "Sabotaj" düğmesi.
+  ¤250 ve 4 günlük hazırlıkla rakibin hazinesine, açık bir madenine,
+  fabrikasına ya da savunma sanayisine zarar verilir. Başarı ve yakalanma
+  ihtimali teknolojiye, taze casus raporuna ve savaş hâline bağlıdır;
+  yakalanan ekip ilişkiyi bozar, dünyada skandal çıkarır, istikrarı düşürür.
+  Aynı sürümde Türkiye dışındaki veriler resmî kaynaklarla güncellendi:
+  Brezilya buğdayı (Conab, Kasım 2026), Japonya buğdayı ve yağları (MAFF
+  2024), ABD ayçiçek yağı (NSA 2025/26), Türkiye pirinci (USDA FAS Temmuz
+  2026); ABD, Almanya, Brezilya ve Japonya için en yüksek sıcaklık ve en
+  sıcak bölgeler (WMO, DWD, INMET, JMA). Kaynak bulunamayan değerler kod
+  açıklamasında belirtildi.
 - **0.14.0 — Telefonda ülke kartı:** dar ekranda (≤700 px) ülke bilgi kartı
   haritanın üstüne açılmaz, haritanın altına yerleşir ve üç sütunlu gösterilir;
   harita ve seçilen ülke açık kalır. Geniş ekranda kart haritanın içinde kalır.
