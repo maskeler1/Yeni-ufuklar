@@ -3357,3 +3357,5 @@ h1 {
 .stage > .mines-panel { grid-column: 1 / -1; }
 .mines-table tr.mine-open th, .mines-table tr.mine-open td:last-child { color: var(--gold-text); }
 .mines-table tr.mine-depleted { opacity: .55; }
+.arms-table tr.arms-blocked { opacity: .55; }
+.arms-table th small { display: block; color: var(--muted); font-size: 10px; }

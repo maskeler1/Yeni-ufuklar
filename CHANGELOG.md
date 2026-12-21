@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.10.0 — 4. aşama, savaş ve ordu:** Ordu grubunda "Silah ve paralı
+  asker" paneli. Gerçek modeller gerçek sözleşme fiyatlarıyla (Leopard 2A8,
+  K2 Black Panther, Boxer 8x8, F-16 Block 70, F-35A, Bayraktar TB2; 1 milyon $
+  = 2 birim); alınan teçhizat savaş gücüne sayılır, günlük bakım gideri
+  yazar, savaşta aşınır. Paralı asker: hemen gelir, peşin ucuz, günlük ücreti
+  yüksek; ödenmezse ya da moral düşerse kaçar. Savaşta enflasyon artar, kur
+  zayıflar, ihracat geliri düşer; altın ve gümüş yükselir. İlişkisi kötü
+  ülkeler protesto, sabotaj ve sınır saldırısı yapar; rakipler de silah alır.
+  Olay zincirleri: uzun saldırı savaşında yaptırım, savaş yorgunluğu
+  protestoları, barış görüşmesi önerisi, barıştan sonra esir değişimi ve
+  teçhizat kaybı.
 - **0.9.0 — 3. aşama, madenler ve sondaj:** altı oynanabilir ülkede 86 gerçek
   maden yatağı (altın, gümüş, bakır, demir, bor, krom, lityum, kömür, petrol,
   doğalgaz) haritada nokta olarak ve Harita grubundaki "Maden yatakları"

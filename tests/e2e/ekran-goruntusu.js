@@ -212,6 +212,49 @@ const OUT = path.join(__dirname, "../../screenshots");
   await shot("masaustu-04-kayitlar");
   await openGroup("diplomasi");
   await shot("masaustu-05-diplomasi");
+  // 4. aşama: silah pazarı, paralı asker ve savaş ekonomisi (Ordu grubu).
+  await page.evaluate(() => {
+    const army = globalThis.YeniUfuklarData.army;
+    const war = globalThis.YeniUfuklarData.war;
+    army.buy(state, "k2", 1);
+    army.buy(state, "tb2", 2);
+    army.hireMercs(state, "tabur");
+    war.declareWar(state, "japonya", Math.random, state.day, {
+      approved: true,
+    });
+    for (let i = 0; i < 16; i += 1) {
+      state.day += 1;
+      war.tickWar(state, Math.random, state.day);
+      army.tickDaily(state);
+    }
+    render();
+  });
+  await openGroup("ordu");
+  await page.evaluate(() =>
+    document.getElementById("arms-panel")?.scrollIntoView({ block: "start" }),
+  );
+  await shot("masaustu-09-ordu");
+  const arms = await page.evaluate(() => ({
+    rows: document.querySelectorAll("#arms-table tbody tr").length,
+    blocked: document.querySelectorAll("#arms-table tbody tr.arms-blocked")
+      .length,
+    models: document.querySelectorAll("#arms-model option").length,
+    packs: document.querySelectorAll("#merc-pack option").length,
+    status: document.getElementById("arms-status")?.textContent || "",
+    power: document.getElementById("arms-power")?.textContent || "",
+  }));
+  add(
+    "Silah pazarı, paralı asker ve savaş ekonomisi görünüyor",
+    arms.rows === 6 &&
+      arms.blocked >= 1 &&
+      arms.models >= 3 &&
+      arms.packs === 3 &&
+      /Savaşın/.test(arms.status) &&
+      /Paralı asker/.test(arms.status) &&
+      /Yaptırım/.test(arms.status) &&
+      arms.power !== "0",
+    JSON.stringify(arms),
+  );
 
   const ui = await page.evaluate(() => {
     const tab = document.getElementById("tab-devlet");

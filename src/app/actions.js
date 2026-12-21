@@ -46,6 +46,8 @@ function startGame() {
     seasons: null,
     // 3. aşama — maden yatakları ve sondaj
     mines: null,
+    // 4. aşama — silah pazarı, paralı asker, yaptırım ve olay zincirleri
+    army: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -126,6 +128,7 @@ function startGame() {
   globalThis.YeniUfuklarData.goods?.normalizeState(state);
   globalThis.YeniUfuklarData.seasons?.normalizeState(state);
   globalThis.YeniUfuklarData.mines?.normalizeState(state);
+  globalThis.YeniUfuklarData.army?.normalizeState(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -286,9 +289,12 @@ function advanceDay() {
     globalThis.YeniUfuklarData.resourceTrade?.settle?.(state);
   if (resourceSettle && resourceSettle.money > 0) {
     const beforeExport = state.money;
+    // 4. aşama: savaşta ve yaptırımda ihracat geliri düşer.
+    const tradeFactor =
+      globalThis.YeniUfuklarData.army?.tradeFactor?.(state) ?? 1;
     state.money = Math.min(
       globalThis.YeniUfuklarData.SANITIZE.MONEY_CAP,
-      state.money + resourceSettle.money,
+      state.money + resourceSettle.money * tradeFactor,
     );
     bank?.record(state, "ticaret", state.money - beforeExport);
     if (!state.resourceExportNoted) {
@@ -495,6 +501,10 @@ function advanceDay() {
 
   // 3. aşama — madenler: sondaj sonucu, günlük üretim ve maden olayları.
   advanceMines();
+
+  // 4. aşama — teçhizat bakımı, paralı asker ücreti, savaş ekonomisi,
+  // düşman eylemleri ve olay zincirleri.
+  advanceArmy();
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
@@ -2121,6 +2131,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.seasons?.normalizeState(state);
   // 3. aşama — maden kaydı yoksa kurulur (hiçbir yatak işletmede değil).
   globalThis.YeniUfuklarData.mines?.normalizeState(state);
+  // 4. aşama — ordu kaydı yoksa kurulur (silah ve paralı asker yok).
+  globalThis.YeniUfuklarData.army?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -2907,6 +2919,7 @@ function setSideTab(tab, options = {}) {
     renderMarkets();
   }
   if (state && typeof renderMines === "function") renderMines();
+  if (state && typeof renderArmy === "function") renderArmy();
 
   if (persist) writeSavedPanelGroup(next);
 }
@@ -3642,4 +3655,174 @@ document.getElementById("mine-drill")?.addEventListener("click", () => {
 });
 document
   .getElementById("mine-tier")
+  ?.addEventListener("change", () => render());
+
+// 4. aşama — ordu günlük adımı: bakım, paralı asker, savaş ekonomisi,
+// düşman eylemleri ve olay zincirleri.
+function advanceArmy() {
+  const data = globalThis.YeniUfuklarData;
+  const army = data.army;
+  if (!army || !state) return;
+  const res = army.tickDaily(state);
+  if (!res) return;
+  const t = data.i18n.t;
+  const fill = (text, values) =>
+    Object.entries(values).reduce(
+      (out, [k, v]) => out.replaceAll(`{${k}}`, String(v)),
+      text,
+    );
+  const fmtInt = (n) =>
+    new Intl.NumberFormat(data.i18n.getLang?.() === "en" ? "en-US" : "tr-TR", {
+      maximumFractionDigits: 0,
+    }).format(Math.round(n));
+  const ICON = {
+    desert: "🏃",
+    protest: "📣",
+    worldProtest: "📣",
+    foiled: "🕵",
+    sabotage: "💥",
+    sabotageMine: "💥",
+    attack: "⚔",
+    sanctions: "⛔",
+    sanctionsEnd: "✓",
+    talks: "🕊",
+    weary: "📣",
+    losses: "⚔",
+    pow: "🕊",
+  };
+  const TYPE = {
+    desert: "savas",
+    protest: "diplomasi",
+    worldProtest: "diplomasi",
+    foiled: "savas",
+    sabotage: "savas",
+    sabotageMine: "savas",
+    attack: "savas",
+    sanctions: "diplomasi",
+    sanctionsEnd: "diplomasi",
+    talks: "diplomasi",
+    weary: "isyan",
+    losses: "savas",
+    pow: "savas",
+  };
+  for (const ev of res.events) {
+    const values = {
+      c: Array.isArray(ev.by) ? ev.by.join(", ") : (ev.name ?? ""),
+      n: fmtInt(ev.n ?? ev.lost ?? 0),
+      m: formatMoney(ev.loss ?? 0),
+      p: ev.place ?? "",
+      d: ev.days ?? 0,
+      h: ev.hit ?? 0,
+      l: [
+        ...(ev.arms ?? []).map((x) => `${x.name} ${fmtInt(x.n)}`),
+        ...(ev.mercs
+          ? [fill(t("army.ev.lossesMercs"), { n: fmtInt(ev.mercs) })]
+          : []),
+      ].join(", "),
+    };
+    const detailKey =
+      ev.kind === "desert" && ev.unpaid
+        ? "army.ev.desertUnpaidDetail"
+        : `army.ev.${ev.kind}Detail`;
+    const title = fill(t(`army.ev.${ev.kind}Title`), values);
+    addEvent(
+      ICON[ev.kind] ?? "⚔",
+      title,
+      fill(t(detailKey), values),
+      TYPE[ev.kind] ?? "savas",
+    );
+    if (["attack", "sanctions", "talks", "desert"].includes(ev.kind))
+      showToast(title, ev.kind !== "talks");
+  }
+}
+
+document.getElementById("arms-buy")?.addEventListener("click", () => {
+  const data = globalThis.YeniUfuklarData;
+  const army = data.army;
+  if (!army || !state || state.ended) return;
+  const id = document.getElementById("arms-model")?.value;
+  const result = army.buy(state, id, 1);
+  if (!result.ok) {
+    if (result.error === "money")
+      return economyToast(
+        "army.noMoney",
+        { m: formatMoney(result.cost) },
+        true,
+      );
+    if (["restricted", "war", "sanction"].includes(result.error))
+      return economyToast(`army.blocked.${result.error}`, {}, true);
+    return;
+  }
+  const t = data.i18n.t;
+  const upkeep =
+    army.priceOf(state, result.model) * army.UPKEEP_RATE * result.n;
+  addEvent(
+    result.model.icon,
+    t("army.boughtTitle")
+      .replace("{n}", String(result.n))
+      .replace("{m}", result.model.name),
+    t("army.boughtDetail")
+      .replace("{c}", formatMoney(result.cost))
+      .replace(
+        "{p}",
+        new Intl.NumberFormat("tr-TR").format(Math.round(result.power)),
+      )
+      .replace("{u}", formatMoney(upkeep)),
+    "savas",
+  );
+  playSfx("click");
+  render();
+  persistGame(false);
+});
+
+document.getElementById("merc-hire")?.addEventListener("click", () => {
+  const data = globalThis.YeniUfuklarData;
+  const army = data.army;
+  if (!army || !state || state.ended) return;
+  const id = document.getElementById("merc-pack")?.value;
+  const result = army.hireMercs(state, id);
+  if (!result.ok) {
+    if (result.error === "money")
+      return economyToast(
+        "army.noMoney",
+        { m: formatMoney(result.cost) },
+        true,
+      );
+    if (result.error === "max") return economyToast("army.mercMax", {}, true);
+    return;
+  }
+  const t = data.i18n.t;
+  const fmt = (n) => new Intl.NumberFormat("tr-TR").format(Math.round(n));
+  addEvent(
+    "🪖",
+    t("army.hiredTitle").replace("{n}", fmt(result.pack.size)),
+    t("army.hiredDetail")
+      .replace("{c}", formatMoney(result.cost))
+      .replace("{t}", fmt(result.count))
+      .replace("{d}", formatMoney(result.daily)),
+    "savas",
+  );
+  render();
+  persistGame(false);
+});
+
+document.getElementById("merc-dismiss")?.addEventListener("click", () => {
+  const data = globalThis.YeniUfuklarData;
+  const army = data.army;
+  if (!army || !state || state.ended) return;
+  const result = army.dismissMercs(state);
+  if (!result.ok) return economyToast("army.noMercs", {}, true);
+  addEvent(
+    "🪖",
+    data.i18n.t("army.dismissedTitle"),
+    data.i18n
+      .t("army.dismissedDetail")
+      .replace("{n}", new Intl.NumberFormat("tr-TR").format(result.count)),
+    "savas",
+  );
+  render();
+  persistGame(false);
+});
+document
+  .getElementById("arms-model")
   ?.addEventListener("change", () => render());

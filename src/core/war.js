@@ -160,13 +160,18 @@
     if (isPlayer) {
       const mil = data.worldMil?.ensure?.(state);
       if (mil) {
+        // 4. aşama: paralı askerler karaya, alınan teçhizat ayrı güç olarak
+        // eklenir.
+        const army = data.army;
+        const mercs = Number(state.army?.mercs?.count) || 0;
         return {
-          ground: mil.ground,
+          ground: mil.ground + mercs * (army?.MERC_QUALITY ?? 1),
           air: mil.air,
           navy: mil.navy,
           active: mil.active,
           tech: mil.techLevel,
           morale: mil.morale,
+          equip: Number(army?.equipPower?.(state)) || 0,
           isPlayer: true,
           iso,
         };
@@ -208,7 +213,9 @@
   function sidePower(side) {
     if (!side) return 0;
     // Personel + envanter ağırlığı, teknoloji ve hazır olma çarpanı.
-    const branch = side.ground * 1 + side.air * 3.2 + side.navy * 3.8;
+    // 4. aşama: alınan teçhizat (tank, uçak, SİHA) asker eşdeğeri eklenir.
+    const branch =
+      side.ground * 1 + side.air * 3.2 + side.navy * 3.8 + (side.equip || 0);
     return (
       branch *
       (0.6 + (side.tech || 0) * 0.05) *
@@ -357,6 +364,9 @@
       logistics: WAR_CFG.LOGISTICS_START,
       spent: 0,
       tech: f.tech || 0,
+      // 4. aşama: alınan teçhizatın cepheye sürülen payı.
+      equip: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
+      equipStart: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
       isPlayer: f.isPlayer,
     });
 
@@ -520,6 +530,12 @@
         s.side.air = Math.max(0, s.side.air - aLoss);
         s.side.navy = Math.max(0, s.side.navy - nLoss);
         s.side.casualties = (s.side.casualties || 0) + loss;
+        // Teçhizat da kayıp oranıyla aşınır.
+        if (s.side.equip > 0)
+          s.side.equip = Math.max(
+            0,
+            s.side.equip * (1 - (loss / Math.max(1, forces)) * 0.6),
+          );
         s.side.lastLoss = loss;
 
         // Teslim olanlar esir sayılır (ASKER DEVRALMA YOK — yalnız esir).

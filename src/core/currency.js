@@ -105,7 +105,13 @@
     const base = Number.isFinite(live) ? live : info.inflation;
     // Merkez bankasının bastığı para enflasyona eklenir (1. aşama).
     const printed = Number(data.centralBank?.printBoost?.(state));
-    return base + (Number.isFinite(printed) ? printed : 0);
+    // Savaş ve yaptırım enflasyonu yükseltir (4. aşama).
+    const war = Number(data.army?.warInflation?.(state));
+    return (
+      base +
+      (Number.isFinite(printed) ? printed : 0) +
+      (Number.isFinite(war) ? war : 0)
+    );
   }
 
   function tickDaily(state) {
