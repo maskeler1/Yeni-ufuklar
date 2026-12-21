@@ -1568,6 +1568,7 @@ function render() {
   elements.day.textContent = String(state.day).padStart(2, "0");
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
   renderSeasons();
+  renderMines();
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
   // Duraklat/Devam et düğmesi: etiket + aria duruma göre değişsin.
   const pauseBtn = elements.pauseButton;
@@ -2181,12 +2182,14 @@ const BANK_LABEL_KEYS = {
   yasalar: "bank.src.yasalar",
   ticaret: "bank.src.ticaret",
   ihracat: "bank.src.ihracat",
+  maden: "bank.src.maden",
   basim: "bank.src.basim",
   rezerv: "bank.src.rezerv",
   ordu: "bank.src.ordu",
   savas: "bank.src.savas",
   yatirim: "bank.src.yatirim",
   arastirma: "bank.src.arastirma",
+  sondaj: "bank.src.sondaj",
   ithalat: "bank.src.ithalat",
   enflasyon: "bank.src.enflasyon",
   afet: "bank.src.afet",
@@ -2540,4 +2543,128 @@ function renderSeasons() {
         `<dt>${escapeHtml(k)}</dt><dd${cls ? ` class="${cls}"` : ""}>${escapeHtml(v)}</dd>`,
     )
     .join("");
+}
+
+// 3. aşama — maden haritası (iki SVG yolu) ve maden paneli. Panel yalnız
+// Harita grubu açıkken çizilir.
+function renderMines() {
+  const data = globalThis.YeniUfuklarData;
+  const mines = data.mines;
+  if (!mines || !state) return;
+  mines.ensure(state);
+  const i18n = data.i18n;
+  const t = i18n.t;
+  const lang = i18n.getLang?.() === "en" ? "en" : "tr";
+  const snap = mines.snapshot(state);
+  const dotSig = [
+    state.countryId,
+    snap.sites.map((s) => s.status[0]).join(""),
+  ].join("|");
+  const dots = document.getElementById("mine-dots");
+  if (dots && dots.dataset.signature !== dotSig) {
+    dots.dataset.signature = dotSig;
+    dots.setAttribute(
+      "d",
+      mines.dotsPath(state, (s) => s !== "open"),
+    );
+    document.getElementById("mine-dots-open")?.setAttribute(
+      "d",
+      mines.dotsPath(state, (s) => s === "open"),
+    );
+  }
+  const body = document.getElementById("mines-body");
+  if (!body) return;
+  if (typeof activeSideTab === "string" && activeSideTab !== "harita") {
+    clearEconomyNode(body);
+    clearEconomyNode(document.getElementById("mine-site"));
+    clearEconomyNode(document.getElementById("mine-tier"));
+    return;
+  }
+  const tierSel = document.getElementById("mine-tier");
+  const siteSel = document.getElementById("mine-site");
+  const chosenTier = tierSel?.value || "kesif";
+  const chance =
+    snap.chances.find((c) => c.id === chosenTier) ?? snap.chances[0];
+  document.getElementById("mines-chance").textContent =
+    `%${Math.round(chance.chance * 100)}`;
+  document
+    .getElementById("mines-chance")
+    .setAttribute(
+      "title",
+      t("mines.chanceTitle").replace(
+        "{c}",
+        `%${Math.round(chance.chance * 100)}`,
+      ),
+    );
+  const drill = snap.drill;
+  const status = document.getElementById("mines-status");
+  if (drill) {
+    const site = snap.sites.find((s) => s.id === drill.siteId);
+    const total = Math.max(1, drill.endDay - drill.startDay);
+    const done = Math.min(total, Math.max(0, state.day - drill.startDay));
+    status.textContent = t("mines.drilling")
+      .replace("{p}", site?.place ?? "")
+      .replace("{m}", i18n.pick(mines.MINERALS[site?.mineral]?.name ?? ""))
+      .replace("{a}", String(done))
+      .replace("{b}", String(total));
+  } else {
+    status.textContent = t("mines.next")
+      .replace("{c}", `%${Math.round(snap.chances[0].chance * 100)}`)
+      .replace("{n}", String(snap.streak));
+  }
+  const sig = [
+    state.day,
+    lang,
+    state.countryId,
+    snap.sites.map((s) => `${s.status}${s.stopped}${s.leftPct}`).join(","),
+    drill?.siteId ?? "",
+    Math.round(state.money / 10),
+  ].join("|");
+  if (body.dataset.signature === sig) return;
+  body.dataset.signature = sig;
+  const statusText = (s) => {
+    if (s.drilling) return t("mines.st.drilling");
+    if (s.status === "depleted") return t("mines.st.depleted");
+    if (s.status === "open") {
+      if (s.stopped > 0)
+        return t("mines.st.stopped").replace("{d}", String(s.stopped));
+      return t("mines.st.open")
+        .replace("{m}", formatMoney(s.daily, { signed: true }))
+        .replace("{l}", String(s.leftPct));
+    }
+    return s.attempts > 0
+      ? t("mines.st.tried").replace("{n}", String(s.attempts))
+      : t("mines.st.unknown");
+  };
+  body.innerHTML = snap.sites
+    .map((s) => {
+      const mineral = mines.MINERALS[s.mineral];
+      const cls =
+        s.status === "open"
+          ? ' class="mine-open"'
+          : s.status === "depleted"
+            ? ' class="mine-depleted"'
+            : "";
+      return `<tr${cls}><th scope="row">${escapeHtml(s.place)}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td>${escapeHtml(mines.formatTonnes(s.reserve, lang))}</td><td>${escapeHtml(statusText(s))}</td></tr>`;
+    })
+    .join("");
+  // Sondaj seçimi: yalnız keşfedilmemiş yataklar.
+  const options = snap.sites.filter((s) => s.status === "unknown");
+  const prevSite = siteSel.value;
+  siteSel.innerHTML = options
+    .map(
+      (s) =>
+        `<option value="${escapeHtml(s.id)}">${escapeHtml(s.place)} · ${escapeHtml(i18n.pick(mines.MINERALS[s.mineral].name))}</option>`,
+    )
+    .join("");
+  if (options.some((s) => s.id === prevSite)) siteSel.value = prevSite;
+  tierSel.innerHTML = snap.chances
+    .map(
+      (c) =>
+        `<option value="${c.id}">${escapeHtml(i18n.pick(c.name))} · ${escapeHtml(formatMoney(c.cost))} · ${c.days} ${escapeHtml(t("mines.days"))} · %${Math.round(c.chance * 100)}</option>`,
+    )
+    .join("");
+  tierSel.value = chosenTier;
+  const btn = document.getElementById("mine-drill");
+  if (btn) btn.disabled = Boolean(drill) || !options.length || state.ended;
 }

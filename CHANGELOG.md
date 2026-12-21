@@ -6,6 +6,16 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.9.0 — 3. aşama, madenler ve sondaj:** altı oynanabilir ülkede 86 gerçek
+  maden yatağı (altın, gümüş, bakır, demir, bor, krom, lityum, kömür, petrol,
+  doğalgaz) haritada nokta olarak ve Harita grubundaki "Maden yatakları"
+  panelinde; rezervler USGS Mineral Commodity Summaries 2026'dan. Sondaj üç
+  kademe (keşif, derin, ileri teknoloji): bedel ve süre ister; ilk deneme %35,
+  her başarısız denemede +%15 (en çok %90), pahalı kademe +%10 / +%20, maden
+  bulununca ihtimal başa döner. İşletmedeki maden her gün gelir verir
+  (defterde "Maden geliri"; altın ve gümüş piyasa fiyatına bağlı), petrol ham
+  petrol stoğuna ekler, rezerv biter. Madende grev, kaza (kömürde 3 kat) ve
+  yeni damar olayları.
 - **0.8.0 — 2. aşama, mevsimler ve coğrafya:** takvim (oyun 1 Ocak'ta
   başlar, yıl 365 gün, her mevsim 3 ay, güney yarımkürede mevsimler ters).
   Her gün rüzgar ve yağış: Türkiye'de MGM'nin sekiz yön rüzgarı ve samyeli,

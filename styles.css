@@ -3349,3 +3349,11 @@ h1 {
 .season-risks .season-risk--2 { color: var(--amber); }
 .season-risks .season-risk--3,
 .season-risks .season-risk--4 { color: var(--red); }
+
+/* 3. aşama — maden yatakları */
+.mine-dots { fill: var(--muted); opacity: .75; stroke: var(--panel); stroke-width: .5; pointer-events: none; }
+.mine-dots--open { fill: var(--gold); opacity: 1; }
+.legend-dot.mine-dot { background: var(--gold); box-shadow: none; border-radius: 2px; }
+.stage > .mines-panel { grid-column: 1 / -1; }
+.mines-table tr.mine-open th, .mines-table tr.mine-open td:last-child { color: var(--gold-text); }
+.mines-table tr.mine-depleted { opacity: .55; }

@@ -391,6 +391,8 @@
     "goods",
     // 2. aşama: takvim ve mevsim olayları
     "seasons",
+    // 3. aşama: maden yatakları ve sondaj
+    "mines",
   ]);
   const RIVAL_KEYS = new Set([
     "id",

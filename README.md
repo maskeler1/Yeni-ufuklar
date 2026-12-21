@@ -139,6 +139,15 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Büyük afetler:** afet türü ülkenin coğrafyasına ve mevsimine uyar (Türkiye'de yanardağ yok, yazın çığ yok, Almanya'da deprem yok); yerel afetler gerçek bir ilde olur. Dünyadaki afetlerde artık ülke adı ve başkenti yazar.
 - **Mevsime bağlı rastgele olaylar:** "Kuraklık tehdidi" yalnız yaz ve sonbaharda, "Doğal afet" fırtınası yazın çıkmaz.
 
+## Madenler ve sondaj (0.9.0, 3. aşama)
+
+- **Maden yatakları:** her oynanabilir ülkenin gerçek yatakları il ya da eyalet düzeyinde haritada küçük noktalarla görünür (sarı: işletmede). Harita grubunda haritanın altındaki **Maden yatakları** panelinde her yatağın yeri, madeni, rezervi ve durumu yazar. Türkiye'de bor (Eskişehir Kırka, Kütahya Emet, Balıkesir Bigadiç, Bursa Kestelek), krom (Elazığ Guleman, Muğla, Adana Kozan), demir (Sivas Divriği, Malatya Hekimhan, Kayseri Yahyalı), altın (Erzincan İliç, Uşak Kışladağ, İzmir Bergama, Gümüşhane Mastra), gümüş (Kütahya Gümüşköy), bakır (Artvin Murgul, Kastamonu Küre, Rize Çayeli), lityum (Eskişehir Kırka), kömür (Afşin-Elbistan, Soma, Zonguldak), petrol (Batman, Şırnak Gabar, Adıyaman) ve doğalgaz (Sakarya sahası).
+- **Rezervler:** USGS Mineral Commodity Summaries 2026 ülke rezervleri, ülke içindeki yataklara yaklaşık paylarla bölündü (Türkiye bor 950 milyon t, krom cevheri 27 milyon t, demir cevheri 150 milyon t; ABD altın 3.000 t, lityum 4,4 milyon t; Brezilya altın 2.500 t, demir cevheri 34 milyar t; Hindistan krom cevheri 79 milyon t, gümüş 8.000 t). USGS'nin ülkeyi ayrı vermediği madenlerde (ör. Türkiye altını, kömür, petrol) rezerv "—" görünür; yerler bilinen işletme ve havzalardır.
+- **Sondaj:** keşif (150 birim, 6 gün), derin (300, 9 gün, +%10) ve ileri teknoloji (600, 12 gün, +%20). Aynı anda bir sondaj yapılır. İlk sondajda da maden çıkabilir: ihtimal %35'ten başlar, her başarısız sondajda %15 artar (en çok %90), maden bulununca %35'e döner. Bedel defterde "Sondaj" giderine yazılır.
+- **Üretim:** bulunan maden her gün gelir verir (defterde "Maden geliri"); büyük yatak daha çok üretir, altın ve gümüşün geliri piyasa fiyatıyla değişir. Petrol yatağı her gün ham petrol stoğuna ekler (ürün ticareti). Rezerv biter (yatağın büyüklüğüne göre 180–540 gün).
+- **Maden olayları:** grev (üretim 5 gün durur), kaza (can kaybı, üretim 7 gün durur; kömürde 3 kat sık) ve yeni damar (rezerv %25 büyür), o madenin bulunduğu yerde çıkar.
+- Yapay zekâ ülkeleri bu aşamada sondaj yapmaz.
+
 ## Yasalar, ülke kimliği ve bekleyen kararlar
 
 - **Yasalar (Devlet grubu):** asgari ücret, emeklilik yaşı, sağlık sistemi, çalışma süresi ve çevre yasası; her birinin üç seçeneği vardır. Seçilen seçenek bütçeye ve üretime her gün, istikrara 10 günde bir kalıcı etki eder; hizipler değişikliğe tepki verir. Değiştirmek bir bedel ister ve aynı yasa 20 gün içinde yeniden değiştirilemez.

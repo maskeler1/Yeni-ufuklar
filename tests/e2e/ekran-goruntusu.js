@@ -39,6 +39,22 @@ const OUT = path.join(__dirname, "../../screenshots");
     state.centralBank.seen = state.money;
     globalThis.YeniUfuklarData.centralBank.print(state, 250);
     globalThis.YeniUfuklarData.centralBank.tradeReserve(state, "gold", 100);
+    // 3. aşama: iki maden işletmede, bir sondaj sürüyor.
+    for (const id of ["tr-bor-eskisehir", "tr-krom-elazig"]) {
+      state.mines.sites[id] = {
+        status: "open",
+        attempts: 1,
+        left: 280,
+        total: 306,
+        stopped: 0,
+        openedDay: 20,
+      };
+    }
+    globalThis.YeniUfuklarData.mines.startDrill(
+      state,
+      "tr-demir-sivas",
+      "derin",
+    );
     state.paused = true;
     // Görüntü alınırken yeni olay penceresi açılmasın.
     state.nextEventDay = 999999;
@@ -111,6 +127,33 @@ const OUT = path.join(__dirname, "../../screenshots");
   );
   await shot("masaustu-01-harita");
   await layoutChecks("Masaüstü");
+  // 3. aşama: maden yatakları paneli (Harita grubu, haritanın altında).
+  await page.evaluate(() =>
+    document.getElementById("mines-panel")?.scrollIntoView({ block: "start" }),
+  );
+  await shot("masaustu-08-madenler");
+  const mines = await page.evaluate(() => ({
+    rows: document.querySelectorAll("#mines-body tr").length,
+    open: document.querySelectorAll("#mines-body tr.mine-open").length,
+    status: document.getElementById("mines-status")?.textContent || "",
+    sites: document.querySelectorAll("#mine-site option").length,
+    dots: (document.getElementById("mine-dots")?.getAttribute("d") || "")
+      .length,
+    openDots: (
+      document.getElementById("mine-dots-open")?.getAttribute("d") || ""
+    ).length,
+  }));
+  add(
+    "Maden paneli ve haritadaki yataklar dolu",
+    mines.rows >= 20 &&
+      mines.open === 2 &&
+      /Sondaj sürüyor/.test(mines.status) &&
+      mines.sites >= 20 &&
+      mines.dots > 100 &&
+      mines.openDots > 10,
+    JSON.stringify(mines),
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
 
   await openGroup("ekonomi");
   await shot("masaustu-02-ekonomi");
