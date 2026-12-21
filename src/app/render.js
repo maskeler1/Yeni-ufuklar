@@ -1686,6 +1686,11 @@ function setResource(id, value, rate) {
       : `${signed && n > 0 ? "+" : ""}${formatNumber(n)}`;
   const valueElement = elements[id];
   valueElement.textContent = fmt(value, false);
+  // Uzun tutar ("₺63,9 trilyon") kutudan taşmasın: yazı biraz küçülür.
+  valueElement.classList.toggle(
+    "is-long",
+    valueElement.textContent.length > 12,
+  );
   const trend = elements[`${id}Trend`];
   trend.textContent = `${rate >= 0 ? "↗" : "↘"} ${fmt(rate, true)}`;
   trend.classList.toggle("positive", rate >= 0);

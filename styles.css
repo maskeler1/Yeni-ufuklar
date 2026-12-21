@@ -3386,6 +3386,10 @@ h1 {
 .yearbook-card table { margin-top: 6px; }
 .yearbook-table th, .yearbook-table td { white-space: normal; }
 
+/* Uzun hazine tutarı (trilyon) kutuya sığsın */
+.top-resource .resource-value.is-long { font-size: 13px; letter-spacing: -.01em; }
+.top-resource.money-card { flex-grow: 2.2; max-width: 340px; }
+
 /* Kırmızı uyarı: isyan, iflas, ayaklanma ve çöküş sayacı (üst çubuk) */
 .danger-badge {
   flex: 0 0 auto;
