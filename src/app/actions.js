@@ -50,6 +50,8 @@ function startGame() {
     army: null,
     // 5. aşama — nüfus yapısı, teşvikler, ülkeler arası yardım, grev
     society: null,
+    // Danışman kartları — kabine toplantısı
+    council: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -132,6 +134,7 @@ function startGame() {
   globalThis.YeniUfuklarData.mines?.normalizeState(state);
   globalThis.YeniUfuklarData.army?.normalizeState(state);
   globalThis.YeniUfuklarData.society?.normalizeState(state);
+  globalThis.YeniUfuklarData.council?.normalizeState(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -519,6 +522,9 @@ function advanceDay() {
 
   // 5. aşama — nüfus yapısı, teşvik önerileri, yardım istekleri, grev.
   advanceSociety();
+
+  // Danışman kartları: zamana yayılan kabine kararları ve yeni kart.
+  advanceCouncil();
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
@@ -2149,6 +2155,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.army?.normalizeState(state);
   // 5. aşama — toplum kaydı yoksa kurulur (gerçek nüfus verisiyle).
   globalThis.YeniUfuklarData.society?.normalizeState(state);
+  globalThis.YeniUfuklarData.council?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -2937,6 +2944,7 @@ function setSideTab(tab, options = {}) {
   if (state && typeof renderMines === "function") renderMines();
   if (state && typeof renderArmy === "function") renderArmy();
   if (state && typeof renderSociety === "function") renderSociety();
+  if (state && typeof renderAdvisor === "function") renderAdvisor();
 
   if (persist) writeSavedPanelGroup(next);
 }
@@ -3843,6 +3851,65 @@ document.getElementById("merc-dismiss")?.addEventListener("click", () => {
 document
   .getElementById("arms-model")
   ?.addEventListener("change", () => render());
+
+// Danışman kartları — kabine toplantısı: günlük adım ve seçim.
+function advanceCouncil() {
+  const data = globalThis.YeniUfuklarData;
+  const council = data.council;
+  if (!council || !state) return;
+  const res = council.tickDaily(state);
+  if (!res) return;
+  const t = data.i18n.t;
+  for (const ev of res.events) {
+    const name = t(`council.issue.${ev.issue}`);
+    if (ev.kind === "card") {
+      const title = t("council.ev.cardTitle").replace("{n}", name);
+      addEvent(
+        council.issueById(ev.issue)?.icon ?? "⚖",
+        title,
+        t("council.ev.cardDetail"),
+        "sistem",
+      );
+      showToast(title);
+    } else if (ev.kind === "lapsed") {
+      addEvent(
+        "⌛",
+        t("council.ev.lapsedTitle").replace("{n}", name),
+        t("council.ev.lapsedDetail"),
+        "sistem",
+      );
+    }
+  }
+}
+
+document.getElementById("advisor-tip")?.addEventListener("click", (event) => {
+  const button = event.target.closest?.("button[data-council]");
+  if (!button) return;
+  const data = globalThis.YeniUfuklarData;
+  const council = data.council;
+  if (!council || !state || state.ended) return;
+  const result = council.choose(state, button.dataset.council);
+  if (!result.ok) {
+    if (result.error === "money")
+      economyToast("council.noMoney", { m: formatMoney(result.cost) }, true);
+    return;
+  }
+  const t = data.i18n.t;
+  addEvent(
+    result.issue.icon,
+    t("council.ev.chosenTitle").replace(
+      "{o}",
+      t(`council.opt.${result.option.id}`),
+    ),
+    t("council.ev.chosenDetail")
+      .replace("{b}", councilByText({ ...result.by }))
+      .replace("{e}", councilEffectsText(result.option.effects)),
+    "sistem",
+  );
+  playSfx("click");
+  render();
+  persistGame(false);
+});
 
 // 5. aşama — toplum: günlük nüfus adımı, teşvik önerisi, yardım istekleri.
 function societyText(key, values = {}) {

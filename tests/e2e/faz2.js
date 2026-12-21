@@ -253,6 +253,13 @@ const { openGame, report } = require("./harness");
     };
 
     // b) İstikrar 0 → devlet çöktü + rekorlar ekranı
+    // Süren bir afetin yeniden yapılanması ya da yeni bir afet o gün
+    // istikrarı değiştirebilir; yenilgi kontrolü onlardan bağımsız sınansın.
+    if (state.disaster) {
+      state.disaster.active = null;
+      state.disaster.lastDay = 1e9;
+    }
+    if (state.seasons) state.seasons.lastDay = 1e9;
     state.stability = 0;
     advanceDay();
     results.collapse = {

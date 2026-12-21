@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.12.0 — Danışman kartları:** büyük sorunlarda (uzayan savaş, yüksek
+  enflasyon, düşük istikrar, gıda sıkıntısı, boşalan hazine, işsizlik) ya da
+  hazine bolken kabine toplanır; üç bakanlık farklı çözüm önerir, oyuncu seçer.
+  Atanmış bakan öneriyi kendisi getirir, seçilen bakanın sadakati artar.
+  Enflasyon önlemi ve tarım desteği zamana yayılır; dış borç ve savaş bonosu
+  taksitle geri ödenir.
 - **0.11.0 — 5. aşama, toplum:** Devlet grubunda "Toplum ve nüfus" paneli.
   Gerçek ortanca yaş (BM 2024) ve doğurganlık (TÜİK, CDC, Destatis, Japonya
   2024) ile başlayan nüfus; refaha göre değişen doğurganlık ve yaşam süresi,

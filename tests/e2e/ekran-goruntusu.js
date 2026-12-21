@@ -253,6 +253,34 @@ const OUT = path.join(__dirname, "../../screenshots");
       /afet yardımı/.test(society.text),
     JSON.stringify({ ...society, text: society.text.slice(0, 160) }),
   );
+  // Danışman kartı: kabine toplantısında üç bakanlığın önerisi.
+  await page.evaluate(() => {
+    state.council.card = {
+      issue: "yatirim",
+      day: state.day,
+      until: state.day + 15,
+    };
+    render();
+  });
+  await page.waitForTimeout(200);
+  await page.evaluate(() =>
+    document
+      .querySelector(".advisor-panel")
+      ?.scrollIntoView({ block: "start" }),
+  );
+  await shot("masaustu-11-kabine");
+  const council = await page.evaluate(() => ({
+    options: document.querySelectorAll("#advisor-tip button[data-council]")
+      .length,
+    text: document.getElementById("advisor-tip")?.textContent || "",
+  }));
+  add(
+    "Danışman kartı: kabine toplantısında üç öneri",
+    council.options === 3 &&
+      /KABİNE TOPLANTISI/.test(council.text) &&
+      /Şehir hastaneleri/.test(council.text),
+    JSON.stringify({ ...council, text: council.text.slice(0, 160) }),
+  );
   await page.evaluate(() => window.scrollTo(0, 0));
   await openGroup("kayitlar");
   await shot("masaustu-04-kayitlar");
@@ -287,7 +315,6 @@ const OUT = path.join(__dirname, "../../screenshots");
     models: document.querySelectorAll("#arms-model option").length,
     packs: document.querySelectorAll("#merc-pack option").length,
     status: document.getElementById("arms-status")?.textContent || "",
-    power: document.getElementById("arms-power")?.textContent || "",
   }));
   add(
     "Silah pazarı, paralı asker ve savaş ekonomisi görünüyor",
@@ -298,7 +325,7 @@ const OUT = path.join(__dirname, "../../screenshots");
       /Savaşın/.test(arms.status) &&
       /Paralı asker/.test(arms.status) &&
       /Yaptırım/.test(arms.status) &&
-      arms.power !== "0",
+      /Teçhizat gücü: [1-9]/.test(arms.status),
     JSON.stringify(arms),
   );
 

@@ -1408,7 +1408,111 @@ function renderAchievements() {
     .join("");
 }
 
+// Danışman kartı (kabine toplantısı): seçeneklerin etkisini kısa yazıyla.
+function councilEffectsText(effects) {
+  const t = globalThis.YeniUfuklarData.i18n.t;
+  const signed = (v) => `${v > 0 ? "+" : "−"}${Math.abs(v)}`;
+  const fill = (key, values) =>
+    Object.entries(values).reduce(
+      (out, [k, v]) => out.replaceAll(`{${k}}`, String(v)),
+      t(key),
+    );
+  const parts = [];
+  if (effects.money)
+    parts.push(
+      fill("council.fx.money", {
+        v: `${effects.money > 0 ? "+" : "−"}${formatMoney(Math.abs(effects.money))}`,
+      }),
+    );
+  for (const key of ["stability", "food", "science", "industry"])
+    if (effects[key])
+      parts.push(fill(`council.fx.${key}`, { v: signed(effects[key]) }));
+  if (effects.inflation)
+    parts.push(
+      fill("council.fx.inflation", {
+        v: signed(effects.inflation.add),
+        d: effects.inflation.days,
+      }),
+    );
+  if (effects.foodDaily)
+    parts.push(
+      fill("council.fx.foodDaily", {
+        v: signed(effects.foodDaily.add),
+        d: effects.foodDaily.days,
+      }),
+    );
+  if (effects.loan)
+    parts.push(
+      fill("council.fx.loan", {
+        a: formatMoney(effects.loan.amount),
+        t: formatMoney(effects.loan.amount * effects.loan.rate),
+        d: effects.loan.days,
+      }),
+    );
+  if (effects.unemployment)
+    parts.push(
+      fill("council.fx.unemployment", { v: signed(effects.unemployment) }),
+    );
+  if (effects.life)
+    parts.push(fill("council.fx.life", { v: signed(effects.life) }));
+  if (effects.recruit)
+    parts.push(
+      fill("council.fx.recruit", { v: Math.round(effects.recruit * 100) }),
+    );
+  if (effects.enemyRelation)
+    parts.push(
+      fill("council.fx.enemyRelation", { v: signed(effects.enemyRelation) }),
+    );
+  return parts.join(", ");
+}
+
+function councilByText(option) {
+  const t = globalThis.YeniUfuklarData.i18n.t;
+  const ministry = t(`ministry.${option.ministry}`);
+  return option.name
+    ? t("council.byMinister")
+        .replace("{n}", option.name)
+        .replace("{m}", ministry)
+    : t("council.byMinistry").replace("{m}", ministry);
+}
+
+function renderCouncilCard() {
+  const council = globalThis.YeniUfuklarData.council;
+  if (!council || !state) return false;
+  if (typeof activeSideTab === "string" && activeSideTab !== "devlet")
+    return false;
+  const snap = council.snapshot(state);
+  if (!snap?.card) return false;
+  const t = globalThis.YeniUfuklarData.i18n.t;
+  const card = snap.card;
+  const sig = [
+    card.issue,
+    card.left,
+    globalThis.YeniUfuklarData.i18n.getLang?.(),
+    card.options.map((o) => (state.money < o.cost ? 0 : 1)).join(""),
+    card.options.map((o) => o.name ?? "").join(","),
+  ].join("|");
+  if (elements.advisorTip.dataset.councilSig === sig) return true;
+  elements.advisorTip.dataset.councilSig = sig;
+  const options = card.options
+    .map(
+      (o) =>
+        `<div class="soc-card"><p><strong>${escapeHtml(t(`council.opt.${o.id}`))}</strong><small>${escapeHtml(councilByText(o))}</small><small>${escapeHtml(councilEffectsText(o.effects))}</small></p><button type="button" class="small-action" data-council="${escapeHtml(o.id)}"${
+          state.money < o.cost || state.ended ? " disabled" : ""
+        }>${escapeHtml(t("council.choose"))}</button></div>`,
+    )
+    .join("");
+  elements.advisorTip.innerHTML = `<div class="advisor-card"><span class="advisor-icon" aria-hidden="true">${escapeHtml(card.icon)}</span><span class="advisor-copy"><strong>${escapeHtml(
+    `${t("council.label")} · ${t(`council.issue.${card.issue}`)}`,
+  )}</strong><small>${escapeHtml(
+    `${t(`council.issue.${card.issue}Detail`)} ${t("council.left").replace("{d}", String(card.left))}`,
+  )}</small></span></div>${options}`;
+  return true;
+}
+
 function renderAdvisor() {
+  if (renderCouncilCard()) return;
+  delete elements.advisorTip.dataset.councilSig;
   const tip = state ? getAdvisorTip(state, { score: scoreFor(state) }) : null;
   if (!tip) {
     elements.advisorTip.innerHTML =
@@ -2195,6 +2299,8 @@ const BANK_LABEL_KEYS = {
   tesvik: "bank.src.tesvik",
   sosyal: "bank.src.sosyal",
   yardim: "bank.src.yardim",
+  kabine: "bank.src.kabine",
+  borc: "bank.src.borc",
   ithalat: "bank.src.ithalat",
   enflasyon: "bank.src.enflasyon",
   afet: "bank.src.afet",
@@ -2268,11 +2374,6 @@ function renderArmy() {
     new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
       maximumFractionDigits: 0,
     }).format(Math.round(n));
-  const badge = document.getElementById("arms-power");
-  if (badge) {
-    badge.textContent = fmt(snap.equipPower);
-    badge.title = t("army.powerTitle").replace("{p}", fmt(snap.equipPower));
-  }
   const status = document.getElementById("arms-status");
   const modelSel = document.getElementById("arms-model");
   const packSel = document.getElementById("merc-pack");
@@ -2284,6 +2385,7 @@ function renderArmy() {
     return;
   }
   const parts = [
+    t("army.powerTitle").replace("{p}", fmt(snap.equipPower)) + ".",
     snap.atWar
       ? t("army.st.war")
           .replace("{d}", String(snap.warDays))
