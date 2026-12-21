@@ -1570,6 +1570,7 @@ function render() {
   renderSeasons();
   renderMines();
   renderArmy();
+  renderSociety();
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
   // Duraklat/Devam et düğmesi: etiket + aria duruma göre değişsin.
   const pauseBtn = elements.pauseButton;
@@ -2191,6 +2192,9 @@ const BANK_LABEL_KEYS = {
   yatirim: "bank.src.yatirim",
   arastirma: "bank.src.arastirma",
   sondaj: "bank.src.sondaj",
+  tesvik: "bank.src.tesvik",
+  sosyal: "bank.src.sosyal",
+  yardim: "bank.src.yardim",
   ithalat: "bank.src.ithalat",
   enflasyon: "bank.src.enflasyon",
   afet: "bank.src.afet",
@@ -2372,6 +2376,136 @@ function renderArmy() {
     const btn = document.getElementById(id);
     if (btn) btn.disabled = Boolean(state.ended);
   }
+}
+
+// 5. aşama — toplum paneli (Devlet grubu): nüfus yapısı, teşvik önerisi,
+// yardım istekleri. İçerik yalnız Devlet grubu açıkken çizilir.
+function renderSociety() {
+  const data = globalThis.YeniUfuklarData;
+  const soc = data.society;
+  const body = document.getElementById("society-body");
+  if (!soc || !state || !body) return;
+  if (typeof activeSideTab === "string" && activeSideTab !== "devlet") {
+    clearEconomyNode(body);
+    return;
+  }
+  const t = data.i18n.t;
+  const en = data.i18n.getLang?.() === "en";
+  const snap = soc.snapshot(state);
+  const dec = (v, d = 1) =>
+    new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+      minimumFractionDigits: d,
+      maximumFractionDigits: d,
+    }).format(v);
+  const sig = JSON.stringify([
+    state.day,
+    en,
+    snap.proposal?.id ?? "",
+    snap.incentives.map((x) => x.id),
+    snap.requests.map((r) => r.id),
+    snap.askLeft,
+    snap.need,
+    Math.round(state.money / 10),
+    Math.round(state.food),
+  ]);
+  if (body.dataset.signature === sig) return;
+  body.dataset.signature = sig;
+  const fill = (key, values) =>
+    Object.entries(values).reduce(
+      (out, [k, v]) => out.replaceAll(`{${k}}`, String(v)),
+      t(key),
+    );
+  const delta = (now, base, d = 1) => {
+    const diff = now - base;
+    if (Math.abs(diff) < 0.5 * 10 ** -d) return "";
+    return ` (${diff > 0 ? "+" : "−"}${dec(Math.abs(diff), d)})`;
+  };
+  const cell = (key, value) =>
+    `<div><dt>${escapeHtml(t(key))}</dt><dd>${escapeHtml(value)}</dd></div>`;
+  const stats = [
+    cell("soc.median", dec(snap.median) + delta(snap.median, snap.base.median)),
+    cell(
+      "soc.fertility",
+      dec(snap.fertility, 2) + delta(snap.fertility, snap.base.fertility, 2),
+    ),
+    cell("soc.life", dec(snap.life) + delta(snap.life, snap.base.life)),
+    cell("soc.ages", `%${dec(snap.young)} · %${dec(snap.elder)}`),
+    cell(
+      "soc.unemployment",
+      snap.unemployment === null ? "—" : `%${dec(snap.unemployment)}`,
+    ),
+    cell("soc.welfare", `${Math.round(snap.welfare)}/100`),
+  ].join("");
+  const status = fill("soc.status", {
+    p: formatMoney(snap.pension),
+    i: formatMoney(snap.incentiveDaily),
+    f: `%${Math.round(snap.partnerFactor * 100)}`,
+  });
+  let proposal = "";
+  if (snap.proposal) {
+    const p = snap.proposal;
+    proposal = `<div class="soc-card"><p><strong>${escapeHtml(
+      fill("soc.proposalTitle", { n: p.name }),
+    )}</strong><small>${escapeHtml(
+      fill("soc.proposalDetail", {
+        c: formatMoney(p.upfront),
+        d: formatMoney(p.daily),
+        b: dec(p.boost, 2),
+        l: p.left,
+      }),
+    )}</small><small>${escapeHtml(p.ref)}</small></p><div class="bank-row"><button type="button" class="small-action" data-soc="approve">${escapeHtml(
+      t("soc.approve"),
+    )}</button><button type="button" class="small-action" data-soc="reject">${escapeHtml(
+      t("soc.reject"),
+    )}</button></div></div>`;
+  }
+  const active = snap.incentives.length
+    ? `<div class="bank-row"><span>${escapeHtml(t("soc.active"))}</span>${snap.incentives
+        .map(
+          (x) =>
+            `<button type="button" class="small-action" data-soc="cancel" data-id="${escapeHtml(x.id)}" title="${escapeHtml(
+              fill("soc.cancelTitle", { n: x.name, d: formatMoney(x.daily) }),
+            )}">${escapeHtml(`${x.icon} ${x.name} ✕`)}</button>`,
+        )
+        .join("")}</div>`
+    : "";
+  const requests = snap.requests
+    .map(
+      (r) =>
+        `<div class="soc-card"><p><strong>${escapeHtml(
+          fill(`soc.req.${r.kind}`, { c: r.name, p: r.place }),
+        )}</strong><small>${escapeHtml(
+          fill("soc.reqDetail", {
+            a:
+              r.kind === "afet"
+                ? formatMoney(r.amount)
+                : fill("soc.foodQty", { n: r.amount }),
+            l: r.left,
+          }),
+        )}</small></p><div class="bank-row"><button type="button" class="small-action" data-soc="help" data-id="${escapeHtml(r.id)}">${escapeHtml(
+          t("soc.help"),
+        )}</button><button type="button" class="small-action" data-soc="decline" data-id="${escapeHtml(r.id)}">${escapeHtml(
+          t("soc.decline"),
+        )}</button></div></div>`,
+    )
+    .join("");
+  const askTitle =
+    snap.askLeft > 0 ? fill("soc.askWait", { d: snap.askLeft }) : "";
+  const ask = `<div class="bank-row">${["gida", "afet"]
+    .map(
+      (kind) =>
+        `<button type="button" class="small-action" data-soc="ask" data-kind="${kind}"${
+          snap.askLeft > 0 || !snap.need[kind] || state.ended ? " disabled" : ""
+        } title="${escapeHtml(askTitle || (snap.need[kind] ? "" : t(`soc.noNeed.${kind}`)))}">${escapeHtml(
+          t(`soc.ask.${kind}`),
+        )}</button>`,
+    )
+    .join("")}</div>`;
+  body.innerHTML = `<dl class="mil-stats soc-stats">${stats}</dl><p class="bank-note">${escapeHtml(
+    status,
+  )}</p>${proposal}${active}${requests}${ask}<p class="bank-note">${escapeHtml(
+    t("soc.note"),
+  )}</p>`;
 }
 
 // Ekonomi panelleri yalnız Ekonomi grubu açıkken çizilir; diğer gruplarda

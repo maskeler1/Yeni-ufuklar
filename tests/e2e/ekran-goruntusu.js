@@ -208,6 +208,52 @@ const OUT = path.join(__dirname, "../../screenshots");
   await page.evaluate(() => window.scrollTo(0, 0));
   await openGroup("devlet");
   await shot("masaustu-03-devlet");
+  // 5. aşama: toplum paneli (Devlet grubu): nüfus, teşvik önerisi, yardım.
+  await page.evaluate(() => {
+    const soc = globalThis.YeniUfuklarData.society;
+    state.society.proposal = {
+      id: "dogum",
+      day: state.day,
+      until: state.day + 20,
+    };
+    soc.onDisaster(state, {
+      domestic: false,
+      countryId: "brezilya",
+      damage: 1800,
+      city: "Porto Alegre",
+    });
+    render();
+  });
+  await page.waitForTimeout(200);
+  await page.evaluate(() =>
+    document
+      .getElementById("society-panel")
+      ?.scrollIntoView({ block: "start" }),
+  );
+  await shot("masaustu-10-toplum");
+  const society = await page.evaluate(() => ({
+    stats: document.querySelectorAll("#society-body .soc-stats dt").length,
+    cards: document.querySelectorAll("#society-body .soc-card").length,
+    approve: Boolean(
+      document.querySelector('#society-body button[data-soc="approve"]'),
+    ),
+    help: Boolean(
+      document.querySelector('#society-body button[data-soc="help"]'),
+    ),
+    text: document.getElementById("society-body")?.textContent || "",
+  }));
+  add(
+    "Toplum paneli: nüfus, teşvik önerisi ve yardım isteği",
+    society.stats === 6 &&
+      society.cards >= 2 &&
+      society.approve &&
+      society.help &&
+      /Ortanca yaş/.test(society.text) &&
+      /Doğum yardımı/.test(society.text) &&
+      /afet yardımı/.test(society.text),
+    JSON.stringify({ ...society, text: society.text.slice(0, 160) }),
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
   await openGroup("kayitlar");
   await shot("masaustu-04-kayitlar");
   await openGroup("diplomasi");

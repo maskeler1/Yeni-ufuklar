@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.11.0 — 5. aşama, toplum:** Devlet grubunda "Toplum ve nüfus" paneli.
+  Gerçek ortanca yaş (BM 2024) ve doğurganlık (TÜİK, CDC, Destatis, Japonya
+  2024) ile başlayan nüfus; refaha göre değişen doğurganlık ve yaşam süresi,
+  yaşlanmanın sosyal güvenlik gideri. Doğurganlık düşükse Çalışma Bakanlığı
+  teşvik önerir (doğum yardımı, çocuk parası, kreş desteği); öneri onaya gelir,
+  onaylanırsa bütçeden çıkar. Ülkeler afette ve gıda sıkıntısında yardım ister,
+  oyuncu da isteyebilir; yardım ilişkiyi güçlendirir. Ticaret ortaklarının
+  istikrarı ihracata yansır; işsizlik yüksekse genel grev çıkar.
 - **0.10.0 — 4. aşama, savaş ve ordu:** Ordu grubunda "Silah ve paralı
   asker" paneli. Gerçek modeller gerçek sözleşme fiyatlarıyla (Leopard 2A8,
   K2 Black Panther, Boxer 8x8, F-16 Block 70, F-35A, Bayraktar TB2; 1 milyon $
