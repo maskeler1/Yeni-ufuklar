@@ -4,7 +4,6 @@ const {
   STARTING_TREASURY,
   TICK_DURATION,
   DAY_MILESTONES,
-  RIVAL_SPEED_DAY_FACTOR,
   EVENT_SEVERITY_DAY_FACTOR,
   SAVE_KEY,
   difficultySettings,
@@ -254,6 +253,48 @@ function routeIncome(game, treaties) {
   );
 }
 
+// Sanayiye bağlı ek gıda talebi (ilk 9 sanayide 0 ile 4 arası).
+function foodDemand(game) {
+  const industry = Math.max(0, Number(game?.industry) || 0);
+  return Math.floor(Math.sqrt(industry) * 1.5);
+}
+
+// Yatırım fiyatı: taban × hizip çarpanı × aynı türden ayakta olan tesis
+// sayısı. Deprem ya da darbe tesisleri yıkınca fiyat da geri düşer.
+const PROJECT_STAT = {
+  industry: "industry",
+  power: "power",
+  farm: "farms",
+  lab: "labs",
+};
+const PROJECT_FREE_COUNT = 10; // ilk 10 tesis taban fiyattan
+
+function builtCount(game, projectId) {
+  const stat = PROJECT_STAT[projectId];
+  if (stat)
+    return Math.max(0, (Number(game?.[stat]) || 0) - PROJECT_FREE_COUNT);
+  let total = 0;
+  for (const region of game?.regions ?? []) {
+    total += Number(region?.buildings?.[projectId]) || 0;
+  }
+  return total;
+}
+
+function projectCost(game, projectId) {
+  const project = globalThis.YeniUfuklarData.projects?.[projectId];
+  if (!project) return Infinity;
+  const factor = game
+    ? globalThis.YeniUfuklarData.factions?.costFactor?.(game) ?? 1
+    : 1;
+  return Math.floor(
+    project.money *
+      factor *
+      globalThis.YeniUfuklarData.config.projectCostMultiplier(
+        builtCount(game, projectId),
+      ),
+  );
+}
+
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   const incomeMultiplier = game.multipliers?.money ?? 1;
@@ -262,8 +303,11 @@ function ratesFor(game) {
   // Denge (sonsuz mod): oyuncu geliri ve bilimi de rakiplerle aynı gün
   // hızlanmasıyla büyür (1 + gün/300); yoksa ileri oyunda liderlik
   // hiçbir stratejiyle ulaşılamaz (simülasyonla doğrulandı).
-  const daySpeed =
-    1 + (Number.isFinite(game.day) ? game.day : 1) / RIVAL_SPEED_DAY_FACTOR;
+  // Tempo doygunlaşır (playerTempo); eski doğrusal 1 + gün/300 5. yılda
+  // geliri ×7 yapıyordu.
+  const daySpeed = globalThis.YeniUfuklarData.config.playerTempo(
+    Number.isFinite(game.day) ? game.day : 1,
+  );
   // FAZ4: memnun hizip bonusları (sanayiciler gelir, çiftçiler gıda,
   // aydınlar bilim).
   const factionBonus = globalThis.YeniUfuklarData.factions?.incomeBonus
@@ -287,10 +331,14 @@ function ratesFor(game) {
         // gelirinin gerçek değeri erir (basılmadıkça 1.0).
         (globalThis.YeniUfuklarData.centralBank?.incomeFactor?.(game) ?? 1),
     ),
-    food: Math.floor((game.farms * 8 - 7) * foodMultiplier * factionBonus.food),
+    // Sanayileşme şehir nüfusunu, şehir nüfusu da gıda talebini büyütür:
+    // tüketim sanayinin kareköküyle artar (fabrika çoğaldıkça tarım da gerekir).
+    food:
+      Math.floor((game.farms * 8 - 7) * foodMultiplier * factionBonus.food) -
+      foodDemand(game),
     science: Math.floor(
       (game.labs * 2 +
-        game.tech +
+        globalThis.YeniUfuklarData.config.techScience(game.tech) +
         treaties.filter((entry) => entry.alliance).length * 3) *
         scienceMultiplier *
         daySpeed *

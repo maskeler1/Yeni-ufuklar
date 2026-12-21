@@ -611,7 +611,11 @@
     if (!Array.isArray(state.news)) state.news = [];
     const day = num(state.day, 1);
     const name = countryName(state, req.from);
-    const me = state.countryName ?? state.countryId;
+    const me =
+      state.countryName ??
+      (data.countries ?? []).find((c) => c.id === state.countryId)
+        ?.shortName ??
+      state.countryId;
     const en = lang() === "en";
     const kindText =
       req.kind === "afet"

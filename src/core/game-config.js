@@ -59,6 +59,38 @@
     return Math.min(RIVAL_PRESSURE_CAP, Math.max(0, raw));
   }
 
+  // Oyuncu temposu: eskiden doğrusal `1 + gün/300` (5. yılda ×7) gelir ve
+  // bilimi sınırsız büyütüyordu. Artık rakipler gibi doygunlaşan bir eğri:
+  // 300. günde ≈1,7, uzun vadede en çok ×(1 + PLAYER_GROWTH_CAP). Üst sınır
+  // rakiplerinkinden (1,6) yüksek kalır; iyi oyuncu yine öne geçebilir.
+  const PLAYER_GROWTH_CAP = 1.4;
+  const PLAYER_GROWTH_HALFWAY = 300;
+  function playerTempo(day) {
+    const d = Math.max(0, Number.isFinite(Number(day)) ? Number(day) : 1);
+    return 1 + (PLAYER_GROWTH_CAP * d) / (d + PLAYER_GROWTH_HALFWAY);
+  }
+
+  // Teknolojinin günlük bilime katkısı: ilk 10 seviye tam, sonrası
+  // logaritmik. Doğrusal katkı "bilim → teknoloji → daha çok bilim"
+  // döngüsünü kendini besleyen bir patlamaya çeviriyordu (1 yılda 2 → 2.942).
+  const TECH_SCIENCE_LINEAR = 10;
+  function techScience(tech) {
+    const t = Math.max(0, Number(tech) || 0);
+    if (t <= TECH_SCIENCE_LINEAR) return t;
+    return TECH_SCIENCE_LINEAR + 8 * Math.log2(t / TECH_SCIENCE_LINEAR);
+  }
+
+  // Bilimden teknolojiye otomatik çevrim: araştırma ağacı bitmeden yedek
+  // stok korunur ki en pahalı araştırma (180 bilim) alınabilsin.
+  const SCIENCE_RESERVE = 200;
+
+  // Yatırım fiyatı aynı türden kurulan her tesisle %3 artar (azalan getiri).
+  // Sabit fiyatta sanayi kendini ~18 günde ödeyip katlanarak büyüyordu.
+  const PROJECT_COST_STEP = 0.03;
+  function projectCostMultiplier(built) {
+    return 1 + PROJECT_COST_STEP * Math.max(0, Number(built) || 0);
+  }
+
   // Rakiplerin büyüme/fren çarpanı: yavaşlayan tempo × oyuncu baskısı.
   function rivalGrowthFactor(state, day) {
     const pressure = rivalPressure(state);
@@ -123,6 +155,12 @@
     RIVAL_ALLIANCE_PRESSURE,
     RIVAL_PRESSURE_CAP,
     rivalTempo,
+    playerTempo,
+    PLAYER_GROWTH_CAP,
+    techScience,
+    SCIENCE_RESERVE,
+    PROJECT_COST_STEP,
+    projectCostMultiplier,
     rivalPressure,
     rivalGrowthFactor,
     TICK_DURATION,

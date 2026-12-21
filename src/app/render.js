@@ -1861,10 +1861,11 @@ function render() {
     // Fiyat ülkenin kendi parasıyla (piyasa kuruyla) gösterilir.
     const costEl = button.querySelector(".project-cost");
     if (costEl) {
-      const text = formatMoney(project.money);
+      const text = formatMoney(projectCost(state, button.dataset.project));
       if (costEl.textContent !== text) costEl.textContent = text;
     }
-    button.disabled = state.ended || state.money < project.money;
+    button.disabled =
+      state.ended || state.money < projectCost(state, button.dataset.project);
   });
   perfStats.renders += 1;
   perfStats.lastRenderMs = performance.now() - renderStartedAt;

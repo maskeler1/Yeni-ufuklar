@@ -553,19 +553,29 @@ function advanceDay() {
     }
   }
 
-  // Denge: oyuncu da rakipler gibi aynı gün BÜTÜN fazla bilimi
-  // tek adımda teknolojiye çevirir (günde+1 tech ile yarış
-  // hiçbir stratejiyle kazanılamıyordu — simülasyonla doğrulandı).
-  if (state.science >= 100) {
-    const techGain = Math.floor(state.science / 100);
-    state.science -= techGain * 100;
-    state.tech += techGain;
-    addEvent(
-      "⌬",
-      "Teknolojik atılım",
-      `Bilim yatırımları teknoloji seviyeni ${state.tech} yaptı.`,
-      "arastirma",
-    );
+  // Denge: fazla bilim teknolojiye çevrilir, ama araştırma ağacı bitmeden
+  // SCIENCE_RESERVE kadar stok korunur; yoksa stok 100'ü hiç geçemiyor ve
+  // Nükleer enerji (120), Mavi ekonomi (170), Kuantum (180) alınamıyordu.
+  const scienceReserve = researchTreeDone()
+    ? 0
+    : globalThis.YeniUfuklarData.config.SCIENCE_RESERVE;
+  // Her teknoloji seviyesi bir öncekinden pahalı (100 + seviye bilim):
+  // teknoloji yıllar içinde yüzlerde kalır, 10.000 sınırına dayanmaz.
+  if (state.science >= scienceReserve + techLevelCost(state.tech)) {
+    const techBefore = state.tech;
+    while (state.science >= scienceReserve + techLevelCost(state.tech)) {
+      state.science -= techLevelCost(state.tech);
+      state.tech += 1;
+    }
+    // Haber akışı her gün dolmasın: yalnız her 10 seviyede bir haber.
+    if (Math.floor(state.tech / 10) > Math.floor(techBefore / 10)) {
+      addEvent(
+        "⌬",
+        "Teknolojik atılım",
+        `Bilim yatırımları teknoloji seviyeni ${state.tech} yaptı.`,
+        "arastirma",
+      );
+    }
   }
 
   if (state.food <= 0) {
@@ -732,9 +742,13 @@ function advanceRivals() {
       0,
       Math.min(999, rival.food + Math.floor((rival.farms * 8 - 7) * growth)),
     );
-    rival.science += Math.floor((rival.labs * 2 + rival.tech) * growth);
-    while (rival.science >= 100) {
-      rival.science -= 100;
+    rival.science += Math.floor(
+      (rival.labs * 2 +
+        globalThis.YeniUfuklarData.config.techScience(rival.tech)) *
+        growth,
+    );
+    while (rival.science >= techLevelCost(rival.tech)) {
+      rival.science -= techLevelCost(rival.tech);
       rival.tech += 1;
     }
     if (state.day >= rival.nextDecisionDay) {
@@ -894,6 +908,7 @@ function describeEffect(effect) {
 // Madde6 — aynı olay kısa aralıkta tekrar etmesin: son RECENT_EVENT_MEMORY
 // olay havuzdan çıkarılır (yalnız çalışma zamanı; kayıt şemasına dokunmaz).
 const RECENT_EVENT_MEMORY = 3;
+const EVENT_RESOURCE_CAP = 9999; // olay kararı gıda/bilimi bu tavanın üstüne çıkaramaz
 let recentEventTitles = [];
 
 function resetRecentEvents() {
@@ -984,12 +999,18 @@ function resolveEvent(choiceIndex) {
   if (!canAffordEffects(effect))
     return showToast("Bu karar için yeterli kaynak yok.", true);
   const moneyBeforeEvent = state.money;
+  // Olay kararı kaynağı yalnız kendi etkisi kadar değiştirir. Eski kod
+  // sonucu 9.999'a kırpıyordu: hazine 9.999'u geçince harcama seçeneği bile
+  // hazineyi 9.999'a indiriyordu. Hazinede üst sınır yok; gıda ve bilimde
+  // tavan yalnız artışı keser, mevcut stoğu asla düşürmez.
   for (const resource of ["money", "food", "science"]) {
-    if (typeof effect[resource] === "number")
-      state[resource] = Math.max(
-        0,
-        Math.min(9999, state[resource] + effect[resource]),
-      );
+    if (typeof effect[resource] !== "number") continue;
+    const next = state[resource] + effect[resource];
+    const capped =
+      resource === "money" || effect[resource] <= 0
+        ? next
+        : Math.min(Math.max(EVENT_RESOURCE_CAP, state[resource]), next);
+    state[resource] = Math.max(0, capped);
   }
   globalThis.YeniUfuklarData.centralBank?.record(
     state,
@@ -1012,6 +1033,29 @@ function resolveEvent(choiceIndex) {
   showToast(globalThis.YeniUfuklarData.i18n.t("evt.decided"));
 }
 
+// Bir sonraki teknoloji seviyesinin bilim bedeli (oyuncu ve rakip aynı).
+function techLevelCost(tech) {
+  return 100 + Math.max(0, Math.floor(Number(tech) || 0));
+}
+
+// Açılabilecek araştırma kaldı mı? Dal seçimiyle kilitlenenler ve ön koşulu
+// kilitli dalda kalanlar (ör. Yenilenebilir seçilmeyince Nükleer) sayılmaz.
+function researchTreeDone() {
+  const done = Array.isArray(state.researched) ? state.researched : [];
+  const api = globalThis.YeniUfuklarData.research;
+  const topics = globalThis.YeniUfuklarData.researchTopics ?? [];
+  const byId = new Map(topics.map((topic) => [topic.id, topic]));
+  const closed = (topic, depth = 0) => {
+    if (!topic || depth > topics.length) return true;
+    if (done.includes(topic.id)) return false;
+    if (api?.branchLocked?.(topic.id, done)) return true;
+    return topic.prerequisite
+      ? closed(byId.get(topic.prerequisite), depth + 1)
+      : false;
+  };
+  return topics.every((topic) => done.includes(topic.id) || closed(topic));
+}
+
 function invest(projectId) {
   if (!state || state.ended) {
     showToast("Önce bir ülke seçip oyuna başlamalısın.", true);
@@ -1019,9 +1063,7 @@ function invest(projectId) {
   }
   const project = projects[projectId];
   if (!project) return;
-  const cost = Math.floor(
-    project.money * globalThis.YeniUfuklarData.factions.costFactor(state),
-  );
+  const cost = projectCost(state, projectId);
   if (state.money < cost) {
     showToast("Bu yatırım için yeterli hazine yok.", true);
     return;
