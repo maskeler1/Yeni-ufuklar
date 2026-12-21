@@ -892,7 +892,9 @@ const { openGame, report } = require("./harness");
       taxApplied.names === "kdv:20->18" &&
       taxApplied.listText.includes("20") &&
       taxApplied.applyDisabled === true &&
-      taxApplied.summary.includes("179"),
+      // Onaydan sonra taslak uygulanan oranla aynı: günlük özet "X → X".
+      // (0.16.0: para ölçeği 1 birim = 500 bin $; tutar "$89,5 milyon")
+      /Günlük: (\S+ \S+) → \1/.test(taxApplied.summary),
     JSON.stringify(taxApplied),
   );
 
@@ -1123,8 +1125,9 @@ const { openGame, report } = require("./harness");
       document.querySelector("#tax-apply").click();
     }
     const taxChanged = state.taxRates.kdv === 17;
-    const taxPreviewSeen = Boolean(
-      document.querySelector("#tax-summary").textContent.includes("17"),
+    // Önizleme özeti uygulanan orana göre yeniden yazılır (Günlük: X → X).
+    const taxPreviewSeen = /Günlük: (\S+ \S+) → \1/.test(
+      document.querySelector("#tax-summary").textContent,
     );
 
     //2) Rastgele isim/yaşlı adayları inceleyebilme (satır kapalıysa aç)
