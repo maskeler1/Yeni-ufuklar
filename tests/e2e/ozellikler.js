@@ -15,6 +15,15 @@ const { openGame, report } = require("./harness");
   await page.click('.country-option[data-country="turkiye"]');
   await page.click("#start-button");
   await page.waitForTimeout(120);
+  // Bu dosya advanceDay() ile çok gün ilerletir ve düğmelere tıklar. Yerel
+  // büyük afet penceresi rastgele açılıp tıklamayı kapatmasın: afet ve
+  // mevsim olayı bekleme süresi çok uzağa alınır (bu dosyada afet test
+  // edilmez; afetler faz-c9.js ve birim testlerinde ayrıca denetlenir).
+  await page.evaluate(() => {
+    globalThis.YeniUfuklarData.disaster?.normalizeState?.(state);
+    if (state.disaster) state.disaster.lastDay = 1e9;
+    if (state.seasons) state.seasons.lastDay = 1e9;
+  });
 
   // ---- 1/16 Savaş sistemi ----
   const war = await page.evaluate(() => {
