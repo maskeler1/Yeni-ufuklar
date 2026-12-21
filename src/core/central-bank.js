@@ -46,6 +46,8 @@
     "yasalar",
     "ticaret",
     "ihracat",
+    // Kabine kararlarıyla gelen para (kemer sıkma, vergi, borç, bono)
+    "kabine",
     // 5. aşama: başka ülkelerden gelen yardım
     "yardim",
     // 3. aşama: işletmedeki madenlerin geliri
@@ -64,6 +66,8 @@
     // 5. aşama: doğum teşvikleri, yaşlanmanın sosyal güvenlik yükü, yardım
     "tesvik",
     "sosyal",
+    // Kabine kararıyla alınan borcun taksitleri
+    "borc",
     "yardim",
     "ithalat",
     "yasalar",

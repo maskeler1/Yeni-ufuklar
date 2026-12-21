@@ -395,6 +395,7 @@
     "mines",
     "army",
     "society",
+    "council",
   ]);
   const RIVAL_KEYS = new Set([
     "id",

@@ -166,6 +166,12 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Mutluluğun yayılması:** ticaret yaptığın ülkelerin istikrarı ihracat gelirini %92 ile %108 arasında etkiler; senin istikrarın da onların istikrarına yansır.
 - **İşsizlik ve grev:** işsizlik yüksekse (en az %8 ve ülkenin olağan düzeyinin 1,5 puan üstü) genel grev çıkabilir: üretim kaybı ve istikrar düşüşü.
 
+## Danışman kartları (0.12.0)
+
+- **Kabine toplantısı:** ülkede büyük bir sorun belirince kabine toplanır ve Devlet grubundaki danışman panelinde bir kart açılır: savaş 10 günü geçti, yıllık enflasyon %25'in üstünde, istikrar 40'ın altında, gıda 100'ün altında, hazine 300 birimin altında, işsizlik olağanın 1 puan üstünde ya da hazine 3.000 birimi aştı (büyük yatırım fırsatı). Her kartta üç bakanlık farklı bir çözüm önerir; atanmış bakan varsa öneriyi o getirir. Önerisi seçilen bakanın sadakati 3 artar, seçilmeyenlerinki 2 düşer.
+- **Seçenekler:** her seçeneğin etkisi kartta yazar. Bazıları anlıktır (bütçe, istikrar, gıda, bilim, sanayi, işsizlik, yaşam süresi, kara kuvvetleri, düşmanla ilişki), bazıları zamana yayılır: enflasyon önlemi 60 gün, tarım desteği 30 gün sürer; dış borç ya da savaş bonosu bugün para getirir, 150–200 günde 1,2–1,25 katı taksitle geri ödenir (defterde "Kabine kararları" ve "Borç taksiti").
+- **Zamanlama:** kart bildirimle gelir, pencere açmaz ve 15 gün bekler; karar verilmezse düşer. İki kart arasında en az 25 gün olur, aynı konu 60 gün içinde tekrar gelmez.
+
 ## Yasalar, ülke kimliği ve bekleyen kararlar
 
 - **Yasalar (Devlet grubu):** asgari ücret, emeklilik yaşı, sağlık sistemi, çalışma süresi ve çevre yasası; her birinin üç seçeneği vardır. Seçilen seçenek bütçeye ve üretime her gün, istikrara 10 günde bir kalıcı etki eder; hizipler değişikliğe tepki verir. Değiştirmek bir bedel ister ve aynı yasa 20 gün içinde yeniden değiştirilemez.
