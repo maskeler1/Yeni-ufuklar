@@ -46,6 +46,8 @@
     "yasalar",
     "ticaret",
     "ihracat",
+    // 3. aşama: işletmedeki madenlerin geliri
+    "maden",
     "basim",
     "rezerv",
     "diger",
@@ -55,6 +57,8 @@
     "savas",
     "yatirim",
     "arastirma",
+    // 3. aşama: sondaj bedeli
+    "sondaj",
     "ithalat",
     "yasalar",
     "enflasyon",

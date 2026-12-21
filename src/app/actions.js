@@ -44,6 +44,8 @@ function startGame() {
     goods: null,
     // 2. aşama — takvim, rüzgar, yağış ve mevsim olayları
     seasons: null,
+    // 3. aşama — maden yatakları ve sondaj
+    mines: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -123,6 +125,7 @@ function startGame() {
   globalThis.YeniUfuklarData.centralBank?.normalizeState(state);
   globalThis.YeniUfuklarData.goods?.normalizeState(state);
   globalThis.YeniUfuklarData.seasons?.normalizeState(state);
+  globalThis.YeniUfuklarData.mines?.normalizeState(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -489,6 +492,9 @@ function advanceDay() {
     addEvent(seasonal.icon, seasonal.title, seasonal.detail, "afet");
     if (seasonal.severity >= 2) showToast(seasonal.title, true);
   }
+
+  // 3. aşama — madenler: sondaj sonucu, günlük üretim ve maden olayları.
+  advanceMines();
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
@@ -2113,6 +2119,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.goods?.normalizeState(state);
   // 2. aşama — mevsim kaydı yoksa kurulur; tarih oyun gününden hesaplanır.
   globalThis.YeniUfuklarData.seasons?.normalizeState(state);
+  // 3. aşama — maden kaydı yoksa kurulur (hiçbir yatak işletmede değil).
+  globalThis.YeniUfuklarData.mines?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -2898,6 +2906,7 @@ function setSideTab(tab, options = {}) {
     renderGoods();
     renderMarkets();
   }
+  if (state && typeof renderMines === "function") renderMines();
 
   if (persist) writeSavedPanelGroup(next);
 }
@@ -3529,3 +3538,108 @@ document
 document
   .getElementById("goods-sell")
   ?.addEventListener("click", () => tradeGoods("sell"));
+
+// 3. aşama — günlük maden adımı ve sondaj düğmesi.
+function advanceMines() {
+  const data = globalThis.YeniUfuklarData;
+  const mines = data.mines;
+  if (!mines || !state) return;
+  const i18n = data.i18n;
+  const res = mines.tickDaily(state, Math.random);
+  if (!res) return;
+  const nameOf = (site) => i18n.pick(mines.MINERALS[site.mineral].name);
+  const pct = (p) => `%${Math.round(p * 100)}`;
+  if (res.drill) {
+    const { site } = res.drill;
+    if (res.drill.kind === "found") {
+      addEvent(
+        mines.MINERALS[site.mineral].icon,
+        i18n
+          .t("mines.foundTitle")
+          .replace("{m}", nameOf(site))
+          .replace("{p}", site.place),
+        i18n.t("mines.foundDetail").replace("{c}", pct(res.drill.chance)),
+        "ekonomi",
+      );
+      showToast(
+        i18n
+          .t("mines.foundTitle")
+          .replace("{m}", nameOf(site))
+          .replace("{p}", site.place),
+      );
+    } else {
+      addEvent(
+        "⛏",
+        i18n
+          .t("mines.dryTitle")
+          .replace("{m}", nameOf(site))
+          .replace("{p}", site.place),
+        i18n.t("mines.dryDetail").replace("{c}", pct(res.drill.nextChance)),
+        "ekonomi",
+      );
+    }
+  }
+  for (const ev of res.events) {
+    const key = `mines.ev.${ev.kind}`;
+    addEvent(
+      ev.kind === "damar" ? "✦" : "⚠",
+      i18n
+        .t(`${key}Title`)
+        .replace("{m}", nameOf(ev.site))
+        .replace("{p}", ev.site.place),
+      i18n
+        .t(`${key}Detail`)
+        .replace("{d}", String(ev.days))
+        .replace("{n}", String(ev.deaths ?? 0)),
+      ev.kind === "damar" ? "ekonomi" : "isyan",
+    );
+  }
+  for (const site of res.depleted) {
+    addEvent(
+      "⛏",
+      i18n
+        .t("mines.depletedTitle")
+        .replace("{m}", nameOf(site))
+        .replace("{p}", site.place),
+      i18n.t("mines.depletedDetail"),
+      "ekonomi",
+    );
+  }
+}
+
+document.getElementById("mine-drill")?.addEventListener("click", () => {
+  const data = globalThis.YeniUfuklarData;
+  const mines = data.mines;
+  if (!mines || !state || state.ended) return;
+  const siteId = document.getElementById("mine-site")?.value;
+  const tierId = document.getElementById("mine-tier")?.value;
+  const result = mines.startDrill(state, siteId, tierId);
+  if (!result.ok) {
+    const key =
+      result.error === "money"
+        ? "mines.noMoney"
+        : result.error === "busy"
+          ? "mines.busy"
+          : "mines.cannot";
+    return economyToast(key, { m: formatMoney(result.cost ?? 0) }, true);
+  }
+  const i18n = data.i18n;
+  const name = i18n.pick(mines.MINERALS[result.site.mineral].name);
+  addEvent(
+    "⛏",
+    i18n
+      .t("mines.startTitle")
+      .replace("{m}", name)
+      .replace("{p}", result.site.place),
+    i18n
+      .t("mines.startDetail")
+      .replace("{c}", formatMoney(result.cost))
+      .replace("{d}", String(result.days)),
+    "ekonomi",
+  );
+  render();
+  persistGame(false);
+});
+document
+  .getElementById("mine-tier")
+  ?.addEventListener("change", () => render());

@@ -34,6 +34,7 @@
     <script src="src/core/central-bank.js" defer></script>
     <script src="src/core/goods.js" defer></script>
     <script src="src/core/seasons.js" defer></script>
+    <script src="src/core/mines.js" defer></script>
     <script src="src/core/ai-goals.js" defer></script>
     <script src="src/core/news.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
@@ -170,7 +171,7 @@
                 <p class="eyebrow"><span data-i18n="map.label">ETKİ ALANI</span> <span class="heading-dot">·</span> <span id="map-date">GÜN 01</span></p>
                 <h2 data-i18n="map.title">Dünya haritası</h2>
               </div>
-              <div class="map-legend"><span><i class="legend-dot home-dot"></i> <span data-i18n="map.legendHome">Ülkem</span></span><span><i class="legend-dot other-dot"></i> <span data-i18n="map.legendOther">Diğer ülkeler</span></span></div>
+              <div class="map-legend"><span><i class="legend-dot home-dot"></i> <span data-i18n="map.legendHome">Ülkem</span></span><span><i class="legend-dot other-dot"></i> <span data-i18n="map.legendOther">Diğer ülkeler</span></span><span><i class="legend-dot mine-dot"></i> <span data-i18n="map.legendMine">Maden yatağı</span></span></div>
             </div>
             <div class="map-canvas" id="map-canvas">
               <div class="map-lines" aria-hidden="true"></div>
@@ -222,6 +223,8 @@
                     ></path>
                   </g>
                   <g id="world-countries" class="world-countries"></g>
+                  <path id="mine-dots" class="mine-dots" d=""></path>
+                  <path id="mine-dots-open" class="mine-dots mine-dots--open" d=""></path>
                 </svg>
                 <div
                   class="map-marker marker-usa"
@@ -464,6 +467,24 @@
               >
               <span>Konumlar temsilidir <span class="footer-separator">·</span> Harita: Dünya</span>
             </div>
+          </section>
+          <section role="tabpanel" class="panel mines-panel" data-group="harita" id="mines-panel" aria-labelledby="mines-title">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="mines.label">MADENLER · SONDAJ</p><h2 id="mines-title" data-i18n="mines.title">Maden yatakları</h2></div><span class="event-count" id="mines-chance">%35</span></div>
+            <p class="bank-note" id="mines-status" aria-live="polite"></p>
+            <div class="goods-table-wrap">
+              <table class="goods-table mines-table">
+                <thead><tr><th scope="col" data-i18n="mines.col.place">Yer</th><th scope="col" data-i18n="mines.col.mineral">Maden</th><th scope="col" data-i18n="mines.col.reserve">Rezerv</th><th scope="col" data-i18n="mines.col.status">Durum</th></tr></thead>
+                <tbody id="mines-body"></tbody>
+              </table>
+            </div>
+            <div class="bank-row">
+              <label for="mine-site" data-i18n="mines.col.place">Yer</label>
+              <select id="mine-site"></select>
+              <label for="mine-tier" data-i18n="mines.tier">Sondaj</label>
+              <select id="mine-tier"></select>
+              <button type="button" class="small-action" id="mine-drill" data-i18n="mines.drill">Sondaj başlat</button>
+            </div>
+            <p class="bank-note" data-i18n="mines.note">İlk sondajda da maden çıkabilir; çıkmazsa sıradaki sondajın ihtimali artar, maden bulununca başa döner. Diğer ülkeler de sondaj yapar; dünyada aynı madenden çok işletme açıldıkça gelir düşer. Rezervler USGS 2026 verisinden.</p>
           </section>
           <section role="tabpanel" class="panel tax-panel" data-group="ekonomi" id="tax-panel" aria-labelledby="tab-ekonomi">
                       <div class="panel-heading compact-heading">
@@ -870,7 +891,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.8.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.9.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
