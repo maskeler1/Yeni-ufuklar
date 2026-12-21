@@ -11,7 +11,8 @@
 
   const NEWS_LIMIT = 60;
   const CHANCE = 0.55; // günde bir haber olasılığı
-  const MIN_GAP = 1; // en az1 günde bir haber
+  const MIN_GAP = 1; // en az 1 günde bir haber
+  const FILLER_GAP = 10; // durum satırları (hazine, petrol, uyum) en çok 10 günde bir
 
   const CATEGORIES = [
     { id: "ekonomi", icon: "💹", label: "Ekonomi" },
@@ -155,6 +156,7 @@
     const oil = data.worldEcon?.oilPrice?.(state);
     if (Number.isFinite(oil)) {
       out.push({
+        filler: true,
         category: "ekonomi",
         countryId: null,
         text:
@@ -165,6 +167,7 @@
     }
     if (Number.isFinite(state.money)) {
       out.push({
+        filler: true,
         category: "ekonomi",
         countryId: state.countryId,
         text:
@@ -180,6 +183,7 @@
       : 0;
     if (researched > 0 && state.tech > 0) {
       out.push({
+        filler: true,
         category: "teknoloji",
         countryId: state.countryId,
         text:
@@ -193,6 +197,7 @@
     const faith = state.faith;
     if (faith && Number.isFinite(faith.harmony)) {
       out.push({
+        filler: true,
         category: "kultur",
         countryId: state.countryId,
         text:
@@ -206,6 +211,7 @@
     if (Number.isFinite(state.stability)) {
       const sat = data.aiGoals?.report?.(state, state.countryId)?.satisfaction;
       out.push({
+        filler: true,
         category: "siyaset",
         countryId: state.countryId,
         text:
@@ -226,10 +232,19 @@
     if (state.newsLastDay && day - state.newsLastDay < MIN_GAP) return null;
     if (rng() >= CHANCE) return null;
 
-    const all = sources(state);
+    const found = sources(state);
+    // Durum satırları ("Hazine …", "Petrol …", "Toplumsal uyum …") gerçek
+    // gelişmeleri itiyordu: gerçek haber varsa yalnız o seçilir; yoksa durum
+    // satırı en çok FILLER_GAP günde bir yazılır.
+    const real = found.filter((item) => !item.filler);
+    const fillerDue =
+      !Number.isFinite(state.newsFillerDay) ||
+      day - state.newsFillerDay >= FILLER_GAP;
+    const all = real.length ? real : fillerDue ? found : [];
     if (!all.length) return null;
     // Çeşitlilik: önce üretilenlerden rastgele birini seç.
     const pick = all[Math.floor(rng() * all.length) % all.length];
+    if (pick.filler) state.newsFillerDay = day;
     const category =
       CATEGORIES.find((c) => c.id === pick.category) ?? CATEGORIES[0];
     const item = {

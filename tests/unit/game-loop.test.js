@@ -57,7 +57,10 @@ test("kaynaklar günlük akışta tabana vurur", () => {
   assert.match(advance, /state\.stability = clampStability\(/);
   assert.match(game, /function stabilityFloor\(\)/);
   assert.match(game, /allowsDefeat \? 0 : 20/);
-  assert.match(advance, /state\.science >= 100/);
+  assert.match(
+    advance,
+    /state\.science >= scienceReserve \+ techLevelCost\(state\.tech\)/,
+  );
 });
 
 test("rakipler her gün kaynak üretir ve yatırım kararı alır", () => {

@@ -362,6 +362,7 @@
     "aiGoals",
     "news",
     "newsLastDay",
+    "newsFillerDay",
     "routes",
     "crisisLastDay",
     "tutorialStep",

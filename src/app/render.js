@@ -1686,6 +1686,11 @@ function setResource(id, value, rate) {
       : `${signed && n > 0 ? "+" : ""}${formatNumber(n)}`;
   const valueElement = elements[id];
   valueElement.textContent = fmt(value, false);
+  // Uzun tutar ("₺63,9 trilyon") kutudan taşmasın: yazı biraz küçülür.
+  valueElement.classList.toggle(
+    "is-long",
+    valueElement.textContent.length > 12,
+  );
   const trend = elements[`${id}Trend`];
   trend.textContent = `${rate >= 0 ? "↗" : "↘"} ${fmt(rate, true)}`;
   trend.classList.toggle("positive", rate >= 0);
@@ -1802,7 +1807,16 @@ function render() {
   elements.profileFlag.textContent = country.flag;
   elements.profileCountry.textContent = country.shortName;
   elements.profileCapital.textContent = country.capital;
-  elements.population.textContent = country.population;
+  // Nüfus yıllık artış hızıyla değişir (society.populationNow).
+  const popNow = globalThis.YeniUfuklarData.society?.populationNow?.(state);
+  const popText = Number.isFinite(popNow)
+    ? globalThis.YeniUfuklarData.society.formatPopulation(
+        popNow,
+        globalThis.YeniUfuklarData.i18n.getLang?.() === "en" ? "en" : "tr",
+      )
+    : country.population;
+  if (elements.population.textContent !== popText)
+    elements.population.textContent = popText;
   elements.stability.textContent = `${state.stability}%`;
   elements.stabilityMeter.style.width = `${state.stability}%`;
   elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} araştırma merkezi`;
@@ -1839,6 +1853,7 @@ function render() {
   renderWar();
   renderFaith();
   renderUnrest();
+  renderDanger();
   renderDisaster();
   renderAiGoals();
   renderNews();
@@ -1861,10 +1876,11 @@ function render() {
     // Fiyat ülkenin kendi parasıyla (piyasa kuruyla) gösterilir.
     const costEl = button.querySelector(".project-cost");
     if (costEl) {
-      const text = formatMoney(project.money);
+      const text = formatMoney(projectCost(state, button.dataset.project));
       if (costEl.textContent !== text) costEl.textContent = text;
     }
-    button.disabled = state.ended || state.money < project.money;
+    button.disabled =
+      state.ended || state.money < projectCost(state, button.dataset.project);
   });
   perfStats.renders += 1;
   perfStats.lastRenderMs = performance.now() - renderStartedAt;
@@ -2076,6 +2092,37 @@ function renderFaith() {
   box.querySelectorAll(".faith-bar i[data-value]").forEach((el) => {
     el.style.width = `${el.dataset.value}%`;
   });
+}
+
+// ---- Üst çubukta kırmızı uyarı: isyan, iflas, ayaklanma, çöküş sayacı ----
+function renderDanger() {
+  const badge = document.getElementById("danger-badge");
+  if (!badge) return;
+  const data = globalThis.YeniUfuklarData;
+  const list = state
+    ? (data.unrest?.countdowns?.(
+        state,
+        Boolean(MODES[resolveMode(state.mode)]?.allowsDefeat),
+      ) ?? [])
+    : [];
+  if (!list.length) {
+    if (!badge.hidden) badge.hidden = true;
+    return;
+  }
+  const t = (key, n) => data.i18n.t(key).replace("{n}", String(n));
+  const top = list[0];
+  const n = top.days === null ? top.value : top.days;
+  const text = `⚠ ${t(`danger.${top.kind}`, n)}`;
+  const title = list
+    .map((x) => t(`danger.${x.kind}Title`, x.days === null ? x.value : x.days))
+    .join("\n");
+  if (badge.textContent !== text) badge.textContent = text;
+  if (badge.title !== title) badge.title = title;
+  if (badge.getAttribute("aria-label") !== title)
+    badge.setAttribute("aria-label", title);
+  badge.dataset.kind = top.kind;
+  badge.classList.toggle("urgent", top.days !== null && top.days <= 2);
+  badge.hidden = false;
 }
 
 // ---- FAZ C8 — isyan / protesto paneli ------------------------------------

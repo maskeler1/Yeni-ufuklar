@@ -1037,6 +1037,17 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   assert.ok(t(300) < 1 + 300 / 300, "300. günde tempo eski doğrusaldan düşük");
   const step = (d) => t(d + 60) - t(d);
   assert.ok(step(120) < step(0), "eğri yavaşlıyor (artış azalıyor)");
+  // Oyuncu temposu da doygunlaşır (eskiden doğrusal 1 + gün/300, 5. yılda ×7).
+  const p = config.playerTempo;
+  assert.ok(p(300) < 1 + 300 / 300, "oyuncu temposu 300. günde eskiden düşük");
+  assert.ok(p(1825) < 1 + config.PLAYER_GROWTH_CAP + 1e-9, "üst sınır var");
+  assert.ok(p(300) > t(300), "oyuncu temposu rakipten yüksek kalır");
+  // Teknolojinin bilime katkısı logaritmik: kendini besleyen döngü yok.
+  assert.equal(config.techScience(8), 8);
+  assert.ok(
+    config.techScience(1000) < 70,
+    "teknoloji 1000 → bilim katkısı sınırlı",
+  );
   // Oyuncu baskısı: güç ve diplomasi arttıkça rakip çarpanı düşer.
   const weak = config.rivalGrowthFactor({ power: 0, diplomacy: [] }, 60);
   const armed = config.rivalGrowthFactor({ power: 40, diplomacy: [] }, 60);
@@ -1052,11 +1063,8 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   );
   const game = readGameBundle();
   assert.match(game, /DAY_MILESTONES\[state\.day\]/);
-  // Oyuncu geliri hâlâ doğrusal tempo kullanır (rakip değil).
-  assert.match(
-    game,
-    /1 \+ \(Number\.isFinite\(game\.day\) \? game\.day : 1\) \/ RIVAL_SPEED_DAY_FACTOR/,
-  );
+  // Oyuncu geliri kendi doygunlaşan temposunu kullanır (rakip değil).
+  assert.match(game, /config\.playerTempo\(/);
   assert.match(game, /rivalGrowthFactor\(\s*state,\s*state\.day,?\s*\)/);
   assert.match(game, /1 \+ state\.day \/ EVENT_SEVERITY_DAY_FACTOR/);
   assert.match(game, /function scaleEventEffect\(effect, severity\)/);
@@ -1133,13 +1141,13 @@ test("performans: tarihçe çizim throttling ve ölçüm sayaçları", () => {
   // Denge P2: oyuncu money+science gününe daySpeed;200+ mini-dönüm
   assert.match(
     game,
-    /daySpeed =\s*1 \+ \(Number\.isFinite\(game\.day\) \? game\.day : 1\) \/ RIVAL_SPEED_DAY_FACTOR/,
+    /daySpeed = globalThis\.YeniUfuklarData\.config\.playerTempo\(/,
   );
   assert.match(game, /state\.day > 200 && state\.day % 50 === 0/);
   // Denge: oyuncu bilim→teknoloji dönüşümü toplu (rakip while ile simetrik)
   assert.match(
     game,
-    /const techGain = Math\.floor\(state\.science \/ 100\);\s*state\.science -= techGain \* 100;\s*state\.tech \+= techGain;/,
+    /state\.science -= techLevelCost\(state\.tech\);\s*state\.tech \+= 1;/,
   );
   // Denge: oyuncu bilim birikimi sınırsız (rakip gibi) — 999 tavanı yok
   assert.match(game, /state\.science \+= rates\.science;/);

@@ -671,10 +671,20 @@
     );
   }
 
+  // Haberde ülke kimliği ("turkiye") değil, kısa adı ("Türkiye") yazılır.
+  function playerName(state) {
+    if (state.countryName) return state.countryName;
+    const country = (data.countries ?? []).find(
+      (c) => c.id === state.countryId,
+    );
+    return country?.shortName ?? country?.name ?? state.countryId;
+  }
+
   function tickHostile(state, rng, out) {
     const a = ensure(state);
     const day = num(state.day, 1);
-    const me = state.countryName ?? state.countryId;
+    const me = playerName(state);
+    const myPower = Math.max(0, num(state.power));
     for (const rival of state.rivals ?? []) {
       const rid = rival?.id;
       if (!rid || rid === state.countryId) continue;
@@ -683,6 +693,12 @@
       const relation = num(rel?.relation, 50);
       const war = atWarWithRival(state, rid);
       const aggressive = rival.personality === "aggressive";
+      // Zayıf ordu komşuları cesaretlendirir: rakibin gücü oyuncununkini
+      // aştıkça sabotaj ve sınır saldırısı olasılığı artar (en çok ×3).
+      const rivalPower = Math.max(0, num(rival.power));
+      const weakness =
+        rivalPower > 0 ? clamp((rivalPower - myPower) / rivalPower, 0, 1) : 0;
+      const boldness = 1 + 2 * weakness;
       const roll = rng();
       let kind = null;
       const pProtest = war
@@ -693,9 +709,13 @@
       const pSabotage = war
         ? HOSTILE.sabotageWar
         : relation < 20
-          ? HOSTILE.sabotage * (aggressive ? 1.5 : 1)
+          ? HOSTILE.sabotage * (aggressive ? 1.5 : 1) * boldness
           : 0;
-      const pAttack = !war && aggressive && relation < 12 ? HOSTILE.attack : 0;
+      const pAttack =
+        !war &&
+        ((aggressive && relation < 12) || (weakness >= 0.5 && relation < 25))
+          ? HOSTILE.attack * boldness
+          : 0;
       if (roll < pAttack) kind = "attack";
       else if (roll < pAttack + pSabotage) kind = "sabotage";
       else if (roll < pAttack + pSabotage + pProtest) kind = "protest";
@@ -893,7 +913,7 @@
       cut: [...new Set([...(prev?.cut ?? []), ...cut])],
     };
     a.chain.sanctioned.push(war.id);
-    const me = state.countryName ?? state.countryId;
+    const me = playerName(state);
     for (const rid of by)
       postNews(
         state,

@@ -449,6 +449,19 @@ const strategies = {
     const read = (expr) => sim.read(expr);
     money = read("state.money");
     let food = read("state.food");
+    // İyi oyuncu hizipleri de gözetir: memnuniyeti 45'in altına inen hizbi
+    // küstüren yatırımı yapmaz (sanayi çiftçi ve aydınları biraz küstürür).
+    const effects = JSON.parse(
+      read(
+        "JSON.stringify(globalThis.YeniUfuklarData.factions.INVESTMENT_EFFECTS ?? {})",
+      ),
+    );
+    const angers = (id) => {
+      const mood = JSON.parse(read("JSON.stringify(state.factions ?? {})"));
+      return Object.entries(effects[id] ?? {}).some(
+        ([faction, delta]) => delta < 0 && (mood[faction] ?? 50) < 45,
+      );
+    };
     let guard = 0;
     while (guard < 16) {
       guard += 1;
@@ -458,6 +471,7 @@ const strategies = {
         const cost = Math.floor(project.money * costFactor);
         if (money < cost + 60) continue;
         if (id !== "farm" && food < 60) continue;
+        if (angers(id)) continue;
         const dInd = id === "industry" ? 1 : 0;
         const dPow = id === "power" ? 1 : 0;
         const dFarm = id === "farm" ? 1 : 0;

@@ -471,7 +471,7 @@
       "mil.cost": "Maliyet",
       "mil.noMoney": "Yetersiz hazine.",
       "mil.recruited": "{n} asker alındı · toplam {total} · −{cost} hazine",
-      "mil.badCount": "100 ile100.000 arasında bir sayı gir.",
+      "mil.badCount": "100 ile 100.000 arasında bir sayı gir.",
       "war.declare": "Savaş",
       "war.declareTitle": "Savaş Öncesi İstihbarat",
       "war.intro":
@@ -1080,6 +1080,20 @@
       "unrest.resolvedOk": "İsyan çözüldü; istikrar toparlandı.",
       "unrest.resolvedFailed": "Çözüm kısmen başarısız oldu.",
       "unrest.escalateIn": "Kötüleşmeye",
+      "danger.unrest": "İsyan · {n} gün",
+      "danger.unrestTitle":
+        "Çözülmeyen isyan {n} gün sonra orduyla bastırılır (istikrar düşer). Çözüm seçmek için tıkla.",
+      "danger.bankruptcy": "İflas · {n} gün",
+      "danger.bankruptcyTitle":
+        "Hazine boş. {n} gün içinde para girmezse oyun iflasla biter.",
+      "danger.uprising": "Ayaklanma · {n} gün",
+      "danger.uprisingTitle":
+        "İstikrar 20'nin altında. {n} gün içinde yükselmezse halk ayaklanır ve oyun biter.",
+      "danger.collapse": "İstikrar {n}",
+      "danger.collapseTitle":
+        "İstikrar {n}/100. Sıfıra inerse devlet çöker ve oyun biter.",
+      "danger.started":
+        "{t} başladı. Çözüm seç: üst çubuktaki kırmızı uyarı ya da Devlet grubu.",
       "unrest.solve": "Çözüm Seç",
       "unrest.sol.suppress": "Bastır",
       "unrest.sol.concede": "Taviz Ver",
@@ -1805,7 +1819,7 @@
       "mil.noMoney": "Not enough treasury.",
       "mil.recruited":
         "{n} soldiers recruited · total {total} · −{cost} treasury",
-      "mil.badCount": "Enter a number between100 and100,000.",
+      "mil.badCount": "Enter a number between 100 and 100,000.",
       "war.declare": "War",
       "war.declareTitle": "Pre-war Intelligence",
       "war.intro":
@@ -2411,6 +2425,20 @@
       "unrest.resolvedOk": "Uprising resolved; stability recovered.",
       "unrest.resolvedFailed": "Solution partially failed.",
       "unrest.escalateIn": "Escalates in",
+      "danger.unrest": "Unrest · {n} d",
+      "danger.unrestTitle":
+        "Unresolved unrest will be crushed by the army in {n} days (stability falls). Click to pick a solution.",
+      "danger.bankruptcy": "Bankrupt · {n} d",
+      "danger.bankruptcyTitle":
+        "The treasury is empty. Without income within {n} days the game ends in bankruptcy.",
+      "danger.uprising": "Uprising · {n} d",
+      "danger.uprisingTitle":
+        "Stability is below 20. If it does not rise within {n} days the people rise up and the game ends.",
+      "danger.collapse": "Stability {n}",
+      "danger.collapseTitle":
+        "Stability {n}/100. At zero the state collapses and the game ends.",
+      "danger.started":
+        "{t} started. Pick a solution: the red warning in the top bar or the State group.",
       "unrest.solve": "Choose Solution",
       "unrest.sol.suppress": "Suppress",
       "unrest.sol.concede": "Concede",

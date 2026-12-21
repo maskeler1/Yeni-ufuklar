@@ -116,7 +116,7 @@ Oyunda zafer koşulu, sıralama ve rakip puan yarışı yoktur; oyun düz akar v
 
 - Her ülke kendi parasıyla oynar: Türkiye **₺**, ABD **$**, Almanya **€**, Japonya **¥**, Hindistan **₹**, Brezilya **R$**.
 - Oyun içi değer her ülkede aynıdır; yalnız gösterim değişir. Tutarlar **piyasa kuruyla** yerel paraya çevrilir (1 oyun birimi = 1.000 $): ₺15.000 yaklaşık 300 $ eder. Değer eşit olduğu için parası "değerli" olan ülke daha güçlü başlamaz.
-- **Başlangıç hazinesi** her ülkede **1 milyon $ değerindedir**: ABD'de $1,0 milyon, Türkiye'de ₺51,2 milyon, Almanya'da €930 bin, Japonya'da ¥162 milyon. Bu, 3-4 tipik yatırım (ör. Türkiye'de ₺12,3 milyonluk sanayi bölgesi) eder.
+- **Başlangıç hazinesi** her ülkede **500 milyon $ değerindedir**: ABD'de $500 milyon, Türkiye'de ₺25,6 milyar, Almanya'da €465 milyon, Japonya'da ¥80,9 milyar. Bu, 3-4 tipik yatırım (ör. Türkiye'de ₺6,1 milyarlık sanayi bölgesi) eder. Para ölçeği silah pazarıyla aynıdır (1 oyun birimi = 500 bin $): Leopard 2A8'in oyundaki fiyatı gerçek fiyatına (~33 milyon $) denk gelir. Hazine devletin elindeki nakittir; ülke kartındaki yıllık devlet bütçesi ve GSYİH gerçek ekonomi verisidir ve hazineden çok büyüktür.
 - Başlangıç verisi (sabit): **ECB referans kurları, 14 Aralık 2026** (örn. 1 $ ≈ 51,23 ₺). Oyunda yerel fiyat düzeyi her ülkenin enflasyonuyla, kur da yavaşça kayar; oynanıştaki değer eşit kalır.
 
 ## Ekonomi çekirdeği (0.7.0, 1. aşama)
@@ -188,6 +188,14 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **İhtimaller:** başarı %50, yakalanma %35 ile başlar. Teknoloji başarıyı artırır, yakalanmayı azaltır; rakip teknolojide öndeyse iş zorlaşır. Son 30 günde o ülkeden casus raporu varsa başarı +10 puan, yakalanma −5 puan; savaş hâlinde başarı +10 puan. Saldırgan kişilikli rakipte yakalanma +5 puandır. Başarı %25–85, yakalanma %10–60 arasında kalır.
 - **Hasar:** başarılı operasyon rakibin hazinesinin %12'sini götürür (en az ¤30, en çok ¤400). Ayrıca açık bir madeni varsa o maden 10 gün durur; yoksa bir fabrikası, o da yoksa savunma sanayisinden bir tesisi kaybeder.
 - **Sonuçlar:** yakalanan ekip hedefle ilişkiyi 25, diğer ülkelerle 4 düşürür ve istikrarı 2 azaltır. Yakalanmayan başarılı operasyon şüphe uyandırır (−3), başarısız ama fark edilmeyen operasyon −5 ilişkiye mal olur. Düşük ilişki rakibin misilleme eylemlerini (protesto, sabotaj, sınır saldırısı) sıklaştırır.
+
+## Oyun testi düzeltmeleri (0.16.0)
+
+- **Kırmızı uyarı:** üst çubukta, oyunu bitirebilecek bir durum varsa kalan gün yazar: çözülmeyen isyan (7. günde ordu bastırır), boş hazine (7 gün sonra iflas), 20'nin altındaki istikrar (7 gün sonra ayaklanma) ve 15'in altına inen istikrar (sıfırda çöküş). Tıklanınca isyan çözüm penceresi ya da Devlet grubu açılır. İsyan kutusu Devlet grubundadır.
+- **Bilim ve teknoloji:** teknolojinin günlük bilime katkısı ilk 10 seviyeden sonra logaritmiktir; her teknoloji seviyesi 100 + mevcut seviye kadar bilim ister (rakipler için de). Araştırma ağacında alınabilecek konu kaldıkça 200 bilim yedekte tutulur, fazlası teknolojiye döner.
+- **Denge:** oyuncu temposu 1 + 1,4 × gün / (gün + 300) (eskiden 1 + gün/300); aynı türden ayakta olan her tesis ilk 10'dan sonra yatırım fiyatını %3 artırır; sanayi arttıkça gıda talebi kareköküyle büyür; rakibin ordusu oyuncununkini aştıkça sabotaj ve sınır saldırısı olasılığı en çok 3 katına çıkar.
+- **Başlangıç ilişkileri** ülke çiftine göredir (ör. ABD–Japonya 65, ABD–Almanya 60, Türkiye–Hindistan 25); değerler ittifak ve ticaret bağlarına göre seçilmiş oyun varsayımlarıdır, ölçüm değildir. Enflasyon her ülkede %3'e değil, başlangıç değerinin %40'ına (en az %3) doğru yavaşça kayar.
+- **Nüfus** yıllık artış hızıyla değişir (yaklaşık: Türkiye %0,3, ABD %0,5, Almanya %0, Brezilya %0,4, Hindistan %0,9, Japonya −%0,4; 2024 civarı, yuvarlanmış).
 
 ## Veri kaynakları (0.15.0 güncellemesi)
 

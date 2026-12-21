@@ -271,7 +271,11 @@ test("satıcı ülke ne kadar satacağına kendisi karar verir", () => {
     ).reason,
     "relation",
   );
-  // Kendi açığı olan ülke satmaz
+  // Kendi açığı olan ülke satmaz (stoğu tüketim tamponunun altında; ilişki
+  // iyi olsa bile — başlangıç ilişkileri artık ülke çiftine göre)
+  sim.run(
+    'state.goods.rivals.japonya.crudeOil = 0; state.diplomacy.find((d) => d.countryId === "japonya").relation = 80;',
+  );
   assert.equal(
     json(
       sim,

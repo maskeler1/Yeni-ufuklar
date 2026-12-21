@@ -300,7 +300,13 @@
       // Taban enflasyon yavaşça nötr seviyeye kayar (yapısal reform etkisi);
       // böylece hiperenflasyonlu ülkeler zamanla oturur, anormal başlangıç
       // değerleri korunur. Yuvarlama yapılmaz — r1 sabit noktası oluşturuyordu.
-      c.baseInflation += (3 - c.baseInflation) * 0.002;
+      // Kayma hedefi ülkeye özgü yapısal taban: başlangıç enflasyonunun %40'ı
+      // (en az %3). Eskiden her ülke %3'e iniyordu; Türkiye'de enflasyon
+      // oyuncu hiçbir şey yapmadan %35'ten %4'e düşerken lira değer
+      // kaybetmeye devam ediyordu. Kayma da yarı hızda (yarı ömür ≈ 2 yıl).
+      if (!Number.isFinite(c.structuralInflation))
+        c.structuralInflation = Math.max(3, c.baseInflation * 0.4);
+      c.baseInflation += (c.structuralInflation - c.baseInflation) * 0.001;
       targetInfl = clamp(targetInfl + (rnd() - 0.5) * 0.6, INFL_MIN, INFL_MAX);
       c.inflation = clamp(
         c.inflation + (targetInfl - c.inflation) * 0.05,

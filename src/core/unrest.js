@@ -98,7 +98,10 @@
         const tax = rates(state);
         const burden =
           (Number(tax.gelir) || 0) * 0.6 + (Number(tax.kurumlar) || 0) * 0.4;
-        const unemployment = clamp((burden - 18) / 40, 0, 1);
+        // Eşik 22: varsayılan vergilerle (gelir %20, kurumlar %20 → yük 20)
+        // işsizlik protestosu çıkmaz; oyuncu hiçbir şeye dokunmadan şikâyet
+        // almıyordu.
+        const unemployment = clamp((burden - 22) / 40, 0, 1);
         return unemployment;
       },
       cause: (state) => {
@@ -361,6 +364,41 @@
     };
   }
 
+  // ------------------------------------------------------------- GERİ SAYIM
+  // Üst çubuktaki kırmızı uyarı için oyunu bitirebilecek ya da kötüleşecek
+  // durumlar, kalan gün sayısıyla (en acil önce). allowsDefeat false ise
+  // (serbest oyun) yalnız isyan sayacı döner.
+  const DEFEAT_DAYS = 7;
+  const COLLAPSE_WARN = 15;
+  function countdowns(state, allowsDefeat = true) {
+    if (!isRecord(state) || state.ended) return [];
+    const out = [];
+    const active = isRecord(state.unrest) ? state.unrest.active : null;
+    if (active) {
+      out.push({
+        kind: "unrest",
+        days: Math.max(0, ESCALATION_DAYS - (Number(active.days) || 0)),
+      });
+    }
+    if (allowsDefeat) {
+      const zero = Number(state.treasuryZeroDays) || 0;
+      if (zero > 0)
+        out.push({ kind: "bankruptcy", days: Math.max(0, DEFEAT_DAYS - zero) });
+      const low = Number(state.unrestDays) || 0;
+      if (low > 0)
+        out.push({ kind: "uprising", days: Math.max(0, DEFEAT_DAYS - low) });
+      const stability = Number(state.stability);
+      if (Number.isFinite(stability) && stability <= COLLAPSE_WARN)
+        out.push({
+          kind: "collapse",
+          days: null,
+          value: Math.round(stability),
+        });
+    }
+    const rank = (x) => (x.days === null ? 1 : x.days);
+    return out.sort((a, b) => rank(a) - rank(b));
+  }
+
   // ------------------------------------------------------------------ ÇÖZÜM
   function applySolution(state, solution, rng, type, severity) {
     const riskRoll = rng();
@@ -438,6 +476,7 @@
     normalizeState,
     advance,
     tickDaily,
+    countdowns,
     resolve,
     applySolution,
   };

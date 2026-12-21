@@ -611,7 +611,10 @@
     if (!Array.isArray(state.news)) state.news = [];
     const day = num(state.day, 1);
     const name = countryName(state, req.from);
-    const me = state.countryName ?? state.countryId;
+    const me =
+      state.countryName ??
+      (data.countries ?? []).find((c) => c.id === state.countryId)?.shortName ??
+      state.countryId;
     const en = lang() === "en";
     const kindText =
       req.kind === "afet"
@@ -795,7 +798,61 @@
     };
   }
 
+  // Nüfus artık sabit değil: başlangıç nüfusu yıllık artış hızıyla büyür
+  // ya da küçülür. Yıllık hızlar yaklaşık son değerlerdir (Dünya Bankası
+  // ve ulusal istatistik kurumları, 2024 civarı; oyun için yuvarlandı).
+  // Doğurganlık başlangıçtan saparsa (teşvikler, kriz) hız da her 0,1
+  // çocuk için 0,1 puan kayar.
+  const POP_GROWTH = {
+    turkiye: 0.3,
+    abd: 0.5,
+    almanya: 0.0,
+    brezilya: 0.4,
+    hindistan: 0.9,
+    japonya: -0.4,
+  };
+  function parsePopulation(text) {
+    const m = String(text ?? "").match(/([\d.,]+)\s*(milyar|milyon)/i);
+    if (!m) return null;
+    const n = Number(m[1].replace(/\./g, "").replace(",", "."));
+    if (!Number.isFinite(n)) return null;
+    return m[2].toLowerCase() === "milyar" ? n * 1000 : n;
+  }
+  // Bugünkü nüfus (milyon kişi); veri yoksa null.
+  function populationNow(state) {
+    const country = (data.countries ?? []).find(
+      (c) => c.id === state?.countryId,
+    );
+    const start = parsePopulation(country?.population);
+    if (start === null) return null;
+    const b = BASE[state.countryId];
+    const fert = num(state.society?.fertility, b?.fertility ?? 0);
+    const rate =
+      num(POP_GROWTH[state.countryId], 0) + (b ? (fert - b.fertility) * 1 : 0);
+    const years = Math.max(0, num(state.day, 1) - 1) / 365;
+    return start * Math.pow(1 + rate / 100, years);
+  }
+  function formatPopulation(millions, lang = "tr") {
+    if (!Number.isFinite(millions)) return "—";
+    const locale = lang === "en" ? "en-US" : "tr-TR";
+    if (millions >= 1000) {
+      const v = (millions / 1000).toLocaleString(locale, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      return lang === "en" ? `${v} billion` : `${v} milyar`;
+    }
+    const v = millions.toLocaleString(locale, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    return lang === "en" ? `${v} million` : `${v} milyon`;
+  }
+
   data.society = {
+    POP_GROWTH,
+    populationNow,
+    formatPopulation,
     BASE,
     INCENTIVES,
     PROPOSAL,
