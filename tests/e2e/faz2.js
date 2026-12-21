@@ -253,9 +253,13 @@ const { openGame, report } = require("./harness");
     };
 
     // b) İstikrar 0 → devlet çöktü + rekorlar ekranı
+    const dbgBefore = { day: state.day, ended: state.ended, mode: state.mode, card: state.council?.card };
     state.stability = 0;
+    const origAdd = globalThis.YeniUfuklarData.council.tickDaily;
+    const trace = [];
+    globalThis.YeniUfuklarData.council.tickDaily = (s) => { trace.push(["c0", s.stability]); const r = origAdd(s); trace.push(["c1", s.stability]); return r; };
     advanceDay();
-    results.collapse = {
+    results.collapse = { dbgBefore, trace, after: { day: state.day, st: state.stability, ended: state.ended, mode: state.mode },
       ended: state.ended,
       reason: state.endReason,
       open: document.querySelector("#result-dialog").open,
