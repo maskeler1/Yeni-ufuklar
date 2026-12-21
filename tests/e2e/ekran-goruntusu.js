@@ -315,7 +315,6 @@ const OUT = path.join(__dirname, "../../screenshots");
     models: document.querySelectorAll("#arms-model option").length,
     packs: document.querySelectorAll("#merc-pack option").length,
     status: document.getElementById("arms-status")?.textContent || "",
-    power: document.getElementById("arms-power")?.textContent || "",
   }));
   add(
     "Silah pazarı, paralı asker ve savaş ekonomisi görünüyor",
@@ -326,7 +325,7 @@ const OUT = path.join(__dirname, "../../screenshots");
       /Savaşın/.test(arms.status) &&
       /Paralı asker/.test(arms.status) &&
       /Yaptırım/.test(arms.status) &&
-      arms.power !== "0",
+      /Teçhizat gücü: [1-9]/.test(arms.status),
     JSON.stringify(arms),
   );
 

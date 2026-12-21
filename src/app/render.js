@@ -2374,11 +2374,6 @@ function renderArmy() {
     new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
       maximumFractionDigits: 0,
     }).format(Math.round(n));
-  const badge = document.getElementById("arms-power");
-  if (badge) {
-    badge.textContent = fmt(snap.equipPower);
-    badge.title = t("army.powerTitle").replace("{p}", fmt(snap.equipPower));
-  }
   const status = document.getElementById("arms-status");
   const modelSel = document.getElementById("arms-model");
   const packSel = document.getElementById("merc-pack");
@@ -2390,6 +2385,7 @@ function renderArmy() {
     return;
   }
   const parts = [
+    t("army.powerTitle").replace("{p}", fmt(snap.equipPower)) + ".",
     snap.atWar
       ? t("army.st.war")
           .replace("{d}", String(snap.warDays))
