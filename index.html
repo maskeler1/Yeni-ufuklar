@@ -38,6 +38,7 @@
     <script src="src/core/army.js" defer></script>
     <script src="src/core/society.js" defer></script>
     <script src="src/core/council.js" defer></script>
+    <script src="src/core/yearbook.js" defer></script>
     <script src="src/core/ai-goals.js" defer></script>
     <script src="src/core/news.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
@@ -785,7 +786,6 @@
             <p class="bank-note" id="arms-status" aria-live="polite"></p>
             <div class="goods-table-wrap" id="arms-table"></div>
             <div class="bank-row"><select id="arms-model" aria-label="Silah modeli" data-i18n-attr="aria-label:army.modelAria"></select><button type="button" class="small-action" id="arms-buy" data-i18n="army.buy">Satın al</button><select id="merc-pack" aria-label="Paralı asker paketi" data-i18n-attr="aria-label:army.packAria"></select><button type="button" class="small-action" id="merc-hire" data-i18n="army.hire">Kirala</button><button type="button" class="small-action" id="merc-dismiss" data-i18n="army.dismiss">Sözleşmeyi bitir</button></div>
-            <p class="bank-note" data-i18n="army.note">Fiyatlar gerçek sözleşmelerden (1 milyon $ = 2 birim). Paralı asker hemen gelir ama günlük ücreti yüksektir; ücret ödenmezse ya da moral düşerse kaçar.</p>
           </section>
           <section role="tabpanel" class="panel war-panel" data-group="ordu" id="war-panel" aria-labelledby="war-panel-label">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="war.panelLabel">SAVAŞ CEPHESİ</p><h2 id="war-panel-label" data-i18n="war.title">Savaş durumu</h2></div><span class="leader-icon" aria-hidden="true">⚔</span></div>
@@ -902,7 +902,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.12.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.13.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

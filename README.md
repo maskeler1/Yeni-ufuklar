@@ -172,6 +172,12 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Seçenekler:** her seçeneğin etkisi kartta yazar. Bazıları anlıktır (bütçe, istikrar, gıda, bilim, sanayi, işsizlik, yaşam süresi, kara kuvvetleri, düşmanla ilişki), bazıları zamana yayılır: enflasyon önlemi 60 gün, tarım desteği 30 gün sürer; dış borç ya da savaş bonosu bugün para getirir, 150–200 günde 1,2–1,25 katı taksitle geri ödenir (defterde "Kabine kararları" ve "Borç taksiti").
 - **Zamanlama:** kart bildirimle gelir, pencere açmaz ve 15 gün bekler; karar verilmezse düşer. İki kart arasında en az 25 gün olur, aynı konu 60 gün içinde tekrar gelmez.
 
+## Yıl sonu karnesi (0.13.0)
+
+- **Karne:** her takvim yılının sonunda (oyun 1 Ocak'ta başlar, yıl 365 gün) ülkenin yılı özetlenir ve Kayıtlar grubundaki "Ulusal karnesi" panelinin başında görünür. Alanlar: büyüme (GSYİH değişimi), yıllık ortalama enflasyon, mutluluk (ortalama istikrar), nüfus (doğurganlık ve ortanca yaş değişimi) ve hazine. Ayrıca savaşta geçen gün, yerel afet ve açılan maden sayısı yazar.
+- **Notlar:** her alan okul karnesi gibi 1–5 arası not alır (5 pekiyi, 4 iyi, 3 orta, 2 geçer, 1 geçmez); genel not ortalamadır. Eşikler: büyüme %4 / 2,5 / 1 / 0; enflasyon %3 / 6 / 12 / 25 (düşük iyi); mutluluk 75 / 60 / 45 / 30; doğurganlık değişimi +0,05 / +0,01 / −0,01 / −0,05.
+- **Yıl içinde:** ilk yıl bitene kadar panelde "şimdiye kadar" karnesi görünür; sonra son karne ve süren yılın genel notu. Yıl bitince bildirim gelir; son 10 karne kayıtta tutulur.
+
 ## Yasalar, ülke kimliği ve bekleyen kararlar
 
 - **Yasalar (Devlet grubu):** asgari ücret, emeklilik yaşı, sağlık sistemi, çalışma süresi ve çevre yasası; her birinin üç seçeneği vardır. Seçilen seçenek bütçeye ve üretime her gün, istikrara 10 günde bir kalıcı etki eder; hizipler değişikliğe tepki verir. Değiştirmek bir bedel ister ve aynı yasa 20 gün içinde yeniden değiştirilemez.

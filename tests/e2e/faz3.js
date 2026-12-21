@@ -221,6 +221,18 @@ const { openGame, report } = require("./harness");
     // c) Rakip geliri gün ilerledikçe hızlanır (yatırım susturulur)
     const rival = state.rivals[0];
     rival.nextDecisionDay = 999999;
+    // Rakibin maden sondajı da bir harcamadır (3. aşama); ölçülen gün
+    // sondaj başlarsa gelir düşük görünür. Süren bir sondajla susturulur.
+    const mineState = globalThis.YeniUfuklarData.mines?.ensure(state);
+    if (mineState && typeof mineState === "object" && mineState.sites) {
+      if (!mineState.rivals) mineState.rivals = {};
+      mineState.rivals[rival.id] = {
+        streak: 0,
+        drill: { siteId: "-", tier: "kesif", endDay: 1e9 },
+        sites: {},
+        found: 0,
+      };
+    }
     rival.money = 0;
     state.day = 1;
     advanceDay();

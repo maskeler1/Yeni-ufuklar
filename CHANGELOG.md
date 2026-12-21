@@ -6,6 +6,10 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.13.0 — Yıl sonu karnesi:** her yılın sonunda büyüme, enflasyon,
+  mutluluk, nüfus ve hazine özeti, okul karnesi gibi 1–5 notlarla; Kayıtlar
+  grubundaki Ulusal karnesi panelinde, yıl içinde "şimdiye kadar" görünümüyle.
+  Danışman kartlarında ondalıklar Türkçe biçimde yazılır.
 - **0.12.0 — Danışman kartları:** büyük sorunlarda (uzayan savaş, yüksek
   enflasyon, düşük istikrar, gıda sıkıntısı, boşalan hazine, işsizlik) ya da
   hazine bolken kabine toplanır; üç bakanlık farklı çözüm önerir, oyuncu seçer.
