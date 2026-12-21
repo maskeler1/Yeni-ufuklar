@@ -400,6 +400,60 @@ const OUT = path.join(__dirname, "../../screenshots");
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("telefon-02-harita");
 
+  // Telefonda ülke kartı haritanın üstüne binmez, altında durur.
+  const phoneCard = await page.evaluate(() => {
+    globalThis.YeniUfuklarData.worldMap.selectCountry("CAF");
+    const card = document.getElementById("map-country-card");
+    const canvas = document.getElementById("map-canvas");
+    const c = card.getBoundingClientRect();
+    const m = canvas.getBoundingClientRect();
+    const ox = Math.max(
+      0,
+      Math.min(c.right, m.right) - Math.max(c.left, m.left),
+    );
+    const oy = Math.max(
+      0,
+      Math.min(c.bottom, m.bottom) - Math.max(c.top, m.top),
+    );
+    return {
+      hidden: card.hidden,
+      docked: card.classList.contains("is-docked"),
+      cover: Math.round(((ox * oy) / (m.width * m.height)) * 1000) / 10,
+      cardWidth: Math.round(c.width),
+      pageWidth: document.documentElement.clientWidth,
+    };
+  });
+  add(
+    "Telefonda ülke kartı haritayı kapatmaz",
+    !phoneCard.hidden && phoneCard.docked && phoneCard.cover < 5,
+    JSON.stringify(phoneCard),
+  );
+  add(
+    "Telefonda ülke kartı ekrana sığar",
+    phoneCard.cardWidth <= phoneCard.pageWidth,
+    JSON.stringify(phoneCard),
+  );
+  await page.evaluate(() =>
+    document.getElementById("map-canvas").scrollIntoView({ block: "start" }),
+  );
+  await shot("telefon-03-ulke-karti");
+
+  // Geniş ekrana dönünce kart yeniden haritanın içine yerleşir.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(200);
+  const wideCard = await page.evaluate(() => {
+    const card = document.getElementById("map-country-card");
+    return {
+      inCanvas: card.parentElement?.id === "map-canvas",
+      docked: card.classList.contains("is-docked"),
+    };
+  });
+  add(
+    "Geniş ekranda ülke kartı haritanın içinde",
+    wideCard.inCanvas && !wideCard.docked,
+    JSON.stringify(wideCard),
+  );
+
   add("Konsol hatası yok", errors.length === 0, errors.join(" | "));
   await browser.close();
   process.exit(report(results) ? 0 : 1);
