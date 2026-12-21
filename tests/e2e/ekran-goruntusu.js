@@ -284,6 +284,30 @@ const OUT = path.join(__dirname, "../../screenshots");
   await page.evaluate(() => window.scrollTo(0, 0));
   await openGroup("kayitlar");
   await shot("masaustu-04-kayitlar");
+  // Yıl sonu karnesi: Ulusal karnesi panelinin başında, yıl şimdiye kadar.
+  await page.evaluate(() =>
+    document
+      .querySelector(".achievements-panel")
+      ?.scrollIntoView({ block: "start" }),
+  );
+  await shot("masaustu-12-karne");
+  const yearbook = await page.evaluate(() => ({
+    card: Boolean(document.querySelector("#achievement-list .yearbook-card")),
+    rows: document.querySelectorAll("#achievement-list .yearbook-card tbody tr")
+      .length,
+    text:
+      document.querySelector("#achievement-list .yearbook-card")?.textContent ||
+      "",
+  }));
+  add(
+    "Yıl sonu karnesi: yıl şimdiye kadar",
+    yearbook.card &&
+      yearbook.rows === 5 &&
+      /şimdiye kadar/.test(yearbook.text) &&
+      /Genel not/.test(yearbook.text),
+    JSON.stringify({ ...yearbook, text: yearbook.text.slice(0, 160) }),
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
   await openGroup("diplomasi");
   await shot("masaustu-05-diplomasi");
   // 4. aşama: silah pazarı, paralı asker ve savaş ekonomisi (Ordu grubu).

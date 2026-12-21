@@ -1386,32 +1386,106 @@ function syncAchievements() {
   renderAchievements();
 }
 
+// Yıl sonu karnesi: Kayıtlar grubundaki "Ulusal karnesi" panelinin başında.
+// Yalnız Kayıtlar grubu açıkken çizilir.
+function yearbookHtml() {
+  const data = globalThis.YeniUfuklarData;
+  const yb = data.yearbook;
+  if (!yb || !state) return "";
+  if (typeof activeSideTab === "string" && activeSideTab !== "kayitlar")
+    return "";
+  const t = data.i18n.t;
+  const en = data.i18n.getLang?.() === "en";
+  const snap = yb.snapshot(state);
+  const rep = snap.last ?? snap.current;
+  const finished = Boolean(snap.last);
+  const dec = (v, d = 1) =>
+    v === null || !Number.isFinite(v)
+      ? "—"
+      : new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+          minimumFractionDigits: d,
+          maximumFractionDigits: d,
+        }).format(v);
+  const signed = (v, d = 1) =>
+    v === null || !Number.isFinite(v)
+      ? "—"
+      : `${v > 0 ? "+" : v < 0 ? "−" : ""}${dec(Math.abs(v), d)}`;
+  const gradeText = (g) => (g ? `${g} · ${t(`yb.grade.${g}`)}` : "—");
+  const row = (label, value, g) =>
+    `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td><td>${escapeHtml(gradeText(g))}</td></tr>`;
+  const rows = [
+    row(t("yb.growth"), `%${signed(rep.growth)}`, rep.grades.growth),
+    row(t("yb.inflation"), `%${dec(rep.inflation)}`, rep.grades.inflation),
+    row(
+      t("yb.happiness"),
+      `${dec(rep.happiness, 0)}/100`,
+      rep.grades.happiness,
+    ),
+    row(
+      t("yb.population"),
+      t("yb.populationValue")
+        .replace("{f}", signed(rep.fertility, 2))
+        .replace("{m}", signed(rep.median, 1)),
+      rep.grades.population,
+    ),
+    row(t("yb.treasury"), formatMoney(rep.money, { signed: true }), null),
+  ].join("");
+  const title = finished
+    ? t("yb.titleDone").replace("{y}", String(rep.year))
+    : t("yb.titleNow")
+        .replace("{y}", String(rep.year))
+        .replace("{d}", String(rep.days));
+  const extra = t("yb.extra")
+    .replace("{w}", String(rep.warDays))
+    .replace("{a}", String(rep.disasters))
+    .replace("{m}", String(rep.mines));
+  const now = finished
+    ? `<small>${escapeHtml(
+        t("yb.nowLine")
+          .replace("{y}", String(snap.current.year))
+          .replace("{d}", String(snap.current.days))
+          .replace("{g}", gradeText(snap.current.overall)),
+      )}</small>`
+    : "";
+  return `<div class="soc-card yearbook-card"><p><strong>${escapeHtml(title)} · ${escapeHtml(
+    t("yb.overall"),
+  )}: ${escapeHtml(gradeText(rep.overall))}</strong><small>${escapeHtml(extra)}</small>${now}</p><table class="goods-table"><thead><tr><th scope="col">${escapeHtml(
+    t("yb.col.area"),
+  )}</th><th scope="col">${escapeHtml(t("yb.col.value"))}</th><th scope="col">${escapeHtml(
+    t("yb.col.grade"),
+  )}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 function renderAchievements() {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const unlocked = Array.isArray(state?.achievements) ? state.achievements : [];
   elements.achievementCount.textContent = `${unlocked.length}/${achievements.length}`;
-  elements.achievementList.innerHTML = achievements
-    .map((achievement) => {
-      const owned = unlocked.includes(achievement.id);
-      const masked = Boolean(achievement.hidden) && !owned;
-      const title = masked
-        ? t("ach.hiddenTitle")
-        : i18nApiPick(achievement.title);
-      const description = masked
-        ? t("ach.hiddenDesc")
-        : i18nApiPick(achievement.description);
-      return `<div class="achievement-chip${owned ? " unlocked" : ""}${masked ? " hidden-achievement" : ""}" title="${escapeHtml(description)}">
+  elements.achievementList.innerHTML =
+    yearbookHtml() +
+    achievements
+      .map((achievement) => {
+        const owned = unlocked.includes(achievement.id);
+        const masked = Boolean(achievement.hidden) && !owned;
+        const title = masked
+          ? t("ach.hiddenTitle")
+          : i18nApiPick(achievement.title);
+        const description = masked
+          ? t("ach.hiddenDesc")
+          : i18nApiPick(achievement.description);
+        return `<div class="achievement-chip${owned ? " unlocked" : ""}${masked ? " hidden-achievement" : ""}" title="${escapeHtml(description)}">
       <span class="achievement-icon" aria-hidden="true">${owned ? achievement.icon : "🔒"}</span>
       <span class="achievement-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></span>
     </div>`;
-    })
-    .join("");
+      })
+      .join("");
 }
 
 // Danışman kartı (kabine toplantısı): seçeneklerin etkisini kısa yazıyla.
 function councilEffectsText(effects) {
   const t = globalThis.YeniUfuklarData.i18n.t;
-  const signed = (v) => `${v > 0 ? "+" : "−"}${Math.abs(v)}`;
+  const en = globalThis.YeniUfuklarData.i18n.getLang?.() === "en";
+  const signed = (v) =>
+    `${v > 0 ? "+" : "−"}${new Intl.NumberFormat(en ? "en-US" : "tr-TR", { maximumFractionDigits: 2 }).format(Math.abs(v))}`;
   const fill = (key, values) =>
     Object.entries(values).reduce(
       (out, [k, v]) => out.replaceAll(`{${k}}`, String(v)),
@@ -2410,6 +2484,7 @@ function renderArmy() {
     parts.push(
       t("army.st.upkeep").replace("{u}", formatMoney(snap.upkeep.arms)),
     );
+  parts.push(t("army.note"));
   if (status) status.textContent = parts.join(" ");
   const sig = [
     state.day,

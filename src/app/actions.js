@@ -52,6 +52,8 @@ function startGame() {
     society: null,
     // Danışman kartları — kabine toplantısı
     council: null,
+    // Yıl sonu karnesi
+    yearbook: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -135,6 +137,7 @@ function startGame() {
   globalThis.YeniUfuklarData.army?.normalizeState(state);
   globalThis.YeniUfuklarData.society?.normalizeState(state);
   globalThis.YeniUfuklarData.council?.normalizeState(state);
+  globalThis.YeniUfuklarData.yearbook?.normalizeState(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -525,6 +528,9 @@ function advanceDay() {
 
   // Danışman kartları: zamana yayılan kabine kararları ve yeni kart.
   advanceCouncil();
+
+  // Yıl sonu karnesi: yıl bittiyse karneyi kapat, bugünü yıla ekle.
+  advanceYearbook(Boolean(disasterNew?.domestic));
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
@@ -2156,6 +2162,7 @@ function applyLoadedGame(saved) {
   // 5. aşama — toplum kaydı yoksa kurulur (gerçek nüfus verisiyle).
   globalThis.YeniUfuklarData.society?.normalizeState(state);
   globalThis.YeniUfuklarData.council?.normalizeState(state);
+  globalThis.YeniUfuklarData.yearbook?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -3851,6 +3858,23 @@ document.getElementById("merc-dismiss")?.addEventListener("click", () => {
 document
   .getElementById("arms-model")
   ?.addEventListener("change", () => render());
+
+// Yıl sonu karnesi: takvim yılı bitince karne hazırlanır.
+function advanceYearbook(domesticDisaster) {
+  const data = globalThis.YeniUfuklarData;
+  const yb = data.yearbook;
+  if (!yb || !state) return;
+  const res = yb.tickDaily(state, { domesticDisaster });
+  if (!res?.report) return;
+  const t = data.i18n.t;
+  const r = res.report;
+  const grade = r.overall
+    ? `${r.overall} · ${t(`yb.grade.${r.overall}`)}`
+    : "—";
+  const title = t("yb.ev.title").replace("{y}", String(r.year));
+  addEvent("📋", title, t("yb.ev.detail").replace("{g}", grade), "sistem");
+  showToast(`${title} · ${grade}`);
+}
 
 // Danışman kartları — kabine toplantısı: günlük adım ve seçim.
 function advanceCouncil() {
