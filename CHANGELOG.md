@@ -6,6 +6,9 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.14.0 — Telefonda ülke kartı:** dar ekranda (≤700 px) ülke bilgi kartı
+  haritanın üstüne açılmaz, haritanın altına yerleşir ve üç sütunlu gösterilir;
+  harita ve seçilen ülke açık kalır. Geniş ekranda kart haritanın içinde kalır.
 - **0.13.0 — Yıl sonu karnesi:** her yılın sonunda büyüme, enflasyon,
   mutluluk, nüfus ve hazine özeti, okul karnesi gibi 1–5 notlarla; Kayıtlar
   grubundaki Ulusal karnesi panelinde, yıl içinde "şimdiye kadar" görünümüyle.

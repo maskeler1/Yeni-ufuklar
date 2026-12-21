@@ -765,11 +765,40 @@
     });
   }
 
+  // Telefonda (≤700 px) harita ~300 px yüksekliğinde; üstüne açılan ülke
+  // kartı haritanın çoğunu ve seçilen ülkeyi kapatıyordu. Dar ekranda kart
+  // haritanın altına taşınır, geniş ekranda haritanın içine geri döner.
+  const NARROW_QUERY = "(max-width: 700px)";
+  let narrowMedia = null;
+
+  function placeCard() {
+    const card = els.card;
+    const canvas = els.canvas;
+    if (!card || !canvas || typeof canvas.after !== "function") return;
+    const narrow = Boolean(narrowMedia?.matches);
+    const inCanvas = card.parentElement === canvas;
+    if (narrow && inCanvas) canvas.after(card);
+    else if (!narrow && !inCanvas) canvas.append(card);
+    card.classList.toggle("is-docked", narrow);
+  }
+
+  function bindCardPlacement() {
+    if (narrowMedia || typeof globalThis.matchMedia !== "function") return;
+    narrowMedia = globalThis.matchMedia(NARROW_QUERY);
+    if (typeof narrowMedia.addEventListener === "function") {
+      narrowMedia.addEventListener("change", placeCard);
+    } else if (typeof narrowMedia.addListener === "function") {
+      narrowMedia.addListener(placeCard);
+    }
+  }
+
   function init() {
     cacheEls();
     buildPaths();
     positionMarkers();
     bindEvents();
+    bindCardPlacement();
+    placeCard();
     refreshHighlights();
   }
 

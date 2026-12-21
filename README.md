@@ -178,6 +178,10 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Notlar:** her alan okul karnesi gibi 1–5 arası not alır (5 pekiyi, 4 iyi, 3 orta, 2 geçer, 1 geçmez); genel not ortalamadır. Eşikler: büyüme %4 / 2,5 / 1 / 0; enflasyon %3 / 6 / 12 / 25 (düşük iyi); mutluluk 75 / 60 / 45 / 30; doğurganlık değişimi +0,05 / +0,01 / −0,01 / −0,05.
 - **Yıl içinde:** ilk yıl bitene kadar panelde "şimdiye kadar" karnesi görünür; sonra son karne ve süren yılın genel notu. Yıl bitince bildirim gelir; son 10 karne kayıtta tutulur.
 
+## Telefonda ülke kartı (0.14.0)
+
+- **Yerleşim:** dar ekranda (700 px ve altı) bir ülkeye dokununca açılan bilgi kartı haritanın üstüne değil, haritanın hemen altına yerleşir; harita ve seçilen ülke açık kalır. Kart üç sütunlu gösterilir, ✕ ile kapanır. Ekran genişleyince kart yeniden haritanın sağ üst köşesine döner.
+
 ## Yasalar, ülke kimliği ve bekleyen kararlar
 
 - **Yasalar (Devlet grubu):** asgari ücret, emeklilik yaşı, sağlık sistemi, çalışma süresi ve çevre yasası; her birinin üç seçeneği vardır. Seçilen seçenek bütçeye ve üretime her gün, istikrara 10 günde bir kalıcı etki eder; hizipler değişikliğe tepki verir. Değiştirmek bir bedel ister ve aynı yasa 20 gün içinde yeniden değiştirilemez.
