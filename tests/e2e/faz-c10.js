@@ -31,13 +31,14 @@ const { openGame, report } = require("./harness");
     return {
       dayInputCount: dayInputs.length,
       dayInputIds: dayInputs.map((el) => el.id),
-      hasModeSelect: Boolean(document.getElementById("mode-select")),
+      hasDifficulty: Boolean(document.getElementById("difficulty-select")),
+      modeSelectGone: !document.getElementById("mode-select"),
       hasSpeed: Boolean(document.getElementById("speed")),
     };
   });
   add(
     "Gün seçimi YOK (kurulum ekranında gün alanı yok)",
-    setup.dayInputCount === 0 && setup.hasModeSelect,
+    setup.dayInputCount === 0 && setup.hasDifficulty && setup.modeSelectGone,
     JSON.stringify(setup),
   );
 
