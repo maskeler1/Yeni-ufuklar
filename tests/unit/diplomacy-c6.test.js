@@ -474,3 +474,25 @@ test("diplomasi modülü savaş ilanını da onaysız reddettirir", () => {
   assert.equal(D.atWar(st, "abd"), true);
   assert.equal(D.levelOf(st, "abd").id, "war");
 });
+
+test("0.20.0: gergin ilişki kendiliğinden kötüleşmez", () => {
+  const st = freshState(25);
+  for (let i = 0; i < 300; i++) {
+    st.day += 1;
+    D.driftDaily(st, () => 0.5);
+  }
+  assert.equal(st.diplomacy[0].relation, 25);
+});
+
+test("0.20.0: seviye değişimi bir kez bildirilir, ilk görüş sessizdir", () => {
+  const st = freshState(40);
+  assert.deepEqual(plain(D.levelChanges(st)), []);
+  st.diplomacy[0].relation = 10;
+  const changes = plain(D.levelChanges(st));
+  assert.equal(changes.length, 1);
+  assert.equal(changes[0].countryId, "abd");
+  assert.equal(changes[0].from, "neutral");
+  assert.equal(changes[0].to, "hostile");
+  assert.equal(changes[0].worse, true);
+  assert.deepEqual(plain(D.levelChanges(st)), []);
+});

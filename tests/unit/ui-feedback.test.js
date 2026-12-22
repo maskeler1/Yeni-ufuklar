@@ -108,3 +108,13 @@ test("görünüm · 7–9 px yazı kalmadı, geri bildirim hareket azaltmada kap
     /@media \(min-width: 1281px\) \{\s*\.dashboard \{ grid-template-columns: 196px minmax\(0, 1fr\) 320px; \}/,
   );
 });
+
+test("ui-feedback · 0.20.0: başka ülkelerin yardım istekleri Devlet'e sayılır", () => {
+  const fb = loadFeedback();
+  const counts = fb.tabCounts(
+    { pendingDecisions: [], society: { requests: [{}, {}] } },
+    0,
+    0,
+  );
+  assert.equal(counts.devlet, 2);
+});

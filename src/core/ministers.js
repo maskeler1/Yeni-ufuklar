@@ -39,6 +39,11 @@
   // bakan başarılı sayılır ve itibarı artar; altındaysa düşer.
   const SUCCESS_THRESHOLD = 65;
   const PROPOSAL_CHANCE = 0.05; // bakan başına günlük öneri olasılığı
+  // 0.20.0: öneriler eskiden süresiz birikiyordu (30'a kadar) ve Devlet
+  // sekmesinin rozeti bütün yıl "9+" kalıyordu. Artık aynı anda en çok 3
+  // öneri bekler; 20 gün içinde karar verilmeyen öneri düşer.
+  const PROPOSAL_MAX_PENDING = 3;
+  const PROPOSAL_DAYS = 20;
 
   const AGE_MIN = 24;
   const AGE_MAX = 68;
@@ -70,7 +75,7 @@
     treasury: ["Ekonomist", "Bankacı", "Mali Müşavir", "Akademisyen"],
     justice: ["Hakim", "Avukat", "Hukukçu", "Bürokrat"],
     education: ["Öğretmen", "Akademisyen", "Eğitim Uzmanı", "Müdür"],
-    energy: ["Mühendis", "Enerji Uzmanı", "Jeolog", "Akademisyen"],
+    energy: ["Mühendis", "Maden Mühendisi", "Jeolog", "Akademisyen"],
     industry: ["Mühendis", "Sanayici", "İş İnsanı", "Teknolog"],
     labor: ["İş İnsanı", "Sendikacı", "Sosyolog", "Bürokrat"],
   };
@@ -511,6 +516,18 @@
     const pool = state.cabinet.pool;
     const reports = [];
     const proposals = [];
+    const today = Number.isInteger(state.day) ? state.day : 0;
+    for (const p of state.cabinetProposals) {
+      if (
+        isRecord(p) &&
+        p.status === "pending" &&
+        today - (Number(p.day) || 0) >= PROPOSAL_DAYS
+      ) {
+        p.status = "expired";
+        p.resolvedDay = today;
+      }
+    }
+    let pendingCount = pendingProposals(state).length;
 
     for (const ministry of MINISTRIES) {
       const candidateId = state.cabinet.appointed[ministry.id];
@@ -554,7 +571,7 @@
       });
 
       // Büyük proje / önemli politika → oyuncu onayına sunulur.
-      if (rng() < PROPOSAL_CHANCE) {
+      if (rng() < PROPOSAL_CHANCE && pendingCount < PROPOSAL_MAX_PENDING) {
         const spec = PROPOSAL_KINDS[Math.floor(rng() * PROPOSAL_KINDS.length)];
         const cost = Math.round(
           spec.cost[0] + rng() * (spec.cost[1] - spec.cost[0]),
@@ -572,6 +589,7 @@
         };
         state.cabinetProposals.unshift(proposal);
         proposals.push(proposal);
+        pendingCount += 1;
       }
     }
 
@@ -703,6 +721,8 @@
     rejectProposal,
     pendingProposals,
     PROPOSAL_KINDS,
+    PROPOSAL_MAX_PENDING,
+    PROPOSAL_DAYS,
     normalizeState,
   };
 })(globalThis);

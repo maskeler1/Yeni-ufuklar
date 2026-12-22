@@ -226,7 +226,135 @@
         },
       ],
     },
+    // 0.20.0 — barış ve bolluk zamanı konuları. Eskiden istikrarlı bir
+    // oyunda yıl boyunca yalnız enflasyon, işsizlik ve yatırım kartları
+    // sırayla geliyordu.
+    {
+      id: "ihracat",
+      icon: "⚓",
+      when: (s) => num(s.day) >= 30 && num(s.stability, 50) >= 60,
+      options: [
+        {
+          id: "serbestbolge",
+          ministry: "sanayi",
+          effects: { money: -350, industry: 1, unemployment: -0.3 },
+        },
+        {
+          id: "tarimihracat",
+          ministry: "tarim",
+          effects: { food: -60, money: 250 },
+        },
+        {
+          id: "fuar",
+          ministry: "disisleri",
+          effects: { money: -150, relationAll: 3 },
+        },
+      ],
+    },
+    {
+      id: "beyin",
+      icon: "🎓",
+      when: (s) => num(s.science) >= 150,
+      options: [
+        {
+          id: "burs",
+          ministry: "egitim",
+          effects: { money: -300, science: 30 },
+        },
+        {
+          id: "teknopark",
+          ministry: "sanayi",
+          effects: { money: -450, science: 15, industry: 1 },
+        },
+        {
+          id: "vize",
+          ministry: "icisleri",
+          effects: { stability: -1, science: 20 },
+        },
+      ],
+    },
+    {
+      id: "komsu",
+      icon: "🧭",
+      when: (s) => worstNeighbour(s) !== null,
+      options: [
+        {
+          id: "muzakere",
+          ministry: "disisleri",
+          effects: { money: -150, worstRelation: 12 },
+        },
+        {
+          id: "sinir",
+          ministry: "savunma",
+          effects: { money: -250, stability: 3 },
+        },
+        {
+          id: "baski",
+          ministry: "hazine",
+          effects: { money: 120, worstRelation: -6 },
+        },
+      ],
+    },
+    {
+      id: "yaslanma",
+      icon: "🧓",
+      when: (s) => num(s.day) >= 45 && num(s.society?.fertility, 9) < 1.9,
+      options: [
+        {
+          id: "aile",
+          ministry: "calisma",
+          effects: { money: -300, stability: 3 },
+        },
+        {
+          id: "yaslibakim",
+          ministry: "saglik",
+          effects: { money: -250, life: 0.3, stability: 1 },
+        },
+        {
+          id: "gocmen",
+          ministry: "icisleri",
+          effects: { stability: -2, industry: 1, unemployment: 0.3 },
+        },
+      ],
+    },
+    {
+      id: "sehir",
+      icon: "🏙",
+      when: (s) => num(s.day) >= 60 && num(s.stability, 50) >= 50,
+      options: [
+        {
+          id: "metro",
+          ministry: "ulasim",
+          effects: { money: -400, stability: 2, industry: 1 },
+        },
+        {
+          id: "konut",
+          ministry: "calisma",
+          effects: { money: -350, stability: 4 },
+        },
+        {
+          id: "akillisehir",
+          ministry: "egitim",
+          effects: { money: -300, science: 25 },
+        },
+      ],
+    },
   ];
+
+  // Krizler sırayla öncelik alır; geri kalan konular arasından en uzun
+  // süredir gelmeyen seçilir (0.20.0), aynı kartlar sırayla dönmesin.
+  const CRISES = ["savas", "istikrar", "gida", "butce"];
+
+  // Savaşta olmayan, ilişkisi en düşük (20'nin altı) ülke.
+  function worstNeighbour(state) {
+    let worst = null;
+    for (const rel of state?.diplomacy ?? []) {
+      if (!isRecord(rel) || num(rel.relation, 50) >= 20) continue;
+      if (data.diplomacy?.atWar?.(state, rel.countryId)) continue;
+      if (!worst || num(rel.relation) < num(worst.relation)) worst = rel;
+    }
+    return worst;
+  }
 
   // ------------------------------------------------------------ DURUM
   function fresh() {
@@ -350,9 +478,23 @@
       return;
     }
     if (day < CFG.firstDay || day - c.lastCardDay < CFG.gap) return;
-    for (const issue of ISSUES) {
-      if (day - num(c.lastIssue[issue.id], -999) < CFG.issueCooldown) continue;
-      if (!issue.when(state)) continue;
+    const ready = ISSUES.filter(
+      (issue) =>
+        day - num(c.lastIssue[issue.id], -999) >= CFG.issueCooldown &&
+        issue.when(state),
+    );
+    const crisis = ready.find((issue) => CRISES.includes(issue.id));
+    const pick =
+      crisis ??
+      ready.reduce(
+        (best, issue) =>
+          !best ||
+          num(c.lastIssue[issue.id], -999) < num(c.lastIssue[best.id], -999)
+            ? issue
+            : best,
+        null,
+      );
+    for (const issue of pick ? [pick] : []) {
       c.card = { issue: issue.id, day, until: day + CFG.waits };
       c.lastCardDay = day;
       c.lastIssue[issue.id] = day;
@@ -428,6 +570,22 @@
         mil.active = data.worldMil.totalForces(mil);
         data.army?.reinforce?.(state, { ground: n });
         applied.recruit = n;
+      }
+    }
+    if (effects.relationAll) {
+      for (const rel of state.diplomacy ?? []) {
+        if (!isRecord(rel) || data.diplomacy?.atWar?.(state, rel.countryId))
+          continue;
+        rel.relation = clamp(num(rel.relation) + effects.relationAll, 0, 100);
+      }
+      applied.relationAll = effects.relationAll;
+    }
+    if (effects.worstRelation) {
+      const rel = worstNeighbour(state);
+      if (rel) {
+        rel.relation = clamp(num(rel.relation) + effects.worstRelation, 0, 100);
+        applied.worstRelation = effects.worstRelation;
+        applied.worstCountry = rel.countryId;
       }
     }
     if (effects.enemyRelation) {

@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.20.0 — Oyuncu gözüyle 0.19.0 düzeltmeleri:** olay penceresinin başlığı
+  artık "Yeni bir gelişme" ile ezilmiyor. Bakan önerileri en çok 3 bekler ve
+  20 günde düşer; Devlet sayısı yardım isteklerini de sayar, "Bekleyen
+  kararlar" paneli sekmede başka neyin beklediğini yazar. Gergin ilişki
+  kendiliğinden kötüleşmez; seviye düşünce bildirim gelir. Mega proje bedeli
+  hazineye göre ölçeklenir, aynı anda 2 proje yürür; hedef ödülü hazinenin
+  %5'i; tutulan hedefin yerine yılda 3 yeni hedef gelir, bakan atama hedef
+  değil. 5 yeni kabine konusu ve sıralı dönüş. Kendi ülke kartında enflasyon,
+  günlük gelir/gider ve teknoloji oyunla aynı. Diplomasi satırında 6 düğme,
+  gerisi "Diğer" altında. Enerji bakanlığı "Madencilik ve Tabii Kaynaklar".
+
 - **0.19.0 — Oyuncu gözüyle 8 iyileştirme:** öğretici gerçek sekme adlarını
   söylüyor (Ekonomi, Araştırma, Diplomasi), her sekmenin en üstünde duruyor,
   her adımda "Sekmeye git" / "Şimdi kaydet" düğmesi var ve süresi 10 günden

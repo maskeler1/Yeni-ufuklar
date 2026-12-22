@@ -397,15 +397,17 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(t("dip.tradeTitle"))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(t("dip.pactTitle"))}" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(t("dip.allianceTitle"))}" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="envoy" ${state.ended ? "disabled" : ""} title="${escapeHtml(t("faith.envoyNote"))}">🕊 ${escapeHtml(t("faith.envoyBtn"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(t("dip.aidNote"))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < 200 || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(t("dip.ambTitle"))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(t("dip.sanctionTitle"))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < 150 || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(t("dip.normTitle"))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sabotage" ${esp.canSabotage(state, country.id) ? "" : "disabled"} title="${escapeHtml(sabotageTitle(esp, country.id))}">🧨 ${escapeHtml(t("sab.send"))}</button>
-        <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (${escapeHtml(formatMoney(war.ATTACK_COST.money))})">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
-        <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>
+        <details class="diplomacy-more" data-dip-more="${escapeHtml(country.id)}"${dipMoreOpen.has(country.id) ? " open" : ""}><summary>${escapeHtml(t("dip.more"))}</summary><div class="diplomacy-more-body">
+          <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="envoy" ${state.ended ? "disabled" : ""} title="${escapeHtml(t("faith.envoyNote"))}">🕊 ${escapeHtml(t("faith.envoyBtn"))}</button>
+          <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(t("dip.sanctionTitle"))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
+          <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
+          <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sabotage" ${esp.canSabotage(state, country.id) ? "" : "disabled"} title="${escapeHtml(sabotageTitle(esp, country.id))}">🧨 ${escapeHtml(t("sab.send"))}</button>
+          <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (${escapeHtml(formatMoney(war.ATTACK_COST.money))})">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
+          <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>
+        </div></details>
       </div>
     </article>`;
     })
@@ -413,6 +415,19 @@ function renderDiplomacy() {
   renderSpyStrip();
   renderRoutes();
 }
+
+// 0.20.0: Diplomasi satırında 6 düğme görünür; baskı, istihbarat ve savaş
+// "Diğer" altında. Açık bırakılan "Diğer" yeniden çizimde açık kalır.
+const dipMoreOpen = new Set();
+document.addEventListener("click", (event) => {
+  const summary = event.target.closest?.(".diplomacy-more > summary");
+  if (!summary) return;
+  const id = summary.parentElement?.dataset.dipMore;
+  if (!id) return;
+  // Tıklama varsayılan açma/kapamadan önce gelir.
+  if (summary.parentElement.open) dipMoreOpen.delete(id);
+  else dipMoreOpen.add(id);
+});
 
 function addEvent(symbol, title, detail, type = "olay") {
   events.unshift({ symbol, title, detail, day: state?.day ?? 1 });
@@ -1611,6 +1626,14 @@ function councilEffectsText(effects) {
     parts.push(
       fill("council.fx.enemyRelation", { v: signed(effects.enemyRelation) }),
     );
+  if (effects.relationAll)
+    parts.push(
+      fill("council.fx.relationAll", { v: signed(effects.relationAll) }),
+    );
+  if (effects.worstRelation)
+    parts.push(
+      fill("council.fx.worstRelation", { v: signed(effects.worstRelation) }),
+    );
   return parts.join(", ");
 }
 
@@ -1797,9 +1820,10 @@ function renderAmbitions() {
   if (!amb || !state || !list || !select) return;
   const a = amb.ensure(state);
   const t = data.i18n.t;
+  const rw = amb.rewardFor(state);
   const reward = t("amb.reward")
-    .replace("{m}", formatMoney(amb.REWARD.money))
-    .replace("{s}", String(amb.REWARD.science));
+    .replace("{m}", formatMoney(rw.money))
+    .replace("{s}", String(rw.science));
   const goalsHtml = a.goals
     .map(
       (g) =>
@@ -1815,37 +1839,50 @@ function renderAmbitions() {
   if (eyebrow && eyebrow.textContent !== eyebrowText)
     eyebrow.textContent = eyebrowText;
   if (list.innerHTML !== goalsHtml) list.innerHTML = goalsHtml;
-  // Mega proje seçimi: yalnız liste değişince yeniden çizilir.
-  const key = `${a.megaDone.join(",")}|${a.mega?.id ?? ""}|${data.i18n.getLang?.() ?? ""}|${state.countryId}|${formatMoney(amb.MEGA[0].cost)}`;
+  // Mega proje seçimi: yalnız liste ya da bedel değişince yeniden çizilir.
+  // 0.20.0: bedel hazineyle ölçeklenir, aynı anda 2 proje yürür.
+  const active = a.megas.map((x) => x.id);
+  const costs = amb.MEGA.map((m) => formatMoney(amb.costFor(state, m)));
+  const key = `${a.megaDone.join(",")}|${active.join(",")}|${data.i18n.getLang?.() ?? ""}|${state.countryId}|${costs.join(",")}`;
   if (key !== lastAmbitionsKey) {
     lastAmbitionsKey = key;
     const previous = select.value;
-    select.innerHTML = amb.MEGA.map((m) => {
+    const blocked = (id) => a.megaDone.includes(id) || active.includes(id);
+    select.innerHTML = amb.MEGA.map((m, i) => {
       const done = a.megaDone.includes(m.id);
-      const label = `${m.icon} ${data.i18n.pick(m.name)} — ${formatMoney(m.cost)} · ${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}${done ? ` (${t("amb.doneShort")})` : ""}`;
-      return `<option value="${m.id}"${done ? " disabled" : ""}>${escapeHtml(label)}</option>`;
+      const running = active.includes(m.id);
+      const tag = done
+        ? ` (${t("amb.doneShort")})`
+        : running
+          ? ` (${t("amb.running")})`
+          : "";
+      const label = `${m.icon} ${data.i18n.pick(m.name)} — ${costs[i]} · ${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}${tag}`;
+      return `<option value="${m.id}"${blocked(m.id) ? " disabled" : ""}>${escapeHtml(label)}</option>`;
     }).join("");
-    const firstOpen = amb.MEGA.find((m) => !a.megaDone.includes(m.id));
+    const firstOpen = amb.MEGA.find((m) => !blocked(m.id));
     select.value =
-      previous && !a.megaDone.includes(previous)
+      previous && !blocked(previous)
         ? previous
         : (firstOpen?.id ?? amb.MEGA[0].id);
   }
-  const busy = Boolean(a.mega);
+  const full = a.megas.length >= amb.MEGA_SLOTS;
   const allDone = a.megaDone.length >= amb.MEGA.length;
-  select.disabled = busy || allDone;
-  button.disabled = busy || allDone;
-  const m = amb.megaStatus(state);
-  const text = m
-    ? t(m.stalled ? "amb.megaStalled" : "amb.megaProgress")
-        .replace("{i}", m.icon)
-        .replace("{n}", data.i18n.pick(m.name))
-        .replace("{p}", String(m.percent))
-        .replace("{d}", `${m.daysDone}/${m.days}`)
-        .replace("{c}", formatMoney(m.daily))
+  const noneLeft = a.megaDone.length + a.megas.length >= amb.MEGA.length;
+  select.disabled = full || noneLeft;
+  button.disabled = full || noneLeft;
+  const lines = amb.megaStatuses(state).map((m) =>
+    t(m.stalled ? "amb.megaStalled" : "amb.megaProgress")
+      .replace("{i}", m.icon)
+      .replace("{n}", data.i18n.pick(m.name))
+      .replace("{p}", String(m.percent))
+      .replace("{d}", `${m.daysDone}/${m.days}`)
+      .replace("{c}", formatMoney(m.daily)),
+  );
+  const text = lines.length
+    ? lines.join(" ")
     : allDone
       ? t("amb.megaAllDone")
-      : t("amb.megaHint");
+      : `${t("amb.megaHint")} ${t("amb.megaCostNote")}`;
   if (status.textContent !== text) status.textContent = text;
 }
 
@@ -2524,6 +2561,25 @@ function renderIdentity() {
     elements.countryPill.title = `${identity.label} — ${identity.detail}`;
 }
 
+// Devlet sekmesinde "Bekleyen kararlar" dışında bekleyen işler (0.20.0).
+function devletElsewhereText() {
+  const data = globalThis.YeniUfuklarData;
+  if (!state || !data?.i18n) return "";
+  const t = data.i18n.t;
+  const parts = [];
+  const proposals = data.ministers?.pendingProposals?.(state)?.length ?? 0;
+  if (proposals)
+    parts.push(t("decisions.ew.proposals").replace("{n}", String(proposals)));
+  if (state.council?.card) parts.push(t("decisions.ew.council"));
+  if (state.society?.proposal) parts.push(t("decisions.ew.incentive"));
+  const requests = state.society?.requests?.length ?? 0;
+  if (requests)
+    parts.push(t("decisions.ew.requests").replace("{n}", String(requests)));
+  return parts.length
+    ? t("decisions.ew.lead").replace("{list}", parts.join(" · "))
+    : "";
+}
+
 // ---- Dönüşte bekleyen kararlar ------------------------------------------
 function decisionCardsHtml() {
   const data = globalThis.YeniUfuklarData;
@@ -2559,7 +2615,14 @@ function renderDecisions() {
   const list = document.getElementById("decisions-list");
   const count = document.getElementById("decisions-count");
   const html = decisionCardsHtml();
-  if (list && list.innerHTML !== html) list.innerHTML = html;
+  // 0.20.0: Devlet rozeti bakan önerilerini, kabine kartını, teşvik önerisini
+  // ve yardım isteklerini de sayar; panel "bekleyen karar yok" deyip rozetle
+  // çelişmesin diye bunların nerede beklediği burada yazılır.
+  const elsewhere = devletElsewhereText();
+  const panelHtml = elsewhere
+    ? `${html}<p class="decisions-elsewhere">${escapeHtml(elsewhere)}</p>`
+    : html;
+  if (list && list.innerHTML !== panelHtml) list.innerHTML = panelHtml;
   if (count) count.textContent = String(state?.pendingDecisions?.length ?? 0);
   const dialogList = document.getElementById("return-list");
   if (dialogList && dialogList.innerHTML !== html) dialogList.innerHTML = html;

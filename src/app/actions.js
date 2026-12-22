@@ -418,6 +418,7 @@ function advanceDay() {
 
   // FAZ C6 —6 seviyeli günlük ilişki sürüklemesi (seviye ↔ ilişki döngüsü).
   globalThis.YeniUfuklarData.diplomacy?.driftDaily?.(state, Math.random);
+  announceRelationChanges();
 
   // FAZ C7 — din/kültür: hoşgörü ve uyum günlük sürüklenir.
   const faithTick = globalThis.YeniUfuklarData.faith?.tickDaily?.(
@@ -863,6 +864,32 @@ function advanceEconomyCore() {
 }
 
 // Rakipler kendi aralarında ticaret, gerilim ve bilim paylaşır: dünya canlı hissedilsin.
+// 0.20.0 — ilişki seviyesi değişince haber ver: kötüleşme bildirim + kronik,
+// iyileşme yalnız kronik. Savaş seviyesini savaş modülü zaten duyurur.
+function announceRelationChanges() {
+  const data = globalThis.YeniUfuklarData;
+  const changes = data.diplomacy?.levelChanges?.(state) ?? [];
+  const t = data.i18n.t;
+  for (const ch of changes) {
+    if (ch.to === "war" || ch.from === "war") continue;
+    const name = countryById(ch.countryId)?.shortName ?? ch.countryId;
+    const level = t(`dip.lvl${ch.to.charAt(0).toUpperCase()}${ch.to.slice(1)}`);
+    const title = t(ch.worse ? "dip.ev.worse" : "dip.ev.better")
+      .replace("{c}", name)
+      .replace("{l}", level);
+    addEvent(
+      ch.worse ? "⚠" : "⇧",
+      title,
+      t(ch.worse ? "dip.ev.worseDetail" : "dip.ev.betterDetail").replace(
+        "{n}",
+        String(ch.relation),
+      ),
+      "diplomasi",
+    );
+    if (ch.worse) showToast(title, ch.to === "hostile");
+  }
+}
+
 function advanceRivalRelations() {
   if (state.day % 6 !== 0) return;
   const rivals = state.rivals;
@@ -4051,16 +4078,28 @@ function advanceAmbitions() {
   }
   for (const g of res.goalsDone) {
     const label = goalLabel(g);
-    addEvent("🎯", t("amb.ev.goalDone"), label, "sistem");
+    const reward = g.reward
+      ? t("amb.reward")
+          .replace("{m}", formatMoney(g.reward.money))
+          .replace("{s}", String(g.reward.science))
+      : "";
+    addEvent(
+      "🎯",
+      t("amb.ev.goalDone"),
+      reward ? `${label} · ${reward}` : label,
+      "sistem",
+    );
     showToast(`${t("amb.ev.goalDone")}: ${label}`);
   }
+  for (const g of res.refilled ?? [])
+    addEvent("🎯", t("amb.ev.newGoal"), goalLabel(g), "sistem");
   if (res.allDone) showToast(t("amb.ev.allDone"));
-  if (res.megaDone) {
-    const name = data.i18n.pick(res.megaDone.name);
+  for (const done of res.megasDone ?? (res.megaDone ? [res.megaDone] : [])) {
+    const name = data.i18n.pick(done.name);
     addEvent(
-      res.megaDone.icon,
+      done.icon,
       t("amb.ev.megaDone").replace("{n}", name),
-      data.i18n.pick(res.megaDone.effect),
+      data.i18n.pick(done.effect),
       "ekonomi",
     );
     showToast(t("amb.ev.megaDone").replace("{n}", name));
@@ -4099,7 +4138,9 @@ function startMegaProject() {
   addEvent(
     mega.icon,
     t("amb.ev.megaStart").replace("{n}", data.i18n.pick(mega.name)),
-    t("amb.ev.megaStartDetail").replace("{d}", formatMoney(res.daily)),
+    t("amb.ev.megaStartDetail")
+      .replace("{d}", formatMoney(res.daily))
+      .replace("{c}", formatMoney(res.cost ?? 0)),
     "ekonomi",
   );
   showToast(t("amb.ev.megaStart").replace("{n}", data.i18n.pick(mega.name)));

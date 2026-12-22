@@ -510,3 +510,26 @@ test("i18n bakanlık ve aday anahtarları TR/EN eksiksiz", () => {
   assert.match(data.i18n.DICT.tr["ministry.appointedToast"], /\{n\}/);
   assert.match(data.i18n.DICT.en["ministry.dismissedToast"], /\{n\}/);
 });
+
+test("0.20.0: en çok 3 öneri bekler, 20 gün içinde karar verilmeyen düşer", () => {
+  const state = baseState({ day: 3, money: 60000 });
+  M.ensurePool(state, seeded(21));
+  for (const ministry of M.MINISTRIES) {
+    const candidate = M.candidatesFor(state, ministry.id)[0];
+    M.appoint(state, ministry.id, candidate.id);
+  }
+  let maxPending = 0;
+  for (let i = 0; i < 300; i += 1) {
+    state.day += 1;
+    M.advanceDaily(state, seeded(500 + i));
+    maxPending = Math.max(maxPending, M.pendingProposals(state).length);
+    for (const p of M.pendingProposals(state))
+      assert.ok(
+        state.day - p.day < M.PROPOSAL_DAYS,
+        "süresi dolan öneri bekliyor",
+      );
+  }
+  assert.ok(maxPending >= 1);
+  assert.ok(maxPending <= M.PROPOSAL_MAX_PENDING);
+  assert.ok(state.cabinetProposals.some((p) => p.status === "expired"));
+});

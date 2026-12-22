@@ -189,6 +189,17 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Hasar:** başarılı operasyon rakibin hazinesinin %12'sini götürür (en az ¤30, en çok ¤400). Ayrıca açık bir madeni varsa o maden 10 gün durur; yoksa bir fabrikası, o da yoksa savunma sanayisinden bir tesisi kaybeder.
 - **Sonuçlar:** yakalanan ekip hedefle ilişkiyi 25, diğer ülkelerle 4 düşürür ve istikrarı 2 azaltır. Yakalanmayan başarılı operasyon şüphe uyandırır (−3), başarısız ama fark edilmeyen operasyon −5 ilişkiye mal olur. Düşük ilişki rakibin misilleme eylemlerini (protesto, sabotaj, sınır saldırısı) sıklaştırır.
 
+## Oyuncu gözüyle düzeltmeler (0.20.0)
+
+- **Olay başlıkları:** olay penceresi kendi başlığını gösterir (eskiden yeni gün başlarken "Yeni bir gelişme" yazısı başlığın üstüne yazılıyordu).
+- **Devlet sekmesi sayısı:** bakan önerileri aynı anda en çok 3 tanedir ve 20 gün içinde karar verilmezse düşer (eskiden 30'a kadar birikiyor, sayı bütün yıl "9+" kalıyordu). Başka ülkelerin yardım istekleri de sayılır. "Bekleyen kararlar" paneli, sekmede başka neyin beklediğini (bakan önerisi, kabine kartı, teşvik, yardım isteği) yazar.
+- **Dış ilişkiler:** "Gergin" ilişki kendiliğinden kötüleşmez. Bir ülkeyle ilişki bir seviye düşünce bildirim ve kronik kaydı gelir; iyileşme de kroniğe yazılır.
+- **Mega projeler:** bedel başlarken hazineye göre belirlenir (projeye göre hazinenin %20–90'ı, en az taban bedel) ve aynı anda 2 proje yürür. Ulusal hedef ödülü hazinenin %5'i ve bilimin %20'sidir (en az 1.500 birim + 40 bilim). Tutulan hedefin yerine yılda en çok 3 yeni hedef gelir; bakan atama artık hedef değildir.
+- **Kabine kartları:** 5 yeni konu (ihracat fırsatı, beyin göçü, komşuyla gerginlik, nüfus yaşlanıyor, şehirler büyüyor). Krizler önce gelir; geri kalan konulardan en uzun süredir gelmeyen seçilir.
+- **Ülke kartı:** kendi ülkende enflasyon üst çubuktakiyle aynıdır, günlük gelir/gider hazinenin son 30 günlük ortalamasıdır, teknoloji oyundaki seviyeyi gösterir (GSYİH dünya simülasyonundan gelmeye devam eder).
+- **Diplomasi:** her satırda 6 düğme görünür (Ticaret, Pakt, İttifak, Yardım, Büyükelçi, Normalizasyon); din görevlisi, ambargo, casus, sabotaj ve savaş "Diğer" altındadır.
+- Enerji bakanlığı "Madencilik ve Tabii Kaynaklar" adını aldı; afet raporunda artık "Enerji Politikaları" çıkmaz.
+
 ## Ulusal hedefler ve mega projeler (0.19.0)
 
 - Devlet sekmesindeki **Ulusal hedefler** paneli her yıl başında 3 hedef seçer (bakan ata, maden aç, enflasyonu düşür, bu yıl 10 yatırım, 2 araştırma, hazineyi büyüt, istikrar 90, mega proje bitir). Tutulan her hedef 1.500 birim hazine ve 40 bilim verir; üçü de tutulursa istikrar +5. Tutulmayan hedefler yıl sonunda düşer.

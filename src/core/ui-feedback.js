@@ -43,6 +43,11 @@
       proposals = 0;
     }
     const incentive = state?.society?.proposal ? 1 : 0;
+    // 0.20.0: başka ülkelerin yardım istekleri de Devlet > Toplum'da bekler;
+    // cevapsız kalınca ilişki düşer.
+    const requests = Array.isArray(state?.society?.requests)
+      ? state.society.requests.length
+      : 0;
     const emptyMinistry =
       state?.cabinet && (data.ambitions?.emptyMinistries?.(state) ?? 0) > 0
         ? 1
@@ -54,6 +59,7 @@
         cabinetCard +
         proposals +
         incentive +
+        requests +
         emptyMinistry,
       kayitlar: Math.max(0, total - Math.min(seen, total)),
     };

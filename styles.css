@@ -2952,6 +2952,7 @@ h1 {
 
 /* Bekleyen kararlar */
 .decisions-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.decisions-elsewhere { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
 .decision-card {
   padding: 12px;
   border: 1px solid var(--line);
@@ -3502,3 +3503,10 @@ h1 {
 .diplomacy-card button[data-action="sanction"] {
   margin-left: 8px;
 }
+
+/* 0.20.0 — diplomasi satırı: ikincil düğmeler "Diğer" altında */
+.diplomacy-more { flex-basis: 100%; }
+.diplomacy-more > summary { cursor: pointer; color: var(--muted); font-size: 11px; padding: 2px 0; list-style: none; }
+.diplomacy-more > summary::-webkit-details-marker { display: none; }
+.diplomacy-more-body { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+.diplomacy-more-body button { flex: 1; }
