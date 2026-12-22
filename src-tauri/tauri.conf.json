@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "NOVA",
+  "version": "../package.json",
+  "identifier": "com.nova.strategy",
+  "build": {
+    "frontendDist": "../tauri-web",
+    "beforeDevCommand": "node tools/tauri-web.mjs",
+    "beforeBuildCommand": "node tools/tauri-web.mjs"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "NOVA",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "StrategyGame",
+    "shortDescription": "Gerçek zamanlı ülke yönetimi ve strateji oyunu",
+    "longDescription": "NOVA, gerçek zamanlı ülke yönetimi ve strateji oyunudur.",
+    "copyright": "NOVA",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Turkish", "English"]
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "android": {
+      "minSdkVersion": 24
+    },
+    "iOS": {
+      "minimumSystemVersion": "14.0"
+    }
+  }
+}

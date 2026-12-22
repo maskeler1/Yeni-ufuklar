@@ -64,6 +64,10 @@ npm run dist:win
 
 Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüstü uygulama değişikliği geldiğinde Windows paketlerini otomatik üretir; başarılı çalışmanın **Artifacts** bölümünden 30 gün içinde indirilebilir. Uygulama imzasız olduğu için Windows ilk açılışta yayıncı uyarısı gösterebilir.
 
+## Tauri 2 uygulamaları (bilgisayar ve telefon)
+
+Oyunun kodu değişmeden Tauri 2 ile Windows, macOS, Linux ve Android paketleri de üretilir. GitHub'da **Actions → Tauri apps (desktop + Android)** çalışmasının **Artifacts** bölümünden indirilir. iOS projesi hazırdır; son derleme Xcode'lu bir Mac'te yapılır. Ayrıntılar ve iOS adımları: [docs/TAURI.md](docs/TAURI.md).
+
 ## Electron elle duman testi
 
 Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a npm run test:electron`). Electron başlatılamıyorsa test sessizce atlar ve elle adımlar devreye girer:

@@ -44,7 +44,14 @@ const noUnusedVars = [
 
 module.exports = [
   {
-    ignores: ["node_modules/**", "dist/**", "icons/**", "coverage/**"],
+    ignores: [
+      "node_modules/**",
+      "dist/**",
+      "icons/**",
+      "coverage/**",
+      "tauri-web/**",
+      "src-tauri/**",
+    ],
   },
   js.configs.recommended,
   {

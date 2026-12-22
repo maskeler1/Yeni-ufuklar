@@ -1,0 +1,164 @@
+name: Tauri apps (desktop + Android)
+
+# NOVA'nın Tauri 2 paketleri: Windows, macOS, Linux kurulum dosyaları ve
+# Android test APK'sı. Çıktılar her çalışmanın "Artifacts" bölümüne yüklenir.
+# Ayrıntı: docs/TAURI.md
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "src/**"
+      - "icons/**"
+      - "manifest.webmanifest"
+      - "package.json"
+      - "src-tauri/**"
+      - "tools/tauri-web.mjs"
+      - ".github/workflows/tauri.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src-tauri/**"
+      - "tools/tauri-web.mjs"
+      - ".github/workflows/tauri.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tauri-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TAURI_CLI: "@tauri-apps/cli@2.13.1"
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ""
+            rust_targets: ""
+            artifact: NOVA-Tauri-Windows
+            paths: |
+              src-tauri/target/release/bundle/nsis/*.exe
+              src-tauri/target/release/bundle/msi/*.msi
+          - name: macOS
+            os: macos-latest
+            args: "--target universal-apple-darwin"
+            rust_targets: "aarch64-apple-darwin,x86_64-apple-darwin"
+            artifact: NOVA-Tauri-macOS
+            paths: |
+              src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - name: Linux
+            os: ubuntu-22.04
+            args: ""
+            rust_targets: ""
+            artifact: NOVA-Tauri-Linux
+            paths: |
+              src-tauri/target/release/bundle/appimage/*.AppImage
+              src-tauri/target/release/bundle/deb/*.deb
+              src-tauri/target/release/bundle/rpm/*.rpm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev \
+            librsvg2-dev patchelf libfuse2 rpm
+
+      - name: Build Tauri app
+        shell: bash
+        run: npx --yes "$TAURI_CLI" build ${{ matrix.args }}
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.paths }}
+          if-no-files-found: error
+          retention-days: 30
+
+  android:
+    name: Android (test APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Point Tauri at the runner's Android NDK
+        run: |
+          test -n "$ANDROID_HOME" || { echo "ANDROID_HOME yok"; exit 1; }
+          test -n "$ANDROID_NDK_LATEST_HOME" || { echo "Android NDK yok"; exit 1; }
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
+      # Android projesi (src-tauri/gen/android) depoda tutulmaz, her
+      # çalışmada üretilir; simgeler de ona işlenir.
+      - name: Generate Android project
+        run: |
+          npx --yes "$TAURI_CLI" android init --ci
+          npx --yes "$TAURI_CLI" icon icons/icon-512.png
+
+      # Hata ayıklama (debug) APK'sı Android'in test anahtarıyla imzalanır,
+      # telefona doğrudan kurulabilir. Mağaza için imzalı sürüm ayrıca gerekir.
+      - name: Build Android APK
+        run: npx --yes "$TAURI_CLI" android build --debug --apk --target aarch64
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: NOVA-Tauri-Android
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30

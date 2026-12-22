@@ -2,3 +2,7 @@ node_modules/
 dist/
 release/
 screenshots/
+# Tauri: tools/tauri-web.mjs'in ürettiği kopya ve Rust/mobil derleme çıktıları
+tauri-web/
+src-tauri/target/
+src-tauri/gen/
