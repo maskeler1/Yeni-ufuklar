@@ -789,8 +789,11 @@ function advanceRivals() {
       const interval =
         globalThis.YeniUfuklarData.rivalAI.profiles[state.difficulty]
           ?.decisionInterval ?? 3;
+      const slowdown =
+        globalThis.YeniUfuklarData.rivalAI.decisionSlowdown?.(rival) ?? 1;
       rival.nextDecisionDay =
-        state.day + Math.max(1, Math.round(interval / growthFactor));
+        state.day +
+        Math.max(1, Math.round((interval * slowdown) / growthFactor));
     }
     // Rakip hazinesi sınırsız birikmez: günlük gelirinin RIVAL_RESERVE_DAYS
     // katını aşan kısım kamu harcamasına gider (oyuncunun maaş, ordu ve
@@ -3048,8 +3051,11 @@ function setSideTab(tab, options = {}) {
   });
   document.body.dataset.group = next;
 
+  // Kronik, bakanlıklar ve yasalar grup gizliyken boşalır, açılınca çizilir.
+  renderChronicle();
+  if (state && typeof renderMinistries === "function") renderMinistries();
+  if (state && typeof renderLaws === "function") renderLaws();
   if (next === "kayitlar") {
-    renderChronicle();
     renderAlerts();
   } else if (next === "ekonomi") {
     if (typeof renderHistory === "function") renderHistory();
@@ -3229,16 +3235,23 @@ elements.profileDone.addEventListener("click", () =>
 
 elements.kronikType.addEventListener("change", () => {
   chronicleFilter.type = elements.kronikType.value || "all";
+  chronicleFilter.limit = CHRONICLE_PAGE;
   renderChronicle();
 });
 elements.kronikDay.addEventListener("input", () => {
   chronicleFilter.day = elements.kronikDay.value;
+  chronicleFilter.limit = CHRONICLE_PAGE;
   renderChronicle();
 });
 elements.kronikClear.addEventListener("click", () => {
-  chronicleFilter = { type: "all", day: "" };
+  chronicleFilter = { type: "all", day: "", limit: CHRONICLE_PAGE };
   elements.kronikType.value = "all";
   elements.kronikDay.value = "";
+  renderChronicle();
+});
+elements.kronikMore?.addEventListener("click", () => {
+  chronicleFilter.limit =
+    (Number(chronicleFilter.limit) || CHRONICLE_PAGE) + CHRONICLE_PAGE;
   renderChronicle();
 });
 

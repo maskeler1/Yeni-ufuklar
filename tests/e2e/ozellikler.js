@@ -918,6 +918,8 @@ const { openGame, report } = require("./harness");
 
   // ---- FAZ B3 — Bakanlık sistemi (Devlet Yönetimi) ----
   const ministry = await page.evaluate(() => {
+    // 0.18.0: bakanlık listesi Devlet grubu açıkken çizilir.
+    if (activeSideTab !== "devlet") setSideTab("devlet");
     const rows = [...document.querySelectorAll("#ministry-list .ministry-row")];
     const first = rows[0];
     first.querySelector(".ministry-head").click();
@@ -965,6 +967,7 @@ const { openGame, report } = require("./harness");
 
   // Aday ataması: rozet dolar, geçmişe yazar, aday listeden çıkar
   const appoint = await page.evaluate(() => {
+    if (activeSideTab !== "devlet") setSideTab("devlet");
     const row = document.querySelector("#ministry-list .ministry-row");
     const body = row.querySelector('[data-role="body"]');
     const name = body.querySelector(".cand-who strong").textContent;
@@ -996,6 +999,7 @@ const { openGame, report } = require("./harness");
 
   // Görevden alma: rozet boşalır, geçmişe yazar
   const dismiss = await page.evaluate(() => {
+    if (activeSideTab !== "devlet") setSideTab("devlet");
     const row = document.querySelector("#ministry-list .ministry-row");
     row.querySelector('[data-action="dismiss"]').click();
     return {
@@ -1107,6 +1111,8 @@ const { openGame, report } = require("./harness");
 
   // ---- FAZ B4 — Tamamlanma kriteri (tek akışta üç koşul) ----
   const done = await page.evaluate(() => {
+    // 0.18.0: bakanlık listesi Devlet grubu açıkken çizilir.
+    if (activeSideTab !== "devlet") setSideTab("devlet");
     const M = globalThis.YeniUfuklarData.ministers;
     const T = globalThis.YeniUfuklarData.taxes;
     const rows = [...document.querySelectorAll("#ministry-list .ministry-row")];

@@ -71,6 +71,7 @@ const elements = {
   kronikList: document.querySelector("#chronicle-list"),
   kronikEmpty: document.querySelector("#chronicle-empty"),
   kronikCount: document.querySelector("#kronik-count"),
+  kronikMore: document.querySelector("#kronik-more"),
   alertsMutes: document.querySelector("#alerts-mutes"),
   alertsList: document.querySelector("#alerts-list"),
   alertsEmpty: document.querySelector("#alerts-empty"),
@@ -173,7 +174,11 @@ let currentChoices = [];
 let saveWarningShown = false;
 let resultShown = false;
 let activeSideTab = "ekonomi";
-let chronicleFilter = { type: "all", day: "" };
+// Kronik sayfada en son CHRONICLE_PAGE kaydı gösterir; "daha eski" düğmesi
+// sınırı bir sayfa artırır. Hepsi birden çizilince uzun oyunda Kayıtlar
+// grubu 1.800+ öğeye çıkıyor, sayfa 2.100 sınırını aşıyordu.
+const CHRONICLE_PAGE = 20;
+let chronicleFilter = { type: "all", day: "", limit: CHRONICLE_PAGE };
 // FAZ B1 — vergi taslağı: onaylanana kadar değişiklikler burada durur.
 let taxDraft = null;
 // FAZ B3 — açık bakanlık satırı (aday listesi hangisi açıksa).

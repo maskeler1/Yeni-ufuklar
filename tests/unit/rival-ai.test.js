@@ -167,3 +167,19 @@ test("0.17.0 · rakip hazinesi günlük gelirin 120 katıyla sınırlı", () => 
     /projectCostMultiplier\(\s*builtCount\(rival, id\),?\s*\)/,
   );
 });
+
+test("0.18.0 · rakip karar aralığı tesis sayısıyla uzar", () => {
+  // İlk 20 tesise kadar tempo aynı.
+  assert.equal(
+    AI.decisionSlowdown(rival({ industry: 5, power: 5, farms: 5, labs: 5 })),
+    1,
+  );
+  // 60 tesiste aralık 5 katı: yılda ~100 sanayi yerine oyuncuya yakın büyüme.
+  assert.equal(
+    AI.decisionSlowdown(
+      rival({ industry: 30, power: 10, farms: 10, labs: 10 }),
+    ),
+    5,
+  );
+  assert.equal(AI.decisionSlowdown({}), 1);
+});

@@ -467,7 +467,12 @@ function escapeHtml(value) {
 }
 
 function renderChronicle() {
-  if (activeSideTab !== "kayitlar" || !elements.kronikList) return;
+  if (!elements.kronikList) return;
+  if (activeSideTab !== "kayitlar") {
+    // Gizliyken liste boşaltılır; grup açılınca yeniden çizilir.
+    clearEconomyNode(elements.kronikList);
+    return;
+  }
   const data = globalThis.YeniUfuklarData;
   const i18n = data.i18n;
   const all = Array.isArray(state?.chronicle) ? state.chronicle : [];
@@ -493,11 +498,16 @@ function renderChronicle() {
   const rawDay = Number(chronicleFilter.day);
   const dayFilter =
     chronicleFilter.day === "" || !Number.isFinite(rawDay) ? null : rawDay;
-  const shown = all.filter(
+  const matching = all.filter(
     (entry) =>
       (typeFilter === "all" || entry.type === typeFilter) &&
       (dayFilter === null || entry.day === dayFilter),
   );
+  const limit = Number.isFinite(chronicleFilter.limit)
+    ? Math.max(CHRONICLE_PAGE, chronicleFilter.limit)
+    : CHRONICLE_PAGE;
+  // Kronolojik sıra korunur; yalnız en son `limit` kayıt çizilir.
+  const shown = matching.slice(Math.max(0, matching.length - limit));
   const signature = `${shown
     .map(
       (entry) =>
@@ -540,9 +550,20 @@ function renderChronicle() {
       }),
     );
   }
-  elements.kronikCount.textContent = i18n
-    .t("kronik.count")
-    .replace("{n}", String(shown.length));
+  elements.kronikCount.textContent =
+    shown.length < matching.length
+      ? i18n
+          .t("kronik.countPart")
+          .replace("{m}", String(shown.length))
+          .replace("{n}", String(matching.length))
+      : i18n.t("kronik.count").replace("{n}", String(matching.length));
+  if (elements.kronikMore) {
+    const rest = matching.length - shown.length;
+    elements.kronikMore.hidden = rest <= 0;
+    elements.kronikMore.textContent = i18n
+      .t("kronik.more")
+      .replace("{n}", String(Math.min(CHRONICLE_PAGE, rest)));
+  }
   const isEmpty = shown.length === 0;
   elements.kronikEmpty.hidden = !isEmpty;
   elements.kronikList.hidden = isEmpty;
@@ -1269,9 +1290,20 @@ function syncMinistryPanel() {
   syncProposals();
 }
 
+// Gizli gruplardaki uzun listeler (bakanlıklar, yasalar, başarımlar,
+// kronik) grup açık değilken boşaltılır; grup açılınca setSideTab yeniden
+// çizer. Uzun oyunda sayfa böylece 2.100 öğe sınırının altında kalır.
+function groupHidden(group) {
+  return typeof activeSideTab === "string" && activeSideTab !== group;
+}
+
 function renderMinistries() {
   if (!elements.ministryList) return;
-  ensureMinistryRows();
+  if (groupHidden("devlet")) {
+    if (elements.ministryList.firstChild)
+      elements.ministryList.replaceChildren();
+    delete elements.ministryList.dataset.structure;
+  } else ensureMinistryRows();
   syncMinistryPanel();
 }
 
@@ -1485,6 +1517,13 @@ function renderAchievements() {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const unlocked = Array.isArray(state?.achievements) ? state.achievements : [];
   elements.achievementCount.textContent = `${unlocked.length}/${achievements.length}`;
+  // Liste (karne + 25 başarım, ~125 öğe) yalnız Kayıtlar grubu açıkken
+  // çizilir; gizliyken boşaltılır ve sayfa 2.100 öğe sınırının altında
+  // kalır. Grup açılınca setSideTab yeniden çizer (madenler gibi).
+  if (groupHidden("kayitlar")) {
+    clearEconomyNode(elements.achievementList);
+    return;
+  }
   elements.achievementList.innerHTML =
     yearbookHtml() +
     achievements
@@ -2323,6 +2362,10 @@ function renderLaws() {
     return;
   }
   data.laws.normalizeState(state);
+  if (groupHidden("devlet")) {
+    clearEconomyNode(list);
+    return;
+  }
   const signature = `${state.day}|${state.money >= data.laws.CHANGE_COST}|${JSON.stringify(state.laws)}|${state.ended}|${t("laws.title")}|${formatMoney(1)}`;
   if (list.dataset.signature === signature) return;
   list.dataset.signature = signature;

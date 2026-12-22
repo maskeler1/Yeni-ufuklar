@@ -101,8 +101,22 @@
     );
   }
 
+  // Rakip yatırım temposu: karar sıklığı tesis sayısına bağlıdır. Sabit
+  // aralıkta (2–3 günde bir tesis) rakip sanayisi yılda ~100 artıyor, oyuncu
+  // ise 3 yılda 15'te kalıyordu. İlk BUILD_FREE tesisten sonra her
+  // BUILD_SLOWDOWN tesis karar aralığını bir taban aralık daha uzatır;
+  // erken oyun aynı kalır, uzun oyunda büyüme oyuncununkine yaklaşır.
+  const BUILD_FREE = 20;
+  const BUILD_SLOWDOWN = 10;
+  function decisionSlowdown(rival) {
+    const n = (key) => Math.max(0, Number(rival?.[key]) || 0);
+    const built = n("industry") + n("power") + n("farms") + n("labs");
+    return 1 + Math.max(0, built - BUILD_FREE) / BUILD_SLOWDOWN;
+  }
+
   data.rivalAI = {
     chooseProject,
+    decisionSlowdown,
     profiles,
     personalities,
     personalityLabels,

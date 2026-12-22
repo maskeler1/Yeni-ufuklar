@@ -189,6 +189,11 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Hasar:** başarılı operasyon rakibin hazinesinin %12'sini götürür (en az ¤30, en çok ¤400). Ayrıca açık bir madeni varsa o maden 10 gün durur; yoksa bir fabrikası, o da yoksa savunma sanayisinden bir tesisi kaybeder.
 - **Sonuçlar:** yakalanan ekip hedefle ilişkiyi 25, diğer ülkelerle 4 düşürür ve istikrarı 2 azaltır. Yakalanmayan başarılı operasyon şüphe uyandırır (−3), başarısız ama fark edilmeyen operasyon −5 ilişkiye mal olur. Düşük ilişki rakibin misilleme eylemlerini (protesto, sabotaj, sınır saldırısı) sıklaştırır.
 
+## Rakip temposu ve sayfa boyutu (0.18.0)
+
+- **Rakip yatırım temposu:** rakip ilk 20 tesisine kadar eskisi gibi 2–3 günde bir karar verir; sonra her 10 tesis karar aralığını bir taban aralık daha uzatır (60 tesiste 5 katı). 3 yıllık testte en sanayileşmiş rakip 320 yerine 73 sanayiye ulaştı; oyuncunun zorluğu değişmedi.
+- **Kronik ve gizli listeler:** Kayıtlar'daki kronik en son 20 kaydı gösterir, düğmeyle 20'şer eskisi açılır (tür ve gün süzgeci tüm kayıtlarda arar). Kronik, başarımlar, bakanlıklar ve yasalar yalnız kendi grupları açıkken çizilir. Uzun oyunda Kayıtlar açıldıktan sonra sayfa 3.800 öğeye çıkıyordu; artık her sekmede 2.100'ün altında.
+
 ## Oyun testi düzeltmeleri (0.17.0)
 
 - **Ordu bakımı ülkeye göre ölçeklenir:** gerçek ordu büyüklüğü bakıma doğrudan yansıyınca ABD (≈215/gün) ve Hindistan (≈237/gün) 59–72'lik başlangıç geliriyle ilk iki haftada iflas ediyordu. Başlangıç bakımı Türkiye ölçeğine (≈7/gün) çekilir ve 4–12/gün bandında kalır; sonradan alınan asker ve donanım da aynı ölçekle ödenir.
