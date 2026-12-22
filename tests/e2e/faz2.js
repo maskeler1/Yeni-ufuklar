@@ -252,14 +252,11 @@ const { openGame, report } = require("./harness");
   // 9) Sonsuz mod yenilgi koşulları + rekorlar ekranı
   const defeatChecks = await page.evaluate(() => {
     const results = {};
-    const restart = (mode) => {
+    const restart = () => {
       const resultDialog = document.querySelector("#result-dialog");
       if (resultDialog.open) document.querySelector("#result-close").click();
       document.querySelector("#new-game-button").click();
       document.querySelector('.country-option[data-country="turkiye"]').click();
-      const modeSelect = document.querySelector("#mode-select");
-      modeSelect.value = mode;
-      modeSelect.dispatchEvent(new Event("change"));
       document.querySelector("#start-button").click();
       state.nextEventDay = 999;
     };
@@ -284,7 +281,7 @@ const { openGame, report } = require("./harness");
     };
 
     // c) 7 gün başında boş hazine → iflas
-    restart("endless");
+    restart();
     for (let i = 0; i < 7 && !state.ended; i += 1) {
       state.money = 0;
       state.stability = 60;
@@ -293,7 +290,7 @@ const { openGame, report } = require("./harness");
     results.bankruptcy = { ended: state.ended, reason: state.endReason };
 
     // d) 7 gün istikrar ≤ 20 → halk ayaklanması
-    restart("endless");
+    restart();
     for (let i = 0; i < 7 && !state.ended; i += 1) {
       state.stability = 15;
       state.money = 500;
@@ -301,14 +298,11 @@ const { openGame, report } = require("./harness");
     }
     results.uprising = { ended: state.ended, reason: state.endReason };
 
-    // e) Sandbox: yenilgi yok
-    restart("sandbox");
-    state.stability = 0;
-    advanceDay();
-    results.sandbox = {
-      ended: state.ended,
+    // e) Mod seçimi yok: yeni oyun her zaman sonsuz modda başlar
+    restart();
+    results.fresh = {
       mode: state.mode,
-      stability: state.stability,
+      selectGone: !document.querySelector("#mode-select"),
     };
 
     return results;
@@ -338,13 +332,12 @@ const { openGame, report } = require("./harness");
     JSON.stringify(defeatChecks.uprising),
   );
   add(
-    "Sandbox modunda yenilgi yok",
-    defeatChecks.sandbox.ended === false &&
-      defeatChecks.sandbox.mode === "sandbox" &&
-      defeatChecks.sandbox.stability >= 20,
-    JSON.stringify(defeatChecks.sandbox),
+    "Mod seçimi yok; yeni oyun sonsuz modda başlar",
+    defeatChecks.fresh.mode === "endless" &&
+      defeatChecks.fresh.selectGone === true,
+    JSON.stringify(defeatChecks.fresh),
   );
-  // FAZ20 — Hayatta kalma baskısı:15. günde istikrar -2 (endless'e göre)
+  // Hayatta kalma baskısı kaldırıldı: eski "survival" değeri de baskı getirmez
   const survival = await page.evaluate(() => {
     if (document.querySelector("#result-dialog").open)
       document.querySelector("#result-dialog").close();
@@ -361,7 +354,6 @@ const { openGame, report } = require("./harness");
       state.nextEventDay = 999; // olay penceresi açılmasın
       state.treasuryZeroDays = 0;
       state.unrestDays = 0;
-      state.survivalPressureNoted = false;
       // Ölçüm yalnız hayatta kalma baskısını yansıtmalı: diğer rastgele
       // istikrar kaynakları kapatılır (aksi hâlde sonuç koşuya göre
       // değişiyordu — isyan/afet günlük etkisi + vergi politikası).
@@ -386,18 +378,16 @@ const { openGame, report } = require("./harness");
     return {
       endlessDelta,
       survivalDelta,
-      noted: state.survivalPressureNoted,
       stability: state.stability,
       ended: state.ended,
     };
   });
   add(
-    "FAZ20 — Hayatta kalma modunda15. gün istikrar baskısı (-2)",
+    "Hayatta kalma baskısı kaldırıldı (15. günde istikrar düşmez)",
     survival.endlessDelta === 0 &&
-      survival.survivalDelta === 2 &&
-      survival.noted === true &&
+      survival.survivalDelta === 0 &&
       survival.ended === false &&
-      survival.stability === 48,
+      survival.stability === 50,
     JSON.stringify(survival),
   );
 

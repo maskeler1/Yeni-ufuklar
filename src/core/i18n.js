@@ -1273,9 +1273,6 @@
         "Dünyanın her ülkesi farklı kaynaklarla başlar. Haritada stratejini seç.",
       "a11y.countryPicker": "Başlangıç ülkesi",
       "setup.difficulty": "Zorluk",
-      "setup.mode": "Mod",
-      "mode.aria": "Oyun modu",
-      "mode.endless": "Sonsuz",
       "result.kickerRecords": "REKORLAR",
       "result.statDay": "Gün",
       "result.statAchievements": "Başarım",
@@ -1291,11 +1288,6 @@
       "status.live": "CANLI",
       "status.paused": "DURAKLATILDI",
       "status.ended": "DÖNEM BİTTİ",
-      "mode.survival": "Hayatta kalma",
-      "surv.pressureTitle": "Hayatta kalma baskısı",
-      "surv.pressureDetail":
-        "15. günden sonra düzenli istikrar baskısı başlar; her 3 günde istikrar 2 azalır.",
-      "mode.sandbox": "Sandbox",
       "diff.easy": "Kolay",
       "diff.normal": "Normal",
       "diff.hard": "Zor",
@@ -1323,12 +1315,8 @@
       "pill.title": "Ülkeni haritada göster",
       "prof.open": "Profil",
       "result.statMoney": "Hazine",
-      "setup.hint.endless":
+      "setup.hint":
         "Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · Zafer yok, ülkeni ayakta tut",
-      "setup.hint.sandbox":
-        "Gerçek zamanlı · Tek oyunculu · Sonsuz serbest oyun · Yenilgi yok",
-      "setup.hint.survival":
-        "Gerçek zamanlı · Sonsuz · 15. günden sonra istikrar baskısı artar",
       "res.noteSelling": "Fazlanın %{p}'i satılıyor",
       "res.noteFull": "Depo dolu",
       "fac.help":
@@ -2732,9 +2720,6 @@
         "Every country starts with different resources. Choose your strategy on the map.",
       "a11y.countryPicker": "Starting country",
       "setup.difficulty": "Difficulty",
-      "setup.mode": "Mode",
-      "mode.aria": "Game mode",
-      "mode.endless": "Endless",
       "result.kickerRecords": "RECORDS",
       "result.statDay": "Day",
       "result.statAchievements": "Achievements",
@@ -2750,11 +2735,6 @@
       "status.live": "LIVE",
       "status.paused": "PAUSED",
       "status.ended": "TERM ENDED",
-      "mode.survival": "Survival",
-      "surv.pressureTitle": "Survival pressure",
-      "surv.pressureDetail":
-        "From day 15 regular stability pressure sets in; stability drops by 2 every 3 days.",
-      "mode.sandbox": "Sandbox",
       "diff.easy": "Easy",
       "diff.normal": "Normal",
       "diff.hard": "Hard",
@@ -2782,12 +2762,8 @@
       "pill.title": "Show your country on the map",
       "prof.open": "Profile",
       "result.statMoney": "Treasury",
-      "setup.hint.endless":
+      "setup.hint":
         "Real time · Single player · Endless game · No victory, keep your country standing",
-      "setup.hint.sandbox":
-        "Real time · Single player · Endless free play · No defeat",
-      "setup.hint.survival":
-        "Real time · Endless · Stability pressure grows after day 15",
       "res.noteSelling": "{p}% of surplus sold",
       "res.noteFull": "Storage full",
       "fac.help":

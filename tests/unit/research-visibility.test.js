@@ -93,7 +93,7 @@ test("madde-C · kapalı konunun nedeni yalnız düğmede yazar, kartta tekrar e
   const { loadGame } = require("../helpers/simulate.js");
   const sim = loadGame({ seed: 11 });
   sim.run(
-    'selectedCountryId = "turkiye"; elements.difficulty.value = "normal"; elements.modeSelect.value = "endless"; startGame();',
+    'selectedCountryId = "turkiye"; elements.difficulty.value = "normal"; startGame();',
   );
   sim.run("state.science = 0; state.money = 0; renderResearch();");
   const html = sim.read("elements.researchList.innerHTML");

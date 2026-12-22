@@ -56,7 +56,7 @@
     )
       return false;
     if (!data.config?.difficultySettings?.[state.difficulty]) return false;
-    // Kaldırılmış modlar (challenge/story) eski kayıtlarda geçerlidir;
+    // Kaldırılmış modlar (challenge/story/sandbox/survival) eski kayıtlarda geçerlidir;
     // yüklenince sonsuz moda çevrilir.
     if (
       state.mode !== undefined &&
@@ -243,16 +243,20 @@
       const definitions = Array.isArray(data.achievements)
         ? data.achievements
         : [];
+      const retired = Array.isArray(data.retiredAchievements)
+        ? data.retiredAchievements
+        : [];
       if (
         !Array.isArray(state.achievements) ||
-        state.achievements.length > definitions.length ||
+        state.achievements.length > definitions.length + retired.length ||
         new Set(state.achievements).size !== state.achievements.length ||
         state.achievements.some(
           (id) =>
             typeof id !== "string" ||
-            !definitions.some(
-              (achievement) => achievement && achievement.id === id,
-            ),
+            (!retired.includes(id) &&
+              !definitions.some(
+                (achievement) => achievement && achievement.id === id,
+              )),
         )
       )
         return false;
@@ -369,7 +373,6 @@
     "tutorialDone",
     "tutorialSkipped",
     "scenario",
-    "survivalPressureNoted",
     "nextEventDay",
     "paused",
     "difficulty",

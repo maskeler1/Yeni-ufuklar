@@ -40,24 +40,21 @@ iki bölge (`renderCountryPicker`→`startGame`, `selectRegion`→`desktopSaveAv
 
 ## Mod sistemi
 
-`MODES` = `{ endless (varsayılan), sandbox, survival }` — tek alan:
-`allowsDefeat`. Zafer koşulu, sıralama ve gün sınırı yoktur (0.6.0).
+Tek mod vardır: `MODES` = `{ endless }`. Mod seçimi yoktur (0.23.0'da
+kaldırıldı). Zafer koşulu, sıralama ve gün sınırı yoktur (0.6.0); yenilgi
+koşulları (collapse / bankruptcy / uprising) → rekorlar ekranı.
 
-- **endless:** yenilgi koşulları aktif (collapse / bankruptcy / uprising) →
-  rekorlar ekranı.
-- **sandbox:** yenilgi yok.
-- **survival (FAZ20):** sonsuz + yenilgi;15. günden sonra her3 günde
-  istikrar −2 (`SURVIVAL_PRESSURE_*` sabitleri).
-
-Mod seçimi menüde yapılır, `localStorage["yeni-ufuklar-mode"]` ve kayıt
-`state.mode` alanında saklanır. Eski kayıtlardaki `challenge` / `story`
-(`LEGACY_MODES`) ve modsuz kayıtlar yüklenince `endless` olur.
+Kayıtta `state.mode` her zaman `endless`tir. Eski kayıtlardaki `challenge` /
+`story` / `sandbox` / `survival` (`LEGACY_MODES`) ve modsuz kayıtlar yüklenince
+`endless` olur; o modların başarımları (`data.retiredAchievements`) yüklemede
+düşülür. Eski sürümün `localStorage["yeni-ufuklar-mode"]` tercihi açılışta
+silinir.
 `dayLimitFor(mode)` her mod için `ENDLESS_DAY_CAP` döner.
 
 ## Kayıt hattı
 
 - `persistGame` → `sanitizeState` (izin listesi `STATE_KEYS` — kronik,
-  hizipler, casusluk, rotalar, kriz, tutorial, senaryo, hayatta kalma,
+  hizipler, casusluk, rotalar, kriz, tutorial, senaryo,
   para, yasa ve bekleyen karar alanları dâhil) + `sanitizeEventList` →
   `saveIntegrity.signPayload` (**version 3** + checksum + `chronicle`) →
   `writeSave(slot)` ve `auto` aynası. Electron'da

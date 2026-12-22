@@ -55,8 +55,7 @@ test("kaynaklar günlük akışta tabana vurur", () => {
   assert.match(advance, /bank\?\.recordTaxIncome\(/);
   assert.match(advance, /state\.food = Math\.max\(0, Math\.min\(999/);
   assert.match(advance, /state\.stability = clampStability\(/);
-  assert.match(game, /function stabilityFloor\(\)/);
-  assert.match(game, /allowsDefeat \? 0 : 20/);
+  assert.match(game, /return Math\.max\(0, Math\.min\(100, value\)\)/);
   assert.match(
     advance,
     /state\.science >= scienceReserve \+ techLevelCost\(state\.tech\)/,

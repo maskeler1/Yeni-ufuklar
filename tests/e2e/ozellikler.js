@@ -184,25 +184,17 @@ const { openGame, report } = require("./harness");
     const day3 = document.querySelector("#advisor-tip").textContent;
     state.day = 4;
     render();
-    // Mod ipucu mod-duyarlı: sonsuz → zafer yok, hayatta kalma → baskı
-    const modeSelect = document.querySelector("#mode-select");
-    const readHint = () =>
+    // Kurulum ipucu tek: sonsuz oyun, zafer yok (mod seçimi kaldırıldı)
+    const endlessHint =
       document.querySelector("#setup-hint-text")?.textContent ?? "";
-    modeSelect.value = "endless";
-    modeSelect.dispatchEvent(new Event("change"));
-    const endlessHint = readHint();
-    modeSelect.value = "survival";
-    modeSelect.dispatchEvent(new Event("change"));
-    const survivalHint = readHint();
-    modeSelect.value = "endless";
-    modeSelect.dispatchEvent(new Event("change"));
     return {
       day1,
       day2,
       day3,
       endlessHint,
-      survivalHint,
-      modeDescribedby: modeSelect.getAttribute("aria-describedby"),
+      modeDescribedby: document
+        .querySelector("#start-button")
+        .getAttribute("aria-describedby"),
       resultModal: document
         .querySelector("#result-dialog")
         .getAttribute("aria-modal"),
@@ -227,17 +219,13 @@ const { openGame, report } = require("./harness");
     tutorial.day3.slice(0, 60),
   );
   add(
-    "Kurulum ipucu moda göre hedef gösteriyor",
-    tutorial.survivalHint.includes("istikrar baskısı") &&
-      tutorial.endlessHint.includes("Zafer yok") &&
+    "Kurulum ipucu sonsuz oyunu anlatıyor",
+    tutorial.endlessHint.includes("Zafer yok") &&
       !tutorial.endlessHint.includes("puan"),
-    JSON.stringify({
-      endless: tutorial.endlessHint,
-      survival: tutorial.survivalHint,
-    }),
+    JSON.stringify({ endless: tutorial.endlessHint }),
   );
   add(
-    "Mod seçimi ve rekor ekranı ARIA bağlı",
+    "Kurulum ipucu ve rekor ekranı ARIA bağlı",
     tutorial.modeDescribedby === "setup-hint-text" &&
       tutorial.resultModal === "true" &&
       tutorial.resultDescribedby === "result-summary",
@@ -624,7 +612,7 @@ const { openGame, report } = require("./harness");
       ogretici:
         Boolean(g.tutorial) &&
         Boolean(document.querySelector("#tutorial-panel")),
-      basarim25: g.achievements.length === 25,
+      basarim25: g.achievements.length === 23,
       // Günlük/haftalık challenge isteğe göre tamamen kaldırıldı.
       challenge: !g.challenge && !document.querySelector("#chal-daily-start"),
       rekorlar:
@@ -649,7 +637,7 @@ const { openGame, report } = require("./harness");
     dashboard: "8/20 Gösterge paneli (Kayıtlar grubunda)",
     tema: "9/20 Tema",
     ogretici: "10/20 Öğretici",
-    basarim25: "11/20 Başarım10→25",
+    basarim25: "11/20 Başarım10→23",
     challenge: "12/20 Challenge kaldırıldı",
     rekorlar: "13/20 Rekorlar/profil",
     senaryolar: "14/20 Senaryolar",
@@ -1207,26 +1195,21 @@ const { openGame, report } = require("./harness");
     }
     return { contract, offlineOk: offline.ok };
   })();
-  // Madde20/20 — Modlar: hikâye ve challenge kaldırıldı, hayatta kalma kaldı
+  // Madde20/20 — Mod: yalnız sonsuz; mod seçimi yok
   const modes = await page.evaluate(() => {
-    const select = document.querySelector("#mode-select");
     const g = globalThis.YeniUfuklarData;
     return {
-      options: [...select.options].map((option) => option.value),
-      survivalLabel: g.i18n.t("mode.survival"),
-      survivalEn: g.i18n.DICT.en["mode.survival"],
-      storyGone: !g.config.MODES.story && !g.config.MODES.challenge,
-      survivalFlags: g.config.MODES.survival,
+      selectGone: !document.querySelector("#mode-select"),
+      modes: Object.keys(g.config.MODES),
+      endlessDefeat: g.config.MODES.endless.allowsDefeat,
     };
   });
   add(
-    "Madde 20/20 Modlar (sonsuz, serbest, hayatta kalma; zafer modları yok)",
-    modes.options.length === 3 &&
-      modes.options.includes("survival") &&
-      modes.survivalLabel === "Hayatta kalma" &&
-      modes.survivalEn === "Survival" &&
-      modes.storyGone === true &&
-      modes.survivalFlags.allowsDefeat === true,
+    "Madde 20/20 Mod (yalnız sonsuz; mod seçimi, sandbox, hayatta kalma yok)",
+    modes.selectGone === true &&
+      modes.modes.length === 1 &&
+      modes.modes[0] === "endless" &&
+      modes.endlessDefeat === true,
     JSON.stringify(modes),
   );
 

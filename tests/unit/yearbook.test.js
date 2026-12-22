@@ -23,11 +23,11 @@ test("notlar eşiklere göre 1-5 arası verilir", () => {
 });
 
 test("yıl bitince karne hazırlanır ve yeni yıl başlar", () => {
-  // Sandbox: yenilgi yok, oyun bir yılı kesin tamamlar.
+  // Yenilgi kapalı: oyun bir yılı kesin tamamlar.
   const { sim } = createSimulation({
     countryId: "japonya",
     strategy: "average",
-    mode: "sandbox",
+    defeat: false,
     days: 372,
     seed: 4,
   });

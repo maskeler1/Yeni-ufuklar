@@ -24,14 +24,6 @@ let lastMoneyTextKey = null;
 let historyDrawAt = 0;
 // Liderlik tablosu imzası: sıra/skor değişmedikçe yeniden çizilmez.
 
-// Kurulum ipucu seçili moda göre dinamiktir (ARIA describedby hedefi).
-function updateSetupHint() {
-  const hint = document.getElementById("setup-hint-text");
-  if (!hint) return;
-  const mode = resolveMode(elements.modeSelect?.value);
-  hint.textContent = globalThis.YeniUfuklarData.i18n.t(`setup.hint.${mode}`);
-}
-
 function renderCountryPicker() {
   elements.countryPicker.innerHTML = countries
     .map(
@@ -44,7 +36,6 @@ function renderCountryPicker() {
   `,
     )
     .join("");
-  updateSetupHint();
 }
 
 function chooseCountry(id) {
@@ -2346,12 +2337,7 @@ function renderDanger() {
   const badge = document.getElementById("danger-badge");
   if (!badge) return;
   const data = globalThis.YeniUfuklarData;
-  const list = state
-    ? (data.unrest?.countdowns?.(
-        state,
-        Boolean(MODES[resolveMode(state.mode)]?.allowsDefeat),
-      ) ?? [])
-    : [];
+  const list = state ? (data.unrest?.countdowns?.(state) ?? []) : [];
   if (!list.length) {
     if (!badge.hidden) badge.hidden = true;
     return;

@@ -62,20 +62,15 @@ async function runFlow() {
   const add = (name, ok, detail) =>
     results.push({ name, ok: Boolean(ok), detail: detail || "" });
 
-  // Açılış + mod seçimi + başlat
+  // Açılış + başlat (mod seçimi yok: hep sonsuz)
   await page.click('.country-option[data-country="turkiye"]');
-  await page.selectOption("#mode-select", "survival");
   await page.click("#start-button");
   await page.waitForTimeout(150);
   const opened = await page.evaluate(() => ({
     mode: state.mode,
     day: state.day,
   }));
-  add(
-    "Açılış + hayatta kalma modu",
-    opened.mode === "survival",
-    JSON.stringify(opened),
-  );
+  add("Açılış + sonsuz mod", opened.mode === "endless", JSON.stringify(opened));
 
   // Kaydet (v2 + imza)
   const saved = await page.evaluate(async () => {
@@ -98,7 +93,7 @@ async function runFlow() {
   );
   add(
     "Yüklenen mod korunuyor",
-    loaded.mode === "survival",
+    loaded.mode === "endless",
     JSON.stringify(loaded),
   );
 
@@ -113,7 +108,7 @@ async function runFlow() {
     "Tek yuva kaydet/yükle döngüsü",
     roundtrip.mode === roundtrip.before.mode &&
       roundtrip.day === roundtrip.before.day &&
-      roundtrip.mode === "survival",
+      roundtrip.mode === "endless",
     JSON.stringify(roundtrip),
   );
 

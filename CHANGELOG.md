@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.23.0 — Mod seçimi kaldırıldı:** yeni oyun ekranındaki "Mod" kutusu,
+  Sandbox ve Hayatta kalma modları kaldırıldı; oyun her zaman Sonsuz modda
+  başlar (iflas, çöküş ya da ayaklanmada biter, rekorlar ekranı açılır).
+  Sandbox ya da Hayatta kalma modundaki eski kayıtlar Sonsuz modda yüklenir;
+  o modlara ait iki başarım ("Sandbox Ustası", "Hayatta Kalan") listeden
+  düşer, kayıt yine geçerlidir. Başarım sayısı 23. Zorluk ve Senaryo
+  seçimi aynı kalır.
+
 - **Tauri 2 paketleri:** oyunun kodu değişmeden Windows, macOS, Linux ve
   Android paketleri GitHub Actions'ta üretilir (`.github/workflows/tauri.yml`);
   iOS projesi Mac'te Xcode ile derlenir. Ayrıntı: `docs/TAURI.md`.

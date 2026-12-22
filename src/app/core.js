@@ -7,25 +7,15 @@ const {
   EVENT_SEVERITY_DAY_FACTOR,
   SAVE_KEY,
   difficultySettings,
-  MODES,
-  SURVIVAL_PRESSURE_START,
-  SURVIVAL_PRESSURE_EVERY,
-  SURVIVAL_PRESSURE_HIT,
   DEFAULT_MODE,
   LEGACY_MODE,
   isMode,
-  resolveMode,
   dayLimitFor,
 } = globalThis.YeniUfuklarData.config;
 
-// İstikrar tabanı: yenilgi olan modlarda (endless) 0'a inebilir;
-// sandbox eski 20 tabanını korur.
-function stabilityFloor() {
-  const mode = resolveMode(state?.mode);
-  return MODES[mode].allowsDefeat ? 0 : 20;
-}
+// İstikrar 0'a inebilir (yenilgi koşulları actions.js'te).
 function clampStability(value) {
-  return Math.max(stabilityFloor(), Math.min(100, value));
+  return Math.max(0, Math.min(100, value));
 }
 const { countries, projects, researchTopics, regions, randomEvents } =
   globalThis.YeniUfuklarData;
@@ -62,7 +52,6 @@ const elements = {
   importFile: document.querySelector("#import-file"),
   speed: document.querySelector("#speed-select"),
   difficulty: document.querySelector("#difficulty-select"),
-  modeSelect: document.querySelector("#mode-select"),
   taxPolicy: document.querySelector("#tax-policy"),
   exportFood: document.querySelector("#export-food"),
   kronikType: document.querySelector("#kronik-type"),

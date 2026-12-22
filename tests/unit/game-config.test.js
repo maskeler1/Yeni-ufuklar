@@ -51,12 +51,8 @@ test("temel sabitler tanımlı ve tutarlı", () => {
 
 test("mod listesi ve varsayılanlar", () => {
   // MODES: mod adı → bitiş kuralları
-  // Yalnız sonsuz modlar kaldı; hiçbiri zaferle ya da gün sınırıyla bitmez.
-  assert.deepEqual(plain(Object.keys(C.MODES)), [
-    "endless",
-    "sandbox",
-    "survival",
-  ]);
+  // Tek mod: sonsuz (mod seçimi yok); zaferle ya da gün sınırıyla bitmez.
+  assert.deepEqual(plain(Object.keys(C.MODES)), ["endless"]);
   for (const [mode, rules] of Object.entries(C.MODES)) {
     assert.ok(C.isMode(mode));
     assert.deepEqual(plain(Object.keys(rules)), ["allowsDefeat"]);
@@ -64,10 +60,16 @@ test("mod listesi ve varsayılanlar", () => {
   }
   assert.equal(C.DEFAULT_MODE, "endless");
   assert.equal(C.LEGACY_MODE, "endless");
-  assert.deepEqual(plain(C.LEGACY_MODES), ["challenge", "story"]);
-  assert.equal(C.isMode("challenge"), false);
-  assert.equal(C.isLegacyMode("challenge"), true);
-  assert.equal(C.isLegacyMode("story"), true);
+  assert.deepEqual(plain(C.LEGACY_MODES), [
+    "challenge",
+    "story",
+    "sandbox",
+    "survival",
+  ]);
+  for (const old of C.LEGACY_MODES) {
+    assert.equal(C.isMode(old), false, old);
+    assert.equal(C.isLegacyMode(old), true, old);
+  }
   assert.equal(C.isLegacyMode("endless"), false);
   assert.ok(C.isMode(C.DEFAULT_MODE));
   assert.ok(C.isMode(C.LEGACY_MODE));
@@ -109,8 +111,8 @@ test("resolveMode bilinmeyen modu LEGACY_MODE'a düşürür", () => {
   // Kaldırılan modlar sonsuz moda çözülür.
   assert.equal(C.resolveMode("challenge"), "endless");
   assert.equal(C.resolveMode("story"), "endless");
-  assert.equal(C.resolveMode("sandbox"), "sandbox");
-  assert.equal(C.resolveMode("survival"), "survival");
+  assert.equal(C.resolveMode("sandbox"), "endless");
+  assert.equal(C.resolveMode("survival"), "endless");
   // Geçersiz değer → LEGACY_MODE (eski kayıtların modu)
   assert.equal(C.resolveMode("yok"), C.LEGACY_MODE);
   assert.equal(C.resolveMode(null), C.LEGACY_MODE);
@@ -131,11 +133,8 @@ test("dayLimitFor her modda aynı sonsuz üst bandı döndürür", () => {
     assert.equal(C.dayLimitFor(mode), C.ENDLESS_DAY_CAP);
 });
 
-test("hayatta kalma baskısı kademeli", () => {
-  assert.ok(C.SURVIVAL_PRESSURE_START > 0);
-  assert.ok(C.SURVIVAL_PRESSURE_EVERY > 0);
-  assert.ok(C.SURVIVAL_PRESSURE_HIT > 0);
-  assert.ok(
-    C.SURVIVAL_PRESSURE_START + C.SURVIVAL_PRESSURE_EVERY <= C.ENDLESS_DAY_CAP,
-  );
+test("hayatta kalma baskısı kaldırıldı", () => {
+  assert.equal(C.SURVIVAL_PRESSURE_START, undefined);
+  assert.equal(C.SURVIVAL_PRESSURE_EVERY, undefined);
+  assert.equal(C.SURVIVAL_PRESSURE_HIT, undefined);
 });

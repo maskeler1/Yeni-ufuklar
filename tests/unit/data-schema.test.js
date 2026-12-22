@@ -873,30 +873,23 @@ test("Yedek yuva tüm katmanlarda tanınıyor ve tek yuvaya yazılıyor", () => 
   assert.match(game, /function startAutoSave\(\)/, "startAutoSave yok");
 });
 
-test("mod altyapısı: hepsi sonsuz, kaldırılan modlar sonsuza çözülür", () => {
+test("mod altyapısı: tek mod sonsuz, kaldırılan modlar sonsuza çözülür", () => {
   const { config } = data;
   assert.equal(config.DEFAULT_MODE, "endless");
   assert.equal(config.LEGACY_MODE, "endless");
-  assert.deepEqual(Object.keys(config.MODES).sort(), [
-    "endless",
-    "sandbox",
-    "survival",
-  ]);
+  assert.deepEqual(Object.keys(config.MODES), ["endless"]);
   assert.equal(config.MODES.endless.allowsDefeat, true);
-  assert.equal(config.MODES.sandbox.allowsDefeat, false);
-  assert.equal(config.MODES.survival.allowsDefeat, true);
   assert.equal(config.isMode("endless"), true);
   assert.equal(config.isMode("hile-modu"), false);
-  assert.equal(config.isMode("challenge"), false);
-  assert.equal(config.isMode("story"), false);
+  for (const old of ["challenge", "story", "sandbox", "survival"]) {
+    assert.equal(config.isMode(old), false, old);
+    assert.equal(config.isLegacyMode(old), true, old);
+    assert.equal(config.resolveMode(old), "endless", old);
+  }
   assert.equal(config.resolveMode(undefined), "endless");
-  assert.equal(config.resolveMode("challenge"), "endless");
-  assert.equal(config.resolveMode("story"), "endless");
   for (const mode of ["endless", "sandbox", "survival", "challenge", undefined])
     assert.equal(config.dayLimitFor(mode), config.ENDLESS_DAY_CAP);
-  assert.equal(config.SURVIVAL_PRESSURE_START, 15);
-  assert.equal(config.SURVIVAL_PRESSURE_EVERY, 3);
-  assert.equal(config.SURVIVAL_PRESSURE_HIT, 2);
+  assert.equal(config.SURVIVAL_PRESSURE_START, undefined);
 });
 
 test("kayıt doğrulaması mod alanını ve moda göre gün sınırını uygular", () => {
@@ -952,7 +945,7 @@ test("kayıt doğrulaması mod alanını ve moda göre gün sınırını uygular
 
 test("sonsuz mod yenilgi koşulları ve rekorlar kodda tanımlı", () => {
   const game = readGameBundle();
-  assert.match(game, /MODES\[mode\]\.allowsDefeat && !state\.ended/);
+  assert.match(game, /if \(!state\.ended\) \{\s*\/\/ Yenilgi koşulları/);
   assert.match(game, /endDefeat\(\s*"collapse"/);
   assert.match(game, /endDefeat\(\s*"bankruptcy"/);
   assert.match(game, /endDefeat\(\s*"uprising"/);
@@ -1982,18 +1975,16 @@ test("FAZ11 — gizli başarım arayüzü ve sayaç sözleşmesi", () => {
   assert.match(i18n, /"ach\.hiddenDesc": "Hidden achievement/);
   const css = readProjectFile("styles.css");
   assert.match(css, /\.achievement-chip\.hidden-achievement/);
-  // Mod/zorluk anahtarları veriyle tutarlı
+  // Mod/zorluk anahtarları veriyle tutarlı (tek mod: endless)
   const config = readProjectFile("src/core/game-config.js");
   assert.match(config, /endless:/);
-  assert.match(config, /sandbox:/);
+  assert.doesNotMatch(config, /sandbox: \{/);
   assert.match(config, /easy:/);
   assert.match(config, /hard:/);
   for (const achievement of data.achievements) {
     if (achievement.category === "mod")
       assert.ok(
-        /state\.mode === "(endless|sandbox|survival)"/.test(
-          achievement.check.toString(),
-        ),
+        /state\.mode === "endless"/.test(achievement.check.toString()),
         `${achievement.id} mode kontrolü`,
       );
     if (achievement.category === "zorluk")
@@ -2366,34 +2357,59 @@ test("FAZ18 — içerik çift dilli, pick aktif dil verir, EN uyarısı kaldır�
   assert.equal(html.includes("lang-notice"), false);
 });
 
-test("hayatta kalma modu entegre, hikâye modu (30 günde biten) kaldırıldı", () => {
+test("mod seçimi, sandbox ve hayatta kalma kaldırıldı; oyun hep sonsuz", () => {
   const html = readProjectFile("index.html");
-  for (const mode of ["endless", "sandbox", "survival"])
-    assert.ok(html.includes(`value="${mode}"`), `seçicide ${mode}`);
-  for (const mode of ["challenge", "story"])
+  assert.ok(!html.includes('id="mode-select"'), "mod seçicisi kalmamalı");
+  for (const mode of ["endless", "sandbox", "survival", "challenge", "story"])
     assert.ok(!html.includes(`value="${mode}"`), `seçicide ${mode} kalmamalı`);
+  assert.match(html, /data-i18n="setup\.hint"/);
   for (const key of [
+    "setup.mode",
+    "mode.aria",
+    "mode.endless",
+    "mode.sandbox",
     "mode.survival",
     "surv.pressureTitle",
     "surv.pressureDetail",
+    "setup.hint.sandbox",
+    "setup.hint.survival",
   ]) {
-    assert.equal(typeof data.i18n.DICT.tr[key], "string", key);
-    assert.equal(typeof data.i18n.DICT.en[key], "string", key);
+    assert.equal(data.i18n.DICT.tr[key], undefined, key);
+    assert.equal(data.i18n.DICT.en[key], undefined, key);
   }
+  assert.equal(typeof data.i18n.DICT.tr["setup.hint"], "string");
+  assert.equal(typeof data.i18n.DICT.en["setup.hint"], "string");
   assert.equal(data.i18n.DICT.tr["story.doneTitle"], undefined);
   const game = readGameBundle();
   assert.doesNotMatch(game, /STORY_DAY_LIMIT/);
-  assert.match(game, /mode === "survival" &&/);
-  assert.match(game, /SURVIVAL_PRESSURE_HIT/);
+  assert.doesNotMatch(game, /SURVIVAL_PRESSURE/);
+  assert.doesNotMatch(game, /modeSelect/);
+  assert.doesNotMatch(game, /survivalPressureNoted/);
+  assert.match(game, /mode: DEFAULT_MODE/);
+  assert.match(game, /localStorage\.removeItem\("yeni-ufuklar-mode"\)/);
   assert.match(game, /delete state\.storyCompleted/);
-  const actions = fs.readFileSync(
-    path.join(root, "src/app/actions.js"),
-    "utf8",
-  );
-  assert.match(actions, /survivalPressureNoted: false/);
   const validation = fs.readFileSync(
     path.join(root, "src/core/save-validation.js"),
     "utf8",
   );
-  assert.match(validation, /"survivalPressureNoted"/);
+  assert.doesNotMatch(validation, /"survivalPressureNoted"/);
+  assert.match(validation, /retiredAchievements/);
+});
+
+test("eski sandbox/survival kaydı geçerli; emekli başarımlar yüklemede düşer", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  for (const mode of ["sandbox", "survival"]) {
+    const old = JSON.parse(JSON.stringify(saved));
+    old.state.mode = mode;
+    old.state.survivalPressureNoted = true;
+    old.state.achievements = ["sandbox-ustasi", "hayatta-kalan"];
+    assert.equal(data.validateSave(old), true, mode);
+    const state = old.state;
+    data.sanitizeState(state);
+    assert.deepEqual([...state.achievements], []);
+    assert.equal(state.survivalPressureNoted, undefined);
+  }
+  const bogus = JSON.parse(JSON.stringify(saved));
+  bogus.state.achievements = ["uydurma-basarim"];
+  assert.equal(data.validateSave(bogus), false);
 });

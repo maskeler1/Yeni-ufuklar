@@ -22,9 +22,8 @@ function startGame() {
     food: country.food,
     science: country.science,
     difficulty: elements.difficulty.value,
-    mode: isMode(elements.modeSelect?.value)
-      ? elements.modeSelect.value
-      : DEFAULT_MODE,
+    // Tek mod: sonsuz (mod seçimi yok).
+    mode: DEFAULT_MODE,
     taxPolicy: "balanced",
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
@@ -125,7 +124,6 @@ function startGame() {
     tutorialDone: false,
     tutorialSkipped: false,
     scenario: "none",
-    survivalPressureNoted: false,
     multipliers: { money: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
     paused: false,
@@ -152,7 +150,7 @@ function startGame() {
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
     `${country.shortName} yönetimi başladı`,
-    `Zorluk: ${state.difficulty} · Mod: ${state.mode}`,
+    `Zorluk: ${state.difficulty}`,
   );
   resultShown = false;
   if (elements.resultDialog.open) elements.resultDialog.close();
@@ -614,30 +612,13 @@ function advanceDay() {
 
   // Oyun düz ve sonsuzdur: zafer puanı, sıralama ya da gün sınırıyla biten
   // dönem yoktur. Yalnız yenilgi koşulları (iflas, çöküş, isyan) oyunu bitirir.
-  const mode = resolveMode(state.mode);
-  // Rekor (tüm modlar): ulaşılan en yüksek ulusal güç.
+  // Rekor: ulaşılan en yüksek ulusal güç.
   state.recordScore = Math.max(state.recordScore ?? 0, scoreFor(state));
   state.treasuryZeroDays =
     moneyAtStart <= 0 ? (state.treasuryZeroDays ?? 0) + 1 : 0;
   state.unrestDays = state.stability <= 20 ? (state.unrestDays ?? 0) + 1 : 0;
-  // FAZ20 — Hayatta kalma baskısı:15. günden sonra her3 günde istikrar -2.
-  if (
-    mode === "survival" &&
-    state.day >= SURVIVAL_PRESSURE_START &&
-    state.day % SURVIVAL_PRESSURE_EVERY === 0
-  ) {
-    state.stability = clampStability(state.stability - SURVIVAL_PRESSURE_HIT);
-    if (!state.survivalPressureNoted) {
-      state.survivalPressureNoted = true;
-      addEvent(
-        "☄",
-        globalThis.YeniUfuklarData.i18n.t("surv.pressureTitle"),
-        globalThis.YeniUfuklarData.i18n.t("surv.pressureDetail"),
-      );
-    }
-  }
-  if (MODES[mode].allowsDefeat && !state.ended) {
-    // Sonsuz/hayatta kalma yenilgi koşulları (sandbox hariç)
+  if (!state.ended) {
+    // Yenilgi koşulları
     if (state.stability <= 0) {
       endDefeat("collapse");
     } else if (state.treasuryZeroDays >= 7) {
@@ -750,11 +731,7 @@ function advanceDay() {
 /** Yeni başlayan tehlike sayacında (isyan, iflas, ayaklanma) oyunu durdurur. */
 function checkDangerPause() {
   const data = globalThis.YeniUfuklarData;
-  const list =
-    data.unrest?.countdowns?.(
-      state,
-      Boolean(MODES[resolveMode(state.mode)]?.allowsDefeat),
-    ) ?? [];
+  const list = data.unrest?.countdowns?.(state) ?? [];
   const seen = Array.isArray(state.dangerSeen) ? state.dangerSeen : [];
   // İsyan hemen durdurur; iflas ve ayaklanma sayacı ancak 4 gün kalınca
   // (hazine bir günlüğüne sıfıra değince her seferinde durmasın).
@@ -2304,9 +2281,9 @@ function parseSave(raw) {
 function applyLoadedGame(saved) {
   const game = saved?.state;
   state = game;
-  // Kaldırılan modlar (challenge/story) ve modsuz eski kayıtlar sonsuz moda
-  // geçer. O modlarda zaferle/gün sınırıyla biten oyun yeniden açılır;
-  // yenilgiyle bitmiş oyun (endReason dolu) bitmiş kalır.
+  // Kaldırılan modlar (challenge/story/sandbox/survival) ve modsuz eski
+  // kayıtlar sonsuz moda geçer. O modlarda zaferle/gün sınırıyla biten oyun
+  // yeniden açılır; yenilgiyle bitmiş oyun (endReason dolu) bitmiş kalır.
   if (!isMode(state.mode)) {
     state.mode = LEGACY_MODE;
     if (state.ended && !state.endReason) state.ended = false;
@@ -3654,19 +3631,11 @@ elements.routesList.addEventListener("click", (event) => {
   render();
 });
 
-elements.modeSelect?.addEventListener("change", () => {
-  try {
-    localStorage.setItem("yeni-ufuklar-mode", elements.modeSelect.value);
-  } catch (_) {
-    /* depolama kapalıysa yoksay */
-  }
-  updateSetupHint();
-});
+// Mod seçimi kaldırıldı: eski sürümün sakladığı mod tercihini sil.
 try {
-  const modePreference = localStorage.getItem("yeni-ufuklar-mode");
-  if (isMode(modePreference)) elements.modeSelect.value = modePreference;
+  localStorage.removeItem("yeni-ufuklar-mode");
 } catch (_) {
-  /* yoksay */
+  /* depolama kapalıysa yoksay */
 }
 
 renderCountryPicker();
