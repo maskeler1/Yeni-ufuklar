@@ -756,10 +756,15 @@ function checkDangerPause() {
       Boolean(MODES[resolveMode(state.mode)]?.allowsDefeat),
     ) ?? [];
   const seen = Array.isArray(state.dangerSeen) ? state.dangerSeen : [];
-  const fresh = list.find(
-    (x) => x.kind !== "collapse" && !seen.includes(x.kind),
-  );
-  state.dangerSeen = list.map((x) => String(x.kind));
+  // İsyan hemen durdurur; iflas ve ayaklanma sayacı ancak 4 gün kalınca
+  // (hazine bir günlüğüne sıfıra değince her seferinde durmasın).
+  const urgent = (x) =>
+    x.kind !== "collapse" &&
+    (x.kind === "unrest" || (x.days !== null && x.days <= 4));
+  const fresh = list.find((x) => urgent(x) && !seen.includes(x.kind));
+  state.dangerSeen = list
+    .filter((x) => seen.includes(x.kind) || urgent(x))
+    .map((x) => String(x.kind));
   if (!fresh || state.paused) return;
   state.paused = true;
   const n = fresh.days === null ? fresh.value : fresh.days;
