@@ -277,6 +277,499 @@
     return ministryById(ministryId)?.domain ?? null;
   }
 
+  // 0.25.0 — ülkeye göre ad havuzları. Önceden Brezilya'nın, ABD'nin,
+  // Japonya'nın bakanları da "Gökhan Kaplan", "Mert Şahin" gibi Türk adları
+  // taşıyordu. Türkiye yukarıdaki havuzları kullanır.
+  const NAMES_BY_COUNTRY = {
+    abd: {
+      m: [
+        "James",
+        "Michael",
+        "Robert",
+        "David",
+        "William",
+        "Richard",
+        "Joseph",
+        "Thomas",
+        "Daniel",
+        "Matthew",
+        "Anthony",
+        "Mark",
+        "Steven",
+        "Andrew",
+        "Joshua",
+        "Kevin",
+        "Brian",
+        "Ryan",
+        "Jason",
+        "Eric",
+        "Marcus",
+        "Carlos",
+        "Tyler",
+        "Nathan",
+      ],
+      f: [
+        "Mary",
+        "Patricia",
+        "Jennifer",
+        "Linda",
+        "Elizabeth",
+        "Susan",
+        "Jessica",
+        "Sarah",
+        "Karen",
+        "Nancy",
+        "Emily",
+        "Michelle",
+        "Amanda",
+        "Laura",
+        "Rachel",
+        "Megan",
+        "Hannah",
+        "Olivia",
+        "Grace",
+        "Maria",
+        "Keisha",
+        "Diana",
+        "Rebecca",
+        "Julia",
+      ],
+      last: [
+        "Smith",
+        "Johnson",
+        "Williams",
+        "Brown",
+        "Jones",
+        "Miller",
+        "Davis",
+        "Garcia",
+        "Wilson",
+        "Anderson",
+        "Taylor",
+        "Thomas",
+        "Moore",
+        "Martin",
+        "Jackson",
+        "Thompson",
+        "White",
+        "Harris",
+        "Clark",
+        "Lewis",
+        "Walker",
+        "Hall",
+        "Allen",
+        "Young",
+        "King",
+        "Wright",
+        "Scott",
+        "Green",
+        "Baker",
+        "Adams",
+        "Nelson",
+        "Carter",
+        "Mitchell",
+        "Roberts",
+        "Turner",
+        "Phillips",
+        "Campbell",
+        "Parker",
+        "Evans",
+        "Collins",
+      ],
+    },
+    brezilya: {
+      m: [
+        "João",
+        "José",
+        "Antônio",
+        "Francisco",
+        "Carlos",
+        "Paulo",
+        "Pedro",
+        "Lucas",
+        "Luiz",
+        "Marcos",
+        "Rafael",
+        "Gabriel",
+        "Fernando",
+        "Rodrigo",
+        "Thiago",
+        "Bruno",
+        "Eduardo",
+        "Felipe",
+        "Gustavo",
+        "Leandro",
+        "Ricardo",
+        "Diego",
+        "Sérgio",
+        "Vinícius",
+      ],
+      f: [
+        "Maria",
+        "Ana",
+        "Francisca",
+        "Antônia",
+        "Adriana",
+        "Juliana",
+        "Márcia",
+        "Fernanda",
+        "Patrícia",
+        "Aline",
+        "Camila",
+        "Beatriz",
+        "Larissa",
+        "Letícia",
+        "Gabriela",
+        "Mariana",
+        "Renata",
+        "Luciana",
+        "Vanessa",
+        "Tatiana",
+        "Simone",
+        "Débora",
+        "Cláudia",
+        "Bianca",
+      ],
+      last: [
+        "Silva",
+        "Santos",
+        "Oliveira",
+        "Souza",
+        "Rodrigues",
+        "Ferreira",
+        "Alves",
+        "Pereira",
+        "Lima",
+        "Gomes",
+        "Costa",
+        "Ribeiro",
+        "Martins",
+        "Carvalho",
+        "Almeida",
+        "Lopes",
+        "Soares",
+        "Fernandes",
+        "Vieira",
+        "Barbosa",
+        "Rocha",
+        "Dias",
+        "Nascimento",
+        "Andrade",
+        "Moreira",
+        "Nunes",
+        "Marques",
+        "Machado",
+        "Mendes",
+        "Freitas",
+        "Cardoso",
+        "Ramos",
+        "Teixeira",
+        "Araújo",
+        "Monteiro",
+        "Correia",
+        "Pinto",
+        "Moura",
+        "Cavalcanti",
+        "Batista",
+      ],
+    },
+    almanya: {
+      m: [
+        "Thomas",
+        "Michael",
+        "Andreas",
+        "Stefan",
+        "Christian",
+        "Markus",
+        "Frank",
+        "Jürgen",
+        "Matthias",
+        "Tobias",
+        "Jan",
+        "Florian",
+        "Sebastian",
+        "Daniel",
+        "Martin",
+        "Lukas",
+        "Felix",
+        "Jonas",
+        "Klaus",
+        "Wolfgang",
+        "Uwe",
+        "Ralf",
+        "Dirk",
+        "Niklas",
+      ],
+      f: [
+        "Anna",
+        "Julia",
+        "Katharina",
+        "Sabine",
+        "Petra",
+        "Claudia",
+        "Andrea",
+        "Stefanie",
+        "Monika",
+        "Susanne",
+        "Laura",
+        "Lena",
+        "Sarah",
+        "Lisa",
+        "Christina",
+        "Nicole",
+        "Birgit",
+        "Anja",
+        "Franziska",
+        "Johanna",
+        "Hannah",
+        "Miriam",
+        "Ursula",
+        "Carola",
+      ],
+      last: [
+        "Müller",
+        "Schmidt",
+        "Schneider",
+        "Fischer",
+        "Weber",
+        "Meyer",
+        "Wagner",
+        "Becker",
+        "Schulz",
+        "Hoffmann",
+        "Schäfer",
+        "Koch",
+        "Bauer",
+        "Richter",
+        "Klein",
+        "Wolf",
+        "Schröder",
+        "Neumann",
+        "Schwarz",
+        "Zimmermann",
+        "Braun",
+        "Krüger",
+        "Hofmann",
+        "Hartmann",
+        "Lange",
+        "Schmitt",
+        "Werner",
+        "Krause",
+        "Meier",
+        "Lehmann",
+        "Schmid",
+        "Schulze",
+        "Maier",
+        "Köhler",
+        "Herrmann",
+        "König",
+        "Walter",
+        "Mayer",
+        "Huber",
+        "Kaiser",
+      ],
+    },
+    hindistan: {
+      m: [
+        "Rahul",
+        "Amit",
+        "Rajesh",
+        "Sanjay",
+        "Vikram",
+        "Arjun",
+        "Anil",
+        "Suresh",
+        "Ravi",
+        "Deepak",
+        "Manoj",
+        "Rohan",
+        "Karan",
+        "Aditya",
+        "Nikhil",
+        "Prakash",
+        "Sunil",
+        "Vivek",
+        "Harish",
+        "Gaurav",
+        "Imran",
+        "Farhan",
+        "Harpreet",
+        "Venkat",
+      ],
+      f: [
+        "Priya",
+        "Anjali",
+        "Sunita",
+        "Kavita",
+        "Pooja",
+        "Neha",
+        "Deepika",
+        "Meera",
+        "Lakshmi",
+        "Shreya",
+        "Divya",
+        "Aarti",
+        "Nisha",
+        "Rekha",
+        "Swati",
+        "Ananya",
+        "Isha",
+        "Radhika",
+        "Shalini",
+        "Geeta",
+        "Fatima",
+        "Simran",
+        "Padma",
+        "Kiran",
+      ],
+      last: [
+        "Sharma",
+        "Verma",
+        "Gupta",
+        "Singh",
+        "Kumar",
+        "Patel",
+        "Reddy",
+        "Rao",
+        "Iyer",
+        "Nair",
+        "Menon",
+        "Mehta",
+        "Shah",
+        "Joshi",
+        "Desai",
+        "Chopra",
+        "Kapoor",
+        "Malhotra",
+        "Bose",
+        "Banerjee",
+        "Chatterjee",
+        "Mukherjee",
+        "Das",
+        "Pillai",
+        "Naidu",
+        "Agarwal",
+        "Bhatt",
+        "Saxena",
+        "Trivedi",
+        "Pandey",
+        "Mishra",
+        "Yadav",
+        "Chauhan",
+        "Thakur",
+        "Khan",
+        "Qureshi",
+        "Gill",
+        "Sandhu",
+        "Krishnan",
+        "Subramanian",
+      ],
+    },
+    japonya: {
+      m: [
+        "Hiroshi",
+        "Takashi",
+        "Kenji",
+        "Satoshi",
+        "Yuki",
+        "Daisuke",
+        "Kazuo",
+        "Makoto",
+        "Naoki",
+        "Shota",
+        "Haruto",
+        "Ren",
+        "Sota",
+        "Takumi",
+        "Kaito",
+        "Yusuke",
+        "Ryo",
+        "Taro",
+        "Akira",
+        "Masato",
+        "Koji",
+        "Tetsuya",
+        "Hideo",
+        "Shin",
+      ],
+      f: [
+        "Yuko",
+        "Keiko",
+        "Naomi",
+        "Yumi",
+        "Akiko",
+        "Haruka",
+        "Sakura",
+        "Aoi",
+        "Mei",
+        "Yui",
+        "Rin",
+        "Hina",
+        "Emi",
+        "Mariko",
+        "Noriko",
+        "Kaori",
+        "Ayaka",
+        "Misaki",
+        "Nanami",
+        "Chika",
+        "Tomoko",
+        "Reiko",
+        "Eri",
+        "Kana",
+      ],
+      last: [
+        "Sato",
+        "Suzuki",
+        "Takahashi",
+        "Tanaka",
+        "Watanabe",
+        "Ito",
+        "Yamamoto",
+        "Nakamura",
+        "Kobayashi",
+        "Kato",
+        "Yoshida",
+        "Yamada",
+        "Sasaki",
+        "Yamaguchi",
+        "Matsumoto",
+        "Inoue",
+        "Kimura",
+        "Hayashi",
+        "Shimizu",
+        "Yamazaki",
+        "Mori",
+        "Abe",
+        "Ikeda",
+        "Hashimoto",
+        "Ishikawa",
+        "Ogawa",
+        "Fujita",
+        "Okada",
+        "Goto",
+        "Hasegawa",
+        "Murakami",
+        "Kondo",
+        "Ishii",
+        "Saito",
+        "Sakamoto",
+        "Endo",
+        "Aoki",
+        "Fujii",
+        "Nishimura",
+        "Fukuda",
+      ],
+    },
+  };
+
+  /** Ülkenin ad havuzu; bilinmeyen ülke ve Türkiye için Türkçe havuz. */
+  function namesFor(countryId) {
+    const pool = NAMES_BY_COUNTRY[countryId];
+    if (pool) return pool;
+    return { m: FIRST_NAMES_M, f: FIRST_NAMES_F, last: LAST_NAMES };
+  }
+
   /** Bir adayın verilen bakanlığa uyum puanı (uzmanlık eşleşmesi bonusu). */
   function fitScore(candidate, ministryId) {
     if (!isRecord(candidate)) return 0;
@@ -289,17 +782,19 @@
    * Tek bir aday üretir. `gender` verilirse zorlanır (havuzda kadın+erkek
    * dengesi); `rng` testler için enjekte edilebilir.
    */
-  function makeCandidate(index, ministry, usedNames, rng, gender) {
+  function makeCandidate(index, ministry, usedNames, rng, gender, names) {
     const sex =
       gender === "m" || gender === "f" ? gender : rng() < 0.5 ? "m" : "f";
-    const firstPool = sex === "m" ? FIRST_NAMES_M : FIRST_NAMES_F;
+    const pools = names ?? namesFor(null);
+    const firstPool = sex === "m" ? pools.m : pools.f;
+    const lastPool = pools.last;
     let firstName = firstPool[Math.floor(rng() * firstPool.length)];
-    let lastName = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
+    let lastName = lastPool[Math.floor(rng() * lastPool.length)];
 
     // İsim çakışmasını soyadı değiştirerek gider (havuz tekil kalır).
     let guard = 0;
     while (usedNames.has(`${firstName} ${lastName}`) && guard < 40) {
-      lastName = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
+      lastName = lastPool[Math.floor(rng() * lastPool.length)];
       if (guard % 4 === 3)
         firstName = firstPool[Math.floor(rng() * firstPool.length)];
       guard += 1;
@@ -350,7 +845,8 @@
   }
 
   /** Her bakanlık için POOL_PER_MINISTRY adaylık havuz üretir. */
-  function generatePool(rng = Math.random) {
+  function generatePool(rng = Math.random, countryId = null) {
+    const names = namesFor(countryId);
     const usedNames = new Set();
     const pool = [];
     for (const ministry of MINISTRIES) {
@@ -361,7 +857,9 @@
       if (!genders.includes("m")) genders[0] = "m";
       if (!genders.includes("f")) genders[genders.length - 1] = "f";
       for (let i = 0; i < POOL_PER_MINISTRY; i += 1)
-        pool.push(makeCandidate(i, ministry, usedNames, rng, genders[i]));
+        pool.push(
+          makeCandidate(i, ministry, usedNames, rng, genders[i], names),
+        );
     }
     return pool;
   }
@@ -375,6 +873,26 @@
     if (!isRecord(state.cabinet)) state.cabinet = {};
     if (!Array.isArray(state.cabinet.pool)) state.cabinet.pool = [];
     const pool = state.cabinet.pool;
+    const names = namesFor(state.countryId);
+    // Eski kayıt: Türkiye dışındaki ülkede Türkçe adla üretilmiş adayları
+    // bir kez ülkenin ad havuzundan yeniden adlandır (cinsiyet korunur).
+    if (state.cabinet.namesCountry !== state.countryId) {
+      if (NAMES_BY_COUNTRY[state.countryId]) {
+        const used = new Set();
+        for (const c of pool) {
+          if (!isRecord(c)) continue;
+          const firstPool = c.gender === "f" ? names.f : names.m;
+          let guard = 0;
+          do {
+            c.firstName = firstPool[Math.floor(rng() * firstPool.length)];
+            c.lastName = names.last[Math.floor(rng() * names.last.length)];
+            guard += 1;
+          } while (used.has(`${c.firstName} ${c.lastName}`) && guard < 40);
+          used.add(`${c.firstName} ${c.lastName}`);
+        }
+      }
+      state.cabinet.namesCountry = state.countryId;
+    }
 
     for (const ministry of MINISTRIES) {
       const count = pool.filter(
@@ -396,7 +914,9 @@
             .filter((c) => isRecord(c))
             .map((c) => `${c.firstName} ${c.lastName}`),
         );
-        pool.push(makeCandidate(count + i, ministry, used, rng, genders[i]));
+        pool.push(
+          makeCandidate(count + i, ministry, used, rng, genders[i], names),
+        );
       }
     }
     return pool;
@@ -783,6 +1303,7 @@
     domainOf,
     fitScore,
     generatePool,
+    namesFor,
     ensurePool,
     ministerOf,
     ministryOf,

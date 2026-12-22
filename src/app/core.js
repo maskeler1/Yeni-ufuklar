@@ -172,6 +172,12 @@ let chronicleFilter = { type: "all", day: "", limit: CHRONICLE_PAGE };
 let taxDraft = null;
 // FAZ B3 — açık bakanlık satırı (aday listesi hangisi açıksa).
 let openMinistry = null;
+// 0.25.0 — maden tablosu: keşfedilmemiş yatakların tamamı gösteriliyor mu.
+let minesShowAll = false;
+// 0.25.0 — üst çubuktaki düzenli günlük hazine hızı (defterde de gösterilir).
+let lastMoneyRate = NaN;
+// 0.25.0 — mega proje ilk basış uyarısı ({ id, text }); kartta gösterilir.
+let megaWarning = null;
 
 // Hiçbir karar karşılanamıyorsa pencerenin kilitlenmemesi için her zaman
 // seçilebilir bir yedek seçenek sunulur (soft-lock önlemi).

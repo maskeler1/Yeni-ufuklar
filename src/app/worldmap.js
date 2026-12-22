@@ -261,7 +261,13 @@
   // Yüzde istatistikleri her zaman bir ondalık gösterir: "+1.0%", "%3.2".
   // round1 Number döndürdüğü için1.0 → "1" olurdu (tutarsız biçim).
   function pct1(v) {
-    return Number.isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : "0.0";
+    const n = Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
+    // 0.25.0 — oyunun geri kalanı gibi Türkçede virgüllü ondalık.
+    const locale = data.i18n?.getLang?.() === "en" ? "en-US" : "tr-TR";
+    return n.toLocaleString(locale, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
   }
 
   function int(v) {
@@ -277,6 +283,10 @@
 
   function money(v) {
     if (!Number.isFinite(v)) return "—";
+    // 0.25.0 — oyuncunun parasıyla (güncel kur); oyun yoksa dolar.
+    const fx = data.currency?.formatUsd;
+    if (typeof state !== "undefined" && state && typeof fx === "function")
+      return fx(state, v);
     const sign = v < 0 ? "\u2212" : ""; // tire değil, gerçek eksi işareti
     const abs = Math.abs(v);
     if (abs >= 1e12)
@@ -639,7 +649,7 @@
     if (live) {
       setStat(
         "map-stat-growth",
-        `${live.growth >= 0 ? "+" : ""}${pct1(live.growth)}%`,
+        `${live.growth >= 0 ? "+" : "−"}%${pct1(Math.abs(live.growth))}`,
         true,
       );
       setStat(
@@ -692,6 +702,14 @@
   // Render sırasında çağrılır: kullanıcı bir seçim yapmadıysa ülkeyi göster
   function showCountryIfIdle(iso) {
     if (!autoShow || selectedIso) return;
+    // 0.25.0 — geniş ekranda kart haritanın içinde durur ve açılışta Asya'yı
+    // (Hindistan ile Japonya'yı) kapatıyordu; orada yalnız tıklanınca açılır.
+    // Telefonda kart haritanın altına yerleştiği için kendiliğinden açılır.
+    if (
+      typeof globalThis.matchMedia === "function" &&
+      !globalThis.matchMedia(NARROW_QUERY).matches
+    )
+      return;
     selectCountry(iso);
   }
 

@@ -612,7 +612,7 @@ const { openGame, report } = require("./harness");
       ogretici:
         Boolean(g.tutorial) &&
         Boolean(document.querySelector("#tutorial-panel")),
-      basarim25: g.achievements.length === 23,
+      basarim25: g.achievements.length === 27,
       // Günlük/haftalık challenge isteğe göre tamamen kaldırıldı.
       challenge: !g.challenge && !document.querySelector("#chal-daily-start"),
       rekorlar:

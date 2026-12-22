@@ -449,6 +449,10 @@ h1 {
 .option-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .option-copy strong { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .option-copy small { color: var(--muted); font-size: 11px; }
+.option-copy .option-facts { font-size: 10px; line-height: 1.35; white-space: normal; }
+/* 0.25.0 — gizli × düğmesi display:grid yüzünden görünüyordu; oyun yokken
+   pencere kapatılınca her yeri "—" olan boş ekran kalıyordu. */
+.dialog-close[hidden] { display: none; }
 .option-dot { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
 .country-option.selected .option-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .setup-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -3523,6 +3527,16 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
     grid-template-columns: 84px minmax(0, 1fr);
   }
 }
+/* 0.25.0 — geniş ekranda yan menü yazılı (196 px); 84 px'e daralınca
+   "Ekonor", "Diplom" diye kesiliyor ve kartlar menünün üstüne biniyordu. */
+@media (min-width: 1281px) {
+  body[data-group]:not([data-group="harita"]) .dashboard {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+}
+.law-note-all { display: block; margin: 0 0 10px; }
+.ambitions-warn { margin: 8px 0 0; padding: 8px 10px; border: 1px solid rgba(240, 170, 80, .45); border-radius: 9px; background: rgba(240, 170, 80, .08); color: #f0b45a; font-size: 12px; line-height: 1.45; }
+#mega-start.is-warn { border-color: rgba(240, 170, 80, .7); color: #f0b45a; }
 /* Kartlar arası ve kart içi nefes payı */
 .stage { gap: 20px; }
 .stage > .panel { padding: 20px 22px; }
@@ -3574,3 +3588,51 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 /* Araştırma: sürekli araştırma satırı */
 .research-repeat-note { margin: 6px 0 0; color: var(--faint); font-size: 12px; }
 .research-repeat-card { border-style: dashed; }
+
+/* ---- 0.25.0 — afet / isyan / dönüş pencereleri ------------------------- */
+/* .choice-dialog için hiç kural yoktu: tarayıcının beyaz kalın çerçevesi,
+   kararmayan arka plan ve ayrı satıra düşen × düğmesi. Olay penceresiyle
+   aynı görünüm. */
+.choice-dialog {
+  width: min(520px, calc(100vw - 28px));
+  max-width: none;
+  padding: 20px 22px;
+  border: 1px solid rgba(106, 168, 240, .4);
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(20, 29, 48, .97), rgba(9, 14, 26, .98));
+  color: var(--text);
+  box-shadow: 0 30px 110px rgba(0, 0, 0, .7), 0 0 70px rgba(106, 168, 240, .2);
+}
+.choice-dialog::backdrop { background: rgba(4, 7, 14, .82); backdrop-filter: blur(12px) saturate(120%); }
+.choice-dialog .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.choice-dialog .dialog-heading h2 { margin: 6px 0 0; font: 600 20px var(--display); }
+.choice-dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+:root[data-theme="light"] .choice-dialog { background: var(--surface-1); }
+
+/* ---- 0.25.0 — telefon taşmaları --------------------------------------- */
+@media (max-width: 700px) {
+  /* Maden ve ürün tabloları ekrana sığar: sütunlar daralır, uzun yer adları
+     alt satıra iner. Önceden Rezerv/Durum ve Otomatik sütunları ekranın
+     dışında kalıyordu ve yana kaydırılabildiği belli değildi. */
+  .goods-table { font-size: 11px; }
+  .goods-table th,
+  .goods-table td { padding: 5px 3px; white-space: normal; }
+  .goods-table th[scope="row"] { overflow-wrap: anywhere; }
+  .goods-table-wrap {
+    background:
+      linear-gradient(to right, var(--surface-1) 30%, transparent) left / 24px 100% no-repeat local,
+      linear-gradient(to left, var(--surface-1) 30%, transparent) right / 24px 100% no-repeat local,
+      linear-gradient(to right, rgba(0, 0, 0, .35), transparent) left / 10px 100% no-repeat scroll,
+      linear-gradient(to left, rgba(0, 0, 0, .35), transparent) right / 10px 100% no-repeat scroll;
+  }
+  /* Harita altındaki "CANLI STRATEJİ HARİTASI" ile koordinat yazısı
+     birbirine giriyordu: telefonda koordinat gizli. */
+  .map-coordinates { display: none; }
+  .map-overlay-note { font-size: 10px; }
+  /* Paralı asker ve silah seçimleri tam genişlik; metin kesilmez. */
+  .arms-panel .bank-row select { flex: 1 1 100%; width: 100%; }
+}
+
+/* 0.25.0 — defterdeki "Düzenli akış" açıklaması satıra sığar. */
+.bank-ledger tr.bank-regular th,
+.bank-ledger tr.bank-regular td { white-space: normal; text-align: left; color: var(--muted); font-size: 11px; line-height: 1.45; vertical-align: top; }

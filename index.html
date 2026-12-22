@@ -688,6 +688,7 @@
             <div class="panel-heading compact-heading"><div><p class="eyebrow" id="ambitions-eyebrow" data-i18n="amb.eyebrow">BU YILIN HEDEFLERİ</p><h2 id="ambitions-title" data-i18n="amb.title">Ulusal hedefler</h2></div></div>
             <ul class="ambitions-goals" id="ambitions-goals" aria-live="polite"></ul>
             <div class="ambitions-mega"><select id="mega-select" aria-label="Mega proje" data-i18n-attr="aria-label:amb.megaAria"></select><button type="button" class="small-action" id="mega-start" data-i18n="amb.megaStart">Başlat</button></div>
+            <p class="ambitions-warn" id="mega-warn" role="alert" hidden></p>
             <p class="ambitions-note" id="mega-status"></p>
           </section>
           <section role="tabpanel" class="panel factions-panel" data-group="devlet" aria-labelledby="tab-devlet">
@@ -915,7 +916,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.24.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.25.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -924,7 +925,7 @@
     <dialog class="setup-dialog" id="setup-dialog" aria-labelledby="setup-title">
       <form method="dialog" class="setup-shell">
         <div class="setup-topline"><span class="setup-logo">N</span><span class="eyebrow"><span data-i18n="brand.name">NOVA</span> <i> / </i> <span data-i18n="setup.newGame">YENİ OYUN</span></span><button class="dialog-close" id="dialog-close" type="button" aria-label="Pencereyi kapat" data-i18n-attr="aria-label:a11y.closeWindow" hidden>×</button></div>
-        <div class="setup-heading"><img class="setup-hero-logo" src="icons/nova-logo.png" width="320" height="320" alt="NOVA" decoding="async"><p class="eyebrow">01 <span class="heading-dot">·</span> <span data-i18n="setup.kicker">BAŞLANGIÇ NOKTANI BELİRLE</span></p><h2 id="setup-title" data-i18n-html="setup.title">Hangi ülkeyi<br><em>yöneteceksin?</em></h2><p data-i18n="setup.desc">Dünyanın her ülkesi farklı kaynaklarla başlar. Haritada stratejini seç.</p></div>
+        <div class="setup-heading"><img class="setup-hero-logo" src="icons/nova-logo.png" width="320" height="320" alt="NOVA" decoding="async"><p class="eyebrow">01 <span class="heading-dot">·</span> <span data-i18n="setup.kicker">BAŞLANGIÇ NOKTANI BELİRLE</span></p><h2 id="setup-title" data-i18n-html="setup.title">Hangi ülkeyi<br><em>yöneteceksin?</em></h2><p data-i18n="setup.desc">Her ülke farklı kaynaklarla başlar. Kartta nüfus, istikrar ve ülkenin güçlü yanı yazar.</p></div>
         <div class="country-picker" id="country-picker" role="group" aria-label="Başlangıç ülkesi" data-i18n-attr="aria-label:a11y.countryPicker"></div>
         <label class="difficulty-picker"><span data-i18n="setup.difficulty">Zorluk</span>
           <select id="difficulty-select">

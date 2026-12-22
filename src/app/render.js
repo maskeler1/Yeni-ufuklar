@@ -24,13 +24,29 @@ let lastMoneyTextKey = null;
 let historyDrawAt = 0;
 // Liderlik tablosu imzası: sıra/skor değişmedikçe yeniden çizilmez.
 
+// 0.25.0 — ülke kartında nüfus, istikrar ve güçlü yan; önceden yalnız başkent
+// yazıyordu, oysa metin "her ülke farklı kaynaklarla başlar" diyordu.
+function countryStrength(country) {
+  const keys = ["industry", "farms", "labs", "power"];
+  let best = keys[0];
+  for (const key of keys)
+    if ((Number(country[key]) || 0) > (Number(country[best]) || 0)) best = key;
+  return best;
+}
+
 function renderCountryPicker() {
+  const t = (key) => globalThis.YeniUfuklarData.i18n?.t(key) ?? key;
   elements.countryPicker.innerHTML = countries
     .map(
       (country) => `
     <button class="country-option" type="button" data-country="${country.id}" aria-pressed="false">
       <span class="option-flag" aria-hidden="true">${escapeHtml(country.flag)}</span>
-      <span class="option-copy"><strong>${escapeHtml(country.shortName)}</strong><small>${escapeHtml(country.capital)}</small></span>
+      <span class="option-copy"><strong>${escapeHtml(country.shortName)}</strong><small>${escapeHtml(country.capital)}</small><small class="option-facts">${escapeHtml(
+        t("setup.facts")
+          .replace("{p}", country.population)
+          .replace("{s}", String(country.stability))
+          .replace("{g}", t(`setup.str.${countryStrength(country)}`)),
+      )}</small></span>
       <span class="option-dot" aria-hidden="true"></span>
     </button>
   `,
@@ -1763,7 +1779,7 @@ function renderCouncilCard() {
   elements.advisorTip.innerHTML = `<div class="advisor-card"><span class="advisor-icon" aria-hidden="true">${escapeHtml(card.icon)}</span><span class="advisor-copy"><strong>${escapeHtml(
     `${t("council.label")} · ${t(`council.issue.${card.issue}`)}`,
   )}</strong><small>${escapeHtml(
-    `${t(`council.issue.${card.issue}Detail`)} ${t("council.left").replace("{d}", String(card.left))}`,
+    `${t(`council.issue.${card.issue}Detail`).replace("{m}", formatMoney(300))} ${t("council.left").replace("{d}", String(card.left))}`,
   )}</small></span></div>${options}`;
   return true;
 }
@@ -1959,6 +1975,18 @@ function renderAmbitions() {
   const noneLeft = a.megaDone.length + a.megas.length >= amb.MEGA.length;
   select.disabled = full || noneLeft;
   button.disabled = full || noneLeft;
+  const warned =
+    megaWarning && megaWarning.id === select.value && !button.disabled;
+  if (!warned && button.dataset.confirm) delete button.dataset.confirm;
+  const buttonText = t(warned ? "amb.megaStartAnyway" : "amb.megaStart");
+  if (button.textContent !== buttonText) button.textContent = buttonText;
+  button.classList.toggle("is-warn", Boolean(warned));
+  const warnEl = document.getElementById("mega-warn");
+  if (warnEl) {
+    const warnText = warned ? megaWarning.text : "";
+    if (warnEl.textContent !== warnText) warnEl.textContent = warnText;
+    warnEl.hidden = !warned;
+  }
   const lines = amb.megaStatuses(state).map((m) =>
     t(m.stalled ? "amb.megaStalled" : "amb.megaProgress")
       .replace("{i}", m.icon)
@@ -2108,7 +2136,11 @@ function render() {
   const otherDaily =
     Number(globalThis.YeniUfuklarData.centralBank?.recurringDaily?.(state)) ||
     0;
-  setResource("money", state.money, rates.money - megaDaily + otherDaily);
+  lastMoneyRate = rates.money - megaDaily + otherDaily;
+  setResource("money", state.money, lastMoneyRate);
+  if (elements.moneyTrend)
+    elements.moneyTrend.title =
+      globalThis.YeniUfuklarData.i18n.t("bank.trendTitle");
   setResource("food", state.food, rates.food);
   setResource("science", state.science, rates.science);
   renderMap(country);
@@ -2198,8 +2230,13 @@ function renderMilitary() {
   put("mil-readiness", `%${Math.round(mil.readiness)}`);
   put("mil-morale", `%${Math.round(mil.morale)}`);
   put("mil-upkeep", `${formatMoney(upkeep.total)} / gün`);
-  // 0.24.0 — gerçek veri: asker başına aylık maaş, ABD doları.
-  put("mil-pay", `$${int(mil.monthlyPay)} / asker`);
+  // 0.24.0 — gerçek veri: asker başına aylık maaş. 0.25.0: ülkenin parasıyla.
+  const payUsd = Number(mil.monthlyPay);
+  const fx = globalThis.YeniUfuklarData.currency?.formatUsd;
+  put(
+    "mil-pay",
+    `${typeof fx === "function" ? fx(state, payUsd) : `$${int(payUsd)}`} / asker`,
+  );
   const branch = document.getElementById("mil-branch")?.value ?? "ground";
   const count = Math.max(
     100,
@@ -2619,31 +2656,36 @@ function renderLaws() {
   const signature = `${state.day}|${state.money >= data.laws.CHANGE_COST}|${JSON.stringify(state.laws)}|${state.ended}|${t("laws.title")}|${formatMoney(1)}`;
   if (list.dataset.signature === signature) return;
   list.dataset.signature = signature;
-  list.innerHTML = data.laws.LAWS.map((law) => {
-    const current = state.laws[law.id];
-    const wait = data.laws.daysUntilChange(state, law.id);
-    const active = data.laws.optionOf(law, current);
-    const buttons = law.options
-      .map((option) => {
-        const isCurrent = option.id === current;
-        const gate = data.laws.canChange(state, law.id, option.id);
-        const disabled = isCurrent || !gate.ok;
-        return `<button type="button" class="law-option${isCurrent ? " active" : ""}" data-law="${escapeHtml(law.id)}" data-option="${escapeHtml(option.id)}" aria-pressed="${isCurrent}" ${disabled ? "disabled" : ""} title="${escapeHtml(lawEffectText(option))}">${escapeHtml(t(`laws.${law.id}.${option.id}`))}</button>`;
-      })
-      .join("");
-    const note =
-      wait > 0
-        ? t("laws.wait").replace("{n}", String(wait))
-        : state.money < data.laws.CHANGE_COST
-          ? t("laws.noMoney")
-          : "";
-    return `<div class="law-row" data-law-row="${escapeHtml(law.id)}">
+  // 0.25.0 — sadeleştirme: "hazine yetmiyor" beş kartta ayrı ayrı yazmak
+  // yerine listenin başında bir kez; etkisi olmayan seçenekte etki satırı yok.
+  const noneText = t("laws.fx.none");
+  const moneyNote =
+    state.money < data.laws.CHANGE_COST
+      ? `<small class="law-note law-note-all">${escapeHtml(t("laws.noMoney"))}</small>`
+      : "";
+  list.innerHTML =
+    moneyNote +
+    data.laws.LAWS.map((law) => {
+      const current = state.laws[law.id];
+      const wait = data.laws.daysUntilChange(state, law.id);
+      const active = data.laws.optionOf(law, current);
+      const buttons = law.options
+        .map((option) => {
+          const isCurrent = option.id === current;
+          const gate = data.laws.canChange(state, law.id, option.id);
+          const disabled = isCurrent || !gate.ok;
+          return `<button type="button" class="law-option${isCurrent ? " active" : ""}" data-law="${escapeHtml(law.id)}" data-option="${escapeHtml(option.id)}" aria-pressed="${isCurrent}" ${disabled ? "disabled" : ""} title="${escapeHtml(lawEffectText(option))}">${escapeHtml(t(`laws.${law.id}.${option.id}`))}</button>`;
+        })
+        .join("");
+      const note = wait > 0 ? t("laws.wait").replace("{n}", String(wait)) : "";
+      const effect = lawEffectText(active);
+      return `<div class="law-row" data-law-row="${escapeHtml(law.id)}">
       <div class="law-head"><span class="law-icon" aria-hidden="true">${law.icon}</span><strong>${escapeHtml(t(`laws.${law.id}`))}</strong></div>
       <div class="law-options" role="group" aria-label="${escapeHtml(t(`laws.${law.id}`))}">${buttons}</div>
-      <small class="law-effect">${escapeHtml(lawEffectText(active))}</small>
-      <small class="law-note">${escapeHtml(note)}</small>
+      ${effect && effect !== noneText ? `<small class="law-effect">${escapeHtml(effect)}</small>` : ""}
+      ${note ? `<small class="law-note">${escapeHtml(note)}</small>` : ""}
     </div>`;
-  }).join("");
+    }).join("");
 }
 
 // ---- Ülke kimliği --------------------------------------------------------
@@ -2765,6 +2807,9 @@ const BANK_LABEL_KEYS = {
   sosyal: "bank.src.sosyal",
   yardim: "bank.src.yardim",
   kabine: "bank.src.kabine",
+  hedef: "bank.src.hedef",
+  mega: "bank.src.mega",
+  oneri: "bank.src.oneri",
   borc: "bank.src.borc",
   ithalat: "bank.src.ithalat",
   enflasyon: "bank.src.enflasyon",
@@ -3119,7 +3164,7 @@ function renderCentralBank() {
         const month = summary.monthly[kind][key] ?? 0;
         if (!today && !month) continue;
         rows.push(
-          `<tr class="bank-${kind}"><th scope="row">${escapeHtml(t(BANK_LABEL_KEYS[key] ?? "bank.src.diger"))}</th><td>${escapeHtml(formatMoney(kind === "income" ? today : -today, { signed: Boolean(today) }))}</td><td>${escapeHtml(formatMoney(kind === "income" ? month : -month, { signed: Boolean(month) }))}</td></tr>`,
+          `<tr class="bank-${kind}"><th scope="row">${escapeHtml(t(key === "diger" ? (kind === "income" ? "bank.src.digerGelir" : "bank.src.digerGider") : (BANK_LABEL_KEYS[key] ?? "bank.src.diger")))}</th><td>${escapeHtml(formatMoney(kind === "income" ? today : -today, { signed: Boolean(today) }))}</td><td>${escapeHtml(formatMoney(kind === "income" ? month : -month, { signed: Boolean(month) }))}</td></tr>`,
         );
       }
     };
@@ -3129,6 +3174,12 @@ function renderCentralBank() {
     rows.push(
       `<tr class="bank-net"><th scope="row">${escapeHtml(t("bank.net"))}</th><td>${escapeHtml(formatMoney(summary.daily.net, { signed: true }))}</td><td>${escapeHtml(formatMoney(summary.monthly.net, { signed: true }))}</td></tr>`,
     );
+    // 0.25.0 — üst çubuktaki hız ile bu defterin bağı: üst çubuk yalnız
+    // her gün tekrarlanan kalemleri gösterir; fark tek seferlik kalemlerdir.
+    if (Number.isFinite(lastMoneyRate))
+      rows.push(
+        `<tr class="bank-regular"><th scope="row">${escapeHtml(t("bank.regular"))}</th><td colspan="2">${escapeHtml(t("bank.regularNote").replace("{n}", formatMoney(lastMoneyRate, { signed: true })))}</td></tr>`,
+      );
     body.innerHTML = rows.join("");
   }
 
@@ -3456,6 +3507,7 @@ function renderMines() {
     snap.sites.map((s) => `${s.status}${s.stopped}${s.leftPct}`).join(","),
     drill?.siteId ?? "",
     Math.round(state.money / 10),
+    minesShowAll ? 1 : 0,
   ].join("|");
   if (body.dataset.signature === sig) return;
   body.dataset.signature = sig;
@@ -3473,18 +3525,45 @@ function renderMines() {
       ? t("mines.st.tried").replace("{n}", String(s.attempts))
       : t("mines.st.unknown");
   };
-  body.innerHTML = snap.sites
-    .map((s) => {
-      const mineral = mines.MINERALS[s.mineral];
-      const cls =
-        s.status === "open"
-          ? ' class="mine-open"'
-          : s.status === "depleted"
-            ? ' class="mine-depleted"'
-            : "";
-      return `<tr${cls}><th scope="row">${escapeHtml(s.place)}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td>${escapeHtml(mines.formatTonnes(s.reserve, lang))}</td><td>${escapeHtml(statusText(s))}</td></tr>`;
-    })
-    .join("");
+  // 0.25.0 — sadeleştirme: tablo yalnız bilinen yatakları (açık, tükenmiş,
+  // denenmiş, sondajda) ve birkaç keşfedilmemişi gösterir; gerisi tek
+  // satırlık "daha göster" düğmesinin arkasında. Türkiye'de 28 satırın
+  // neredeyse tamamı "Keşfedilmedi" yazıyordu.
+  const known = (s) => s.status !== "unknown" || s.attempts > 0 || s.drilling;
+  const MINES_PREVIEW = 6;
+  let shown = snap.sites;
+  let hiddenCount = 0;
+  if (!minesShowAll) {
+    let spare = Math.max(0, MINES_PREVIEW - snap.sites.filter(known).length);
+    shown = snap.sites.filter((s) => {
+      if (known(s)) return true;
+      if (spare > 0) {
+        spare -= 1;
+        return true;
+      }
+      return false;
+    });
+    hiddenCount = snap.sites.length - shown.length;
+  }
+  const moreRow =
+    hiddenCount > 0
+      ? `<tr class="mines-more-row"><td colspan="4"><button type="button" class="ghost-button" data-mines-more="1">${escapeHtml(t("mines.showMore").replace("{n}", String(hiddenCount)))}</button></td></tr>`
+      : minesShowAll
+        ? `<tr class="mines-more-row"><td colspan="4"><button type="button" class="ghost-button" data-mines-more="0">${escapeHtml(t("mines.showLess"))}</button></td></tr>`
+        : "";
+  body.innerHTML =
+    shown
+      .map((s) => {
+        const mineral = mines.MINERALS[s.mineral];
+        const cls =
+          s.status === "open"
+            ? ' class="mine-open"'
+            : s.status === "depleted"
+              ? ' class="mine-depleted"'
+              : "";
+        return `<tr${cls}><th scope="row">${escapeHtml(s.place)}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td>${escapeHtml(mines.formatTonnes(s.reserve, lang))}</td><td>${escapeHtml(statusText(s))}</td></tr>`;
+      })
+      .join("") + moreRow;
   // Sondaj seçimi: yalnız keşfedilmemiş yataklar.
   const options = snap.sites.filter((s) => s.status === "unknown");
   const prevSite = siteSel.value;

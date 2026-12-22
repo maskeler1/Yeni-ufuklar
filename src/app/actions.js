@@ -2035,6 +2035,10 @@ function openDisaster() {
   if (aidBtn) {
     aidBtn.disabled = Boolean(cooling || !afford || !report);
     const label = aidBtn.querySelector("span");
+    // 0.25.0 — sabit çeviri (data-i18n) her çizimde bu metni eski "Yardım
+    // Gönder" ve genel nota geri yazıyordu; metin burada belirlenir.
+    label?.removeAttribute("data-i18n");
+    note?.removeAttribute("data-i18n");
     if (label) {
       label.textContent = cooling
         ? t("disaster.cooldown").replace(
@@ -2042,7 +2046,7 @@ function openDisaster() {
             String(D.AID_COOLDOWN - (day - sent)),
           )
         : afford
-          ? t("disaster.sendAid")
+          ? t(report?.domestic ? "disaster.sendAidLocal" : "disaster.sendAid")
           : t("disaster.noMoney");
     }
   }
@@ -2898,6 +2902,10 @@ document.querySelectorAll(".project-card").forEach((button) => {
 elements.startButton.addEventListener("click", startGame);
 elements.newGame.addEventListener("click", () => setDialog(true));
 elements.dialogClose.addEventListener("click", () => setDialog(false));
+// 0.25.0 — oyun başlamadan Esc ile kapatınca boş bir ekran kalıyordu.
+elements.setup.addEventListener("cancel", (event) => {
+  if (!state) event.preventDefault();
+});
 elements.saveButton.addEventListener("click", () => {
   if (state) {
     globalThis.YeniUfuklarData.tutorial.advance(state, "save");
@@ -3189,6 +3197,12 @@ function setSideTab(tab, options = {}) {
   document.querySelectorAll(".stage [data-group]").forEach((panel) => {
     panel.classList.toggle("side-visible", panel.dataset.group === next);
   });
+  // 0.25.0 — Devlet'ten çıkınca açık bakanlık satırı kapanır; dönünce açık
+  // kalan bakan ve dört aday kartı sekmeyi bir ekran uzatıyordu.
+  if (next !== "devlet" && openMinistry) {
+    openMinistry = null;
+    if (typeof syncMinistryPanel === "function") syncMinistryPanel();
+  }
   document.body.dataset.group = next;
 
   // Kronik, bakanlıklar ve yasalar grup gizliyken boşalır, açılınca çizilir.
@@ -3640,9 +3654,14 @@ elements.proposalList?.addEventListener("click", (event) => {
       return;
     }
   }
+  const bank = globalThis.YeniUfuklarData.centralBank;
   const outcome =
     button.dataset.action === "approve"
-      ? ministers.approveProposal(state, proposalId)
+      ? bank
+        ? bank.track(state, "oneri", () =>
+            ministers.approveProposal(state, proposalId),
+          )
+        : ministers.approveProposal(state, proposalId)
       : ministers.rejectProposal(state, proposalId);
 
   if (!outcome.ok && outcome.error === "money") {
@@ -3984,6 +4003,14 @@ function advanceMines() {
   }
 }
 
+// 0.25.0 — maden tablosunda "daha göster / yalnız bilinenler".
+document.getElementById("mines-body")?.addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-mines-more]");
+  if (!btn) return;
+  minesShowAll = btn.dataset.minesMore === "1";
+  renderMines();
+});
+
 document.getElementById("mine-drill")?.addEventListener("click", () => {
   const data = globalThis.YeniUfuklarData;
   const mines = data.mines;
@@ -4277,10 +4304,12 @@ function announceIncident(incident) {
   const country = countryById(incident.countryId);
   const name = country?.shortName ?? incident.countryId;
   const title = i18n.t(`dip.inc.${incident.kind}.title`).replace("{n}", name);
-  const detail = i18n
+  const detail = `${i18n
     .t(`dip.inc.${incident.kind}.detail`)
     .replace("{n}", name)
-    .replace("{d}", String(incident.drop));
+    .replace("{d}", String(incident.drop))} ${i18n
+    .t("dip.inc.tense")
+    .replace("{t}", String(incident.tenseDays ?? 45))}`.trim();
   addEvent("⚠", title, detail, "diplomasi");
   showToast(title, true);
 }
@@ -4300,17 +4329,20 @@ function startMegaProject() {
     const net = megaNetDaily();
     if (daily > net) {
       button.dataset.confirm = id;
-      showToast(
-        t("amb.warnDaily")
-          .replace("{d}", formatMoney(daily))
-          .replace("{n}", formatMoney(net, { signed: true }))
-          .replace("{l}", formatMoney(net - daily, { signed: true })),
-        true,
-      );
+      const warning = t("amb.warnDaily")
+        .replace("{d}", formatMoney(daily))
+        .replace("{n}", formatMoney(net, { signed: true }))
+        .replace("{l}", formatMoney(net - daily, { signed: true }));
+      // 0.25.0 — uyarı kısa bir bildirimde kaybolmasın: kartta kalır ve
+      // düğme "Yine de başlat" olur; başka proje seçilince temizlenir.
+      megaWarning = { id, text: warning };
+      showToast(warning, true);
+      renderAmbitions();
       return;
     }
   }
   if (button) delete button.dataset.confirm;
+  megaWarning = null;
   const res = data.ambitions.startMega(state, id);
   if (!res.ok) {
     showToast(t(`amb.err.${res.reason}`), true);
@@ -4346,6 +4378,8 @@ document
 document.getElementById("mega-select")?.addEventListener("change", () => {
   const button = document.getElementById("mega-start");
   if (button) delete button.dataset.confirm;
+  megaWarning = null;
+  renderAmbitions();
 });
 
 // Danışman kartları — kabine toplantısı: günlük adım ve seçim.
@@ -4384,7 +4418,11 @@ document.getElementById("advisor-tip")?.addEventListener("click", (event) => {
   const data = globalThis.YeniUfuklarData;
   const council = data.council;
   if (!council || !state || state.ended) return;
-  const result = council.choose(state, button.dataset.council);
+  const result = data.centralBank
+    ? data.centralBank.track(state, "kabine", () =>
+        council.choose(state, button.dataset.council),
+      )
+    : council.choose(state, button.dataset.council);
   if (!result.ok) {
     if (result.error === "money")
       economyToast("council.noMoney", { m: formatMoney(result.cost) }, true);

@@ -6,6 +6,41 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.25.0 — Oyuncu gözüyle 0.24.0 düzeltmeleri (gerçek tarayıcıda denendi):**
+  - Sol menü: 0.24.0'da Harita dışındaki sekmelerde 84 px'e daralıp yazıları
+    kesiyordu ("Ekonor", "Diplom"); geniş ekranda yeniden 196 px.
+  - Sadeleştirme: Yasalar'da "hazine yetmiyor" uyarısı beş kartta değil bir
+    kez, etkisi olmayan seçenekte etki satırı yok; Devlet'ten çıkınca açık bakanlık satırı
+    kapanır; maden tablosu bilinen yatakları ve birkaç keşfedilmemişi
+    gösterir, gerisi "daha göster" düğmesinde.
+  - Her ülkenin bakanı kendi ülkesinin adını taşır (ABD, Brezilya, Almanya,
+    Hindistan, Japonya için ad havuzu); eski kayıtlar bir kez yeniden
+    adlandırılır.
+  - Merkez Bankası defteri: bakan önerileri, mega proje taksitleri, kabine
+    kararları ve hedef ödülleri ayrı satır; "Diğer gelir" / "Diğer gider"
+    ayrıldı; "Düzenli akış" satırı üst çubuktaki hızın neyi saydığını yazar.
+  - Para: kabine kartında "birim" yok; ordu maaşı ve harita ülke kartı
+    oyuncunun parasıyla ve virgüllü ondalıkla.
+  - Harita: geniş ekranda ülke kartı açılışta kendiliğinden açılmaz (Asya'yı,
+    Hindistan ile Japonya'yı kapatıyordu).
+  - Diplomasi: olaylar 40–75 günde bir, daha sert; olaydan sonra ilişki 45 gün
+    gergin (büyükelçi yarı etkili, kendiliğinden ısınma yok); aynı ülkeyle 150
+    gün içinde ikinci olay sınır çatışmasına döner ve o ülke 60 gün sabotaj,
+    gösteri, sınır saldırısına başvurabilir.
+  - Başarımlar: "Bilgelik" seçilen dallardaki konularla alınır (12 konu
+    istiyordu, dal seçimi 7'ye izin veriyordu); dört geç oyun başarımı (Çınar,
+    Mega Mimar, Hedef Avcısı, Sürekli İlerleme) → 27 başarım.
+  - Mega proje uyarısı kartta kalır ve düğme "Yine de başlat" olur.
+  - Afet/isyan pencereleri olay penceresi gibi (kararan arka plan, çerçeve);
+    yer listesi olmayan afetler (salgın, göktaşı) gerçek bir ilde olur; yerel
+    afette düğme "Bölgeye acil kaynak ayır".
+  - Telefon: maden ve ürün tabloları sığar, harita alt yazıları çakışmaz,
+    silah/paralı asker seçimleri tam genişlik.
+  - Başlangıç: oyun yokken × görünmez ve Esc pencereyi kapatmaz; ülke
+    kartlarında nüfus, istikrar ve güçlü yan yazar.
+  - Küçük: müttefik haberi her gün tekrarlanmaz; "Yardım gönderildi: …";
+    isyan sebebi metni; öğretici "Ulusunu geliştir" kartını adıyla anar.
+
 - **0.24.0 — Oyuncu gözüyle 0.22.0 düzeltmeleri ve sadeleştirme:**
   - Haber akışı (ve mevsim kartı) yalnız Harita sekmesinde görünür; öteki
     sekmelerde orta alan tüm genişliği alır.

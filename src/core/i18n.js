@@ -124,6 +124,8 @@
         "Sıradaki keşif sondajının ihtimali {c}. Üst üste başarısız sondaj: {n}.",
       "mines.drilling": "Sondaj sürüyor: {p} · {m} ({a}/{b} gün).",
       "mines.st.unknown": "Keşfedilmedi",
+      "mines.showMore": "Keşfedilmemiş {n} yatağı daha göster",
+      "mines.showLess": "Yalnız bilinen yatakları göster",
       "mines.st.tried": "{n} kez kazıldı, çıkmadı",
       "mines.st.drilling": "Sondaj sürüyor",
       "mines.st.open": "İşletmede · günlük {m} · kalan %{l}",
@@ -178,6 +180,7 @@
       "amb.running": "sürüyor",
       "amb.megaAria": "Mega proje",
       "amb.megaStart": "Başlat",
+      "amb.megaStartAnyway": "Yine de başlat",
       "amb.megaHint":
         "Mega proje: bedel inşa süresine bölünür, her gün hazineden ödenir; hazine yetmezse inşaat durur.",
       "amb.megaProgress": "{i} {n}: %{p} ({d} gün), günde {c} ödeniyor.",
@@ -192,6 +195,11 @@
       "amb.err.done": "Bu mega proje zaten tamamlandı.",
       "amb.err.money": "İlk günün taksiti için hazine yetmiyor.",
       "ui.howItWorks": "Nasıl çalışır?",
+      "dip.inc.clash.title": "{n} ile sınır çatışması",
+      "dip.inc.clash.detail":
+        "Kısa süre içinde ikinci olay sınırda çatışmaya döndü: ilişki −{d}, istikrar düştü. {n} 60 gün boyunca sabotaj, gösteri ve sınır saldırısına başvurabilir; ordun caydırır.",
+      "dip.inc.tense":
+        "İlişki {t} gün gergin: büyükelçi yarı etkili, kendiliğinden ısınma yok.",
       "dip.inc.border.title": "{n} ile sınırda gerginlik",
       "dip.inc.border.detail":
         "Sınırdaki bir olay iki ülkeyi karşı karşıya getirdi: ilişki −{d}, istikrar −3. Büyükelçi ya da normalizasyonla onar.",
@@ -202,7 +210,7 @@
       "dip.inc.spy.detail":
         "Yakalanan bir ajan krize dönüştü: ilişki −{d}, istikrar −1. Büyükelçi ya da normalizasyonla onar.",
       "amb.warnDaily":
-        "Taksit günde {d}, net gelirin günde {n}: hazine her gün {l} değişir. Yine de başlatmak için Başlat'a tekrar bas.",
+        "Taksit günde {d}, net gelirin günde {n}: hazine her gün {l} değişir. Yine de başlatmak istersen düğmeye bir kez daha bas.",
       "amb.err.unknown": "Bir mega proje seç.",
       "amb.g.invest": "Bu yıl {n} yatırım yap",
       "amb.g.research": "Bu yıl {n} araştırma tamamla",
@@ -247,7 +255,7 @@
       "council.issue.gida": "Gıda azalıyor",
       "council.issue.gidaDetail": "Gıda stoğu 100'ün altında.",
       "council.issue.butce": "Hazine boşalıyor",
-      "council.issue.butceDetail": "Hazinede 300 birimden az kaldı.",
+      "council.issue.butceDetail": "Hazinede {m} altı kaldı.",
       "council.issue.issizlik": "İşsizlik artıyor",
       "council.issue.issizlikDetail":
         "İşsizlik olağan düzeyinin en az 1 puan üstünde.",
@@ -381,7 +389,7 @@
       "soc.ev.rejectedDetail": "Bakanlık bir süre sonra yeniden önerebilir.",
       "soc.ev.cancelledTitle": "Teşvik kaldırıldı: {n}",
       "soc.ev.cancelledDetail": "Günlük bedel durdu; istikrar −2.",
-      "soc.ev.helpedTitle": "{c} ülkesine yardım gönderildi",
+      "soc.ev.helpedTitle": "Yardım gönderildi: {c}",
       "soc.ev.helpedDetail": "İlişki +{g}.",
       "soc.ev.declinedTitle": "{c} yardım isteği reddedildi",
       "soc.ev.declinedDetail": "İlişki 3 puan düştü.",
@@ -398,7 +406,7 @@
       "army.hire": "Kirala",
       "army.dismiss": "Sözleşmeyi bitir",
       "army.note":
-        "Fiyatlar gerçek sözleşmelerden (1 milyon $ = 2 birim). Paralı asker hemen gelir ama günlük ücreti yüksektir; ücret ödenmezse ya da moral düşerse kaçar.",
+        "Gerçek fiyatlar dolarla, oyun fiyatı ülkenin parasıyla. Paralı asker hemen gelir ama günlük ücreti yüksektir; ücret ödenmezse ya da moral düşerse kaçar.",
       "army.powerTitle": "Teçhizat gücü: {p} asker eşdeğeri",
       "army.col.model": "Model",
       "army.col.real": "Gerçek fiyat",
@@ -486,6 +494,16 @@
       "bank.src.afet": "Afet",
       "bank.src.olaylar": "Olaylar ve krizler",
       "bank.src.diger": "Diğer",
+      "bank.src.digerGelir": "Diğer gelir",
+      "bank.src.digerGider": "Diğer gider",
+      "bank.src.hedef": "Ulusal hedef ödülleri",
+      "bank.src.mega": "Mega proje taksitleri",
+      "bank.src.oneri": "Bakan önerileri",
+      "bank.regular": "Düzenli akış",
+      "bank.regularNote":
+        "Üst çubuktaki hız günde {n}: her gün tekrarlanan kalemler. Net ile farkı yatırım, öneri, olay gibi tek seferlik kalemlerdir.",
+      "bank.trendTitle":
+        "Düzenli günlük gelir-gider. Yatırım, bakan önerisi, olay gibi tek seferlik harcamalar dahil değil; ayrıntı Ekonomi › Merkez Bankası defterinde.",
       "goods.label": "DIŞ TİCARET",
       "goods.title": "Ürün ticareti",
       "goods.col.good": "Ürün",
@@ -773,7 +791,7 @@
         "Sekmeler arasında dolaş; bu kutu her sekmenin en üstünde seninle kalır. Hazır olduğunda Başla'ya bas.",
       "tut.s1.title": "İlk yatırımı yap",
       "tut.s1.detail":
-        "Ekonomi sekmesindeki Yatırımlar kartından bir proje kur: sanayi, savunma, gıda veya bilim.",
+        'Ekonomi sekmesindeki "Ulusunu geliştir" kartından bir yatırım yap: sanayi, savunma, gıda veya bilim.',
       "tut.s2.title": "Bir araştırma aç",
       "tut.s2.detail": "Araştırma sekmesinden bir teknoloji araştır.",
       "tut.s3.title": "Diplomasiyi dene",
@@ -1244,6 +1262,7 @@
         "Yabancı afet: yardım göndermek ilişki kazandırır.",
       "disaster.dismiss": "Kapat",
       "disaster.sendAid": "Yardım Gönder (150₺)",
+      "disaster.sendAidLocal": "Bölgeye acil kaynak ayır (150₺)",
       "disaster.cooldown": "Bekleme: {n} gün",
       "disaster.noMoney": "Yetersiz hazine",
       "disaster.noReport": "Aktif afet raporu yok.",
@@ -1287,7 +1306,12 @@
       "setup.kicker": "BAŞLANGIÇ NOKTANI BELİRLE",
       "setup.title": "Hangi ülkeyi<br><em>yöneteceksin?</em>",
       "setup.desc":
-        "Dünyanın her ülkesi farklı kaynaklarla başlar. Haritada stratejini seç.",
+        "Her ülke farklı kaynaklarla başlar. Kartta nüfus, istikrar ve ülkenin güçlü yanı yazar.",
+      "setup.facts": "{p} · istikrar %{s} · güçlü: {g}",
+      "setup.str.industry": "sanayi",
+      "setup.str.farms": "tarım",
+      "setup.str.labs": "bilim",
+      "setup.str.power": "savunma",
       "a11y.countryPicker": "Başlangıç ülkesi",
       "setup.difficulty": "Zorluk",
       "result.kickerRecords": "REKORLAR",
@@ -1581,6 +1605,8 @@
       "mines.next": "Next survey drill odds {c}. Failed drills in a row: {n}.",
       "mines.drilling": "Drilling: {p} · {m} ({a}/{b} days).",
       "mines.st.unknown": "Not found yet",
+      "mines.showMore": "Show {n} more unexplored sites",
+      "mines.showLess": "Show known sites only",
       "mines.st.tried": "Drilled {n} times, nothing yet",
       "mines.st.drilling": "Drilling",
       "mines.st.open": "Producing · {m} a day · {l}% left",
@@ -1635,6 +1661,7 @@
       "amb.running": "under way",
       "amb.megaAria": "Mega project",
       "amb.megaStart": "Start",
+      "amb.megaStartAnyway": "Start anyway",
       "amb.megaHint":
         "Mega project: the cost is split over the build days and paid daily from the treasury; if money runs short, building pauses.",
       "amb.megaProgress": "{i} {n}: {p}% ({d} days), paying {c} a day.",
@@ -1649,6 +1676,11 @@
       "amb.err.done": "This mega project is already finished.",
       "amb.err.money": "Not enough money for the first day's instalment.",
       "ui.howItWorks": "How does it work?",
+      "dip.inc.clash.title": "Border clash with {n}",
+      "dip.inc.clash.detail":
+        "A second incident in a short time turned into a border clash: relations −{d}, stability fell. For 60 days {n} may turn to sabotage, protests and border attacks; your army deters them.",
+      "dip.inc.tense":
+        "Relations stay tense for {t} days: ambassadors work at half strength and nothing warms up on its own.",
       "dip.inc.border.title": "Border tension with {n}",
       "dip.inc.border.detail":
         "An incident on the border set the two countries against each other: relations −{d}, stability −3. Repair with an ambassador or normalisation.",
@@ -1659,7 +1691,7 @@
       "dip.inc.spy.detail":
         "A captured agent turned into a crisis: relations −{d}, stability −1. Repair with an ambassador or normalisation.",
       "amb.warnDaily":
-        "Instalment {d} a day, your net income {n} a day: the treasury changes by {l} each day. Press Start again to begin anyway.",
+        "Instalment {d} a day, your net income {n} a day: the treasury changes by {l} each day. Press the button again to begin anyway.",
       "amb.err.unknown": "Pick a mega project.",
       "amb.g.invest": "Make {n} investments this year",
       "amb.g.research": "Finish {n} research topics this year",
@@ -1706,8 +1738,7 @@
       "council.issue.gida": "Food is running low",
       "council.issue.gidaDetail": "Food stock is below 100.",
       "council.issue.butce": "The treasury is emptying",
-      "council.issue.butceDetail":
-        "Less than 300 units remain in the treasury.",
+      "council.issue.butceDetail": "Less than {m} remains in the treasury.",
       "council.issue.issizlik": "Unemployment is rising",
       "council.issue.issizlikDetail":
         "Unemployment is at least 1 point above its usual level.",
@@ -1860,7 +1891,7 @@
       "army.hire": "Hire",
       "army.dismiss": "End contract",
       "army.note":
-        "Prices come from real contracts ($1 million = 2 units). Mercenaries arrive at once but cost a lot each day; they leave if unpaid or if morale drops.",
+        "Real prices are in dollars; game prices are in your currency. Mercenaries arrive at once but cost a lot each day; they leave if unpaid or if morale drops.",
       "army.powerTitle": "Equipment strength: {p} soldier equivalents",
       "army.col.model": "Model",
       "army.col.real": "Real price",
@@ -1949,6 +1980,16 @@
       "bank.src.afet": "Disasters",
       "bank.src.olaylar": "Events and crises",
       "bank.src.diger": "Other",
+      "bank.src.digerGelir": "Other income",
+      "bank.src.digerGider": "Other spending",
+      "bank.src.hedef": "National goal rewards",
+      "bank.src.mega": "Megaproject instalments",
+      "bank.src.oneri": "Minister proposals",
+      "bank.regular": "Regular flow",
+      "bank.regularNote":
+        "The top bar shows {n} a day: items that repeat every day. The gap to Net comes from one-off items such as investments, proposals and events.",
+      "bank.trendTitle":
+        "Regular daily income and spending. One-off spending such as investments, minister proposals and events is not included; see the Central Bank ledger in Economy.",
       "goods.label": "FOREIGN TRADE",
       "goods.title": "Goods trade",
       "goods.col.good": "Good",
@@ -2706,6 +2747,7 @@
         "Foreign disaster: sending aid improves relations.",
       "disaster.dismiss": "Close",
       "disaster.sendAid": "Send Aid (₺150)",
+      "disaster.sendAidLocal": "Send relief funds to the region (₺150)",
       "disaster.cooldown": "Cooldown: {n} days",
       "disaster.noMoney": "Treasury too low",
       "disaster.noReport": "No active disaster report.",
@@ -2750,7 +2792,12 @@
       "setup.kicker": "CHOOSE YOUR STARTING POINT",
       "setup.title": "Which country will<br><em>you govern?</em>",
       "setup.desc":
-        "Every country starts with different resources. Choose your strategy on the map.",
+        "Every country starts with different resources. Each card shows population, stability and the country's strength.",
+      "setup.facts": "{p} · stability {s}% · strong in {g}",
+      "setup.str.industry": "industry",
+      "setup.str.farms": "farming",
+      "setup.str.labs": "science",
+      "setup.str.power": "defence",
       "a11y.countryPicker": "Starting country",
       "setup.difficulty": "Difficulty",
       "result.kickerRecords": "RECORDS",

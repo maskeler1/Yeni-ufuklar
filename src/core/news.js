@@ -114,8 +114,19 @@
 
     //4) Diplomasi (C6) — güçlü ittifak / düşmanlık
     const dip = Array.isArray(state.diplomacy) ? state.diplomacy : [];
-    const ally = dip.find((d) => d.alliance);
+    // 0.25.0 — aynı müttefik her gün "ittifak teyit edildi" diye kroniğe
+    // düşüyordu (726. ve 727. gün üst üste). Müttefikler sırayla, her biri en
+    // çok 45 günde bir.
+    const today = Number(state.day) || 0;
+    const ally = dip
+      .filter(
+        (d) => d.alliance && !(today - (Number(d.allyNewsDay) || -1e6) < 45),
+      )
+      .sort(
+        (a, b) => (Number(a.allyNewsDay) || 0) - (Number(b.allyNewsDay) || 0),
+      )[0];
     const enemy = dip.find((d) => d.relation <= 10);
+    if (ally) ally.allyNewsDay = today;
     if (ally) {
       const allyName = countryNameOf(state, ally.countryId) || ally.countryId;
       out.push({
