@@ -388,8 +388,11 @@ test("normalizasyon ilişkiyi onarır ve bayrakları temizler", () => {
 // ---- Günlük ilişki sürüklemesi --------------------------------------------
 
 test("seviye ilişkisi belirler: müttefik ısınır, düşman soğur", () => {
-  const st = freshState(80);
-  st.diplomacy[0].relation = 80; // ally
+  const st = freshState(78);
+  st.diplomacy[0].relation = 78; // ally
+  // 0.22.0: dostluk/müttefiklik yalnız sıcak büyükelçilikle kendiliğinden ısınır.
+  st.diplomacy[0].embassy = true;
+  st.diplomacy[0].embassyDay = Number.isFinite(st.day) ? st.day : 0;
   st.diplomacy[2].relation = 5; // hostile
   const allyBefore = st.diplomacy[0].relation;
   const foeBefore = st.diplomacy[2].relation;

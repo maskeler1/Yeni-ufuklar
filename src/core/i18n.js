@@ -925,7 +925,9 @@
       "proposal.confirmToast":
         "Bu öneri hazinenin %{p}'ini harcar. Onaylamak için bir kez daha bas.",
       "benefit.stability": "İstikrar",
-      "benefit.popularity": "İtibar",
+      "benefit.popularity": "bakan itibarı",
+      "benefit.ability": "bakan başarısı",
+      "benefit.full": "(istikrar zaten dolu)",
       "benefit.science": "Bilim",
       "benefit.incomePct": "kalıcı gelir",
       "benefit.sciencePct": "kalıcı bilim",
@@ -2380,7 +2382,9 @@
       "proposal.confirmToast":
         "This proposal spends {p}% of the treasury. Press again to approve.",
       "benefit.stability": "Stability",
-      "benefit.popularity": "Standing",
+      "benefit.popularity": "minister standing",
+      "benefit.ability": "minister skill",
+      "benefit.full": "(stability already full)",
       "benefit.science": "Science",
       "benefit.incomePct": "lasting income",
       "benefit.sciencePct": "lasting science",
@@ -3020,7 +3024,80 @@
     }
   }
 
+  // 0.22.0 — Türkçe sayı ekleri. Şablonlar "%{p}'i", "{n}'e" gibi sabit ek
+  // taşıyordu; "%56'i", "17'e" çıkıyordu. Sayının okunuşuna göre (elli altı
+  // → "56'sı", on yedi → "17'ye") ünlü uyumu ve kaynaştırma harfiyle düzeltir.
+  const UNITS = [
+    "",
+    "bir",
+    "iki",
+    "üç",
+    "dört",
+    "beş",
+    "altı",
+    "yedi",
+    "sekiz",
+    "dokuz",
+  ];
+  const TENS = [
+    "",
+    "on",
+    "yirmi",
+    "otuz",
+    "kırk",
+    "elli",
+    "altmış",
+    "yetmiş",
+    "seksen",
+    "doksan",
+  ];
+  function spokenEnd(numText) {
+    const parts = String(numText).split(/[,]/);
+    const digits = (
+      parts[1] && /[1-9]/.test(parts[1]) ? parts[1] : parts[0]
+    ).replace(/\D/g, "");
+    const n = Number(digits);
+    if (!Number.isFinite(n) || n === 0) return "sıfır";
+    if (n % 10) return UNITS[n % 10];
+    if (n % 100) return TENS[(n % 100) / 10];
+    if (n % 1000) return "yüz";
+    if (n % 1e6) return "bin";
+    if (n % 1e9) return "milyon";
+    return "milyar";
+  }
+  function fixSuffixes(text) {
+    if (lang !== "tr" || typeof text !== "string") return text;
+    return text.replace(
+      /(\d[\d.,]*)'(sini|sını|sunu|sünü|ini|ını|unu|ünü|sı|si|su|sü|ya|ye|ı|i|u|ü|a|e)(?![a-zçğıöşü])/g,
+      (whole, num, suffix) => {
+        const word = spokenEnd(num);
+        const vowels = word.match(/[aeıioöuü]/g) || ["e"];
+        const v = vowels[vowels.length - 1];
+        const endsVowel = /[aeıioöuü]$/.test(word);
+        const four = {
+          a: "ı",
+          ı: "ı",
+          e: "i",
+          i: "i",
+          o: "u",
+          u: "u",
+          ö: "ü",
+          ü: "ü",
+        }[v];
+        const two = "aıou".includes(v) ? "a" : "e";
+        let out;
+        if (/^(s?[ıiuü]n[ıiuü])$/.test(suffix))
+          out = `${endsVowel ? "s" : ""}${four}n${four}`;
+        else if (/^(s?[ıiuü])$/.test(suffix))
+          out = `${endsVowel ? "s" : ""}${four}`;
+        else out = `${endsVowel ? "y" : ""}${two}`;
+        return `${num}'${out}`;
+      },
+    );
+  }
+
   data.i18n = {
+    fixSuffixes,
     t,
     setMoneyFormatter,
     localizeMoney,

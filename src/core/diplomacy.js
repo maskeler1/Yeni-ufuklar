@@ -250,6 +250,14 @@
   }
 
   // ---- Büyükelçi ----------------------------------------------------------
+  // 0.22.0: büyükelçinin katkısı ilişki yükseldikçe azalır (50'ye kadar +12,
+  // 90 ve üstünde +3). Eskiden 20 günde bir büyükelçi beş ülkeyi de ~180.
+  // günde 85+'ya taşıyıp diplomasiyi bitiriyordu.
+  function ambassadorGain(relation) {
+    const r = Number.isFinite(relation) ? relation : 0;
+    return Math.max(3, Math.round(12 - Math.max(0, r - 50) * 0.225));
+  }
+
   // Kalıcı ilişki yatırımı: hazine karşılığı +her gün küçük artış.
   function ambassador(state, countryId, options = {}) {
     // Onay koruması yalnız yardım ve savaş ilanında zorunlu (FAZ C6 şartı).
@@ -261,7 +269,7 @@
     state.money -= cost;
 
     const rel = relationOf(state, countryId);
-    const gain = 12;
+    const gain = ambassadorGain(rel?.relation);
     if (rel) {
       rel.relation = clamp(rel.relation + gain, 0, 100);
       rel.embassy = true;
@@ -326,9 +334,11 @@
     // eskiden sonsuz +0,25/gün beş ülkeyi de ~230. günde 100'e çıkarıyordu.
     const EMBASSY = 0.25;
     const EMBASSY_DAYS = 90;
-    // 0.21.0: 85 üstü ilişki kendiliğinden soğur (ittifakta daha yavaş);
+    // 0.21.0: tavandaki ilişki kendiliğinden soğur (ittifakta daha yavaş);
     // tavanda kalmak için diplomasi sürmeli.
-    const TOP_BAND = 85;
+    // 0.22.0: soğuma 80'de başlar ve yükseldikçe artar (80: −0,15,
+    // 100: −0,35; ittifakta %40'ı). Tavanda kalmak sürekli emek ister.
+    const TOP_BAND = 80;
     const today = Number.isFinite(state.day) ? state.day : 0;
 
     for (const rel of state.diplomacy) {
@@ -338,8 +348,16 @@
       const embassyAge = Number.isFinite(rel.embassyDay)
         ? today - rel.embassyDay
         : 0;
-      if (rel.embassy && embassyAge < EMBASSY_DAYS) delta += EMBASSY;
-      if (before > TOP_BAND) delta = rel.alliance ? -0.04 : -0.1;
+      const warm = rel.embassy && embassyAge < EMBASSY_DAYS;
+      if (warm) delta += EMBASSY;
+      // 0.22.0: sıcak büyükelçilik yoksa dostluk/müttefiklik kendiliğinden
+      // yükselmez, müttefiklik yavaşça söner; ilişkiyi korumak emek ister.
+      else if (lvl.id === "friendly") delta = 0;
+      else if (lvl.id === "ally") delta = rel.alliance ? 0 : -0.05;
+      if (before > TOP_BAND) {
+        const cool = 0.15 + (before - TOP_BAND) * 0.01;
+        delta = -(rel.alliance ? cool * 0.4 : cool);
+      }
       // Rastgele küçük diplomatik gürültü.
       delta += (rng() - 0.5) * 0.2;
       rel.relation = clamp(before + delta, 0, 100);
@@ -417,6 +435,7 @@
     aid,
     sanction,
     ambassador,
+    ambassadorGain,
     normalize,
     driftDaily,
     normalizeState,

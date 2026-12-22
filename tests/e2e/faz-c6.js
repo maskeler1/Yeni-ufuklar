@@ -298,7 +298,10 @@ const { openGame, report } = require("./harness");
     const dip = globalThis.YeniUfuklarData.diplomacy;
     const ally = state.diplomacy.find((d) => d.countryId === "almanya");
     const foe = state.diplomacy.find((d) => d.countryId === "japonya");
-    ally.relation = 85;
+    // 0.22.0: 80 üstü soğur; müttefik yalnız sıcak büyükelçilikle ısınır.
+    ally.relation = 76;
+    ally.embassy = true;
+    ally.embassyDay = state.day;
     foe.relation = 5;
     const before = { ally: ally.relation, foe: foe.relation };
     for (let i = 0; i < 10; i++) {
