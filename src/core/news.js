@@ -240,7 +240,15 @@
     const fillerDue =
       !Number.isFinite(state.newsFillerDay) ||
       day - state.newsFillerDay >= FILLER_GAP;
-    const all = real.length ? real : fillerDue ? found : [];
+    // Değişmeyen durum satırı ("Toplumsal uyum 50/100 …") son haberlerde
+    // aynısıyla zaten varsa tekrar yazılmaz.
+    const recentTexts = new Set(
+      (state.news ?? []).slice(0, 8).map((n) => n.text),
+    );
+    const fresh = found.filter(
+      (item) => !(item.filler && recentTexts.has(item.text)),
+    );
+    const all = real.length ? real : fillerDue ? fresh : [];
     if (!all.length) return null;
     // Çeşitlilik: önce üretilenlerden rastgele birini seç.
     const pick = all[Math.floor(rng() * all.length) % all.length];

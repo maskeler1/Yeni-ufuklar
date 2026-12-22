@@ -75,6 +75,42 @@
     };
   }
 
+  // Bakım ölçeği: gerçek ordu büyüklüğü bakıma doğrudan yansıyınca büyük
+  // ordulu ülkeler ilk iki haftada iflas ediyordu (ABD 215, Hindistan 237
+  // birim/gün bakım; başlangıç geliri ise 59–72). Başlangıç bakımı Türkiye
+  // ölçeğine (≈7/gün, gelirin ~%12'si) çekilir ve 4–12/gün bandında kalır;
+  // büyük ordu yine daha pahalıdır ama hazineyi tek başına bitirmez.
+  // Ölçek ülkeye özgüdür ve kayda yazılır; sonradan alınan asker ve
+  // donanım da aynı ölçekle ödenir.
+  const UPKEEP_BASE_SCALE = 0.14;
+  const START_UPKEEP_MIN = 4;
+  const START_UPKEEP_MAX = 12;
+
+  function rawUpkeep(mil) {
+    const soldiers =
+      ((Number(mil.active) || 0) +
+        (Number(mil.reserve) || 0) * 0.25 +
+        (Number(mil.paramilitary) || 0) * 0.5) *
+      UPKEEP_PER_SOLDIER;
+    const equipment =
+      (Number(mil.tanks) || 0) * UPKEEP_EQUIP.tank +
+      (Number(mil.aircraft) || 0) * UPKEEP_EQUIP.aircraft +
+      (Number(mil.ships) || 0) * UPKEEP_EQUIP.ship;
+    return { soldiers, equipment };
+  }
+
+  function upkeepScaleFor(template) {
+    const raw = rawUpkeep(template);
+    const total = raw.soldiers + raw.equipment;
+    if (!(total > 0)) return 1;
+    const target = clamp(
+      total * UPKEEP_BASE_SCALE,
+      START_UPKEEP_MIN,
+      START_UPKEEP_MAX,
+    );
+    return target / total;
+  }
+
   function ensure(state) {
     if (!state) return null;
     if (!state.military || typeof state.military !== "object") {
@@ -85,18 +121,20 @@
     for (const key of Object.keys(defaults)) {
       if (mil[key] === undefined) mil[key] = defaults[key];
     }
+    if (!Number.isFinite(mil.upkeepScale) || mil.upkeepScale <= 0)
+      mil.upkeepScale = upkeepScaleFor(defaults);
     return mil;
   }
 
   function playerUpkeep(mil) {
     if (!mil) return { soldiers: 0, equipment: 0, total: 0 };
-    const soldiers =
-      (mil.active + mil.reserve * 0.25 + mil.paramilitary * 0.5) *
-      UPKEEP_PER_SOLDIER;
-    const equipment =
-      mil.tanks * UPKEEP_EQUIP.tank +
-      mil.aircraft * UPKEEP_EQUIP.aircraft +
-      mil.ships * UPKEEP_EQUIP.ship;
+    const raw = rawUpkeep(mil);
+    const scale =
+      Number.isFinite(mil.upkeepScale) && mil.upkeepScale > 0
+        ? mil.upkeepScale
+        : 1;
+    const soldiers = raw.soldiers * scale;
+    const equipment = raw.equipment * scale;
     return {
       soldiers: r1(soldiers),
       equipment: r1(equipment),
@@ -400,6 +438,7 @@
     ensure,
     ensureWorld,
     playerUpkeep,
+    upkeepScaleFor,
     totalForces,
     recruit,
     dismiss,

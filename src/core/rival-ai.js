@@ -40,7 +40,10 @@
     });
   }
 
-  function chooseProject(rival, difficulty = "normal") {
+  // costOf(id, base): rakibin o tesis için ödeyeceği fiyat. Oyuncu gibi
+  // aynı türden her yeni tesis (ilk 10'dan sonra) %3 pahalanır; verilmezse
+  // taban fiyat kullanılır (eski davranış).
+  function chooseProject(rival, difficulty = "normal", costOf = null) {
     const profile = profiles[difficulty] || profiles.normal;
     const options = [
       {
@@ -82,8 +85,17 @@
               : 14,
       },
     ];
+    const priced =
+      typeof costOf === "function"
+        ? options.map((option) => {
+            const cost = Number(costOf(option.id, option.money));
+            return Number.isFinite(cost) && cost > 0
+              ? { ...option, money: cost }
+              : option;
+          })
+        : options;
     return (
-      applyPersonalityBias(rival, options)
+      applyPersonalityBias(rival, priced)
         .sort((a, b) => b.priority - a.priority)
         .find((project) => rival.money >= project.money) || null
     );

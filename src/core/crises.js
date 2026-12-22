@@ -10,7 +10,6 @@
   const TRIGGER_DAY = 15;
   const COOLDOWN = 30;
   const CHANCE = 0.04;
-  const BUILDING_CAP = 6;
 
   const CRISIS_TYPES = [
     {
@@ -18,7 +17,7 @@
       icon: "🌍",
       title: "Büyük deprem",
       detail:
-        "Sanayi ve enerji altyapısı hasar gördü; acil yardım harcamaları hazineyi zorladı.",
+        "Sanayi ve savunma altyapısı hasar gördü; acil yardım harcamaları hazineyi zorladı.",
       toast: "Deprem oldu: altyapı hasarı ve acil harcama!",
       effects: {
         stability: -12,
@@ -86,7 +85,9 @@
     for (const [key, delta] of Object.entries(effects.buildings ?? {})) {
       if (!Number.isFinite(state[key])) continue;
       const before = state[key];
-      state[key] = Math.max(0, Math.min(BUILDING_CAP, before + delta));
+      // Kriz yalnız yıkar: eskiden üst sınır 6 olduğu için 20 sanayisi
+      // olan oyuncunun sanayisi tek depremde 6'ya iniyordu.
+      state[key] = Math.max(0, before + delta);
       result.buildings[key] = state[key] - before;
     }
     return result;

@@ -266,3 +266,30 @@ test("300 günlük koşu: değerler geçerli, asker sayısı patlamaz", () => {
     assert.ok(Number.isFinite(c.tanks) && c.tanks >= 0, `${c.iso} tank`);
   }
 });
+
+test("0.17.0 · büyük ordunun başlangıç bakımı geliri tek başına bitirmez", () => {
+  // ABD'nin devraldığı ordu (gerçek ordunun %35'i): ölçeksiz bakım ≈215/gün,
+  // başlangıç geliri ise ≈72/gün. Ölçekli bakım 4–12/gün bandında kalır.
+  const usa = {
+    active: 464800,
+    reserve: 299950,
+    paramilitary: 0,
+    tanks: 1630,
+    aircraft: 4623,
+    ships: 165,
+  };
+  const scale = M.upkeepScaleFor(usa);
+  const scaled = M.playerUpkeep({ ...usa, upkeepScale: scale });
+  assert.ok(scaled.total <= 12.05, `ABD bakımı ${scaled.total}`);
+  assert.ok(scaled.total >= 4, `ABD bakımı ${scaled.total}`);
+  // Küçük ordu da en az 4/gün öder; ölçek kayda yazılır.
+  const state = freshState();
+  const mil = M.ensure(state);
+  assert.ok(Number.isFinite(mil.upkeepScale) && mil.upkeepScale > 0);
+  const total = M.playerUpkeep(mil).total;
+  assert.ok(total >= 3.95 && total <= 12.05, `başlangıç bakımı ${total}`);
+  // Sonradan alınan asker de aynı ölçekle ödenir: bakım artar.
+  state.money = 1e9;
+  M.recruit(state, "ground", 50000);
+  assert.ok(M.playerUpkeep(mil).total > total);
+});

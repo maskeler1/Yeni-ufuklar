@@ -6,6 +6,15 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.17.0 — 0.16.0 oyun testi düzeltmeleri:** ordu bakımı ülkeye göre
+  ölçeklenir (ABD ve Hindistan artık ilk iki haftada iflas etmiyor); krizler
+  tesis sayısını 6'ya kesmiyor, yalnız bir tesis yıkıyor; rakipler artan tesis
+  fiyatı ödüyor ve hazineleri günlük gelirin 120 katıyla sınırlı; 16 yeni
+  rastgele olay (toplam 48) ve son 12 olay tekrar etmiyor; tek sütunda
+  Yatırımlar kartı Ekonomi'nin başında; aynı durum haberi art arda
+  yazılmıyor; Hindistan ayçiçek yağı oranı USDA FAS verisiyle (36 / 2.226 bin
+  ton); deprem metninde "enerji" yerine "savunma"; "teşviki" yazımı.
+
 - **0.16.0 — Oyun testi düzeltmeleri:** üst çubukta kırmızı uyarı; çözülmeyen
   isyanın, boş hazinenin (iflas), 20'nin altındaki istikrarın (ayaklanma) ve
   çöküşe yakın istikrarın kalan gününü gösterir, tıklanınca çözüm penceresini

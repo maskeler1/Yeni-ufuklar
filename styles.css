@@ -2878,6 +2878,9 @@ h1 {
   .news-column { position: static; grid-column: 2; max-height: none; }
   .news-pane { max-height: 420px; }
   .stage { grid-template-columns: minmax(0, 1fr); }
+  /* Tek sütunda yatırımlar Ekonomi grubunun başına gelir: en sık kullanılan
+     kart vergi, merkez bankası ve piyasaların altında ~3 ekran aşağıdaydı. */
+  .stage > .projects-panel { order: -1; }
   .country-pill-copy small { display: none; }
 }
 /* Telefon: gruplar yatay şerit, kaynaklar üst çubukta kayar */

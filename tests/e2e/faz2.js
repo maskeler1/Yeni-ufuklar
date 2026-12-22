@@ -37,7 +37,14 @@ const { openGame, report } = require("./harness");
     const list = globalThis.YeniUfuklarData.randomEvents;
     const original = list.slice();
     list.length = 0;
-    list.push(original[0]); // Kuraklık: her iki seçim de kaynak gerektirir
+    // Kuraklık: her iki seçim de kaynak gerektirir. 0.17.0'dan beri ordu
+    // bakımı ölçekli ve bir günlük gelir 18'lik seçeneği karşılayabiliyor;
+    // bedeller 10 katına çıkarılıp "hiçbiri karşılanamaz" durumu korunur.
+    const drought = JSON.parse(JSON.stringify(original[0]));
+    for (const choice of drought.choices)
+      for (const key of Object.keys(choice.effect))
+        if (choice.effect[key] < 0) choice.effect[key] *= 10;
+    list.push(drought);
     state.money = 0;
     state.food = 0;
     state.science = 0;

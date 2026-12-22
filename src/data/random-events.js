@@ -563,7 +563,7 @@
       ],
     },
     {
-      title: { tr: "Uzaktan çalışma teşvigi", en: "Remote work incentive" },
+      title: { tr: "Uzaktan çalışma teşviki", en: "Remote work incentive" },
       description: {
         tr: "Büyük şehirlerde trafik yükü ve maliyetler azalıyor.",
         en: "Traffic load and costs drop in major cities.",
@@ -837,6 +837,421 @@
             en: "Gain 9 science and 30 treasury.",
           },
           effect: { science: 9, money: 30 },
+        },
+      ],
+    },
+    // 0.17.0 — 32 olay 3 yılda her birini 5 kez tekrarlatıyordu; 16 yeni olay.
+    {
+      title: {
+        tr: "Üniversite sıralamasında yükseliş",
+        en: "University ranking rise",
+      },
+      description: {
+        tr: "Bir devlet üniversitesi dünya sıralamasında ilk 200'e girdi; araştırmacılar destek bekliyor.",
+        en: "A state university entered the world top 200; researchers are hoping for support.",
+      },
+      choices: [
+        {
+          title: { tr: "Burs programı aç", en: "Open a scholarship program" },
+          detail: {
+            tr: "80 hazine harca, 40 bilim kazan.",
+            en: "Spend 80 treasury, gain 40 science.",
+          },
+          effect: { money: -80, science: 40 },
+        },
+        {
+          title: { tr: "Başarıyı duyur", en: "Announce the success" },
+          detail: { tr: "Istikrarı 3 artır.", en: "Raise stability by 3." },
+          effect: { stability: 3 },
+        },
+      ],
+    },
+    {
+      title: {
+        tr: "Balıkçılık sezonu bereketli",
+        en: "Bountiful fishing season",
+      },
+      description: {
+        tr: "Kıyı bölgelerinde av beklenenden iyi geçti; soğuk zincir yetersiz kalıyor.",
+        en: "Coastal catches beat expectations, but cold storage is running short.",
+      },
+      choices: [
+        {
+          title: {
+            tr: "Soğuk zincire yatırım yap",
+            en: "Invest in cold storage",
+          },
+          detail: {
+            tr: "60 hazine harca, 45 gıda kazan.",
+            en: "Spend 60 treasury, gain 45 food.",
+          },
+          effect: { money: -60, food: 45 },
+        },
+        {
+          title: { tr: "Taze sat", en: "Sell it fresh" },
+          detail: { tr: "40 hazine kazan.", en: "Gain 40 treasury." },
+          effect: { money: 40 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Konut fiyatları tırmanıyor", en: "Housing prices climb" },
+      description: {
+        tr: "Büyük şehirlerde kiralar bir yılda ikiye katlandı; gençler tepkili.",
+        en: "Rents in big cities doubled in a year and young people are angry.",
+      },
+      choices: [
+        {
+          title: { tr: "Sosyal konut yap", en: "Build social housing" },
+          detail: {
+            tr: "150 hazine harca, istikrarı 6 artır.",
+            en: "Spend 150 treasury, raise stability by 6.",
+          },
+          effect: { money: -150, stability: 6 },
+        },
+        {
+          title: { tr: "Piyasaya bırak", en: "Leave it to the market" },
+          detail: {
+            tr: "20 hazine kazan, 5 istikrar kaybet.",
+            en: "Gain 20 treasury, lose 5 stability.",
+          },
+          effect: { money: 20, stability: -5 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Turizmde rekor sezon", en: "Record tourism season" },
+      description: {
+        tr: "Yabancı ziyaretçi sayısı rekor kırdı; oteller dolu.",
+        en: "Foreign visitor numbers hit a record and hotels are full.",
+      },
+      choices: [
+        {
+          title: { tr: "Turizm gelirini topla", en: "Collect tourism revenue" },
+          detail: { tr: "70 hazine kazan.", en: "Gain 70 treasury." },
+          effect: { money: 70 },
+        },
+        {
+          title: {
+            tr: "Kültür mirasına yatırım yap",
+            en: "Invest in heritage sites",
+          },
+          detail: {
+            tr: "40 hazine harca, istikrarı 5 artır.",
+            en: "Spend 40 treasury, raise stability by 5.",
+          },
+          effect: { money: -40, stability: 5 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Çekirge sürüsü", en: "Locust swarm" },
+      seasons: ["yaz"],
+      description: {
+        tr: "Güney ovalarında çekirge sürüsü görüldü; ekinler tehlikede.",
+        en: "A locust swarm has been spotted over the southern plains and crops are at risk.",
+      },
+      choices: [
+        {
+          title: { tr: "İlaçlama yap", en: "Spray the fields" },
+          detail: {
+            tr: "90 hazine harca, 10 gıda kaybet.",
+            en: "Spend 90 treasury, lose 10 food.",
+          },
+          effect: { money: -90, food: -10 },
+        },
+        {
+          title: { tr: "Bekle ve gör", en: "Wait and see" },
+          detail: { tr: "60 gıda kaybet.", en: "Lose 60 food." },
+          effect: { food: -60 },
+        },
+      ],
+    },
+    {
+      title: {
+        tr: "Yapay zekâ girişimine teklif",
+        en: "Offer for an AI start-up",
+      },
+      description: {
+        tr: "Yerli bir yapay zekâ şirketine yabancı bir dev satın alma teklifi verdi.",
+        en: "A foreign giant has made a takeover offer for a domestic AI company.",
+      },
+      choices: [
+        {
+          title: {
+            tr: "Devlet fonuyla destekle",
+            en: "Back it with a state fund",
+          },
+          detail: {
+            tr: "110 hazine harca, 55 bilim kazan.",
+            en: "Spend 110 treasury, gain 55 science.",
+          },
+          effect: { money: -110, science: 55 },
+        },
+        {
+          title: { tr: "Satışa izin ver", en: "Allow the sale" },
+          detail: {
+            tr: "80 hazine kazan, 10 bilim harca.",
+            en: "Gain 80 treasury, spend 10 science.",
+          },
+          effect: { money: 80, science: -10 },
+        },
+      ],
+    },
+    {
+      title: {
+        tr: "Ulusal aşı kampanyası",
+        en: "National vaccination campaign",
+      },
+      seasons: ["sonbahar", "kis"],
+      description: {
+        tr: "Sağlık uzmanları mevsimsel salgına karşı geniş bir aşı kampanyası öneriyor.",
+        en: "Health experts recommend a broad vaccination drive before the flu season.",
+      },
+      choices: [
+        {
+          title: { tr: "Kampanyayı başlat", en: "Start the campaign" },
+          detail: {
+            tr: "70 hazine harca, istikrarı 5 artır.",
+            en: "Spend 70 treasury, raise stability by 5.",
+          },
+          effect: { money: -70, stability: 5 },
+        },
+        {
+          title: { tr: "Gönüllülüğe bırak", en: "Keep it voluntary" },
+          detail: { tr: "2 istikrar kaybet.", en: "Lose 2 stability." },
+          effect: { stability: -2 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Kar fırtınası", en: "Blizzard" },
+      seasons: ["kis"],
+      description: {
+        tr: "Doğu illerinde yollar kapandı, köyler ulaşımsız kaldı.",
+        en: "Roads in the eastern provinces are closed and villages are cut off.",
+      },
+      choices: [
+        {
+          title: { tr: "Yolları aç", en: "Clear the roads" },
+          detail: {
+            tr: "60 hazine harca, istikrarı 2 artır.",
+            en: "Spend 60 treasury, raise stability by 2.",
+          },
+          effect: { money: -60, stability: 2 },
+        },
+        {
+          title: {
+            tr: "Fırtınanın geçmesini bekle",
+            en: "Wait for the storm to pass",
+          },
+          detail: {
+            tr: "20 gıda kaybet, 3 istikrar kaybet.",
+            en: "Lose 20 food, lose 3 stability.",
+          },
+          effect: { food: -20, stability: -3 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Sel baskını", en: "Flash floods" },
+      seasons: ["ilkbahar"],
+      description: {
+        tr: "Bahar yağmurları dereleri taşırdı; tarım arazileri su altında.",
+        en: "Spring rains overflowed the rivers and farmland is under water.",
+      },
+      choices: [
+        {
+          title: { tr: "Set ve kanal yap", en: "Build levees and channels" },
+          detail: {
+            tr: "130 hazine harca, istikrarı 3 artır.",
+            en: "Spend 130 treasury, raise stability by 3.",
+          },
+          effect: { money: -130, stability: 3 },
+        },
+        {
+          title: { tr: "Zarar tespitiyle yetin", en: "Only assess the damage" },
+          detail: {
+            tr: "35 gıda kaybet, 2 istikrar kaybet.",
+            en: "Lose 35 food, lose 2 stability.",
+          },
+          effect: { food: -35, stability: -2 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Hasat bayramı", en: "Harvest festival" },
+      seasons: ["sonbahar"],
+      description: {
+        tr: "Ambarlar doldu; köylerde hasat bayramı için hazırlık var.",
+        en: "Granaries are full and villages are preparing a harvest festival.",
+      },
+      choices: [
+        {
+          title: { tr: "Bayramı kutla", en: "Celebrate the festival" },
+          detail: {
+            tr: "30 hazine harca, istikrarı 4 artır.",
+            en: "Spend 30 treasury, raise stability by 4.",
+          },
+          effect: { money: -30, stability: 4 },
+        },
+        {
+          title: { tr: "Fazlayı ihraç et", en: "Export the surplus" },
+          detail: {
+            tr: "50 hazine kazan, 20 gıda kaybet.",
+            en: "Gain 50 treasury, lose 20 food.",
+          },
+          effect: { money: 50, food: -20 },
+        },
+      ],
+    },
+    {
+      title: {
+        tr: "Yurt dışındaki vatandaşlardan yatırım",
+        en: "Diaspora investment",
+      },
+      description: {
+        tr: "Yurt dışında yaşayan vatandaşlar büyük bir yatırım fonu kurmak istiyor.",
+        en: "Citizens living abroad want to set up a large investment fund.",
+      },
+      choices: [
+        {
+          title: { tr: "Fonu kabul et", en: "Accept the fund" },
+          detail: {
+            tr: "100 hazine kazan, 2 istikrar kaybet.",
+            en: "Gain 100 treasury, lose 2 stability.",
+          },
+          effect: { money: 100, stability: -2 },
+        },
+        {
+          title: { tr: "Yerli sermayeyi koru", en: "Protect domestic capital" },
+          detail: { tr: "Istikrarı 2 artır.", en: "Raise stability by 2." },
+          effect: { stability: 2 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Patent başvurusu patlaması", en: "Patent filing boom" },
+      description: {
+        tr: "Patent ofisine başvurular bir yılda üç katına çıktı; dosyalar birikiyor.",
+        en: "Patent filings tripled in a year and applications are piling up.",
+      },
+      choices: [
+        {
+          title: { tr: "Patent ofisini büyüt", en: "Expand the patent office" },
+          detail: {
+            tr: "60 hazine harca, 35 bilim kazan.",
+            en: "Spend 60 treasury, gain 35 science.",
+          },
+          effect: { money: -60, science: 35 },
+        },
+        {
+          title: { tr: "Başvuru harcını artır", en: "Raise the filing fee" },
+          detail: { tr: "35 hazine kazan.", en: "Gain 35 treasury." },
+          effect: { money: 35 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Ekmek fiyatı protestosu", en: "Bread price protest" },
+      description: {
+        tr: "Un fiyatları yükselince fırınlar zam yaptı; meydanlarda protesto var.",
+        en: "Bakeries raised prices after flour costs jumped and people are protesting in the squares.",
+      },
+      choices: [
+        {
+          title: { tr: "Ekmeğe destek ver", en: "Subsidise bread" },
+          detail: {
+            tr: "100 hazine harca, istikrarı 5 artır.",
+            en: "Spend 100 treasury, raise stability by 5.",
+          },
+          effect: { money: -100, stability: 5 },
+        },
+        {
+          title: { tr: "Sert tutum al", en: "Take a hard line" },
+          detail: { tr: "6 istikrar kaybet.", en: "Lose 6 stability." },
+          effect: { stability: -6 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Ulusal kütüphane ağı", en: "National library network" },
+      description: {
+        tr: "Eğitim bakanlığı her ilçeye modern bir kütüphane kurmayı öneriyor.",
+        en: "The education ministry proposes a modern library in every district.",
+      },
+      choices: [
+        {
+          title: { tr: "Ağı kur", en: "Build the network" },
+          detail: {
+            tr: "90 hazine harca, 30 bilim kazan, istikrarı 2 artır.",
+            en: "Spend 90 treasury, gain 30 science, raise stability by 2.",
+          },
+          effect: { money: -90, science: 30, stability: 2 },
+        },
+        {
+          title: {
+            tr: "Dijital arşivle başla",
+            en: "Start with a digital archive",
+          },
+          detail: {
+            tr: "30 hazine harca, 12 bilim kazan.",
+            en: "Spend 30 treasury, gain 12 science.",
+          },
+          effect: { money: -30, science: 12 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Kıyıda petrol sızıntısı", en: "Coastal oil spill" },
+      description: {
+        tr: "Bir tanker kazası kıyıyı kirletti; balıkçılar ve turizmciler endişeli.",
+        en: "A tanker accident has polluted the coast; fishers and tourism businesses are worried.",
+      },
+      choices: [
+        {
+          title: {
+            tr: "Temizliği devlet üstlensin",
+            en: "Let the state clean it up",
+          },
+          detail: {
+            tr: "110 hazine harca, istikrarı 2 artır.",
+            en: "Spend 110 treasury, raise stability by 2.",
+          },
+          effect: { money: -110, stability: 2 },
+        },
+        {
+          title: { tr: "Şirkete fatura et", en: "Bill the shipping company" },
+          detail: {
+            tr: "40 hazine kazan, 15 gıda kaybet, 3 istikrar kaybet.",
+            en: "Gain 40 treasury, lose 15 food, lose 3 stability.",
+          },
+          effect: { money: 40, food: -15, stability: -3 },
+        },
+      ],
+    },
+    {
+      title: { tr: "Bilim olimpiyatı zaferi", en: "Science olympiad win" },
+      description: {
+        tr: "Lise öğrencileri uluslararası bilim olimpiyatında altın madalya kazandı.",
+        en: "High-school students won gold at the international science olympiad.",
+      },
+      choices: [
+        {
+          title: {
+            tr: "Burs ve tören düzenle",
+            en: "Hold a ceremony with scholarships",
+          },
+          detail: {
+            tr: "40 hazine harca, 20 bilim kazan, istikrarı 2 artır.",
+            en: "Spend 40 treasury, gain 20 science, raise stability by 2.",
+          },
+          effect: { money: -40, science: 20, stability: 2 },
+        },
+        {
+          title: { tr: "Sessizce tebrik et", en: "Congratulate quietly" },
+          detail: { tr: "8 bilim kazan.", en: "Gain 8 science." },
+          effect: { science: 8 },
         },
       ],
     },
