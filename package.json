@@ -11,6 +11,7 @@
     "start": "electron .",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
     "dist:linux": "electron-builder --linux AppImage --x64 --publish never",
+    "tauri": "npx --yes @tauri-apps/cli@2.13.1",
     "test": "node --test",
     "test:electron": "node tests/e2e/electron-smoke.js",
     "lint": "eslint .",

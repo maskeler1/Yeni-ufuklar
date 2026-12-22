@@ -6,6 +6,11 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **Tauri 2 paketleri:** oyunun kodu değişmeden Windows, macOS, Linux ve
+  Android paketleri GitHub Actions'ta üretilir (`.github/workflows/tauri.yml`);
+  iOS projesi Mac'te Xcode ile derlenir. Simgeler geçicidir. Ayrıntı:
+  `docs/TAURI.md`.
+
 - **0.22.0 — Oyuncu gözüyle 0.21.0 düzeltmeleri:** "Politika önerisi"nin
   faydası artık öneriyi getiren bakana yazılır (+6 itibar, +4 başarı);
   eskiden para düşüyor, fayda hiçbir yere işlenmiyordu. İstikrar 90 ve
