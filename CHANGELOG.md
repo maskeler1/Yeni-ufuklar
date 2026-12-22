@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.18.0 — Rakip temposu ve sayfa boyutu:** rakiplerin karar aralığı ilk
+  20 tesisten sonra her 10 tesiste bir taban aralık uzar; 3 yıllık testte
+  rakip sanayisi 320 yerine 73, toplam tesisi oyuncununkine yakın (98'e
+  karşı ~55–60). Kronik en son 20 kaydı gösterir, "Daha eski kayıtları
+  göster" düğmesi 20'şer açar; kronik, başarımlar, bakanlıklar ve yasalar
+  grup gizliyken çizilmez. Uzun oyunda sayfa 3.800 öğeye kadar çıkıyordu,
+  artık her sekmede 2.100'ün altında (700. günde en çok ~2.060).
+
 - **0.17.0 — 0.16.0 oyun testi düzeltmeleri:** ordu bakımı ülkeye göre
   ölçeklenir (ABD ve Hindistan artık ilk iki haftada iflas etmiyor); krizler
   tesis sayısını 6'ya kesmiyor, yalnız bir tesis yıkıyor; rakipler artan tesis

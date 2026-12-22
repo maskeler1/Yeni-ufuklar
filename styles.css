@@ -841,6 +841,7 @@ h1 {
   font-size: 12px;
   color: var(--faint);
 }
+.chronicle-more { margin: 0 0 10px; }
 .chronicle-list {
   list-style: none;
   display: flex;

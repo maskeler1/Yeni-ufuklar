@@ -44,10 +44,20 @@ const { openGame, report } = require("./harness");
   add("Olay başlıkları benzersiz", content.uniqueEventTitles === 48);
 
   // 2) Arayüz tüm kartları çiziyor mu
-  const cards = await page.evaluate(() => ({
-    research: document.querySelectorAll(".research-card").length,
-    achievements: document.querySelectorAll(".achievement-chip").length,
-  }));
+  const cards = await page.evaluate(() => {
+    // 0.18.0: gizli gruplardaki uzun listeler grup açılınca çizilir.
+    const countIn = (group, selector) => {
+      const back = activeSideTab;
+      setSideTab(group);
+      const n = document.querySelectorAll(selector).length;
+      setSideTab(back);
+      return n;
+    };
+    return {
+      research: document.querySelectorAll(".research-card").length,
+      achievements: countIn("kayitlar", ".achievement-chip"),
+    };
+  });
   add(
     "12 araştırma kartı çizildi",
     cards.research === 12,
@@ -140,8 +150,15 @@ const { openGame, report } = require("./harness");
       hasFirstFive: state.achievements.includes("ilk-gunler"),
       ended: state.ended,
       day: state.day,
-      unlockedChips: document.querySelectorAll(".achievement-chip.unlocked")
-        .length,
+      unlockedChips: (() => {
+        const back = activeSideTab;
+        setSideTab("kayitlar");
+        const n = document.querySelectorAll(
+          ".achievement-chip.unlocked",
+        ).length;
+        setSideTab(back);
+        return n;
+      })(),
       counter: document.querySelector("#achievement-count").textContent,
     };
   });

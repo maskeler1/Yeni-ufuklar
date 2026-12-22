@@ -169,17 +169,27 @@ const { openGame, report } = require("./harness");
   );
 
   // 7) Kamera/görünüm: tüm paneller render edildi mi
-  const panels = await page.evaluate(() => ({
-    regions: document.querySelectorAll(".region-card").length,
-    research: document.querySelectorAll(".research-card").length,
-    diplomacy: document.querySelectorAll(".diplomacy-card").length,
-    laws: document.querySelectorAll(".law-row").length,
-    history: document.querySelectorAll(".history-row").length,
-    achievements: document.querySelectorAll(".achievement-chip").length,
-    advisor: document.querySelectorAll(".advisor-card").length,
-    events: document.querySelectorAll(".event-item").length,
-    money: document.querySelector("#money-value").textContent,
-  }));
+  const panels = await page.evaluate(() => {
+    // 0.18.0: gizli gruplardaki uzun listeler grup açılınca çizilir.
+    const countIn = (group, selector) => {
+      const back = activeSideTab;
+      setSideTab(group);
+      const n = document.querySelectorAll(selector).length;
+      setSideTab(back);
+      return n;
+    };
+    return {
+      regions: document.querySelectorAll(".region-card").length,
+      research: document.querySelectorAll(".research-card").length,
+      diplomacy: document.querySelectorAll(".diplomacy-card").length,
+      laws: countIn("devlet", ".law-row"),
+      history: document.querySelectorAll(".history-row").length,
+      achievements: countIn("kayitlar", ".achievement-chip"),
+      advisor: document.querySelectorAll(".advisor-card").length,
+      events: document.querySelectorAll(".event-item").length,
+      money: document.querySelector("#money-value").textContent,
+    };
+  });
   add("Bölgeler render edildi", panels.regions === 3, `=${panels.regions}`);
   add(
     "Araştırma kartları render edildi",

@@ -1069,7 +1069,10 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   assert.match(game, /1 \+ state\.day \/ EVENT_SEVERITY_DAY_FACTOR/);
   assert.match(game, /function scaleEventEffect\(effect, severity\)/);
   assert.match(game, /function describeEffect\(effect\)/);
-  assert.match(game, /Math\.max\(1, Math\.round\(interval \/ growthFactor\)\)/);
+  assert.match(
+    game,
+    /Math\.max\(1, Math\.round\(\(interval \* slowdown\) \/ growthFactor\)\)/,
+  );
 });
 
 test("kayıt imzası: tur, bozulma, eski kayıt ve validate kuralları", () => {
