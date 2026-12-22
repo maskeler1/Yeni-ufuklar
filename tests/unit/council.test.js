@@ -159,3 +159,15 @@ test("bozuk kayıt temizlenir", () => {
   assert.equal(c.timed.length, 1);
   assert.deepEqual(c.lastIssue, { gida: 4 });
 });
+
+test("0.20.0: krizden sonra en uzun süredir gelmeyen konu seçilir", () => {
+  const sim = game();
+  sim.run(
+    "state.day = 100; state.money = 3500; state.science = 200; state.stability = 80; state.council.lastCardDay = -100; state.council.lastIssue = { enflasyon: 99, yatirim: 10 };",
+  );
+  const out = tick(sim);
+  const card = out.events.find((e) => e.kind === "card");
+  assert.ok(card);
+  assert.notEqual(card.issue, "yatirim");
+  assert.notEqual(card.issue, "enflasyon");
+});

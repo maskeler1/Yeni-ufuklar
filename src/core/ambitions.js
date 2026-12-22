@@ -28,11 +28,19 @@
   const GOALS_PER_YEAR = 3;
   const REWARD = { money: 1500, science: 40 };
   const ALL_DONE_STABILITY = 5;
+  // 0.20.0: ödül hazineyle büyür (en az REWARD): hazinenin %5'i ve bilimin
+  // %20'si. Eskiden yıl sonunda ödül hazinenin ~%1'iydi, hissedilmiyordu.
+  const REWARD_SHARE = { money: 0.05, science: 0.2 };
+  // 0.20.0: tutulan hedefin yerine yılda en çok 3 yeni hedef gelir.
+  const REFILLS_PER_YEAR = 3;
+  // 0.20.0: aynı anda en çok 2 mega proje.
+  const MEGA_SLOTS = 2;
 
   // ------------------------------------------------------------ MEGA PROJE
   const MEGA = [
     {
       id: "rail",
+      share: 0.2,
       icon: "🚄",
       cost: 4000,
       days: 60,
@@ -48,6 +56,7 @@
     },
     {
       id: "hospitals",
+      share: 0.3,
       icon: "🏥",
       cost: 6000,
       days: 75,
@@ -63,6 +72,7 @@
     },
     {
       id: "port",
+      share: 0.45,
       icon: "⚓",
       cost: 9000,
       days: 90,
@@ -78,6 +88,7 @@
     },
     {
       id: "olympics",
+      share: 0.65,
       icon: "🏅",
       cost: 14000,
       days: 120,
@@ -93,6 +104,7 @@
     },
     {
       id: "space",
+      share: 0.9,
       icon: "🚀",
       cost: 24000,
       days: 180,
@@ -111,6 +123,27 @@
 
   function megaById(id) {
     return MEGA.find((m) => m.id === id) ?? null;
+  }
+
+  // 0.20.0: mega projenin bedeli hazineyle ölçeklenir: en az taban bedel,
+  // ya da başlarken hazinenin projeye göre %20–90'ı. Bedel başlarken sabitlenir.
+  function costFor(state, m) {
+    if (!m) return 0;
+    const scaled = Math.round((num(state?.money) * num(m.share)) / 100) * 100;
+    return Math.max(m.cost, scaled);
+  }
+
+  function rewardFor(state) {
+    return {
+      money: Math.max(
+        REWARD.money,
+        Math.round((num(state?.money) * REWARD_SHARE.money) / 10) * 10,
+      ),
+      science: Math.max(
+        REWARD.science,
+        Math.round(num(state?.science) * REWARD_SHARE.science),
+      ),
+    };
   }
 
   // ------------------------------------------------------------ HEDEFLER
@@ -134,20 +167,23 @@
   // kind → {make(state) → hedef ya da null, check(state, goal) → bool}
   const KINDS = {
     invest: {
-      make: () => ({ kind: "invest", target: 10 }),
+      make: (state, a) => ({
+        kind: "invest",
+        target: num(a?.counts?.invest) + 10,
+      }),
       done: (state, g, a) => num(a.counts.invest) >= g.target,
       progress: (state, g, a) =>
         `${Math.min(g.target, num(a.counts.invest))}/${g.target}`,
     },
     research: {
-      make: (state) => {
+      make: (state, a) => {
         // Dal seçimi yüzünden ağacın hepsi açılamaz; 7 konudan sonra hedef yok.
         const all = Math.min(7, data.researchTopics?.length ?? 12);
         const done = Array.isArray(state.researched)
           ? state.researched.length
           : 0;
         if (done >= all - 1) return null;
-        return { kind: "research", target: 2 };
+        return { kind: "research", target: num(a?.counts?.research) + 2 };
       },
       done: (state, g, a) => num(a.counts.research) >= g.target,
       progress: (state, g, a) =>
@@ -183,9 +219,9 @@
       progress: (state, g) =>
         `%${Math.min(100, Math.floor((num(state.money) / Math.max(1, g.target)) * 100))}`,
     },
+    // 0.20.0: artık seçilmez (4. günde bitiyordu); eski kayıtlar için durur.
     ministers: {
-      make: (state) =>
-        emptyMinistries(state) > 0 ? { kind: "ministers", target: 0 } : null,
+      make: () => null,
       done: (state) => emptyMinistries(state) === 0,
       progress: (state) => {
         const total = data.ministers?.MINISTRIES?.length ?? 0;
@@ -203,8 +239,9 @@
     },
     mega: {
       make: (state, a) =>
-        a.megaDone.length < MEGA.length && num(state.day) > YEAR
-          ? { kind: "mega", target: 1 }
+        a.megaDone.length + activeMegas(a).length < MEGA.length &&
+        num(state.day) > YEAR
+          ? { kind: "mega", target: num(a.counts.mega) + 1 }
           : null,
       done: (state, g, a) => num(a.counts.mega) >= g.target,
       progress: (state, g, a) =>
@@ -225,9 +262,28 @@
       year: 0,
       goals: [],
       counts: { invest: 0, research: 0, mega: 0 },
-      mega: null,
+      megas: [],
       megaDone: [],
       completedGoals: 0,
+      doneThisYear: 0,
+      refills: 0,
+    };
+  }
+
+  function activeMegas(a) {
+    return Array.isArray(a?.megas) ? a.megas : [];
+  }
+
+  function normMega(raw, done) {
+    if (!isRecord(raw)) return null;
+    const m = megaById(raw.id);
+    if (!m || done.includes(raw.id)) return null;
+    return {
+      id: raw.id,
+      cost: Math.max(m.cost, num(raw.cost, m.cost)),
+      paid: Math.max(0, num(raw.paid)),
+      daysDone: Math.max(0, Math.floor(num(raw.daysDone))),
+      stalled: raw.stalled === true,
     };
   }
 
@@ -253,18 +309,20 @@
         out.counts[k] = Math.max(0, Math.floor(num(a.counts[k])));
     if (Array.isArray(a.megaDone))
       out.megaDone = [...new Set(a.megaDone.filter((id) => megaById(id)))];
-    if (
-      isRecord(a.mega) &&
-      megaById(a.mega.id) &&
-      !out.megaDone.includes(a.mega.id)
-    )
-      out.mega = {
-        id: a.mega.id,
-        paid: Math.max(0, num(a.mega.paid)),
-        daysDone: Math.max(0, Math.floor(num(a.mega.daysDone))),
-        stalled: a.mega.stalled === true,
-      };
+    // 0.19.0 kayıtları tek "mega" alanı tutuyordu.
+    const rawMegas = Array.isArray(a.megas) ? a.megas : a.mega ? [a.mega] : [];
+    for (const raw of rawMegas) {
+      const m = normMega(raw, out.megaDone);
+      if (
+        m &&
+        !out.megas.some((x) => x.id === m.id) &&
+        out.megas.length < MEGA_SLOTS
+      )
+        out.megas.push(m);
+    }
     out.completedGoals = Math.max(0, Math.floor(num(a.completedGoals)));
+    out.doneThisYear = Math.max(0, Math.floor(num(a.doneThisYear)));
+    out.refills = Math.max(0, Math.floor(num(a.refills)));
     if (!isRecord(state.multipliers))
       state.multipliers = { money: 1, food: 1, science: 1 };
     state.ambitions = out;
@@ -273,7 +331,8 @@
 
   function ensure(state) {
     if (!isRecord(state)) return null;
-    if (!isRecord(state.ambitions)) normalizeState(state);
+    if (!isRecord(state.ambitions) || !Array.isArray(state.ambitions.megas))
+      normalizeState(state);
     return state.ambitions;
   }
 
@@ -325,28 +384,40 @@
     const a = ensure(state);
     const m = megaById(id);
     if (!a || !m) return { ok: false, reason: "unknown" };
-    if (a.mega) return { ok: false, reason: "busy" };
     if (a.megaDone.includes(id)) return { ok: false, reason: "done" };
-    const daily = Math.ceil(m.cost / m.days);
+    if (a.megas.some((x) => x.id === id))
+      return { ok: false, reason: "active" };
+    if (a.megas.length >= MEGA_SLOTS) return { ok: false, reason: "busy" };
+    const cost = costFor(state, m);
+    const daily = Math.ceil(cost / m.days);
     if (num(state.money) < daily) return { ok: false, reason: "money" };
-    a.mega = { id, paid: 0, daysDone: 0, stalled: false };
-    return { ok: true, daily };
+    a.megas.push({ id, cost, paid: 0, daysDone: 0, stalled: false });
+    return { ok: true, daily, cost };
   }
 
-  function megaStatus(state) {
-    const a = ensure(state);
-    if (!a?.mega) return null;
-    const m = megaById(a.mega.id);
+  function statusOf(entry) {
+    const m = megaById(entry.id);
     return {
       id: m.id,
       icon: m.icon,
       name: m.name,
-      daysDone: a.mega.daysDone,
+      daysDone: entry.daysDone,
       days: m.days,
-      percent: Math.floor((a.mega.daysDone / m.days) * 100),
-      daily: Math.ceil(m.cost / m.days),
-      stalled: a.mega.stalled,
+      percent: Math.floor((entry.daysDone / m.days) * 100),
+      daily: Math.ceil(entry.cost / m.days),
+      cost: entry.cost,
+      stalled: entry.stalled,
     };
+  }
+
+  // İlk aktif proje (geri uyum) ve hepsi.
+  function megaStatus(state) {
+    const a = ensure(state);
+    return a?.megas?.length ? statusOf(a.megas[0]) : null;
+  }
+  function megaStatuses(state) {
+    const a = ensure(state);
+    return a ? a.megas.map(statusOf) : [];
   }
 
   // Yıl değiştiyse yeni hedefleri kur (oyun başında da çağrılır).
@@ -358,6 +429,8 @@
     if (out && a.year > 0) out.expired = a.goals.filter((g) => !g.done);
     a.year = year;
     a.counts = { invest: 0, research: 0, mega: 0 };
+    a.doneThisYear = 0;
+    a.refills = 0;
     a.goals = pickGoals(state, a, year);
     return year;
   }
@@ -374,43 +447,60 @@
     };
     if (!a) return out;
     out.newYear = ensureYear(state, out);
-    // Mega proje: günlük taksit.
-    if (a.mega) {
-      const m = megaById(a.mega.id);
-      const daily = Math.ceil(m.cost / m.days);
+    // Mega projeler: günlük taksit.
+    out.megasDone = [];
+    for (const entry of [...a.megas]) {
+      const m = megaById(entry.id);
+      const daily = Math.ceil(entry.cost / m.days);
       if (num(state.money) >= daily) {
         state.money -= daily;
         data.centralBank?.record?.(state, "yatirim", -daily);
-        a.mega.paid += daily;
-        a.mega.daysDone += 1;
-        a.mega.stalled = false;
+        entry.paid += daily;
+        entry.daysDone += 1;
+        entry.stalled = false;
       } else {
-        a.mega.stalled = true;
+        entry.stalled = true;
       }
-      if (a.mega.daysDone >= m.days) {
+      if (entry.daysDone >= m.days) {
         m.apply(state);
         a.megaDone.push(m.id);
         a.counts.mega += 1;
         out.megaDone = m;
-        a.mega = null;
+        out.megasDone.push(m);
+        a.megas = a.megas.filter((x) => x.id !== m.id);
       }
     }
     // Hedef kontrolü.
     for (const g of a.goals) {
       if (g.done) continue;
       if (KINDS[g.kind].done(state, g, a)) {
+        const reward = rewardFor(state);
         g.done = true;
+        g.reward = reward;
         a.completedGoals += 1;
-        state.money = num(state.money) + REWARD.money;
-        state.science = num(state.science) + REWARD.science;
+        a.doneThisYear += 1;
+        state.money = num(state.money) + reward.money;
+        state.science = num(state.science) + reward.science;
         out.goalsDone.push(g);
       }
     }
-    if (
+    const allDoneNow =
       out.goalsDone.length &&
-      a.goals.length === GOALS_PER_YEAR &&
-      a.goals.every((g) => g.done)
-    ) {
+      a.doneThisYear - out.goalsDone.length < GOALS_PER_YEAR &&
+      a.doneThisYear >= GOALS_PER_YEAR;
+    // Tutulan hedefin yerine yeni hedef (yılda en çok REFILLS_PER_YEAR).
+    out.refilled = [];
+    if (out.goalsDone.length) {
+      a.goals.forEach((g, i) => {
+        if (!g.done || a.refills >= REFILLS_PER_YEAR) return;
+        const next = refillGoal(state, a);
+        if (!next) return;
+        a.goals[i] = next;
+        a.refills += 1;
+        out.refilled.push(next);
+      });
+    }
+    if (allDoneNow) {
       state.stability = Math.min(
         100,
         num(state.stability) + ALL_DONE_STABILITY,
@@ -418,6 +508,21 @@
       out.allDone = true;
     }
     return out;
+  }
+
+  // Yeni hedef: listede olmayan, hemen tutulmayan bir tür.
+  function refillGoal(state, a) {
+    const start = (num(state.day) + a.refills * 3) % KIND_ORDER.length;
+    for (let i = 0; i < KIND_ORDER.length; i += 1) {
+      const kind = KIND_ORDER[(start + i) % KIND_ORDER.length];
+      if (a.goals.some((g) => g.kind === kind && !g.done)) continue;
+      const g = KINDS[kind].make(state, a);
+      if (!g) continue;
+      const goal = { ...g, done: false };
+      if (KINDS[kind].done(state, goal, a)) continue;
+      return goal;
+    }
+    return null;
   }
 
   function goalProgress(state, g) {
@@ -429,8 +534,15 @@
     MEGA,
     KINDS,
     REWARD,
+    REWARD_SHARE,
+    REFILLS_PER_YEAR,
+    MEGA_SLOTS,
     GOALS_PER_YEAR,
     megaById,
+    costFor,
+    rewardFor,
+    activeMegas,
+    megaStatuses,
     normalizeState,
     ensure,
     yearOf,

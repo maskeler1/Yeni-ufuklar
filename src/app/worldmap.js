@@ -489,6 +489,18 @@
     }
   }
 
+  // Oyuncunun hazine akışı: son 30 günün günlük ortalaması, ABD doları.
+  function homeDailyFlow() {
+    const sum = data.centralBank?.summary?.(state);
+    const days = Math.max(1, Number(sum?.monthly?.days) || 0);
+    const unit = data.currency?.UNIT_USD ?? 500000;
+    if (!sum?.monthly) return null;
+    return {
+      income: (Number(sum.monthly.totalIncome) / days) * unit,
+      expense: (Number(sum.monthly.totalExpense) / days) * unit,
+    };
+  }
+
   function renderDossier(country) {
     if (!els.card || !country) return;
     const m = country.military;
@@ -547,12 +559,19 @@
       money((live ? live.gdp : country.gdp) / Math.max(1, country.population)),
       Boolean(live),
     );
+    // 0.20.0: kendi ülkende enflasyon üst çubuktakiyle aynı kaynaktan.
+    const homeInflation = isHome
+      ? Number(data.currency?.inflationOf?.(state))
+      : NaN;
+    const inflationValue = Number.isFinite(homeInflation)
+      ? homeInflation
+      : live
+        ? live.inflation
+        : country.inflation;
     setStat(
       "map-stat-inflation",
-      Number.isFinite(live ? live.inflation : country.inflation)
-        ? `%${pct1(live ? live.inflation : country.inflation)}`
-        : "\u2014",
-      Boolean(live),
+      Number.isFinite(inflationValue) ? `%${pct1(inflationValue)}` : "\u2014",
+      Boolean(live) || Number.isFinite(homeInflation),
     );
     setStat(
       "map-stat-unemp",
@@ -594,7 +613,16 @@
         : money(m.defenseBudget),
       Boolean(milLive),
     );
-    setStat("map-stat-tech", `${m.techLevel}/10`);
+    // 0.20.0: kendi ülkende oyunun teknoloji seviyesi (Devlet sekmesiyle aynı).
+    setStat(
+      "map-stat-tech",
+      isHome && Number.isFinite(Number(state.tech))
+        ? t("world.techHome")
+            .replace("{n}", String(Math.round(Number(state.tech))))
+            .replace("{s}", String(m.techLevel))
+        : `${m.techLevel}/10`,
+      isHome,
+    );
     setStat("map-stat-relations", relationText(country.id));
     // Madde7 — etkileşimsiz ülke: temel bilgi görünür, not düşülür.
     const note = document.getElementById("map-card-note");
@@ -620,9 +648,14 @@
       setStat("map-stat-exports", money(live.exports), true);
       setStat("map-stat-imports", money(live.imports), true);
       setStat("map-stat-tradebal", money(live.tradeBalance), true);
+      // 0.20.0: kendi ülkende günlük gelir/gider hazinenin gerçek akışıdır
+      // (merkez bankası defteri, son 30 günün ortalaması); üst çubukla uyuşur.
+      const flow = isHome ? homeDailyFlow() : null;
       setStat(
         "map-stat-daily",
-        `${money(live.dailyIncome)} / ${money(live.dailyExpense)}`,
+        flow
+          ? `${money(flow.income)} / ${money(flow.expense)}`
+          : `${money(live.dailyIncome)} / ${money(live.dailyExpense)}`,
         true,
       );
     } else {

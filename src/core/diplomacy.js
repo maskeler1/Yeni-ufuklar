@@ -315,7 +315,9 @@
     const DRIFT = {
       war: -0.3,
       hostile: -0.12,
-      tense: -0.04,
+      // 0.20.0: gergin ilişki kendiliğinden kötüleşmez. Eskiden hiçbir şey
+      // yapmayan oyuncunun komşuları yıl içinde sessizce "Düşman"a dönüyordu.
+      tense: 0,
       neutral: 0,
       friendly: 0.05,
       ally: 0.12,
@@ -340,6 +342,33 @@
         });
     }
     return changes;
+  }
+
+  // ---- Seviye değişimi bildirimi (0.20.0) ---------------------------------
+  // Her ilişki son bildirilen seviyesini (notedLevel) tutar. Seviye
+  // değişince bir kez döner; arayüz kötüleşmeyi bildirim ve kronikle
+  // duyurur. İlk görüşte (eski kayıt, yeni oyun) sessizce kaydedilir.
+  function levelChanges(state) {
+    if (!state || !Array.isArray(state.diplomacy)) return [];
+    const out = [];
+    for (const rel of state.diplomacy) {
+      if (!isRecord(rel)) continue;
+      const lvl = levelOf(state, rel.countryId);
+      const before = rel.notedLevel;
+      rel.notedLevel = lvl.id;
+      if (typeof before !== "string" || before === lvl.id) continue;
+      const fromIdx = LEVELS.findIndex((l) => l.id === before);
+      if (fromIdx < 0) continue;
+      const toIdx = LEVELS.indexOf(lvl);
+      out.push({
+        countryId: rel.countryId,
+        from: before,
+        to: lvl.id,
+        worse: toIdx < fromIdx,
+        relation: Math.round(rel.relation),
+      });
+    }
+    return out;
   }
 
   // ---- Kayıt uyumu --------------------------------------------------------
@@ -367,6 +396,7 @@
     AID_TYPES,
     AID_TIERS,
     levelOf,
+    levelChanges,
     levelIndex,
     levelLabel,
     relationOf,

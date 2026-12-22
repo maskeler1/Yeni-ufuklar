@@ -13,13 +13,41 @@ const A = "globalThis.YeniUfuklarData.ambitions";
 const root = path.join(__dirname, "../..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-test("oyun başında 3 ulusal hedef seçilir; bakanlıklar boşsa ilki bakan atamaktır", () => {
+test("oyun başında 3 ulusal hedef seçilir; bakan atama artık hedef değil (0.20.0)", () => {
   const { sim } = createSimulation({ days: 1 });
   const a = json(sim, "state.ambitions");
   assert.equal(a.year, 1);
   assert.equal(a.goals.length, 3);
-  assert.equal(a.goals[0].kind, "ministers");
+  assert.ok(a.goals.every((g) => g.kind !== "ministers"));
   assert.equal(new Set(a.goals.map((g) => g.kind)).size, 3);
+});
+
+test("tutulan hedefin yerine yeni hedef gelir, yılda en çok 3 kez (0.20.0)", () => {
+  const { sim } = createSimulation({ days: 1 });
+  sim.run(
+    `state.ambitions.goals = [{ kind: "invest", target: 1, done: false }, { kind: "inflation", target: 1, done: false }, { kind: "treasury", target: 1e12, done: false }]; state.ambitions.counts = { invest: 0, research: 0, mega: 0 };`,
+  );
+  sim.run(`${A}.note(state, "invest");`);
+  const res = json(sim, `${A}.tickDaily(state)`);
+  assert.equal(res.goalsDone.length, 1);
+  assert.equal(res.refilled.length, 1);
+  const a = json(sim, "state.ambitions");
+  assert.equal(a.goals.length, 3);
+  assert.ok(a.goals.every((g) => !g.done));
+  assert.equal(a.refills, 1);
+  assert.equal(a.doneThisYear, 1);
+});
+
+test("hedef ödülü hazineyle büyür (en az taban ödül)", () => {
+  const { sim } = createSimulation({ days: 1 });
+  sim.run("state.money = 100000; state.science = 500;");
+  const big = json(sim, `${A}.rewardFor(state)`);
+  assert.equal(big.money, 5000);
+  assert.equal(big.science, 100);
+  sim.run("state.money = 10; state.science = 1;");
+  const small = json(sim, `${A}.rewardFor(state)`);
+  assert.equal(small.money, 1500);
+  assert.equal(small.science, 40);
 });
 
 test("hedef seçimi zar kullanmaz (aynı yıl ve ülke → aynı hedefler)", () => {
@@ -67,11 +95,17 @@ test("yıl dönünce sayaçlar sıfırlanır, tutulmayan hedefler düşer", () =
 
 test("mega proje her gün taksit öder, hazine yetmezse durur, bitince etkisini verir", () => {
   const { sim } = createSimulation({ days: 1 });
-  sim.run(`state.money = 100000; state.multipliers.money = 1;`);
+  sim.run(`state.money = 10000; state.multipliers.money = 1;`);
   const start = json(sim, `${A}.startMega(state, "rail")`);
   assert.equal(start.ok, true);
   assert.equal(start.daily, Math.ceil(4000 / 60));
-  assert.equal(json(sim, `${A}.startMega(state, "port")`).reason, "busy");
+  assert.equal(json(sim, `${A}.startMega(state, "rail")`).reason, "active");
+  // 0.20.0: ikinci proje aynı anda yürür, üçüncüsü bekler.
+  assert.equal(json(sim, `${A}.startMega(state, "port")`).ok, true);
+  assert.equal(json(sim, `${A}.startMega(state, "space")`).reason, "busy");
+  sim.run(
+    `state.ambitions.megas = state.ambitions.megas.filter((m) => m.id === "rail");`,
+  );
   sim.run(`state.money = 10; ${A}.tickDaily(state);`);
   assert.equal(json(sim, `${A}.megaStatus(state)`).stalled, true);
   assert.equal(json(sim, `${A}.megaStatus(state)`).daysDone, 0);
@@ -79,10 +113,33 @@ test("mega proje her gün taksit öder, hazine yetmezse durur, bitince etkisini 
     `state.money = 100000; for (let i = 0; i < 60; i += 1) ${A}.tickDaily(state);`,
   );
   const a = json(sim, "state.ambitions");
-  assert.equal(a.mega, null);
+  assert.deepEqual(a.megas, []);
   assert.deepEqual(a.megaDone, ["rail"]);
   assert.equal(json(sim, "state.multipliers.money"), 1.08);
   assert.equal(json(sim, `${A}.startMega(state, "rail")`).reason, "done");
+});
+
+test("mega proje bedeli hazineyle ölçeklenir ve başlarken sabitlenir (0.20.0)", () => {
+  const { sim } = createSimulation({ days: 1 });
+  sim.run("state.money = 100000;");
+  const start = json(sim, `${A}.startMega(state, "space")`);
+  assert.equal(start.cost, 90000);
+  sim.run("state.money = 1000000;");
+  assert.equal(json(sim, "state.ambitions.megas[0].cost"), 90000);
+  sim.run("state.money = 100;");
+  assert.equal(json(sim, `${A}.costFor(state, ${A}.megaById("rail"))`), 4000);
+});
+
+test("0.19.0 kaydındaki tek mega alanı yeni listeye taşınır", () => {
+  const { sim } = createSimulation({ days: 1 });
+  sim.run(
+    `state.ambitions = { year: 1, goals: [], mega: { id: "port", paid: 300, daysDone: 3 }, megaDone: [] }; ${A}.normalizeState(state);`,
+  );
+  const a = json(sim, "state.ambitions");
+  assert.equal(a.megas.length, 1);
+  assert.equal(a.megas[0].id, "port");
+  assert.equal(a.megas[0].cost, 9000);
+  assert.equal(a.megas[0].daysDone, 3);
 });
 
 test("bozuk kayıt temizlenir", () => {
@@ -93,7 +150,7 @@ test("bozuk kayıt temizlenir", () => {
   const a = json(sim, "state.ambitions");
   assert.equal(a.year, 0);
   assert.equal(a.goals.length, 1);
-  assert.equal(a.mega, null);
+  assert.deepEqual(a.megas, []);
   assert.deepEqual(a.megaDone, ["rail"]);
 });
 
