@@ -175,6 +175,10 @@
     const c = Array.isArray(list)
       ? list.find((x) => x?.id === countryId)
       : list?.[countryId];
+    // 0.24.0 — dünya verisindeki başkent adları İngilizce (Copenhagen,
+    // Warsaw…); Türkçe oyunda yabancı afet "başkent çevresi" diye yazılır,
+    // ülke adı zaten raporda Türkçe durur.
+    if (langOf(state) !== "en") return "Başkent çevresi";
     return c?.capital ?? c?.name ?? countryId;
   }
 

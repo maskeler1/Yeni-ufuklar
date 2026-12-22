@@ -295,7 +295,8 @@ const { openGame, report } = require("./harness");
     progression.severity.day300 > progression.severity.day1 &&
       progression.severity.scaled.money === -200 &&
       progression.severity.scaled.stability === -8 &&
-      progression.severity.described.includes("100 hazine harca"),
+      // 0.24.0 — para ülkenin parasıyla yazılır ("€… harca"), "hazine" birimi yok.
+      /^€.+ harca, 4 istikrar kaybet\.$/.test(progression.severity.described),
     JSON.stringify(progression.severity),
   );
 

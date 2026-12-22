@@ -6,6 +6,40 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.24.0 — Oyuncu gözüyle 0.22.0 düzeltmeleri ve sadeleştirme:**
+  - Haber akışı (ve mevsim kartı) yalnız Harita sekmesinde görünür; öteki
+    sekmelerde orta alan tüm genişliği alır.
+  - Kartlardaki uzun sabit açıklamalar "Nasıl çalışır?" düğmesinin arkasına
+    alındı; diplomasi düğmeleri tek tip, yalnız düşmanca işlemler kırmızı;
+    kartlar arasına ve içine nefes payı eklendi.
+  - Para her yerde ülkenin parasıyla yazılır: olay seçenekleri ("₺615 milyon
+    harca"), hazine uyarısı, dönüm noktası ödülleri, araştırmada eksik hazine,
+    asker alımı, pakt/ittifak/seferberlik bedelleri, rakip ticaret haberi.
+    Başarımlar dolar karşılığını, ordu kartı asker başına aylık maaşı ($)
+    yazar.
+  - Araştırma sayacı "ARAŞTIRMA 7/12 · TEKNOLOJİ SEVİYESİ 346" diye yazar;
+    eskiden "SEVİYE 7/12" deyip Devlet'teki teknoloji seviyesiyle karışıyordu.
+  - Geç oyun: açılabilecek araştırmalar bitince üç sınırsız seviyeli sürekli
+    araştırma açılır (gelir %3, gıda %4, bilim %4 / seviye). Dört yeni mega
+    proje: Baraj ve sulama ağı, Ulusal enerji şebekesi, Savunma sanayii üssü,
+    Yapay zekâ merkezi.
+  - Mega projenin taksiti günlük net gelirden büyükse Başlat önce uyarır,
+    ikinci basışta başlatır.
+  - 180. günden sonra 70–130 günde bir diplomatik olay (sınır gerginliği,
+    ticaret anlaşmazlığı, casusluk skandalı) iyi ilişkideki bir ülkeyle
+    ilişkiyi düşürür; diplomasi ikinci yılda da iş ister.
+  - Oyunda olmayan ülkelerdeki afetler kırmızı bildirim vermez (yalnız haber);
+    yabancı afetin yeri "Başkent çevresi" diye Türkçe yazılır. Diplomasi'deki
+    afet kartı bakanlık listesindeki adları kullanır ve yabancı afette bakanlık
+    satırı göstermez.
+  - Teşvik önerileri sırayla döner (eskiden hep "Doğum yardımı" geliyordu).
+  - Öğreticinin diplomasi adımı Büyükelçi ve Normalizasyon ile de geçer.
+  - Din görevlisinin adı dinine uyar (eski kayıtlardaki adlar yüklemede
+    düzeltilir).
+  - Bitmiş ya da dalı kilitli araştırma kartında "N bilim eksik" yazmaz.
+  - Kabine kartları 20–30 günde bir, en uzun süredir gelmeyen üç konudan biri
+    olarak gelir; tutulan ulusal hedefin yerine aynı tür gelmez.
+
 - **0.23.0 — Mod seçimi kaldırıldı:** yeni oyun ekranındaki "Mod" kutusu,
   Sandbox ve Hayatta kalma modları kaldırıldı; oyun her zaman Sonsuz modda
   başlar (iflas, çöküş ya da ayaklanmada biter, rekorlar ekranı açılır).

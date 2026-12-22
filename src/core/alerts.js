@@ -62,7 +62,12 @@
       {
         type: "hazine",
         hit: state.money < 100,
-        param: Math.max(0, Math.round(state.money)),
+        // 0.24.0 — tutar ülkenin parasıyla ("₺412 milyon"), birim değil.
+        param:
+          data.currency?.format?.(
+            state,
+            Math.max(0, Number(state.money) || 0),
+          ) ?? Math.max(0, Math.round(state.money)),
       },
       {
         type: "istikrar",

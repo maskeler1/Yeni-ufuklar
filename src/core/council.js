@@ -477,23 +477,27 @@
       }
       return;
     }
-    if (day < CFG.firstDay || day - c.lastCardDay < CFG.gap) return;
+    // 0.24.0 — kartlar arası 20–30 gün (eskiden tam 25; konu da sabit sırayla
+    // geliyordu, oyuncu bir sonrakini tahmin edebiliyordu).
+    const gap = CFG.gap + ((Math.abs(num(c.lastCardDay)) * 13) % 11) - 5;
+    if (day < CFG.firstDay || day - c.lastCardDay < gap) return;
     const ready = ISSUES.filter(
       (issue) =>
         day - num(c.lastIssue[issue.id], -999) >= CFG.issueCooldown &&
         issue.when(state),
     );
     const crisis = ready.find((issue) => CRISES.includes(issue.id));
+    // Kriz yoksa en uzun süredir gelmeyen üç konudan biri seçilir.
+    const oldest = [...ready]
+      .sort(
+        (a, b) => num(c.lastIssue[a.id], -999) - num(c.lastIssue[b.id], -999),
+      )
+      .slice(0, 3);
     const pick =
       crisis ??
-      ready.reduce(
-        (best, issue) =>
-          !best ||
-          num(c.lastIssue[issue.id], -999) < num(c.lastIssue[best.id], -999)
-            ? issue
-            : best,
-        null,
-      );
+      (oldest.length
+        ? oldest[(day * 7 + c.history.length) % oldest.length]
+        : null);
     for (const issue of pick ? [pick] : []) {
       c.card = { issue: issue.id, day, until: day + CFG.waits };
       c.lastCardDay = day;

@@ -399,6 +399,54 @@
     return out;
   }
 
+  // ---- Diplomatik olaylar (0.24.0) -----------------------------------------
+  // İlk yılın ortasından sonra 70–130 günde bir, iyi ilişkideki bir ülkeyle
+  // sorun çıkar: ilişki düşer, sınır gerginliğinde istikrar da azalır.
+  // Eskiden 200. günden sonra beş ülke de 80'de kalıyor, diplomasi
+  // ve ordu ikinci yılda hiçbir şey istemiyordu.
+  const INCIDENT_START = 180;
+  const INCIDENTS = [
+    { kind: "border", drop: 20, stability: -3 },
+    { kind: "trade", drop: 15, stability: 0 },
+    { kind: "spy", drop: 12, stability: -1 },
+  ];
+
+  function incidentTick(state, rng = Math.random) {
+    if (!isRecord(state) || state.ended || !Array.isArray(state.diplomacy))
+      return null;
+    const day = Number.isFinite(state.day) ? state.day : 0;
+    if (!isRecord(state.dipIncidents)) state.dipIncidents = {};
+    const meta = state.dipIncidents;
+    if (!Number.isFinite(meta.nextDay))
+      meta.nextDay =
+        Math.max(INCIDENT_START, day) + 30 + Math.floor(rng() * 60);
+    if (day < meta.nextDay) return null;
+    meta.nextDay = day + 70 + Math.floor(rng() * 60);
+    const pool = state.diplomacy.filter(
+      (rel) =>
+        isRecord(rel) && rel.relation >= 55 && !atWar(state, rel.countryId),
+    );
+    if (!pool.length) return null;
+    const rel = pool[Math.floor(rng() * pool.length)];
+    const pick = INCIDENTS[Math.floor(rng() * INCIDENTS.length)];
+    // İttifak darbeyi yumuşatır ama yok etmez.
+    const drop = Math.round(pick.drop * (rel.alliance ? 0.7 : 1));
+    const before = rel.relation;
+    rel.relation = clamp(before - drop, 0, 100);
+    // Büyükelçiliğin ısısı söner; ilişkiyi yeniden kurmak emek ister.
+    rel.embassyDay = -1e6;
+    if (pick.stability && Number.isFinite(state.stability))
+      state.stability = clamp(state.stability + pick.stability, 0, 100);
+    meta.count = (Number(meta.count) || 0) + 1;
+    meta.last = { day, countryId: rel.countryId, kind: pick.kind };
+    return {
+      countryId: rel.countryId,
+      kind: pick.kind,
+      drop: Math.round(before - rel.relation),
+      stability: pick.stability,
+    };
+  }
+
   // ---- Kayıt uyumu --------------------------------------------------------
   function normalizeState(state) {
     if (!isRecord(state)) return state;
@@ -438,6 +486,8 @@
     ambassadorGain,
     normalize,
     driftDaily,
+    incidentTick,
+    INCIDENTS,
     normalizeState,
   };
 })(globalThis);

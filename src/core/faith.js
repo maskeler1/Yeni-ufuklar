@@ -37,18 +37,29 @@
     brezilya: "Latin Amerika kültürü",
   };
 
-  const CLERIC_NAMES = [
-    "Molla Kerim",
-    "Peder Andreas",
-    "Rabbi Eliyahu",
-    "Pandit Raghav",
-    "Keşiş Tenzin",
-    "İmam Yusuf",
-    "Vaiz Helena",
-    "Haham Miriam",
-    "Hoca Selim",
-    "Peder Marko",
-  ];
+  // 0.24.0 — görevli adı dinine uyar (eskiden ad ve din ayrı ayrı rastgele
+  // seçiliyordu: "Rabbi Eliyahu · Hristiyan", "Peder Andreas · İslam").
+  const CLERICS_BY_RELIGION = {
+    İslam: ["İmam Yusuf", "Hoca Selim", "Molla Kerim", "Hafız Ömer"],
+    Hristiyan: ["Peder Andreas", "Peder Marko", "Vaiz Helena", "Rahip Thomas"],
+    Yahudi: ["Rabbi Eliyahu", "Haham Miriam", "Rabbi David"],
+    Hindu: ["Pandit Raghav", "Swami Anand", "Pandit Meera"],
+    Budizm: ["Keşiş Tenzin", "Keşiş Ananda", "Rahibe Sumi"],
+    Diğer: ["Bilge Arin", "Danışman Lea", "Bilge Taro"],
+  };
+  function namesFor(religion) {
+    return CLERICS_BY_RELIGION[religion] ?? CLERICS_BY_RELIGION.Diğer;
+  }
+
+  function nameFor(religion, used, rng) {
+    const list = namesFor(religion);
+    const start = Math.floor(rng() * list.length);
+    for (let i = 0; i < list.length; i += 1) {
+      const name = list[(start + i) % list.length];
+      if (!used.has(name)) return name;
+    }
+    return null;
+  }
 
   const RELIGIONS = [
     "İslam",
@@ -121,11 +132,10 @@
     const pool = [];
     const used = new Set();
 
-    // Çoğunluk dininden2 görevli (yerel kökenli).
+    // Çoğunluk dininden 2 görevli (yerel kökenli).
     for (let i = 0; i < 2 && pool.length < POOL_SIZE; i++) {
-      const idx = Math.floor(rng() * CLERIC_NAMES.length);
-      const name = CLERIC_NAMES[(idx + i * 3) % CLERIC_NAMES.length];
-      if (used.has(name)) continue;
+      const name = nameFor(dominant, used, rng);
+      if (!name) continue;
       used.add(name);
       pool.push({
         id: `cleric-${pool.length + 1}`,
@@ -139,14 +149,8 @@
     const others = RELIGIONS.filter((r) => r !== dominant);
     for (const religion of others) {
       if (pool.length >= POOL_SIZE) break;
-      // Aynı isim iki kez seçilmesin.
-      let name = CLERIC_NAMES[Math.floor(rng() * CLERIC_NAMES.length)];
-      let guard = 0;
-      while (used.has(name) && guard < CLERIC_NAMES.length) {
-        name = CLERIC_NAMES[Math.floor(rng() * CLERIC_NAMES.length)];
-        guard += 1;
-      }
-      if (used.has(name)) continue;
+      const name = nameFor(religion, used, rng);
+      if (!name) continue;
       used.add(name);
       pool.push({
         id: `cleric-${pool.length + 1}`,
@@ -348,6 +352,25 @@
           Number.isFinite(e.skill),
       )
       .slice(0, POOL_SIZE);
+    // 0.24.0 — eski kayıttaki dinine uymayan adlar düzeltilir (id ve beceri
+    // aynı kalır; yalnız ad değişir).
+    const usedNames = new Set(
+      f.pool
+        .filter((e) => namesFor(e.religion).includes(e.name))
+        .map((e) => e.name),
+    );
+    let fixSeed = 7;
+    const fixRng = () => {
+      fixSeed = (fixSeed * 1664525 + 1013904223) >>> 0;
+      return fixSeed / 4294967296;
+    };
+    for (const e of f.pool) {
+      if (namesFor(e.religion).includes(e.name)) continue;
+      const name = nameFor(e.religion, usedNames, fixRng);
+      if (!name) continue;
+      usedNames.add(name);
+      e.name = name;
+    }
     if (!f.pool.length) {
       let seed = 20260712;
       const rng = () => {
@@ -378,6 +401,7 @@
     COOLDOWN_DAYS,
     MIN_SUITABILITY,
     RELIGIONS,
+    CLERICS_BY_RELIGION,
     CULTURE_BY_COUNTRY,
     religionOf,
     profile,

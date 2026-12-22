@@ -119,6 +119,74 @@
         state.power = num(state.power) + 2;
       },
     },
+    // 0.24.0 — geç oyun: ilk beş proje 2. yılda bitiyordu; dört büyük
+    // proje daha 3. ve 4. yıla iş bırakır.
+    {
+      id: "dams",
+      share: 0.6,
+      icon: "💧",
+      cost: 18000,
+      days: 120,
+      name: { tr: "Baraj ve sulama ağı", en: "Dam and irrigation network" },
+      effect: {
+        tr: "gıda kalıcı +%15, istikrar +4",
+        en: "food +15% for good, stability +4",
+      },
+      apply(state) {
+        state.multipliers.food *= 1.15;
+        state.stability = Math.min(100, num(state.stability) + 4);
+      },
+    },
+    {
+      id: "grid",
+      share: 0.7,
+      icon: "⚡",
+      cost: 22000,
+      days: 150,
+      name: { tr: "Ulusal enerji şebekesi", en: "National power grid" },
+      effect: {
+        tr: "gelir kalıcı +%7, bilim kalıcı +%5",
+        en: "income +7%, science +5% for good",
+      },
+      apply(state) {
+        state.multipliers.money *= 1.07;
+        state.multipliers.science *= 1.05;
+      },
+    },
+    {
+      id: "defense-base",
+      share: 0.75,
+      icon: "🛡",
+      cost: 26000,
+      days: 160,
+      name: { tr: "Savunma sanayii üssü", en: "Defence industry hub" },
+      effect: {
+        tr: "askerî güç +4, gelir kalıcı +%3, istikrar +3",
+        en: "military +4, income +3% for good, stability +3",
+      },
+      apply(state) {
+        state.power = num(state.power) + 4;
+        state.multipliers.money *= 1.03;
+        state.stability = Math.min(100, num(state.stability) + 3);
+      },
+    },
+    {
+      id: "ai-center",
+      share: 1,
+      icon: "🧠",
+      cost: 36000,
+      days: 210,
+      name: { tr: "Yapay zekâ merkezi", en: "National AI centre" },
+      effect: {
+        tr: "bilim kalıcı +%20, gelir kalıcı +%5, teknoloji +8",
+        en: "science +20%, income +5% for good, tech +8",
+      },
+      apply(state) {
+        state.multipliers.science *= 1.2;
+        state.multipliers.money *= 1.05;
+        state.tech = num(state.tech) + 8;
+      },
+    },
   ];
 
   function megaById(id) {
@@ -556,9 +624,11 @@
     if (out.goalsDone.length) {
       a.goals.forEach((g, i) => {
         if (!g.done || a.refills >= REFILLS_PER_YEAR) return;
-        const next = refillGoal(state, a);
-        if (!next) return;
+        // 0.24.0 — tutulan tür önce kullanılmış sayılır ve yerine aynı tür
+        // hiç gelmez (ABD'de "Müttefik" hedefi 121. ve 138. günde iki kez).
         a.usedKinds = [...new Set([...(a.usedKinds ?? []), g.kind])];
+        const next = refillGoal(state, a, g.kind);
+        if (!next) return;
         a.goals[i] = next;
         a.refills += 1;
         out.refilled.push(next);
@@ -576,11 +646,12 @@
 
   // Yeni hedef: listede olmayan, hemen tutulmayan bir tür.
   // 0.21.0 — önce bu yıl hiç görülmemiş türler; yoksa tutulmuş türler.
-  function refillGoal(state, a) {
+  function refillGoal(state, a, avoidKind = null) {
     const start = (num(state.day) + a.refills * 3) % KIND_ORDER.length;
     for (const strict of [true, false]) {
       for (let i = 0; i < KIND_ORDER.length; i += 1) {
         const kind = KIND_ORDER[(start + i) % KIND_ORDER.length];
+        if (kind === avoidKind) continue;
         if (a.goals.some((g) => g.kind === kind && (strict || !g.done)))
           continue;
         if (strict && (a.usedKinds ?? []).includes(kind)) continue;
