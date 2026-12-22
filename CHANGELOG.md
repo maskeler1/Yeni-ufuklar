@@ -7,7 +7,7 @@
 _Yeni değişiklikler bu başlık altında birikir._
 
 - **0.19.0 — Oyuncu gözüyle 8 iyileştirme:** öğretici gerçek sekme adlarını
-  söylüyor (Ekonomi, Araştırma, Diplomasi), her sekmede sağ altta yüzüyor,
+  söylüyor (Ekonomi, Araştırma, Diplomasi), her sekmenin en üstünde duruyor,
   her adımda "Sekmeye git" / "Şimdi kaydet" düğmesi var ve süresi 10 günden
   30 güne çıktı. Hız seçicide 8× ve 16× var (16× hızda yıl ~23 dakika).
   Devlet sekmesinde "Ulusal hedefler" paneli: her yıl başında ülkenin

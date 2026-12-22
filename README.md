@@ -193,7 +193,7 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 
 - Devlet sekmesindeki **Ulusal hedefler** paneli her yıl başında 3 hedef seçer (bakan ata, maden aç, enflasyonu düşür, bu yıl 10 yatırım, 2 araştırma, hazineyi büyüt, istikrar 90, mega proje bitir). Tutulan her hedef 1.500 birim hazine ve 40 bilim verir; üçü de tutulursa istikrar +5. Tutulmayan hedefler yıl sonunda düşer.
 - **Mega projeler** (aynı panel): Hızlı tren ağı, Şehir hastaneleri ağı, Mega liman ve kanal, Olimpiyat ev sahipliği, Uzay programı. Bedel inşa süresine bölünür ve her gün hazineden ödenir; hazine yetmezse inşaat durur. Aynı anda tek mega proje yapılır, her biri bir kez.
-- Öğretici her sekmede sağ altta durur; her adımda ilgili sekmeye götüren düğme vardır, süresi 30 gündür.
+- Öğretici her sekmenin en üstünde durur; her adımda ilgili sekmeye götüren düğme vardır, süresi 30 gündür.
 
 ## Rakip temposu ve sayfa boyutu (0.18.0)
 

@@ -1878,15 +1878,12 @@ h1 {
 .tutorial-panel {
   border-color: rgba(106, 168, 240, 0.35);
 }
-/* 0.19.0: öğretici hangi sekmede olursan ol sağ altta yüzer. */
+/* 0.19.0: öğretici hangi sekmede olursan ol en üstte, tam genişlikte
+   durur (üstüne binen yüzen kutu yerine akışta; tıklamaları kapatmaz). */
 .stage > .tutorial-panel[data-group]:not([hidden]) {
   display: block;
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 40;
-  width: min(320px, calc(100vw - 32px));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  order: -1;
+  grid-column: 1 / -1;
   animation: none;
 }
 .tutorial-body {

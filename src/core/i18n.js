@@ -714,7 +714,7 @@
       "tut.saveNow": "Şimdi kaydet",
       "tut.s0.title": "Yönetime başla",
       "tut.s0.detail":
-        "Sekmeler arasında dolaş; bu kutu her sekmede seninle kalır. Hazır olduğunda Başla'ya bas.",
+        "Sekmeler arasında dolaş; bu kutu her sekmenin en üstünde seninle kalır. Hazır olduğunda Başla'ya bas.",
       "tut.s1.title": "İlk yatırımı yap",
       "tut.s1.detail":
         "Ekonomi sekmesindeki Yatırımlar kartından bir proje kur: sanayi, savunma, gıda veya bilim.",
@@ -2105,7 +2105,7 @@
       "tut.saveNow": "Save now",
       "tut.s0.title": "Start governing",
       "tut.s0.detail":
-        "Look around the tabs; this box stays with you on every tab. Press Start when ready.",
+        "Look around the tabs; this box stays at the top of every tab. Press Start when ready.",
       "tut.s1.title": "Make the first investment",
       "tut.s1.detail":
         "Build a project from the Investments card in the Economy tab: industry, defense, food or science.",
