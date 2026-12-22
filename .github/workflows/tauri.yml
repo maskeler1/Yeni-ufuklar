@@ -143,11 +143,15 @@ jobs:
           echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
 
       # Android projesi (src-tauri/gen/android) depoda tutulmaz, her
-      # çalışmada üretilir; simgeler de ona işlenir.
+      # çalışmada üretilir; simgeler src-tauri/icons/android'den kopyalanır
+      # (uyarlanabilir simgenin ön katmanı güvenli alana göre hazırlandı,
+      # "tauri icon" ile yeniden üretilirse defne dalları kırpılır).
       - name: Generate Android project
         run: |
           npm run tauri -- android init --ci
-          npm run tauri -- icon icons/icon-512.png
+          res=src-tauri/gen/android/app/src/main/res
+          test -d "$res" || { echo "$res yok"; exit 1; }
+          cp -R src-tauri/icons/android/. "$res"/
 
       # Hata ayıklama (debug) APK'sı Android'in test anahtarıyla imzalanır,
       # telefona doğrudan kurulabilir. Mağaza için imzalı sürüm ayrıca gerekir.

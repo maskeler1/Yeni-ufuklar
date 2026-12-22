@@ -74,6 +74,7 @@ const APP_ASSETS = [
   "./src/core/i18n.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
+  "./icons/nova-logo.png",
 ];
 
 let activeCacheName = null;
