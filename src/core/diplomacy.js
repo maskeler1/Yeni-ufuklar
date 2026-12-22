@@ -269,7 +269,9 @@
     state.money -= cost;
 
     const rel = relationOf(state, countryId);
-    const gain = ambassadorGain(rel?.relation);
+    const full = ambassadorGain(rel?.relation);
+    // 0.25.0: olaydan sonraki gergin dönemde büyükelçi yarı etkili.
+    const gain = isTense(rel, state.day) ? Math.ceil(full / 2) : full;
     if (rel) {
       rel.relation = clamp(rel.relation + gain, 0, 100);
       rel.embassy = true;
@@ -348,7 +350,8 @@
       const embassyAge = Number.isFinite(rel.embassyDay)
         ? today - rel.embassyDay
         : 0;
-      const warm = rel.embassy && embassyAge < EMBASSY_DAYS;
+      const warm =
+        rel.embassy && embassyAge < EMBASSY_DAYS && !isTense(rel, today);
       if (warm) delta += EMBASSY;
       // 0.22.0: sıcak büyükelçilik yoksa dostluk/müttefiklik kendiliğinden
       // yükselmez, müttefiklik yavaşça söner; ilişkiyi korumak emek ister.
@@ -360,6 +363,8 @@
       }
       // Rastgele küçük diplomatik gürültü.
       delta += (rng() - 0.5) * 0.2;
+      // 0.25.0: gergin dönemde ilişki kendiliğinden ısınmaz.
+      if (isTense(rel, today)) delta = Math.min(0, delta);
       rel.relation = clamp(before + delta, 0, 100);
       if (Math.abs(rel.relation - before) > 0.01)
         changes.push({
@@ -406,10 +411,25 @@
   // ve ordu ikinci yılda hiçbir şey istemiyordu.
   const INCIDENT_START = 180;
   const INCIDENTS = [
-    { kind: "border", drop: 20, stability: -3 },
-    { kind: "trade", drop: 15, stability: 0 },
-    { kind: "spy", drop: 12, stability: -1 },
+    { kind: "border", drop: 26, stability: -3 },
+    { kind: "trade", drop: 18, stability: 0 },
+    { kind: "spy", drop: 15, stability: -1 },
   ];
+  // 0.25.0 — olaydan sonra ilişki 45 gün "gergin": büyükelçi yarı etkili,
+  // kendiliğinden ısınma yok. Aynı ülkeyle 150 gün içinde ikinci olay sınır
+  // çatışmasına döner ve o ülke 60 gün düşmanca davranır (sabotaj, gösteri,
+  // sınır saldırısı). Önceden 20 günlük büyükelçi her olayı hemen kapatıyor,
+  // 200. günden sonra ilişkilerin %96'sı 80–89'da kalıyordu.
+  const TENSE_DAYS = 45;
+  const ESCALATE_WINDOW = 150;
+  const HOSTILE_DAYS = 60;
+  const CLASH = { drop: 12, stability: -3 };
+  function isTense(rel, day) {
+    return Number.isFinite(rel?.tenseUntil) && day < rel.tenseUntil;
+  }
+  function isHostile(rel, day) {
+    return Number.isFinite(rel?.hostileUntil) && day < rel.hostileUntil;
+  }
 
   function incidentTick(state, rng = Math.random) {
     if (!isRecord(state) || state.ended || !Array.isArray(state.diplomacy))
@@ -421,7 +441,7 @@
       meta.nextDay =
         Math.max(INCIDENT_START, day) + 30 + Math.floor(rng() * 60);
     if (day < meta.nextDay) return null;
-    meta.nextDay = day + 70 + Math.floor(rng() * 60);
+    meta.nextDay = day + 40 + Math.floor(rng() * 35);
     const pool = state.diplomacy.filter(
       (rel) =>
         isRecord(rel) && rel.relation >= 55 && !atWar(state, rel.countryId),
@@ -430,20 +450,31 @@
     const rel = pool[Math.floor(rng() * pool.length)];
     const pick = INCIDENTS[Math.floor(rng() * INCIDENTS.length)];
     // İttifak darbeyi yumuşatır ama yok etmez.
-    const drop = Math.round(pick.drop * (rel.alliance ? 0.7 : 1));
+    const escalated =
+      Number.isFinite(rel.lastIncidentDay) &&
+      day - rel.lastIncidentDay <= ESCALATE_WINDOW;
+    const baseDrop = pick.drop + (escalated ? CLASH.drop : 0);
+    const drop = Math.round(baseDrop * (rel.alliance ? 0.8 : 1));
+    const stability = pick.stability + (escalated ? CLASH.stability : 0);
     const before = rel.relation;
     rel.relation = clamp(before - drop, 0, 100);
     // Büyükelçiliğin ısısı söner; ilişkiyi yeniden kurmak emek ister.
     rel.embassyDay = -1e6;
-    if (pick.stability && Number.isFinite(state.stability))
-      state.stability = clamp(state.stability + pick.stability, 0, 100);
+    rel.tenseUntil = day + TENSE_DAYS;
+    rel.lastIncidentDay = day;
+    if (escalated) rel.hostileUntil = day + HOSTILE_DAYS;
+    if (stability && Number.isFinite(state.stability))
+      state.stability = clamp(state.stability + stability, 0, 100);
     meta.count = (Number(meta.count) || 0) + 1;
-    meta.last = { day, countryId: rel.countryId, kind: pick.kind };
+    meta.last = { day, countryId: rel.countryId, kind: pick.kind, escalated };
     return {
       countryId: rel.countryId,
-      kind: pick.kind,
+      kind: escalated ? "clash" : pick.kind,
+      cause: pick.kind,
+      escalated,
       drop: Math.round(before - rel.relation),
-      stability: pick.stability,
+      stability,
+      tenseDays: TENSE_DAYS,
     };
   }
 
@@ -472,6 +503,8 @@
     AID_TYPES,
     AID_TIERS,
     levelOf,
+    isTense,
+    isHostile,
     levelChanges,
     levelIndex,
     levelLabel,

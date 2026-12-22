@@ -165,7 +165,9 @@
   function cityFor(state, countryId, typeId, rng = Math.random) {
     if (countryId === state.countryId) {
       // 2. aşama: gerçek il/eyalet (yoksa eski bölge adı).
-      const place = data.seasons?.placeFor?.(state, countryId, typeId, rng);
+      const place =
+        data.seasons?.placeFor?.(state, countryId, typeId, rng) ??
+        data.seasons?.anyPlaceFor?.(state, countryId, rng);
       if (place) return place;
       const regions = Array.isArray(data.regions) ? data.regions : [];
       const idx = Math.floor(Math.random() * Math.max(1, regions.length));

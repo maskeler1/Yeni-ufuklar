@@ -48,6 +48,8 @@
     "ihracat",
     // Kabine kararlarıyla gelen para (kemer sıkma, vergi, borç, bono)
     "kabine",
+    // 0.25.0: ulusal hedef ödülleri
+    "hedef",
     // 5. aşama: başka ülkelerden gelen yardım
     "yardim",
     // 3. aşama: işletmedeki madenlerin geliri
@@ -60,6 +62,11 @@
     "ordu",
     "savas",
     "yatirim",
+    // 0.25.0: mega proje taksitleri, bakan önerileri ve kabine kararları
+    // ayrı satır; önceden en büyük gider "Diğer"de kalıyordu.
+    "mega",
+    "oneri",
+    "kabine",
     "arastirma",
     // 3. aşama: sondaj bedeli
     "sondaj",

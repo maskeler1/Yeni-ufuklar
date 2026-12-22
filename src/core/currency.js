@@ -189,6 +189,18 @@
     );
   }
 
+  // 0.25.0 — gerçek dünya ABD doları tutarını (GSYİH, bütçe, maaş…) oyuncunun
+  // ülkesinin parasıyla, güncel kurla yazar. Harita kartı ve ordu maaşı
+  // önceden "$1.60 trilyon" diye doların ve noktalı ondalığın yazıyordu.
+  function formatUsd(state, usd, options = {}) {
+    if (!Number.isFinite(usd)) return "—";
+    return formatLocal(
+      usd * usdRate(state),
+      infoFor(state?.countryId),
+      options,
+    );
+  }
+
   // Aynı birimi başka bir ülkenin parasıyla yazar (diplomasi/yardım için).
   function formatFor(countryId, units, options = {}) {
     if (!Number.isFinite(units)) return "—";
@@ -217,6 +229,7 @@
     toLocal,
     usdRate,
     format,
+    formatUsd,
     formatFor,
     formatLocal,
     convert,

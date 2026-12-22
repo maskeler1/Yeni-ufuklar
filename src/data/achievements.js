@@ -18,6 +18,32 @@
     }, 0);
   }
 
+  // Seçilen dallarla açılabilecek konuların hepsi araştırıldı mı?
+  function researchTreeDone(state) {
+    const topics = data.researchTopics;
+    const done = Array.isArray(state?.researched) ? state.researched : [];
+    if (!Array.isArray(topics) || !topics.length) return false;
+    const locked = (id) => Boolean(data.research?.branchLocked?.(id, done));
+    const byId = new Map(topics.map((t) => [t.id, t]));
+    const unreachable = (id, seen = new Set()) => {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      if (locked(id)) return true;
+      const pre = byId.get(id)?.prerequisite;
+      return pre ? unreachable(pre, seen) : false;
+    };
+    return topics.every((t) => done.includes(t.id) || unreachable(t.id));
+  }
+
+  function researchLevelTotal(state) {
+    const levels = state?.researchLevels;
+    if (!levels || typeof levels !== "object") return 0;
+    return Object.values(levels).reduce(
+      (sum, n) => sum + (Number.isFinite(n) ? n : 0),
+      0,
+    );
+  }
+
   const achievements = [
     {
       id: "ilk-gunler",
@@ -55,12 +81,13 @@
       icon: "🎓",
       title: { tr: "Bilgelik", en: "Wisdom" },
       description: {
-        tr: "Araştırma ağacının tamamını bitir.",
-        en: "Finish the entire research tree.",
+        tr: "Seçtiğin dallarda açılabilecek bütün araştırmaları bitir.",
+        en: "Finish every research open to your chosen branches.",
       },
-      check: (state) =>
-        Array.isArray(state.researched) &&
-        state.researched.length >= (data.researchTopics?.length ?? Infinity),
+      // 0.25.0 — "geri dönüş yok" dal seçimi 12 konunun ancak 7'sine izin
+      // verir; başarım 12 istediği için hiç alınamıyordu. Artık seçtiğin
+      // dallarda açılabilecek bütün konular yeter.
+      check: (state) => researchTreeDone(state),
     },
     {
       id: "huzur-ulkesi",
@@ -284,6 +311,54 @@
       category: "gizli",
       hidden: true,
       check: (state) => state.day >= 100,
+    },
+    // 0.25.0 — ikinci yıl ve sonrası: altı oyunun hepsi 1. yıl sonunda
+    // 18/23'te kalıyordu, sonrasında açılacak başarım yoktu.
+    {
+      id: "cinar",
+      icon: "🌳",
+      title: { tr: "Çınar", en: "Old Oak" },
+      description: {
+        tr: "Ülkeni iki yıl (730 gün) ayakta tut.",
+        en: "Keep your country standing for two years (730 days).",
+      },
+      category: "genel",
+      check: (state) => state.day >= 730,
+    },
+    {
+      id: "mega-mimar",
+      icon: "🏗️",
+      title: { tr: "Mega Mimar", en: "Mega Architect" },
+      description: {
+        tr: "Üç mega projeyi tamamla.",
+        en: "Complete three megaprojects.",
+      },
+      category: "genel",
+      check: (state) =>
+        Array.isArray(state.ambitions?.megaDone) &&
+        state.ambitions.megaDone.length >= 3,
+    },
+    {
+      id: "hedef-avcisi",
+      icon: "🎯",
+      title: { tr: "Hedef Avcısı", en: "Goal Hunter" },
+      description: {
+        tr: "Toplam 10 ulusal hedef tut.",
+        en: "Meet 10 national goals in total.",
+      },
+      category: "genel",
+      check: (state) => (Number(state.ambitions?.completedGoals) || 0) >= 10,
+    },
+    {
+      id: "surekli-ilerleme",
+      icon: "⟳",
+      title: { tr: "Sürekli İlerleme", en: "Steady Progress" },
+      description: {
+        tr: "Sürekli araştırmalarda toplam 15 seviyeye ulaş.",
+        en: "Reach 15 levels in total across repeatable research.",
+      },
+      category: "genel",
+      check: (state) => researchLevelTotal(state) >= 15,
     },
   ];
 

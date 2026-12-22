@@ -585,7 +585,7 @@
       const daily = Math.ceil(entry.cost / m.days);
       if (num(state.money) >= daily) {
         state.money -= daily;
-        data.centralBank?.record?.(state, "yatirim", -daily);
+        data.centralBank?.record?.(state, "mega", -daily);
         entry.paid += daily;
         entry.daysDone += 1;
         entry.stalled = false;
@@ -611,6 +611,7 @@
         a.completedGoals += 1;
         a.doneThisYear += 1;
         state.money = num(state.money) + reward.money;
+        data.centralBank?.record?.(state, "hedef", reward.money);
         state.science = num(state.science) + reward.science;
         out.goalsDone.push(g);
       }

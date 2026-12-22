@@ -1508,6 +1508,23 @@
     return weightedPick(pool, (p) => p[1], rng)?.[0] ?? null;
   }
 
+  // 0.25.0 — yer listesi olmayan afet türleri (salgın, göktaşı) için
+  // ülkenin bütün tehlike listelerinden bir il/eyalet; önceden bu afetler
+  // "Kuzey bölgesi", "Güney bölgesi" diye oyunun bölge adını yazıyordu.
+  function anyPlaceFor(state, countryId, rng = Math.random) {
+    const all = new Map();
+    for (const hz of Object.values(hazardsOf(countryId) ?? {})) {
+      const places = Array.isArray(hz) ? hz : hz?.places;
+      if (!Array.isArray(places)) continue;
+      for (const p of places) {
+        if (!Array.isArray(p) || typeof p[0] !== "string") continue;
+        all.set(p[0], Math.max(all.get(p[0]) ?? 0, num(p[1], 1)));
+      }
+    }
+    if (!all.size) return null;
+    return weightedPick([...all.entries()], (p) => p[1], rng)?.[0] ?? null;
+  }
+
   // Büyük afet (disaster.js) bu ülkede bu ayda olabilir mi?
   const ALWAYS = new Set(["salgin", "asteroit"]);
   const GEO = new Set(["deprem", "volkan", "tsunami"]);
@@ -1732,6 +1749,7 @@
     risks,
     labelOf,
     placeFor,
+    anyPlaceFor,
     allowsDisaster,
     advance,
     fire,

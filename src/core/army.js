@@ -690,7 +690,10 @@
       if (!rid || rid === state.countryId) continue;
       if (day - num(a.lastHostile[rid], -999) < HOSTILE.cooldown) continue;
       const rel = relationOf(state, rid);
-      const relation = num(rel?.relation, 50);
+      // 0.25.0: sınır çatışmasından sonraki 60 gün ülke düşmanca davranır;
+      // eylem eşikleri için ilişki 25 puan daha kötü sayılır.
+      const hostile = Boolean(data.diplomacy?.isHostile?.(rel, day));
+      const relation = num(rel?.relation, 50) - (hostile ? 25 : 0);
       const war = atWarWithRival(state, rid);
       const aggressive = rival.personality === "aggressive";
       // Zayıf ordu komşuları cesaretlendirir: rakibin gücü oyuncununkini

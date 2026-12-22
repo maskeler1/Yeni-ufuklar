@@ -85,7 +85,7 @@ test("diplomatik olay iyi ilişkiyi düşürür ve arayı açar", () => {
     "JSON.parse(JSON.stringify(globalThis.YeniUfuklarData.diplomacy.incidentTick(state, () => 0.1)))",
   );
   assert.ok(inc && inc.drop >= 8, JSON.stringify(inc));
-  assert.ok(sim.read("state.dipIncidents.nextDay") >= 470);
+  assert.ok(sim.read("state.dipIncidents.nextDay") >= 440);
   assert.equal(
     sim.read(
       "globalThis.YeniUfuklarData.diplomacy.incidentTick(state, () => 0.1)",

@@ -87,7 +87,7 @@
         return clamp((30 - Math.min(science, 20 + labs * 5)) / 40, 0, 1);
       },
       cause: (state) =>
-        `Bütçe ${r0(state.science ?? 0)} bilim puanı; üniversite ve laboratuvar yatırımı yetersiz.`,
+        `Bilim stoku ${r0(state.science ?? 0)} puanda kaldı; üniversite ve laboratuvar yatırımı yetersiz.`,
       demands: "Eğitim bütçesi artışı",
     },
     {

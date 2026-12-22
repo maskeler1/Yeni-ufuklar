@@ -125,7 +125,8 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Büyüme/oran biçimlendirmesi doğru",
-    /^[+-]\d+\.\d%$/.test(live.growth || "") && /\$\d/.test(live.debt || ""),
+    /^[+−]%\d+,\d$/.test(live.growth || "") &&
+      /^−?(R\$|[₺$€¥₹])\d/.test(live.debt || ""),
     `${live.growth} / ${live.debt}`,
   );
 

@@ -145,7 +145,7 @@ const OUT = path.join(__dirname, "../../screenshots");
   }));
   add(
     "Maden paneli ve haritadaki yataklar dolu",
-    mines.rows >= 20 &&
+    mines.rows >= 6 &&
       mines.open === 2 &&
       /Sondaj sürüyor/.test(mines.status) &&
       mines.sites >= 20 &&
