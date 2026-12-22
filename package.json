@@ -45,6 +45,7 @@
   "build": {
     "appId": "com.nova.strategy",
     "productName": "NOVA",
+    "icon": "icons/icon-1024.png",
     "asar": true,
     "directories": {
       "output": "dist"

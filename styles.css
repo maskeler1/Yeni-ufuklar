@@ -414,6 +414,9 @@ h1 {
 .setup-topline .eyebrow i { color: var(--green); font-style: normal; }
 .dialog-close { display: grid; place-items: center; width: 29px; height: 29px; margin-left: auto; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--muted); font-size: 19px; cursor: pointer; }
 .setup-heading { margin: 25px 0 19px; }
+/* Açılış ekranı logosu (defne dallı küre ve NOVA şeridi): başlığın sağında. */
+#setup-dialog .setup-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; align-items: center; }
+.setup-hero-logo { grid-column: 2; grid-row: 1 / span 3; width: 124px; height: 124px; object-fit: contain; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .45)); }
 .setup-heading .eyebrow { margin-bottom: 10px; }
 .setup-heading h2 { margin: 0; font: 600 31px/1.07 var(--display); letter-spacing: -.05em; }
 .setup-heading h2 em { color: var(--green); font-style: normal; }
@@ -535,6 +538,7 @@ h1 {
   .setup-shell { padding: 20px 17px 17px; }
   .setup-heading { margin-top: 21px; }
   .setup-heading h2 { font-size: 28px; }
+  .setup-hero-logo { width: 84px; height: 84px; }
   .country-option { min-height: 68px; }
   .setup-footer { align-items: flex-start; flex-direction: column; }
   .start-button { width: 100%; }

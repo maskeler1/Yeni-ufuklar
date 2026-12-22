@@ -10,7 +10,7 @@ olduğu gibi durur; Tauri bunların yanında ayrı bir paket yoludur.
 | --- | --- |
 | `src-tauri/` | Tauri'nin Rust kabuğu: pencereyi açar, oyunu içinde gösterir. |
 | `src-tauri/tauri.conf.json` | Uygulama adı (NOVA), kimliği (`com.nova.strategy`), pencere boyutu, simgeler. Sürüm `package.json`'dan okunur. |
-| `src-tauri/icons/` | Geçici simgeler (`icons/icon-512.png`'den üretildi). |
+| `src-tauri/icons/` | Uygulama simgeleri (`icons/icon-1024.png`'den üretildi; Android'in uyarlanabilir ön katmanı güvenli alana göre elle küçültüldü). |
 | `tools/tauri-web.mjs` | Pakete girecek web dosyalarını `tauri-web/` klasörüne kopyalar. Tauri derlemeden önce bunu kendisi çalıştırır. |
 | `.github/workflows/tauri.yml` | Windows, macOS, Linux ve Android paketlerini GitHub'da üretir. |
 
@@ -86,8 +86,10 @@ imzalanabilir. Proje hazır; aşağıdaki adımlar bir kez yapılır.
 3. iOS projesini üret (bir kez):
    ```sh
    npm run tauri -- ios init
-   npm run tauri -- icon icons/icon-512.png
+   npm run tauri -- icon icons/icon-1024.png
+   git checkout -- src-tauri/icons/android
    ```
+   Son satır, Android'in elle hazırlanmış simge katmanlarını geri getirir.
    Bu, `src-tauri/gen/apple/` klasörünü oluşturur (depoya eklenmez).
 4. Simülatörde ya da kabloyla bağlı iPhone'da dene:
    ```sh
@@ -107,9 +109,6 @@ imzalanabilir. Proje hazır; aşağıdaki adımlar bir kez yapılır.
 
 ## Sonra yapılacaklar (senin tarafında)
 
-- **Gerçek simge:** 1024×1024 PNG bir görsel ver;
-  `npm run tauri -- icon gorsel.png` ile tüm boyutlar yeniden
-  üretilir.
 - **Android imzası (Google Play için):** kendi anahtarını oluşturup GitHub
   depo gizlilerine (Secrets) eklemen gerekir; Play Console hesabı ücretlidir.
 - **Windows ve macOS imzası:** uyarısız kurulum için kod imzalama sertifikası
