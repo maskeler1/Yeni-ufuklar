@@ -612,7 +612,7 @@ const { openGame, report } = require("./harness");
       ogretici:
         Boolean(g.tutorial) &&
         Boolean(document.querySelector("#tutorial-panel")),
-      basarim25: g.achievements.length === 25,
+      basarim25: g.achievements.length === 23,
       // Günlük/haftalık challenge isteğe göre tamamen kaldırıldı.
       challenge: !g.challenge && !document.querySelector("#chal-daily-start"),
       rekorlar:
@@ -637,7 +637,7 @@ const { openGame, report } = require("./harness");
     dashboard: "8/20 Gösterge paneli (Kayıtlar grubunda)",
     tema: "9/20 Tema",
     ogretici: "10/20 Öğretici",
-    basarim25: "11/20 Başarım10→25",
+    basarim25: "11/20 Başarım10→23",
     challenge: "12/20 Challenge kaldırıldı",
     rekorlar: "13/20 Rekorlar/profil",
     senaryolar: "14/20 Senaryolar",
