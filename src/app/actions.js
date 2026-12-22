@@ -134,6 +134,7 @@ function startGame() {
     recordScore: 0,
     treasuryZeroDays: 0,
     unrestDays: 0,
+    dangerSeen: [],
   };
   globalThis.YeniUfuklarData.currency?.normalizeState(state);
   globalThis.YeniUfuklarData.markets?.normalizeState(state);
@@ -732,6 +733,9 @@ function advanceDay() {
       renderAlerts();
     }
   }
+  // 0.21.0 — isyan, iflas ya da ayaklanma sayacı yeni başladıysa oyun durur;
+  // yüksek hızda 7 günlük süre birkaç saniyede geçiyordu.
+  if (!state.ended) checkDangerPause();
   if (!state.ended && state.day >= state.nextEventDay) triggerRandomEvent();
   // FAZ C10 — gün sonu yuvası: C12'de dünya haberleri buradan çağrılacak.
   globalThis.YeniUfuklarData.daily?.tick(state);
@@ -741,6 +745,31 @@ function advanceDay() {
   );
   syncAchievements();
   if (state.ended) showResultScreen();
+}
+
+/** Yeni başlayan tehlike sayacında (isyan, iflas, ayaklanma) oyunu durdurur. */
+function checkDangerPause() {
+  const data = globalThis.YeniUfuklarData;
+  const list =
+    data.unrest?.countdowns?.(
+      state,
+      Boolean(MODES[resolveMode(state.mode)]?.allowsDefeat),
+    ) ?? [];
+  const seen = Array.isArray(state.dangerSeen) ? state.dangerSeen : [];
+  // İsyan hemen durdurur; iflas ve ayaklanma sayacı ancak 4 gün kalınca
+  // (hazine bir günlüğüne sıfıra değince her seferinde durmasın).
+  const urgent = (x) =>
+    x.kind !== "collapse" &&
+    (x.kind === "unrest" || (x.days !== null && x.days <= 4));
+  const fresh = list.find((x) => urgent(x) && !seen.includes(x.kind));
+  state.dangerSeen = list
+    .filter((x) => seen.includes(x.kind) || urgent(x))
+    .map((x) => String(x.kind));
+  if (!fresh || state.paused) return;
+  state.paused = true;
+  const n = fresh.days === null ? fresh.value : fresh.days;
+  const what = data.i18n.t(`danger.${fresh.kind}`).replace("{n}", String(n));
+  showToast(data.i18n.t("danger.autoPause").replace("{t}", what), true);
 }
 
 const RIVAL_RESERVE_DAYS = 120;
@@ -3516,6 +3545,22 @@ elements.proposalList?.addEventListener("click", (event) => {
   const proposalId = card?.dataset.proposal;
   if (!proposalId) return;
 
+  // 0.21.0 — hazinenin yarısından fazlasını harcayan öneri iki adımda
+  // onaylanır: ilk tık uyarır, ikinci tık onaylar.
+  if (button.dataset.action === "approve" && button.dataset.confirm !== "1") {
+    const pendingOne = ministers
+      .pendingProposals(state)
+      .find((entry) => entry.id === proposalId);
+    const money = Number(state.money) || 0;
+    const cost = Number(pendingOne?.cost) || 0;
+    if (cost > 0 && money >= cost && cost > money * 0.5) {
+      const share = String(Math.round((cost / money) * 100));
+      button.dataset.confirm = "1";
+      button.textContent = i18n.t("proposal.confirm").replace("{p}", share);
+      showToast(i18n.t("proposal.confirmToast").replace("{p}", share), true);
+      return;
+    }
+  }
   const outcome =
     button.dataset.action === "approve"
       ? ministers.approveProposal(state, proposalId)

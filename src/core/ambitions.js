@@ -164,6 +164,14 @@
     ).length;
   }
 
+  // Müttefik seviyesindeki (75+) ülke sayısı.
+  function allyCount(state) {
+    const rels = Array.isArray(state?.diplomacy) ? state.diplomacy : [];
+    return rels.filter((r) => isRecord(r) && num(r.relation) >= ALLY_MIN)
+      .length;
+  }
+  const ALLY_MIN = 75;
+
   // kind → {make(state) → hedef ya da null, check(state, goal) → bool}
   const KINDS = {
     invest: {
@@ -253,6 +261,29 @@
       done: (state, g) => num(state.stability) >= g.target,
       progress: (state) => `${Math.round(num(state.stability))}`,
     },
+    // 0.21.0 — yeni hedefler: bir ülkeyi müttefik seviyesine taşı, teknoloji.
+    ally: {
+      make: (state) => {
+        const rels = Array.isArray(state?.diplomacy) ? state.diplomacy : [];
+        if (!rels.length || allyCount(state) >= rels.length) return null;
+        return { kind: "ally", target: 1, base: allyCount(state) };
+      },
+      done: (state, g) => allyCount(state) >= num(g.base) + g.target,
+      progress: (state, g) =>
+        `${Math.max(0, Math.min(g.target, allyCount(state) - num(g.base)))}/${g.target}`,
+    },
+    tech: {
+      make: (state) => {
+        if (!Number.isFinite(Number(state?.tech))) return null;
+        const tech = num(state.tech);
+        return {
+          kind: "tech",
+          target: Math.round(tech + Math.max(15, tech * 0.5)),
+        };
+      },
+      done: (state, g) => num(state.tech) >= g.target,
+      progress: (state, g) => `${Math.round(num(state.tech))}/${g.target}`,
+    },
   };
   const KIND_ORDER = Object.keys(KINDS);
 
@@ -267,6 +298,8 @@
       completedGoals: 0,
       doneThisYear: 0,
       refills: 0,
+      lastKinds: [],
+      usedKinds: [],
     };
   }
 
@@ -323,6 +356,10 @@
     out.completedGoals = Math.max(0, Math.floor(num(a.completedGoals)));
     out.doneThisYear = Math.max(0, Math.floor(num(a.doneThisYear)));
     out.refills = Math.max(0, Math.floor(num(a.refills)));
+    if (Array.isArray(a.lastKinds))
+      out.lastKinds = a.lastKinds.filter((k) => KINDS[k]).slice(0, 12);
+    if (Array.isArray(a.usedKinds))
+      out.usedKinds = a.usedKinds.filter((k) => KINDS[k]).slice(0, 12);
     if (!isRecord(state.multipliers))
       state.multipliers = { money: 1, food: 1, science: 1 };
     state.ambitions = out;
@@ -360,10 +397,18 @@
           ? "ministers"
           : ordered[(seed + i * 5) % ordered.length];
       if (goals.some((g) => g.kind === kind)) continue;
+      if (kind !== "ministers" && (a.lastKinds ?? []).includes(kind)) continue;
       const g = KINDS[kind].make(state, a);
       if (g) goals.push({ ...g, done: false });
     }
-    // Seed çakışmalarında listeyi sırayla tamamla.
+    // Seed çakışmalarında listeyi sırayla tamamla (önce yeni türler).
+    for (const kind of ordered) {
+      if (goals.length >= GOALS_PER_YEAR) break;
+      if (goals.some((g) => g.kind === kind)) continue;
+      if ((a.lastKinds ?? []).includes(kind)) continue;
+      const g = KINDS[kind].make(state, a);
+      if (g) goals.push({ ...g, done: false });
+    }
     for (const kind of ordered) {
       if (goals.length >= GOALS_PER_YEAR) break;
       if (goals.some((g) => g.kind === kind)) continue;
@@ -427,12 +472,30 @@
     const year = yearOf(state.day);
     if (year === a.year) return null;
     if (out && a.year > 0) out.expired = a.goals.filter((g) => !g.done);
+    // 0.21.0 — geçen yılın hedef türleri bu yıl ilk sırada seçilmez.
+    a.lastKinds = [
+      ...new Set([...(a.usedKinds ?? []), ...a.goals.map((g) => g.kind)]),
+    ];
+    a.usedKinds = [];
     a.year = year;
     a.counts = { invest: 0, research: 0, mega: 0 };
     a.doneThisYear = 0;
     a.refills = 0;
     a.goals = pickGoals(state, a, year);
     return year;
+  }
+
+  // 0.21.0 — süren mega projelerin günlük taksit toplamı (üst çubuktaki
+  // günlük hazine değişimine katılır).
+  function megaDailyTotal(state) {
+    const a = ensure(state);
+    if (!a) return 0;
+    let total = 0;
+    for (const entry of a.megas) {
+      const m = megaById(entry.id);
+      if (m) total += Math.ceil(num(entry.cost) / m.days);
+    }
+    return total;
   }
 
   // Günlük adım. Dönen nesne arayüzün haber/bildirim yazması içindir.
@@ -495,6 +558,7 @@
         if (!g.done || a.refills >= REFILLS_PER_YEAR) return;
         const next = refillGoal(state, a);
         if (!next) return;
+        a.usedKinds = [...new Set([...(a.usedKinds ?? []), g.kind])];
         a.goals[i] = next;
         a.refills += 1;
         out.refilled.push(next);
@@ -511,16 +575,21 @@
   }
 
   // Yeni hedef: listede olmayan, hemen tutulmayan bir tür.
+  // 0.21.0 — önce bu yıl hiç görülmemiş türler; yoksa tutulmuş türler.
   function refillGoal(state, a) {
     const start = (num(state.day) + a.refills * 3) % KIND_ORDER.length;
-    for (let i = 0; i < KIND_ORDER.length; i += 1) {
-      const kind = KIND_ORDER[(start + i) % KIND_ORDER.length];
-      if (a.goals.some((g) => g.kind === kind && !g.done)) continue;
-      const g = KINDS[kind].make(state, a);
-      if (!g) continue;
-      const goal = { ...g, done: false };
-      if (KINDS[kind].done(state, goal, a)) continue;
-      return goal;
+    for (const strict of [true, false]) {
+      for (let i = 0; i < KIND_ORDER.length; i += 1) {
+        const kind = KIND_ORDER[(start + i) % KIND_ORDER.length];
+        if (a.goals.some((g) => g.kind === kind && (strict || !g.done)))
+          continue;
+        if (strict && (a.usedKinds ?? []).includes(kind)) continue;
+        const g = KINDS[kind].make(state, a);
+        if (!g) continue;
+        const goal = { ...g, done: false };
+        if (KINDS[kind].done(state, goal, a)) continue;
+        return goal;
+      }
     }
     return null;
   }
@@ -551,6 +620,7 @@
     note,
     startMega,
     megaStatus,
+    megaDailyTotal,
     tickDaily,
     goalProgress,
     emptyMinistries,

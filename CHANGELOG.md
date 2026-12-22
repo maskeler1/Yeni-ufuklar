@@ -6,6 +6,20 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.21.0 — Oyuncu gözüyle 0.20.0 düzeltmeleri:** isyan, iflas ya da
+  ayaklanma sayacı başlayınca oyun kendiliğinden durur ve bildirir.
+  Hazinenin yarısından fazlasını harcayan bakan önerisi iki tıkla onaylanır.
+  Öneri bedeli hazinenin %15–35'i (taban ve tavanla), fayda kalıcı gelir ya
+  da bilim de verir; hazine yetmeyen önerinin Onayla düğmesi kapalı ve
+  Devlet rozeti onu saymaz. Büyükelçilik ısısı 90 gün sürer, 85 üstü ilişki
+  kendiliğinden soğur (ittifakta daha yavaş). Üst çubuktaki günlük hazine
+  değişimi mega proje taksitlerini de düşer. Ülke kartında oyundaki
+  ülkelerin teknolojisi tek ölçekte ("Seviye N"). Kapalı diplomasi düğmeleri
+  ipucunda sebebini yazar. Yeni hedefler: bir ülkeyi Müttefik seviyesine
+  çıkar, teknoloji seviyesi; geçen yılın hedef türü ve yıl içinde tutulan
+  tür hemen tekrar gelmez. Afet raporunda bakanlık adı "Madencilik ve Tabii
+  Kaynaklar".
+
 - **0.20.0 — Oyuncu gözüyle 0.19.0 düzeltmeleri:** olay penceresinin başlığı
   artık "Yeni bir gelişme" ile ezilmiyor. Bakan önerileri en çok 3 bekler ve
   20 günde düşer; Devlet sayısı yardım isteklerini de sayar, "Bekleyen

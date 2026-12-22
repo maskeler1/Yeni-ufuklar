@@ -38,7 +38,12 @@
     const cabinetCard = state?.council?.card ? 1 : 0;
     let proposals;
     try {
-      proposals = data.ministers?.pendingProposals?.(state)?.length ?? 0;
+      // 0.21.0 — rozet yalnız hazinenin yettiği önerileri sayar.
+      const money = Number(state?.money) || 0;
+      proposals =
+        data.ministers
+          ?.pendingProposals?.(state)
+          ?.filter((p) => money >= (Number(p?.cost) || 0)).length ?? 0;
     } catch {
       proposals = 0;
     }
