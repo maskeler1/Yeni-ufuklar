@@ -36,7 +36,7 @@
     // bakanlıklar da Devlet sekmesinde bekleyen iştir (oyuncu haritadayken
     // görmüyordu; kabine kararlarının süresi sessizce doluyordu).
     const cabinetCard = state?.council?.card ? 1 : 0;
-    let proposals = 0;
+    let proposals;
     try {
       proposals = data.ministers?.pendingProposals?.(state)?.length ?? 0;
     } catch {

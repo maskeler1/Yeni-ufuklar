@@ -188,7 +188,7 @@
       },
     },
     mine: {
-      make: (state, a) =>
+      make: (state) =>
         state?.mines ? { kind: "mine", target: 1, base: openMines(state) } : null,
       done: (state, g) => openMines(state) >= num(g.base) + g.target,
       progress: (state, g) =>
