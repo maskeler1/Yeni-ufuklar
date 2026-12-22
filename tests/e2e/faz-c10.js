@@ -95,10 +95,10 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "Duraklat aç/kapa ve hız kademeleri (1×–4×) çalışıyor",
+    "Duraklat aç/kapa ve hız kademeleri (1×–16×) çalışıyor",
     controls.pausedNow === true &&
       controls.resumed === false &&
-      controls.options.join(",") === "1,2,3,4" &&
+      controls.options.join(",") === "1,2,3,4,8,16" &&
       controls.speed2 === "2" &&
       controls.speed1 === "1" &&
       controls.speedInvalid === "1",
