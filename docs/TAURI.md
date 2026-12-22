@@ -50,8 +50,8 @@ Gerekenler: Node.js 22, Rust (https://rustup.rs) ve işletim sisteminin
 Tauri bağımlılıkları (https://v2.tauri.app/start/prerequisites/).
 
 ```sh
-npx @tauri-apps/cli@2.13.1 dev     # geliştirme penceresi
-npx @tauri-apps/cli@2.13.1 build   # kurulum dosyaları: src-tauri/target/release/bundle/
+npm run tauri -- dev     # geliştirme penceresi
+npm run tauri -- build   # kurulum dosyaları: src-tauri/target/release/bundle/
 ```
 
 ## iOS: son adımlar senin Mac'inde
@@ -85,22 +85,22 @@ imzalanabilir. Proje hazır; aşağıdaki adımlar bir kez yapılır.
    ```
 3. iOS projesini üret (bir kez):
    ```sh
-   npx @tauri-apps/cli@2.13.1 ios init
-   npx @tauri-apps/cli@2.13.1 icon icons/icon-512.png
+   npm run tauri -- ios init
+   npm run tauri -- icon icons/icon-512.png
    ```
    Bu, `src-tauri/gen/apple/` klasörünü oluşturur (depoya eklenmez).
 4. Simülatörde ya da kabloyla bağlı iPhone'da dene:
    ```sh
-   npx @tauri-apps/cli@2.13.1 ios dev
+   npm run tauri -- ios dev
    ```
    iPhone'da ilk kez: **Ayarlar → Genel → VPN ve Aygıt Yönetimi** altında
    geliştirici sertifikana güven.
 5. App Store için paket:
    ```sh
-   npx @tauri-apps/cli@2.13.1 ios build --export-method app-store-connect
+   npm run tauri -- ios build --export-method app-store-connect
    ```
    Çıkan `.ipa` dosyası `src-tauri/gen/apple/build/` altında olur.
-   Xcode'da da açabilirsin: `npx @tauri-apps/cli@2.13.1 ios open` →
+   Xcode'da da açabilirsin: `npm run tauri -- ios open` →
    **Product → Archive** → **Distribute App**.
 6. Yüklemeden önce App Store Connect'te (https://appstoreconnect.apple.com)
    uygulama kaydını `com.nova.strategy` kimliğiyle açman gerekir.
@@ -108,7 +108,7 @@ imzalanabilir. Proje hazır; aşağıdaki adımlar bir kez yapılır.
 ## Sonra yapılacaklar (senin tarafında)
 
 - **Gerçek simge:** 1024×1024 PNG bir görsel ver;
-  `npx @tauri-apps/cli@2.13.1 icon gorsel.png` ile tüm boyutlar yeniden
+  `npm run tauri -- icon gorsel.png` ile tüm boyutlar yeniden
   üretilir.
 - **Android imzası (Google Play için):** kendi anahtarını oluşturup GitHub
   depo gizlilerine (Secrets) eklemen gerekir; Play Console hesabı ücretlidir.
