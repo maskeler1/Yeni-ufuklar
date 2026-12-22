@@ -34,7 +34,7 @@ npm run format:check # Prettier biçim denetimi (formatla için: npm run format)
 Sunucu açıkken (ayrı bir terminalde `python3 -m http.server 8080`) Playwright ile tarayıcıda koşar:
 
 ```sh
-node tests/e2e/faz1.js       # kurulum, mod seçimi, temel akış, danışman, kayıt
+node tests/e2e/faz1.js       # kurulum, temel akış, danışman, kayıt
 node tests/e2e/faz2.js       # yenilgi koşulları (zafer yok), araştırma, diplomasi, olaylar
 node tests/e2e/faz3.js       # veri bütünlüğü, başarımlar, dönüm noktaları, rakip AI
 node tests/e2e/faz4.js       # ses, kayıt göstergesi, sonuç ekranı, PWA
@@ -72,8 +72,8 @@ Oyunun kodu değişmeden Tauri 2 ile Windows, macOS, Linux ve Android paketleri 
 
 Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a npm run test:electron`). Electron başlatılamıyorsa test sessizce atlar ve elle adımlar devreye girer:
 
-1. `npm start` — pencere açılır, kurulum ekranı ve mod seçimi görünür.
-2. Bir ülke seç, modu **Sonsuz / Sandbox / Hayatta kalma** olarak değiştir → **Oyna**.
+1. `npm start` — pencere açılır, kurulum ekranı görünür.
+2. Bir ülke seç → **Oyna**.
 3. Birkaç gün ilerlet, **Menü → Kaydet** → üst çubukta "✓ GÜN xx" göstergesi belirir.
 4. **Menü → Yükle** → aynı gün ve kaynaklar geri gelir; oyun duraklatılmış olarak açılır.
 5. **Menü → Dışa aktar / İçe aktar** ile aynı kaydı dosya olarak indir/yükle; **Kayıt kodunu al / Koddan yükle** ile kodu panoya kopyalayıp başka yere yapıştırabilirsin (sunucuya hiçbir şey gönderilmez).
@@ -97,15 +97,13 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 - Grafik (sparkline) çizimi içerik değişmedikçe tekrarlanmaz; **4× hızda ve 200+ gün**de yeniden çizim **2 saniyede bire** kısıtlanır (kademeler2×/3×/4× için de geçerlidir).
 - Ölçüm: oyun açıkken konsolda `YeniUfuklarData.perf` — `lastRenderMs` (son tam çizim), `lastHistoryMs` (son grafik çizimi), `renders` / `historyDraws` sayaçları. Elle kontrol: 200+ güne atla,4× hızı aç ve tıklayarak menüleri gez; `historyDraws` `renders`'tan belirgin şekilde yavaş artmalı, `lastRenderMs` tek haneli milisaniyelerde kalmalı.
 
-## Oyun modları
+## Oyun modu
 
-Oyunda zafer koşulu, sıralama ve rakip puan yarışı yoktur; oyun düz akar ve ülkeni ayakta tutarsın. Diğer ülkeler diplomasi, ticaret ve savaş için oyunda kalır.
+Oyunda zafer koşulu, sıralama ve rakip puan yarışı yoktur; oyun düz akar ve ülkeni ayakta tutarsın. Diğer ülkeler diplomasi, ticaret ve savaş için oyunda kalır. Mod seçimi yoktur; oyun her zaman sonsuz modda başlar.
 
-- **Sonsuz (varsayılan):** Gün sınırsız akar. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda rekorlar ekranı (gün, hazine, başarım) açılır.
-- **Sandbox:** Sonsuz ve yenilgisiz serbest oyun.
-- **Hayatta kalma:** Sonsuz mod + 15. günden sonra düzenli istikrar baskısı (her 3 günde −2); yenilgi koşulları aktif.
-- Eski kayıtlardaki challenge ve hikâye modları yüklenince sonsuz moda geçer.
-- Tüm modlarda 30/60/100/150/200. gün dönüm noktaları ödül verir; gün ilerledikçe rakip AI hızı ve olay şiddeti artar.
+- **Sonsuz:** Gün sınırsız akar. Yenilgi koşulları: istikrar 0 (devlet çöktü), 7 gün boş hazine (iflas), 7 gün düşük istikrar (halk ayaklanması) — sonunda rekorlar ekranı (gün, hazine, başarım) açılır.
+- Eski kayıtlardaki challenge, hikâye, sandbox ve hayatta kalma modları yüklenince sonsuz moda geçer.
+- 30/60/100/150/200. gün dönüm noktaları ödül verir; gün ilerledikçe rakip AI hızı ve olay şiddeti artar.
 
 ## Ekran düzeni (0.6.0)
 
@@ -251,7 +249,7 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Çift dilli içerik (TR+EN):** olay, başarım, danışman, araştırma ve proje metinleri; sonuç ekranı/durum çubuğu dahil arayüz i18n.
 - **Telemetri:** yerel hata günlüğü (varsayılan kapalı, ağ yok) + profil üzerinden dışa aktarma.
 - **PWA:** net önbellek stratejisi, "yeni sürüm hazır" bildirimi, çevrimdışı açılış testi.
-- **Modlar:** sonsuz, sandbox, **hayatta kalma** (0.6.0'dan beri zafer koşullu modlar yok).
+- **Mod:** yalnız sonsuz (0.6.0'dan beri zafer koşullu modlar, 0.23.0'dan beri sandbox ve hayatta kalma yok).
 - **Kayıt:** v3 şema + imza; v1/v2 sorunsuz göç (kronik dahil); `tests/e2e/gorsel.js` görsel regresyon.
 - **Denetim turu (0.5.0):** klavye kısayolu `3` hatası, kapatırken son dakika kaydı, CSP `style-src 'self'`, CI lint kapısı ve Electron'da asenkron IPC korunur.
 

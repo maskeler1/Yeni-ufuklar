@@ -193,33 +193,11 @@
       icon: "🌀",
       title: { tr: "Sonsuz Gezgin", en: "Endless Traveler" },
       description: {
-        tr: "Sonsuz modda 100. güne ulaş.",
-        en: "Reach day 100 in Endless mode.",
+        tr: "Sonsuz oyunda 100. güne ulaş.",
+        en: "Reach day 100 in the endless game.",
       },
-      category: "mod",
-      check: (state) => state.mode === "endless" && state.day >= 100,
-    },
-    {
-      id: "sandbox-ustasi",
-      icon: "🧱",
-      title: { tr: "Sandbox Ustası", en: "Sandbox Master" },
-      description: {
-        tr: "Sandbox modunda istikrarı 90'a çıkar.",
-        en: "Raise stability to 90 in Sandbox mode.",
-      },
-      category: "mod",
-      check: (state) => state.mode === "sandbox" && state.stability >= 90,
-    },
-    {
-      id: "hayatta-kalan",
-      icon: "🛡️",
-      title: { tr: "Hayatta Kalan", en: "Survivor" },
-      description: {
-        tr: "Hayatta kalma modunda 60. güne ulaş.",
-        en: "Reach day 60 in Survival mode.",
-      },
-      category: "mod",
-      check: (state) => state.mode === "survival" && state.day >= 60,
+      category: "genel",
+      check: (state) => state.day >= 100,
     },
     {
       id: "zorluk-fatihi",
@@ -310,4 +288,7 @@
   ];
 
   data.achievements = achievements;
+  // Kaldırılan modların (sandbox/survival) başarımları: eski kayıtlarda
+  // geçerli sayılır, yüklenirken listeden düşülür.
+  data.retiredAchievements = ["sandbox-ustasi", "hayatta-kalan"];
 })(globalThis);

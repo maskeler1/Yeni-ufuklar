@@ -89,14 +89,12 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
   );
   add("Tema koyuya geri döndü", restoredTheme === "dark", `=${restoredTheme}`);
 
-  // Mod seçimi + rekor ekranı ARIA
+  // Kurulum ipucu + rekor ekranı ARIA (mod seçimi kaldırıldı)
   const aria = await page.evaluate(() => ({
-    modeDescribedby: document
-      .querySelector("#mode-select")
+    startDescribedby: document
+      .querySelector("#start-button")
       .getAttribute("aria-describedby"),
-    modeLabel: document
-      .querySelector("#mode-select")
-      .getAttribute("aria-label"),
+    modeSelectGone: !document.querySelector("#mode-select"),
     resultModal: document
       .querySelector("#result-dialog")
       .getAttribute("aria-modal"),
@@ -106,9 +104,9 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
     hintExists: Boolean(document.getElementById("setup-hint-text")),
   }));
   add(
-    "Mod seçimi ve rekor ekranı ARIA bağlı",
-    aria.modeDescribedby === "setup-hint-text" &&
-      Boolean(aria.modeLabel) &&
+    "Kurulum ipucu ve rekor ekranı ARIA bağlı",
+    aria.startDescribedby === "setup-hint-text" &&
+      aria.modeSelectGone &&
       aria.resultModal === "true" &&
       aria.resultDescribedby === "result-summary" &&
       aria.hintExists,

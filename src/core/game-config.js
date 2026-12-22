@@ -2,15 +2,15 @@
 
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
-  // Oyun düz ve sonsuzdur: zafer puanı, sıralama ve gün sınırıyla biten mod
-  // yoktur. Eski "challenge" (60 gün / zafer puanı) ve "story" (30 gün) kayıtları
-  // yüklenirken sonsuz moda çevrilir (LEGACY_MODES).
+  // Oyun düz ve sonsuzdur: tek mod vardır (endless), mod seçimi yoktur.
+  // Eski "challenge" (60 gün / zafer puanı), "story" (30 gün), "sandbox" ve
+  // "survival" kayıtları yüklenirken sonsuz moda çevrilir (LEGACY_MODES).
   // Başlangıç hazinesi: her ülkede aynı ve "birkaç fabrika" alacak kadar —
   // 4 sanayi bölgesi (4 × 240) ya da 3–4 karışık yatırım. Ekranda ülkenin
   // kendi parasıyla gösterilir (Türkiye'de ≈ ₺21 milyar, ABD'de ≈ $1 milyar).
   const STARTING_TREASURY = 1000;
-  const ENDLESS_DAY_CAP = 100_000; // sonsuz/sandbox için üst gün bandı (sanitize/validate)
-  // Dönüm noktası ödülleri (tüm modlar): gün tam değere ulaştığında verilir.
+  const ENDLESS_DAY_CAP = 100_000; // sonsuz oyun için üst gün bandı (sanitize/validate)
+  // Dönüm noktası ödülleri: gün tam değere ulaştığında verilir.
   const DAY_MILESTONES = {
     30: { money: 500, message: "Hazine desteği geldi: +500" },
     60: { stability: 10, science: 20, message: "İstikrar +10, bilim +20" },
@@ -99,20 +99,13 @@
   const TICK_DURATION = 60_000;
   const SAVE_KEY = "yeni-ufuklar-save-v1";
 
-  // Mod tanımları (hepsi sonsuz; hiçbiri zaferle veya gün sınırıyla bitmez):
-  //   endless   — varsayılan: gün sonsuza akar, yenilgi var (iflas/çöküş/isyan)
-  //   sandbox   — sonsuz akış, yenilgi yok (serbest oyun)
-  //   survival  — sonsuz + 15. günden sonra istikrar baskısı
+  // Tek mod: endless — gün sonsuza akar, zafer yok, yenilgi var
+  // (iflas/çöküş/isyan). Mod seçimi kaldırıldı.
   const MODES = {
     endless: { allowsDefeat: true },
-    sandbox: { allowsDefeat: false },
-    survival: { allowsDefeat: true },
   };
   // Kaldırılan modlar: eski kayıtlarda görülebilir, yüklenince endless olur.
-  const LEGACY_MODES = ["challenge", "story"];
-  const SURVIVAL_PRESSURE_START = 15;
-  const SURVIVAL_PRESSURE_EVERY = 3;
-  const SURVIVAL_PRESSURE_HIT = 2;
+  const LEGACY_MODES = ["challenge", "story", "sandbox", "survival"];
   const DEFAULT_MODE = "endless";
   const LEGACY_MODE = "endless"; // modsuz veya kaldırılmış moddaki kayıtlar
 
@@ -167,9 +160,6 @@
     SAVE_KEY,
     difficultySettings,
     MODES,
-    SURVIVAL_PRESSURE_START,
-    SURVIVAL_PRESSURE_EVERY,
-    SURVIVAL_PRESSURE_HIT,
     DEFAULT_MODE,
     LEGACY_MODE,
     LEGACY_MODES,

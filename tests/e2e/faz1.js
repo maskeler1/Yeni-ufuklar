@@ -33,51 +33,13 @@ const { openGame, report } = require("./harness");
   const startDisabled = await page.locator("#start-button").isDisabled();
   add("Ülke seçilmeden başlat kapalı", startDisabled === true);
 
-  const modeMenu = await page.evaluate(() => {
-    const select = document.querySelector("#mode-select");
-    if (!select) return { exists: false };
-    const before = {
-      value: select.value,
-      pref: localStorage.getItem("yeni-ufuklar-mode"),
-    };
-    select.value = "survival";
-    select.dispatchEvent(new Event("change"));
-    const afterChange = localStorage.getItem("yeni-ufuklar-mode");
-    select.value = "endless";
-    select.dispatchEvent(new Event("change"));
-    return {
-      exists: true,
-      visible: select.offsetParent !== null,
-      defaultValue: before.value,
-      prefBefore: before.pref,
-      prefAfterChange: afterChange,
-      prefRestored: localStorage.getItem("yeni-ufuklar-mode"),
-      options: [...select.options].map((option) => option.value),
-      survivalLabel: select.querySelector('option[value="survival"]')
-        ?.textContent,
-    };
-  });
+  const modeMenu = await page.evaluate(() => ({
+    selectGone: !document.querySelector("#mode-select"),
+    hint: document.querySelector("#setup-hint-text")?.textContent ?? "",
+  }));
   add(
-    "Menüde mod seçimi görünüyor (varsayılan: Sonsuz)",
-    modeMenu.exists === true &&
-      modeMenu.visible === true &&
-      modeMenu.defaultValue === "endless",
-    JSON.stringify(modeMenu),
-  );
-  add(
-    "Üç mod sunuluyor (zafer koşullu modlar kaldırıldı)",
-    Array.isArray(modeMenu.options) &&
-      modeMenu.options.length === 3 &&
-      !modeMenu.options.includes("story") &&
-      !modeMenu.options.includes("challenge") &&
-      modeMenu.options.includes("survival") &&
-      modeMenu.survivalLabel === "Hayatta kalma",
-    JSON.stringify(modeMenu),
-  );
-  add(
-    "Mod tercihi kayda yazılıyor",
-    modeMenu.prefAfterChange === "survival" &&
-      modeMenu.prefRestored === "endless",
+    "Mod seçimi yok; ipucu sonsuz oyunu anlatıyor",
+    modeMenu.selectGone === true && modeMenu.hint.includes("Sonsuz oyun"),
     JSON.stringify(modeMenu),
   );
 
@@ -112,7 +74,7 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "Oyun modu state'e ve kayıt dosyasına yazılıyor",
+    "Oyun hep sonsuz modda; mod kayda yazılıyor",
     modeSaved.stateMode === "endless" && modeSaved.savedMode === "endless",
     JSON.stringify(modeSaved),
   );

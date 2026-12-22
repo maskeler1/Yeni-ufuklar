@@ -556,17 +556,18 @@ function createSimulation(options = {}) {
   const {
     countryId = "turkiye",
     difficulty = "normal",
-    mode = "endless",
     strategy = "passive",
     days = 60,
+    // false: yenilgi koşulları devre dışı (oyun bitmeden uzun koşu ölçümü).
+    defeat = true,
     seed = 20261212,
   } = options;
 
   const sim = loadGame({ seed });
   sim.run(`selectedCountryId = ${JSON.stringify(countryId)};`);
   sim.run(`elements.difficulty.value = ${JSON.stringify(difficulty)};`);
-  sim.run(`elements.modeSelect.value = ${JSON.stringify(mode)};`);
   sim.run("startGame();");
+  if (!defeat) sim.run("endDefeat = function () {};");
   // Denge simülasyonunda çizim gerekmez: `render`/`showToast`/`playSfx`
   // yine çağrılır ama boş çalışır →60-120 günlük koşular ~4× hızlanır.
   sim.run(

@@ -31,7 +31,6 @@ function endless(seed, strategy, days = DAYS) {
   return createSimulation({
     strategy,
     difficulty: DIFFICULTY,
-    mode: "endless",
     days,
     seed,
   }).final;
@@ -72,7 +71,6 @@ test("sonsuz oyun · iyi oyuncu 120. güne ayakta ulaşır ve ekonomisi büyür"
   const run = createSimulation({
     strategy: "good",
     difficulty: DIFFICULTY,
-    mode: "endless",
     days: 120,
     seed: 1,
   });

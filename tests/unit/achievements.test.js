@@ -56,7 +56,7 @@ function baseState(overrides = {}) {
 }
 
 test("başarım tanımları eksiksiz ve benzersizdir", () => {
-  assert.equal(data.achievements.length, 25);
+  assert.equal(data.achievements.length, 23);
   const ids = data.achievements.map((achievement) => achievement.id);
   assert.equal(new Set(ids).size, ids.length);
 
@@ -71,12 +71,15 @@ test("başarım tanımları eksiksiz ve benzersizdir", () => {
     assert.equal(typeof achievement.icon, "string");
     assert.equal(typeof achievement.check, "function");
   }
-  // FAZ11 kategori dağılımı: mod/zorluk/gizli en azlarından zengin
+  // FAZ11 kategori dağılımı: zorluk/gizli en azlarından zengin. Tek mod
+  // kaldığı için mod başarımı yoktur (sandbox/survival başarımları emekli).
   const byCategory = (category) =>
     data.achievements.filter(
       (achievement) => achievement.category === category,
     );
-  assert.ok(byCategory("mod").length >= 3, "en az3 mod başarımı");
+  assert.equal(byCategory("mod").length, 0, "mod başarımı kalmadı");
+  for (const id of data.retiredAchievements)
+    assert.ok(!data.achievements.some((achievement) => achievement.id === id));
   assert.ok(byCategory("zorluk").length >= 3, "en az3 zorluk başarımı");
   const hidden = data.achievements.filter(
     (achievement) => achievement.hidden === true,

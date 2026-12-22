@@ -228,7 +228,7 @@ test("ihracat %0 seçilince oyunda stok tamponun üstünde birikir", () => {
   const { createSimulation } = require("../helpers/simulate.js");
   const keep = createSimulation({
     strategy: "good",
-    mode: "sandbox",
+    defeat: false,
     days: 1,
     seed: 3,
   });

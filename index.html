@@ -915,7 +915,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.22.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.23.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -933,13 +933,6 @@
             <option value="hard" data-i18n="diff.hard">Zor</option>
           </select>
         </label>
-        <label class="difficulty-picker mode-picker"><span data-i18n="setup.mode">Mod</span>
-          <select id="mode-select" aria-label="Oyun modu" aria-describedby="setup-hint-text" data-i18n-attr="aria-label:mode.aria">
-            <option value="endless" selected data-i18n="mode.endless">Sonsuz</option>
-            <option value="sandbox" data-i18n="mode.sandbox">Sandbox</option>
-            <option value="survival" data-i18n="mode.survival">Hayatta kalma</option>
-          </select>
-        </label>
         <div class="scenario-picker" id="scenario-picker" role="group" aria-label="Başlangıç senaryosu" data-i18n-attr="aria-label:scen.aria">
           <span class="eyebrow" data-i18n="scen.label">SENARYO</span>
           <div class="scenario-options">
@@ -948,7 +941,7 @@
             <button type="button" class="scenario-chip" data-scenario="zengin" aria-pressed="false" data-i18n="scen.zengin">Zengin İstikrarsız</button>
           </div>
         </div>
-        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint.endless" data-i18n-dynamic>Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · Zafer yok, ülkeni ayakta tut</span></span><button class="start-button" id="start-button" type="button" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
+        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint">Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · Zafer yok, ülkeni ayakta tut</span></span><button class="start-button" id="start-button" type="button" aria-describedby="setup-hint-text" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
       </form>
     </dialog>
     <dialog class="event-dialog" id="event-dialog" aria-labelledby="event-title">
