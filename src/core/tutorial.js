@@ -1,17 +1,17 @@
 "use strict";
 
-// FAZ10 — Öğretici: ilk10 gün içinde tamamlanan5 adımlık rehber.
+// FAZ10 — Öğretici: ilk 30 gün içinde tamamlanan5 adımlık rehber.
 // Adımlar ilgili eylem başarılı olunca ilerler; istenirse atlanır;
-//10. gün sonunda otomatik kapanır. Durum oyun kaydında saklanır.
+//30. gün sonunda otomatik kapanır. Durum oyun kaydında saklanır.
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
-  const DEADLINE_DAY = 10;
+  const DEADLINE_DAY = 30;
   const STEPS = [
     { id: "start", trigger: "start", icon: "👋" },
-    { id: "invest", trigger: "invest", icon: "🏗" },
-    { id: "research", trigger: "research", icon: "🔬" },
-    { id: "diplomacy", trigger: "diplomacy", icon: "🌍" },
+    { id: "invest", trigger: "invest", icon: "🏗", tab: "ekonomi" },
+    { id: "research", trigger: "research", icon: "🔬", tab: "arastirma" },
+    { id: "diplomacy", trigger: "diplomacy", icon: "🌍", tab: "diplomasi" },
     { id: "save", trigger: "save", icon: "💾" },
   ];
 
@@ -55,7 +55,7 @@
     return true;
   }
 
-  //10 günlük hedef süresi dolduysa kapat.
+  //30 günlük hedef süresi dolduysa kapat.
   function expire(state) {
     if (!isRecord(state) || isFinished(state)) return false;
     if (!Number.isFinite(state.day) || state.day < DEADLINE_DAY) return false;

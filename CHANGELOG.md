@@ -6,6 +6,25 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.19.0 — Oyuncu gözüyle 8 iyileştirme:** öğretici gerçek sekme adlarını
+  söylüyor (Ekonomi, Araştırma, Diplomasi), her sekmede sağ altta yüzüyor,
+  her adımda "Sekmeye git" / "Şimdi kaydet" düğmesi var ve süresi 10 günden
+  30 güne çıktı. Hız seçicide 8× ve 16× var (16× hızda yıl ~23 dakika).
+  Devlet sekmesinde "Ulusal hedefler" paneli: her yıl başında ülkenin
+  durumuna göre 3 hedef (bakan ata, maden aç, enflasyonu düşür, yatırım,
+  araştırma, hazine, istikrar, mega proje); tutulan her hedef 1.500 birim
+  hazine + 40 bilim, üçü de tutulursa istikrar +5; seçim zar kullanmaz.
+  Aynı panelde 5 mega proje (hızlı tren, şehir hastaneleri, mega liman,
+  olimpiyat, uzay programı; 4.000–24.000 birim, 60–180 gün): bedel günlük
+  taksitle ödenir, hazine yetmezse inşaat durur, bitince kalıcı etki verir.
+  Devlet sekmesinin sayısı artık kabine kararını, bakan ve teşvik önerilerini
+  ve boş bakanlıkları da sayıyor; üzerine gelince neyin beklediği yazıyor;
+  3. günde bakanlar boşsa hatırlatma çıkıyor. Haritadaki açık ülke kartı
+  her gün yenileniyor, oyuncunun nüfusu oyunla değişiyor. Diplomasi
+  kartında barış düğmeleri mavi, baskı ve savaş düğmeleri kırmızı, üstte
+  ne işe yaradıklarını anlatan bir satır; Ordu'da savaş yokken ordunun
+  caydırıcılığı anlatılıyor.
+
 - **0.18.0 — Rakip temposu ve sayfa boyutu:** rakiplerin karar aralığı ilk
   20 tesisten sonra her 10 tesiste bir taban aralık uzar; 3 yıllık testte
   rakip sanayisi 320 yerine 73, toplam tesisi oyuncununkine yakın (98'e

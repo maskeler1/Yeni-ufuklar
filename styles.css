@@ -1878,6 +1878,17 @@ h1 {
 .tutorial-panel {
   border-color: rgba(106, 168, 240, 0.35);
 }
+/* 0.19.0: öğretici hangi sekmede olursan ol sağ altta yüzer. */
+.stage > .tutorial-panel[data-group]:not([hidden]) {
+  display: block;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: min(320px, calc(100vw - 32px));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  animation: none;
+}
 .tutorial-body {
   display: flex;
   align-items: flex-start;
@@ -3444,4 +3455,53 @@ h1 {
     mask-image: linear-gradient(to right, #000 85%, transparent);
     scroll-padding-right: 32px;
   }
+}
+
+/* ——— 0.19.0 · Ulusal hedefler, mega projeler, sekme işareti ——— */
+.ambitions-goals {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.ambitions-goals li.is-done {
+  color: var(--muted);
+}
+.ambitions-goals small {
+  display: block;
+  margin-left: 16px;
+  color: var(--faint);
+  font-size: 11px;
+}
+.ambitions-mega {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ambitions-mega select {
+  flex: 1;
+  min-width: 0;
+}
+.ambitions-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.diplomacy-actions {
+  flex-wrap: wrap;
+}
+.diplomacy-card button[data-action="sanction"],
+.diplomacy-card button[data-action="spy"],
+.diplomacy-card button[data-action="sabotage"],
+.diplomacy-card button[data-action="attack"],
+.diplomacy-card button[data-action="declare-war"] {
+  border-color: rgba(229, 72, 77, 0.35);
+  background: rgba(229, 72, 77, 0.06);
+  color: #f07a7e;
+}
+.diplomacy-card button[data-action="sanction"] {
+  margin-left: 8px;
 }

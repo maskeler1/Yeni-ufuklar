@@ -394,9 +394,9 @@ function renderDiplomacy() {
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span><strong>${escapeHtml(country.shortName)}${persBadge} <small>· ${Math.round(relation.relation)}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
       <div class="diplomacy-actions">
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(t("dip.tradeTitle"))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(t("dip.pactTitle"))}" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(t("dip.allianceTitle"))}" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="envoy" ${state.ended ? "disabled" : ""} title="${escapeHtml(t("faith.envoyNote"))}">🕊 ${escapeHtml(t("faith.envoyBtn"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(t("dip.aidNote"))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < 200 || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(t("dip.ambTitle"))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
@@ -628,7 +628,17 @@ function renderTutorial() {
   elements.tutIcon.textContent = step.icon;
   elements.tutStepTitle.textContent = t(`tut.s${state.tutorialStep}.title`);
   elements.tutStepDetail.textContent = t(`tut.s${state.tutorialStep}.detail`);
-  elements.tutPrimary.hidden = state.tutorialStep !== 0;
+  // 0.19.0: her adımda bir düğme: Başla / Sekmeye git / Şimdi kaydet.
+  const primaryKey =
+    state.tutorialStep === 0
+      ? "tut.start"
+      : step.trigger === "save"
+        ? "tut.saveNow"
+        : "tut.go";
+  elements.tutPrimary.hidden = false;
+  const primaryText = t(primaryKey);
+  if (elements.tutPrimary.textContent !== primaryText)
+    elements.tutPrimary.textContent = primaryText;
 }
 
 function renderRoutes() {
@@ -1757,6 +1767,7 @@ function renderMap(country) {
     worldMap.refreshHighlights();
     const iso = worldMap.playerIsoFor(country.id);
     if (iso) worldMap.showCountryIfIdle(iso);
+    worldMap.refreshSelected?.();
   } else {
     document.querySelectorAll(".map-marker").forEach((marker) => {
       marker.classList.toggle("home", marker.dataset.country === country.id);
@@ -1772,6 +1783,94 @@ function renderMap(country) {
   elements.countryFlag.textContent = country.flag;
   elements.countryName.textContent = country.shortName;
   elements.countryCapital.textContent = country.capital;
+}
+
+// 0.19.0 — ulusal hedefler ve mega projeler paneli (Devlet).
+let lastAmbitionsKey = "";
+function renderAmbitions() {
+  const data = globalThis.YeniUfuklarData;
+  const amb = data.ambitions;
+  const list = document.getElementById("ambitions-goals");
+  const select = document.getElementById("mega-select");
+  const button = document.getElementById("mega-start");
+  const status = document.getElementById("mega-status");
+  if (!amb || !state || !list || !select) return;
+  const a = amb.ensure(state);
+  const t = data.i18n.t;
+  const reward = t("amb.reward")
+    .replace("{m}", formatMoney(amb.REWARD.money))
+    .replace("{s}", String(amb.REWARD.science));
+  const goalsHtml = a.goals
+    .map(
+      (g) =>
+        `<li class="${g.done ? "is-done" : ""}">${g.done ? "✓" : "○"} ${escapeHtml(goalLabel(g))} <small>${escapeHtml(
+          g.done ? t("amb.doneShort") : `${amb.goalProgress(state, g)} · ${reward}`,
+        )}</small></li>`,
+    )
+    .join("");
+  const eyebrow = document.getElementById("ambitions-eyebrow");
+  const eyebrowText = t("amb.eyebrowYear").replace("{y}", String(a.year || 1));
+  if (eyebrow && eyebrow.textContent !== eyebrowText)
+    eyebrow.textContent = eyebrowText;
+  if (list.innerHTML !== goalsHtml) list.innerHTML = goalsHtml;
+  // Mega proje seçimi: yalnız liste değişince yeniden çizilir.
+  const key = `${a.megaDone.join(",")}|${a.mega?.id ?? ""}|${data.i18n.getLang?.() ?? ""}|${state.countryId}|${formatMoney(amb.MEGA[0].cost)}`;
+  if (key !== lastAmbitionsKey) {
+    lastAmbitionsKey = key;
+    const previous = select.value;
+    select.innerHTML = amb.MEGA.map((m) => {
+      const done = a.megaDone.includes(m.id);
+      const label = `${m.icon} ${data.i18n.pick(m.name)} — ${formatMoney(m.cost)} · ${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}${done ? ` (${t("amb.doneShort")})` : ""}`;
+      return `<option value="${m.id}"${done ? " disabled" : ""}>${escapeHtml(label)}</option>`;
+    }).join("");
+    const firstOpen = amb.MEGA.find((m) => !a.megaDone.includes(m.id));
+    select.value =
+      previous && !a.megaDone.includes(previous)
+        ? previous
+        : (firstOpen?.id ?? amb.MEGA[0].id);
+  }
+  const busy = Boolean(a.mega);
+  const allDone = a.megaDone.length >= amb.MEGA.length;
+  select.disabled = busy || allDone;
+  button.disabled = busy || allDone;
+  const m = amb.megaStatus(state);
+  const text = m
+    ? t(m.stalled ? "amb.megaStalled" : "amb.megaProgress")
+        .replace("{i}", m.icon)
+        .replace("{n}", data.i18n.pick(m.name))
+        .replace("{p}", String(m.percent))
+        .replace("{d}", `${m.daysDone}/${m.days}`)
+        .replace("{c}", formatMoney(m.daily))
+    : allDone
+      ? t("amb.megaAllDone")
+      : t("amb.megaHint");
+  if (status.textContent !== text) status.textContent = text;
+}
+
+// 0.19.0 — Devlet sekmesinin ipucu: sayı renderTabBadges'te (data-count);
+// burada üzerine gelince neyin beklediği yazılır.
+function renderAttention() {
+  const data = globalThis.YeniUfuklarData;
+  const tab = document.getElementById("tab-devlet");
+  if (!tab || !state) return;
+  const t = data.i18n.t;
+  const decisions =
+    (state.council?.card ? 1 : 0) +
+    (data.ministers?.pendingProposals?.(state)?.length ?? 0) +
+    (state.society?.proposal ? 1 : 0) +
+    (state.pendingDecisions?.length ?? 0);
+  const empty = data.ambitions?.emptyMinistries?.(state) ?? 0;
+  const parts = [];
+  if (decisions > 0)
+    parts.push(t("amb.att.decisions").replace("{n}", String(decisions)));
+  if (empty > 0) parts.push(t("amb.att.empty").replace("{n}", String(empty)));
+  if (tab.dataset.baseTitle === undefined)
+    tab.dataset.baseTitle = tab.getAttribute("title") ?? "";
+  const base = tab.dataset.baseTitle;
+  const title = parts.length
+    ? [base, ...parts].filter(Boolean).join(" · ")
+    : base;
+  if (tab.getAttribute("title") !== title) tab.setAttribute("title", title);
 }
 
 function render() {
@@ -1818,6 +1917,8 @@ function render() {
   renderMines();
   renderArmy();
   renderSociety();
+  renderAmbitions();
+  renderAttention();
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
   // Duraklat/Devam et düğmesi: etiket + aria duruma göre değişsin.
   const pauseBtn = elements.pauseButton;

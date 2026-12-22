@@ -38,7 +38,7 @@ function freshState(over = {}) {
 }
 
 test("adım listesi ve süre sınırı tanımlı", () => {
-  assert.equal(T.DEADLINE_DAY, 10);
+  assert.equal(T.DEADLINE_DAY, 30);
   assert.equal(T.STEPS.length, 5);
   const triggers = T.STEPS.map((s) => s.trigger);
   assert.deepEqual(JSON.parse(JSON.stringify(triggers)), [

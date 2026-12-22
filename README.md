@@ -80,7 +80,7 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 
 - Varsayılan hızda 1 oyun günü 1 gerçek dakikadır.
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
-- Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır; oyun zamanı seçilen kadeye göre aynı oranda hızlanır.
+- Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır (0.19.0 ile **8× / 16×** de eklendi; 16× hızda bir oyun yılı yaklaşık 23 dakika); oyun zamanı seçilen kadeye göre aynı oranda hızlanır.
 - Olaylar kendiliğinden gelir; eski "Sonraki olaya atla" düğmesi kaldırıldı.
 - Gıda 999 tavanına dayanmaz: 600 stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler. **İhracat payı** (Ekonomi grubu) gıda için %100 / %75 / %50 / %25 / %0 seçilir; varsayılan %100. Satılmayan pay stokta birikir (en çok 999). Stok fazlası satıldığı için tavanda duruyorsa üst çubuktaki kaynak kartı bunu küçük bir notla söyler.
 - Enerji kaynağı 1. aşamada (0.7.0) kaldırıldı; ayrıntı aşağıda "Ekonomi çekirdeği".
@@ -88,7 +88,7 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 
 ## Performans
 
-- Gün akışı gerçek zamanlıdır; ticker her gerçek dakikada hız seçimi kadar (1×/2×/3×/4×) gün ilerletir.
+- Gün akışı gerçek zamanlıdır; ticker her gerçek dakikada hız seçimi kadar (1×/2×/3×/4×/8×/16×) gün ilerletir.
 - Tarihçe halkası son **120 gün**le sınırlıdır; kayıt dosyaları bu yüzden sabit boyutludur.
 - Grafik (sparkline) çizimi içerik değişmedikçe tekrarlanmaz; **4× hızda ve 200+ gün**de yeniden çizim **2 saniyede bire** kısıtlanır (kademeler2×/3×/4× için de geçerlidir).
 - Ölçüm: oyun açıkken konsolda `YeniUfuklarData.perf` — `lastRenderMs` (son tam çizim), `lastHistoryMs` (son grafik çizimi), `renders` / `historyDraws` sayaçları. Elle kontrol: 200+ güne atla,4× hızı aç ve tıklayarak menüleri gez; `historyDraws` `renders`'tan belirgin şekilde yavaş artmalı, `lastRenderMs` tek haneli milisaniyelerde kalmalı.
@@ -189,6 +189,12 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Hasar:** başarılı operasyon rakibin hazinesinin %12'sini götürür (en az ¤30, en çok ¤400). Ayrıca açık bir madeni varsa o maden 10 gün durur; yoksa bir fabrikası, o da yoksa savunma sanayisinden bir tesisi kaybeder.
 - **Sonuçlar:** yakalanan ekip hedefle ilişkiyi 25, diğer ülkelerle 4 düşürür ve istikrarı 2 azaltır. Yakalanmayan başarılı operasyon şüphe uyandırır (−3), başarısız ama fark edilmeyen operasyon −5 ilişkiye mal olur. Düşük ilişki rakibin misilleme eylemlerini (protesto, sabotaj, sınır saldırısı) sıklaştırır.
 
+## Ulusal hedefler ve mega projeler (0.19.0)
+
+- Devlet sekmesindeki **Ulusal hedefler** paneli her yıl başında 3 hedef seçer (bakan ata, maden aç, enflasyonu düşür, bu yıl 10 yatırım, 2 araştırma, hazineyi büyüt, istikrar 90, mega proje bitir). Tutulan her hedef 1.500 birim hazine ve 40 bilim verir; üçü de tutulursa istikrar +5. Tutulmayan hedefler yıl sonunda düşer.
+- **Mega projeler** (aynı panel): Hızlı tren ağı, Şehir hastaneleri ağı, Mega liman ve kanal, Olimpiyat ev sahipliği, Uzay programı. Bedel inşa süresine bölünür ve her gün hazineden ödenir; hazine yetmezse inşaat durur. Aynı anda tek mega proje yapılır, her biri bir kez.
+- Öğretici her sekmede sağ altta durur; her adımda ilgili sekmeye götüren düğme vardır, süresi 30 gündür.
+
 ## Rakip temposu ve sayfa boyutu (0.18.0)
 
 - **Rakip yatırım temposu:** rakip ilk 20 tesisine kadar eskisi gibi 2–3 günde bir karar verir; sonra her 10 tesis karar aralığını bir taban aralık daha uzatır (60 tesiste 5 katı). 3 yıllık testte en sanayileşmiş rakip 320 yerine 73 sanayiye ulaştı; oyuncunun zorluğu değişmedi.
@@ -242,7 +248,7 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 - Kolay, normal veya zor rakip seviyesini belirle.
 - Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin (1×/2×/3×/4×).
 - **Menü → Kaydet / Yükle** ile ilerlemeni aynı tarayıcı ve cihazda sakla.
-- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2` hız (1×/2×; **3× ve 4× yalnız hız seçiciden**), `S` kaydet, `L` yükle. `3` tuşu hız seçmez.
+- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2` hız (1×/2×; **3× ve 4× yalnız hız seçiciden**, 8× ve 16× de), `S` kaydet, `L` yükle. `3` tuşu hız seçmez.
 - **Panel grupları:** soldaki dikey simge çubuğunda yedi grup vardır — `Shift+1`…`Shift+7` ile harita, ekonomi, devlet, ordu, diplomasi, araştırma ve kayıtlar. `ESC` haritaya döner (ayrıntı: "Ekran düzeni").
 - Kaynak tarihçesini takip et, başarımları aç ve danışman önerilerini uygula.
 - Hazine, gıda ve bilim her oyun gününde değişir.
