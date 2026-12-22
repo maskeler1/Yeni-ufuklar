@@ -49,7 +49,12 @@
         : 0;
     return {
       devlet:
-        decisions + unrest + cabinetCard + proposals + incentive + emptyMinistry,
+        decisions +
+        unrest +
+        cabinetCard +
+        proposals +
+        incentive +
+        emptyMinistry,
       kayitlar: Math.max(0, total - Math.min(seen, total)),
     };
   }

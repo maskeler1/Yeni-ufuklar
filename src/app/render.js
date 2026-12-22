@@ -1804,7 +1804,9 @@ function renderAmbitions() {
     .map(
       (g) =>
         `<li class="${g.done ? "is-done" : ""}">${g.done ? "✓" : "○"} ${escapeHtml(goalLabel(g))} <small>${escapeHtml(
-          g.done ? t("amb.doneShort") : `${amb.goalProgress(state, g)} · ${reward}`,
+          g.done
+            ? t("amb.doneShort")
+            : `${amb.goalProgress(state, g)} · ${reward}`,
         )}</small></li>`,
     )
     .join("");

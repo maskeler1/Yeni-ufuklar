@@ -4067,7 +4067,12 @@ function advanceAmbitions() {
   }
   // Boş kabine hatırlatması: 3. günde bir kez.
   if (state.day === 3 && amb.emptyMinistries(state) > 0) {
-    addEvent("🏛", t("amb.ev.emptyCabinet"), t("amb.ev.emptyCabinetDetail"), "sistem");
+    addEvent(
+      "🏛",
+      t("amb.ev.emptyCabinet"),
+      t("amb.ev.emptyCabinetDetail"),
+      "sistem",
+    );
     showToast(t("amb.ev.emptyCabinet"));
   }
 }

@@ -35,11 +35,16 @@ test("tutulan hedef ödül verir, üçü tutulunca istikrar +5", () => {
     `state.ambitions.goals = [{ kind: "invest", target: 2, done: false }, { kind: "research", target: 1, done: false }, { kind: "stability", target: 10, done: false }]; state.ambitions.counts = { invest: 0, research: 0, mega: 0 };`,
   );
   const before = json(sim, "{ money: state.money, science: state.science }");
-  sim.run(`state.stability = 50; ${A}.note(state, "invest"); ${A}.note(state, "invest"); ${A}.note(state, "research");`);
+  sim.run(
+    `state.stability = 50; ${A}.note(state, "invest"); ${A}.note(state, "invest"); ${A}.note(state, "research");`,
+  );
   const res = json(sim, `${A}.tickDaily(state)`);
   assert.equal(res.goalsDone.length, 3);
   assert.equal(res.allDone, true);
-  const after = json(sim, "{ money: state.money, science: state.science, stability: state.stability }");
+  const after = json(
+    sim,
+    "{ money: state.money, science: state.science, stability: state.stability }",
+  );
   assert.equal(after.money - before.money, 3 * 1500);
   assert.equal(after.science - before.science, 3 * 40);
   assert.equal(after.stability, 55);
@@ -70,7 +75,9 @@ test("mega proje her gün taksit öder, hazine yetmezse durur, bitince etkisini 
   sim.run(`state.money = 10; ${A}.tickDaily(state);`);
   assert.equal(json(sim, `${A}.megaStatus(state)`).stalled, true);
   assert.equal(json(sim, `${A}.megaStatus(state)`).daysDone, 0);
-  sim.run(`state.money = 100000; for (let i = 0; i < 60; i += 1) ${A}.tickDaily(state);`);
+  sim.run(
+    `state.money = 100000; for (let i = 0; i < 60; i += 1) ${A}.tickDaily(state);`,
+  );
   const a = json(sim, "state.ambitions");
   assert.equal(a.mega, null);
   assert.deepEqual(a.megaDone, ["rail"]);
@@ -98,8 +105,17 @@ test("sözleşme: panel, kayıt anahtarı, i18n ve sekme işareti", () => {
   assert.match(read("service-worker.js"), /ambitions\.js/);
   assert.match(read("src/core/save-validation.js"), /"ambitions"/);
   const i18n = read("src/core/i18n.js");
-  for (const key of ["amb.title", "amb.g.invest", "amb.att.empty", "dip.legend"])
-    assert.equal((i18n.match(new RegExp(`"${key}"`, "g")) || []).length, 2, key);
+  for (const key of [
+    "amb.title",
+    "amb.g.invest",
+    "amb.att.empty",
+    "dip.legend",
+  ])
+    assert.equal(
+      (i18n.match(new RegExp(`"${key}"`, "g")) || []).length,
+      2,
+      key,
+    );
   assert.match(read("src/app/render.js"), /function renderAttention\(\)/);
   assert.match(read("src/core/ui-feedback.js"), /emptyMinistry/);
 });

@@ -136,7 +136,8 @@
     invest: {
       make: () => ({ kind: "invest", target: 10 }),
       done: (state, g, a) => num(a.counts.invest) >= g.target,
-      progress: (state, g, a) => `${Math.min(g.target, num(a.counts.invest))}/${g.target}`,
+      progress: (state, g, a) =>
+        `${Math.min(g.target, num(a.counts.invest))}/${g.target}`,
     },
     research: {
       make: (state) => {
@@ -149,7 +150,8 @@
         return { kind: "research", target: 2 };
       },
       done: (state, g, a) => num(a.counts.research) >= g.target,
-      progress: (state, g, a) => `${Math.min(g.target, num(a.counts.research))}/${g.target}`,
+      progress: (state, g, a) =>
+        `${Math.min(g.target, num(a.counts.research))}/${g.target}`,
     },
     inflation: {
       make: (state) => {
@@ -172,7 +174,10 @@
     treasury: {
       make: (state) => ({
         kind: "treasury",
-        target: Math.round(Math.max(num(state.money) * 2, num(state.money) + 2000) / 100) * 100,
+        target:
+          Math.round(
+            Math.max(num(state.money) * 2, num(state.money) + 2000) / 100,
+          ) * 100,
       }),
       done: (state, g) => num(state.money) >= g.target,
       progress: (state, g) =>
@@ -189,7 +194,9 @@
     },
     mine: {
       make: (state) =>
-        state?.mines ? { kind: "mine", target: 1, base: openMines(state) } : null,
+        state?.mines
+          ? { kind: "mine", target: 1, base: openMines(state) }
+          : null,
       done: (state, g) => openMines(state) >= num(g.base) + g.target,
       progress: (state, g) =>
         `${Math.max(0, Math.min(g.target, openMines(state) - num(g.base)))}/${g.target}`,
@@ -200,7 +207,8 @@
           ? { kind: "mega", target: 1 }
           : null,
       done: (state, g, a) => num(a.counts.mega) >= g.target,
-      progress: (state, g, a) => `${Math.min(g.target, num(a.counts.mega))}/${g.target}`,
+      progress: (state, g, a) =>
+        `${Math.min(g.target, num(a.counts.mega))}/${g.target}`,
     },
     stability: {
       make: (state) =>
@@ -230,7 +238,9 @@
     out.year = Math.max(0, Math.floor(num(a.year)));
     if (Array.isArray(a.goals))
       out.goals = a.goals
-        .filter((g) => isRecord(g) && KINDS[g.kind] && Number.isFinite(g.target))
+        .filter(
+          (g) => isRecord(g) && KINDS[g.kind] && Number.isFinite(g.target),
+        )
         .slice(0, GOALS_PER_YEAR)
         .map((g) => ({
           kind: g.kind,
@@ -281,7 +291,11 @@
     const goals = [];
     // Bakanlıklar boşsa ilk hedef her zaman bakan atamaktır.
     const ordered = [...KIND_ORDER];
-    for (let i = 0; i < ordered.length && goals.length < GOALS_PER_YEAR; i += 1) {
+    for (
+      let i = 0;
+      i < ordered.length && goals.length < GOALS_PER_YEAR;
+      i += 1
+    ) {
       const kind =
         i === 0 && KINDS.ministers.make(state)
           ? "ministers"
@@ -397,7 +411,10 @@
       a.goals.length === GOALS_PER_YEAR &&
       a.goals.every((g) => g.done)
     ) {
-      state.stability = Math.min(100, num(state.stability) + ALL_DONE_STABILITY);
+      state.stability = Math.min(
+        100,
+        num(state.stability) + ALL_DONE_STABILITY,
+      );
       out.allDone = true;
     }
     return out;

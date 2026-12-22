@@ -177,9 +177,11 @@
       "amb.days": "gün",
       "amb.megaAria": "Mega proje",
       "amb.megaStart": "Başlat",
-      "amb.megaHint": "Mega proje: bedel inşa süresine bölünür, her gün hazineden ödenir; hazine yetmezse inşaat durur.",
+      "amb.megaHint":
+        "Mega proje: bedel inşa süresine bölünür, her gün hazineden ödenir; hazine yetmezse inşaat durur.",
       "amb.megaProgress": "{i} {n}: %{p} ({d} gün), günde {c} ödeniyor.",
-      "amb.megaStalled": "{i} {n}: %{p} ({d} gün). Hazine yetmiyor, inşaat durdu (günde {c} gerekiyor).",
+      "amb.megaStalled":
+        "{i} {n}: %{p} ({d} gün). Hazine yetmiyor, inşaat durdu (günde {c} gerekiyor).",
       "amb.megaAllDone": "Bütün mega projeler tamamlandı.",
       "amb.err.busy": "Önce süren mega proje bitmeli.",
       "amb.err.done": "Bu mega proje zaten tamamlandı.",
@@ -200,7 +202,8 @@
       "amb.ev.megaStart": "Mega proje başladı: {n}",
       "amb.ev.megaStartDetail": "Her gün hazineden {d} ödenecek.",
       "amb.ev.emptyCabinet": "Bakanlıklar boş: Devlet sekmesinden bakan ata",
-      "amb.ev.emptyCabinetDetail": "Atanmış bakan afet müdahalesini, kabine kararlarını ve önerileri güçlendirir.",
+      "amb.ev.emptyCabinetDetail":
+        "Atanmış bakan afet müdahalesini, kabine kararlarını ve önerileri güçlendirir.",
       "amb.att.decisions": "{n} karar bekliyor",
       "amb.att.empty": "{n} bakanlık boş",
       "yb.ev.title": "{y}. yılın karnesi hazır",
@@ -540,7 +543,8 @@
         "Mavi düğmeler ilişkiyi iyileştirir: Ticaret günlük gelir, Pakt güven, İttifak bilim ve ortak savunma verir. Kırmızı düğmeler baskı ve savaştır, ilişkiyi bozar. Düğmenin üstünde durunca bedeli ve etkisi görünür.",
       "dip.tradeTitle": "Ticaret anlaşması: her gün ek gelir, ilişki +",
       "dip.pactTitle": "Saldırmazlık paktı: güven artar, İttifak için gerekir",
-      "dip.allianceTitle": "İttifak: bilim ortaklığı ve ortak savunma (Pakt ve ilişki 30+ gerekir)",
+      "dip.allianceTitle":
+        "İttifak: bilim ortaklığı ve ortak savunma (Pakt ve ilişki 30+ gerekir)",
       "war.front": "Cephe",
       "war.casualties": "Kayıp",
       "war.morale": "Moral",
@@ -721,9 +725,11 @@
       "tut.s2.title": "Bir araştırma aç",
       "tut.s2.detail": "Araştırma sekmesinden bir teknoloji araştır.",
       "tut.s3.title": "Diplomasiyi dene",
-      "tut.s3.detail": "Diplomasi sekmesinde bir ülkeye Ticaret düğmesiyle anlaşma öner.",
+      "tut.s3.detail":
+        "Diplomasi sekmesinde bir ülkeye Ticaret düğmesiyle anlaşma öner.",
       "tut.s4.title": "İlerlemeni kaydet",
-      "tut.s4.detail": "Menü'deki Kaydet düğmesine ya da aşağıdaki düğmeye bas.",
+      "tut.s4.detail":
+        "Menü'deki Kaydet düğmesine ya da aşağıdaki düğmeye bas.",
       "tut.skippedToast": "Öğretici atlandı.",
       "theme.ariaDark": "Tema: koyu — açık moda geç",
       "theme.ariaLight": "Tema: açık — koyu moda geç",
@@ -1562,9 +1568,11 @@
       "amb.days": "days",
       "amb.megaAria": "Mega project",
       "amb.megaStart": "Start",
-      "amb.megaHint": "Mega project: the cost is split over the build days and paid daily from the treasury; if money runs short, building pauses.",
+      "amb.megaHint":
+        "Mega project: the cost is split over the build days and paid daily from the treasury; if money runs short, building pauses.",
       "amb.megaProgress": "{i} {n}: {p}% ({d} days), paying {c} a day.",
-      "amb.megaStalled": "{i} {n}: {p}% ({d} days). Not enough money, building paused ({c} a day needed).",
+      "amb.megaStalled":
+        "{i} {n}: {p}% ({d} days). Not enough money, building paused ({c} a day needed).",
       "amb.megaAllDone": "All mega projects are finished.",
       "amb.err.busy": "Finish the current mega project first.",
       "amb.err.done": "This mega project is already finished.",
@@ -1584,8 +1592,10 @@
       "amb.ev.megaDone": "Mega project finished: {n}",
       "amb.ev.megaStart": "Mega project started: {n}",
       "amb.ev.megaStartDetail": "{d} will be paid from the treasury every day.",
-      "amb.ev.emptyCabinet": "Ministries are empty: appoint ministers in the State tab",
-      "amb.ev.emptyCabinetDetail": "Appointed ministers improve disaster response, cabinet decisions and proposals.",
+      "amb.ev.emptyCabinet":
+        "Ministries are empty: appoint ministers in the State tab",
+      "amb.ev.emptyCabinetDetail":
+        "Appointed ministers improve disaster response, cabinet decisions and proposals.",
       "amb.att.decisions": "{n} decisions waiting",
       "amb.att.empty": "{n} ministries empty",
       "yb.ev.title": "Year {y} report card is ready",
@@ -1930,8 +1940,10 @@
       "dip.legend":
         "Blue buttons improve relations: Trade gives daily income, Pact builds trust, Alliance gives science and joint defence. Red buttons are pressure and war and hurt relations. Hover a button to see its cost and effect.",
       "dip.tradeTitle": "Trade deal: extra income every day, relations +",
-      "dip.pactTitle": "Non-aggression pact: more trust, needed for an alliance",
-      "dip.allianceTitle": "Alliance: science partnership and joint defence (needs a pact and relations 30+)",
+      "dip.pactTitle":
+        "Non-aggression pact: more trust, needed for an alliance",
+      "dip.allianceTitle":
+        "Alliance: science partnership and joint defence (needs a pact and relations 30+)",
       "war.front": "Front",
       "war.casualties": "Losses",
       "war.morale": "Morale",
