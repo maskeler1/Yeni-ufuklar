@@ -189,6 +189,14 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 - **Hasar:** başarılı operasyon rakibin hazinesinin %12'sini götürür (en az ¤30, en çok ¤400). Ayrıca açık bir madeni varsa o maden 10 gün durur; yoksa bir fabrikası, o da yoksa savunma sanayisinden bir tesisi kaybeder.
 - **Sonuçlar:** yakalanan ekip hedefle ilişkiyi 25, diğer ülkelerle 4 düşürür ve istikrarı 2 azaltır. Yakalanmayan başarılı operasyon şüphe uyandırır (−3), başarısız ama fark edilmeyen operasyon −5 ilişkiye mal olur. Düşük ilişki rakibin misilleme eylemlerini (protesto, sabotaj, sınır saldırısı) sıklaştırır.
 
+## Oyun testi düzeltmeleri (0.17.0)
+
+- **Ordu bakımı ülkeye göre ölçeklenir:** gerçek ordu büyüklüğü bakıma doğrudan yansıyınca ABD (≈215/gün) ve Hindistan (≈237/gün) 59–72'lik başlangıç geliriyle ilk iki haftada iflas ediyordu. Başlangıç bakımı Türkiye ölçeğine (≈7/gün) çekilir ve 4–12/gün bandında kalır; sonradan alınan asker ve donanım da aynı ölçekle ödenir.
+- **Krizler tesisleri kesmez:** deprem, salgın ve ekonomik kriz eskiden tesis sayısını en çok 6'ya indiriyordu (20 sanayiden 6'ya). Artık yalnız bir tesis yıkar.
+- **Rakip hazinesi:** rakipler de oyuncu gibi artan tesis fiyatı öder; günlük gelirlerinin 120 katını aşan para kamu harcamasına gider. 3 yıllık testte rakip hazinesi 2,4 milyondan oyuncunun hazinesiyle aynı düzeye (≈0,3–0,5 milyon) indi.
+- **Olaylar:** 16 yeni olay (toplam 48; kar fırtınası, sel, hasat bayramı, ekmek protestosu, petrol sızıntısı gibi). Aynı olay son 12 olay içinde tekrar etmez (eskiden 3).
+- **Telefon ve tablet:** tek sütunda Yatırımlar kartı Ekonomi grubunun en üstündedir. Değişmeyen durum haberi ("Toplumsal uyum 50/100 …") son haberlerde aynısıyla varsa tekrar yazılmaz.
+
 ## Oyun testi düzeltmeleri (0.16.0)
 
 - **Kırmızı uyarı:** üst çubukta, oyunu bitirebilecek bir durum varsa kalan gün yazar: çözülmeyen isyan (7. günde ordu bastırır), boş hazine (7 gün sonra iflas), 20'nin altındaki istikrar (7 gün sonra ayaklanma) ve 15'in altına inen istikrar (sıfırda çöküş). Tıklanınca isyan çözüm penceresi ya da Devlet grubu açılır. İsyan kutusu Devlet grubundadır.
@@ -199,7 +207,7 @@ Yol haritasının ilk aşaması. Tüm aşamalar: [NOVA yol haritası](https://cl
 
 ## Veri kaynakları (0.15.0 güncellemesi)
 
-- **Ürünler (üretim / tüketim oranı):** Brezilya buğdayı 5,26 / 13,2 milyon ton (Conab, Kasım 2026); Japonya buğdayı %16 ve bitkisel yağlar %4 kendine yeterlik (MAFF, 2024 mali yılı); ABD ayçiçek yağı 189 / 315 bin ton (National Sunflower Association, 2025/26); Türkiye pirinci 580 / 790 bin ton (USDA FAS Ankara, Temmuz 2026). Brezilya ve Hindistan ayçiçek yağı üretimi için güvenilir bir rakam bulunamadı; bu iki oran tahmindir.
+- **Ürünler (üretim / tüketim oranı):** Brezilya buğdayı 5,26 / 13,2 milyon ton (Conab, Kasım 2026); Japonya buğdayı %16 ve bitkisel yağlar %4 kendine yeterlik (MAFF, 2024 mali yılı); ABD ayçiçek yağı 189 / 315 bin ton (National Sunflower Association, 2025/26); Türkiye pirinci 580 / 790 bin ton (USDA FAS Ankara, Temmuz 2026); Hindistan ayçiçek yağı 36 / 2.226 bin ton (USDA FAS Yeni Delhi, Şubat 2026, 2025/26). Brezilya ayçiçek yağı için güvenilir bir rakam bulunamadı; bu oran tahmindir.
 - **Sıcak dalgası:** en yüksek sıcaklıklar ABD 56,7 °C Death Valley, Kaliforniya (WMO); Almanya 41,8 °C Möckern-Drewitz, Saksonya-Anhalt, Haziran 2026 (DWD); Brezilya 44,8 °C Araçuaí, Minas Gerais, Kasım 2023 (INMET); Hindistan 51 °C Phalodi, Rajasthan (IMD); Japonya 41,8 °C Isesaki, Gunma, Ağustos 2025 (JMA). Sıcak dalgalarının çıktığı bölgeler bu kayıtlara göre ağırlıklandırıldı.
 - **Tahmin kalanlar:** diğer afet türlerinin ülke bazında il/eyalet ağırlıkları ve aylık yağışlı gün oranları tek bir resmî tablodan alınamadı; mevsim takvimleri NOAA, IMD, INPE ve JMA'nın verdiği dönemlere uyar, ağırlıklar oyun içi tahmindir.
 

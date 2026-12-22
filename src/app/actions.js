@@ -735,6 +735,9 @@ function advanceDay() {
   if (state.ended) showResultScreen();
 }
 
+const RIVAL_RESERVE_DAYS = 120;
+const RIVAL_RESERVE_MIN = 3000;
+
 function advanceRivals() {
   // Madde2 — Zorluk: rakip geliri ve karar sıklığı YAVAŞLAYAN bir eğriyle
   // artar (doygunlaşan tempo) ve oyuncunun ordusuna/diplomasisine göre
@@ -746,7 +749,8 @@ function advanceRivals() {
   state.rivals.forEach((rival) => {
     const growth =
       (Number.isFinite(rival.growth) ? rival.growth : 1) * growthFactor;
-    rival.money += Math.floor((20 + rival.industry * 13) * growth);
+    const rivalIncome = Math.floor((20 + rival.industry * 13) * growth);
+    rival.money += rivalIncome;
     rival.food = Math.max(
       0,
       Math.min(999, rival.food + Math.floor((rival.farms * 8 - 7) * growth)),
@@ -761,9 +765,19 @@ function advanceRivals() {
       rival.tech += 1;
     }
     if (state.day >= rival.nextDecisionDay) {
+      // Rakip de oyuncu gibi artan tesis fiyatı öder (ilk 10'dan sonra
+      // aynı türden her tesis %3 pahalı); sabit fiyatta hazinesi uzun
+      // oyunda milyonlara çıkıyordu.
       const project = globalThis.YeniUfuklarData.rivalAI.chooseProject(
         rival,
         state.difficulty,
+        (id, base) =>
+          Math.floor(
+            base *
+              globalThis.YeniUfuklarData.config.projectCostMultiplier(
+                builtCount(rival, id),
+              ),
+          ),
       );
       if (project) {
         rival.money -= project.money;
@@ -778,6 +792,14 @@ function advanceRivals() {
       rival.nextDecisionDay =
         state.day + Math.max(1, Math.round(interval / growthFactor));
     }
+    // Rakip hazinesi sınırsız birikmez: günlük gelirinin RIVAL_RESERVE_DAYS
+    // katını aşan kısım kamu harcamasına gider (oyuncunun maaş, ordu ve
+    // sosyal giderlerinin rakipteki karşılığı).
+    const reserveCap = Math.max(
+      RIVAL_RESERVE_MIN,
+      rivalIncome * RIVAL_RESERVE_DAYS,
+    );
+    if (rival.money > reserveCap) rival.money = reserveCap;
     rival.score = scoreFor(rival);
     // FAZ C11 — AI hedefleri + memnuniyet (rakip).
     globalThis.YeniUfuklarData.aiGoals?.tickDaily?.(
@@ -921,7 +943,7 @@ function describeEffect(effect) {
 
 // Madde6 — aynı olay kısa aralıkta tekrar etmesin: son RECENT_EVENT_MEMORY
 // olay havuzdan çıkarılır (yalnız çalışma zamanı; kayıt şemasına dokunmaz).
-const RECENT_EVENT_MEMORY = 3;
+const RECENT_EVENT_MEMORY = 12;
 const EVENT_RESOURCE_CAP = 9999; // olay kararı gıda/bilimi bu tavanın üstüne çıkaramaz
 let recentEventTitles = [];
 

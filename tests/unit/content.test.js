@@ -46,7 +46,7 @@ const ALLOWED_EFFECTS = [
 const ALLOWED_EVENT_KEYS = ["money", "energy", "food", "science", "stability"];
 
 test("içerik hacmi genişletildi: 32 olay, 12 araştırma, 25 başarım", () => {
-  assert.equal(data.randomEvents.length, 32);
+  assert.equal(data.randomEvents.length, 48);
   assert.equal(data.researchTopics.length, 12);
   assert.equal(data.achievements.length, 25);
 });

@@ -26,12 +26,12 @@ function loadData() {
 const data = loadData();
 const actions = read("src/app/actions.js");
 
-test("madde6 · rastgele olay sayısı iki katına çıkarıldı (16 → 32)", () => {
-  assert.equal(data.randomEvents.length, 32);
+test("madde6 · rastgele olay sayısı 48 (16 → 32 → 48)", () => {
+  assert.equal(data.randomEvents.length, 48);
   const tr = data.randomEvents.map((e) => e.title.tr);
   const en = data.randomEvents.map((e) => e.title.en);
-  assert.equal(new Set(tr).size, 32, "TR başlıklar benzersiz");
-  assert.equal(new Set(en).size, 32, "EN başlıklar benzersiz");
+  assert.equal(new Set(tr).size, 48, "TR başlıklar benzersiz");
+  assert.equal(new Set(en).size, 48, "EN başlıklar benzersiz");
   for (const event of data.randomEvents) {
     assert.ok(event.choices.length >= 2, event.title.tr);
     assert.ok(event.description.tr.length > 10, event.title.tr);
@@ -49,7 +49,7 @@ test("madde6 · rastgele olay sayısı iki katına çıkarıldı (16 → 32)", (
 });
 
 test("madde6 · aynı olay kısa aralıkta tekrar etmiyor", () => {
-  assert.match(actions, /const RECENT_EVENT_MEMORY = 3/);
+  assert.match(actions, /const RECENT_EVENT_MEMORY = 12/);
   assert.match(actions, /let recentEventTitles = \[\]/);
   assert.match(
     actions,

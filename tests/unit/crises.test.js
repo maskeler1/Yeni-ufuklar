@@ -156,13 +156,14 @@ test("applyEffects para yüzdesini uygular", () => {
   assert.equal(state.stability, 65);
 });
 
-test("applyEffects bina sınırına çarpar", () => {
-  const state = freshState({ industry: 6, power: 0 }); // 6 = bina tavanı
+test("applyEffects tesisleri yalnız bir eksiltir, üst sınıra kesmez", () => {
+  const state = freshState({ industry: 24, power: 0 });
   const out = CR.applyEffects(state, {
     buildings: { industry: -1, power: -1 },
   });
-  // Üst sınırda eksilme uygulanır, alt sınırda 0'da durur
-  assert.equal(state.industry, 5);
+  // 24 sanayi 23'e iner (eskiden 6'ya kesiliyordu); alt sınırda 0'da durur
+  assert.equal(state.industry, 23);
+  assert.equal(out.buildings.industry, -1);
   assert.equal(state.power, 0);
   assert.equal(out.buildings.power, 0);
 });

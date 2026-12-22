@@ -143,3 +143,27 @@ test("zorluk profilleri tutarlı", () => {
     );
   }
 });
+
+test("0.17.0 · rakip artan tesis fiyatını öder (costOf)", () => {
+  const r = rival({ money: 300, industry: 1, labs: 6 });
+  // Taban fiyatta sanayi (240) alınabilir.
+  assert.equal(AI.chooseProject(r, "normal").id, "industry");
+  // Fiyat 2 katına çıkınca 300 yetmez; en öncelikli alınabilir başka tesis seçilir.
+  const pick = AI.chooseProject(r, "normal", (id, base) => base * 2);
+  assert.ok(!pick || pick.money <= 300, JSON.stringify(pick));
+  assert.notEqual(pick?.id, "industry");
+  if (pick) assert.equal(pick.money % 2, 0);
+});
+
+test("0.17.0 · rakip hazinesi günlük gelirin 120 katıyla sınırlı", () => {
+  const actions = readProjectFile("src/app/actions.js");
+  assert.match(actions, /const RIVAL_RESERVE_DAYS = 120;/);
+  assert.match(
+    actions,
+    /if \(rival\.money > reserveCap\) rival\.money = reserveCap;/,
+  );
+  assert.match(
+    actions,
+    /projectCostMultiplier\(\s*builtCount\(rival, id\),?\s*\)/,
+  );
+});

@@ -26,8 +26,9 @@
 //     2026 (ABD 2023), Wikipedia derlemesi üzerinden.
 //   Ayçiçek yağı — USDA FAS, Oilseeds: World Markets and Trade, Kasım 2026
 //     (2026/27): Türkiye üretim 1.077 / tüketim 1.415 bin ton; AB 3.846 /
-//     5.488 (Almanya için); Hindistan tüketimi 3.630, ithalatı 3.850 bin ton
-//     (üretimi çok az, ayrı verilmiyor; oran tahmindir). ABD: National
+//     5.488 (Almanya için). Hindistan: USDA FAS New Delhi, Oilseeds and
+//     Products Update IN2026-0002 (4 Şubat 2026), 2025/26 ayçiçek yağı
+//     üretimi 36 / tüketimi 2.226 bin ton (ofis tahmini). ABD: National
 //     Sunflower Association, 2025/26 (Ocak 2026): üretim 189 / yurt içi
 //     kullanım 315 bin ton. Japonya: MAFF 2024 mali yılı bitkisel ve
 //     hayvansal yağlar kendine yeterliği %4 (ayçiçek yağı ayrı verilmiyor;
@@ -114,7 +115,7 @@
     },
     hindistan: {
       wheat: 122.1 / 111.5,
-      sunflowerOil: 0.05,
+      sunflowerOil: 0.036 / 2.226,
       crudeOil: 0.564 / 5.271,
       rice: 144 / 125,
     },
