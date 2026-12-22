@@ -322,14 +322,24 @@
       friendly: 0.05,
       ally: 0.12,
     };
-    // Büyükelçilik varsa ilişkisi ısıtır.
+    // Büyükelçilik varsa ilişkisi ısıtır. 0.21.0: ısı 90 gün sürer;
+    // eskiden sonsuz +0,25/gün beş ülkeyi de ~230. günde 100'e çıkarıyordu.
     const EMBASSY = 0.25;
+    const EMBASSY_DAYS = 90;
+    // 0.21.0: 85 üstü ilişki kendiliğinden soğur (ittifakta daha yavaş);
+    // tavanda kalmak için diplomasi sürmeli.
+    const TOP_BAND = 85;
+    const today = Number.isFinite(state.day) ? state.day : 0;
 
     for (const rel of state.diplomacy) {
       const before = rel.relation;
       const lvl = levelOf(state, rel.countryId);
       let delta = DRIFT[lvl.id] ?? 0;
-      if (rel.embassy) delta += EMBASSY;
+      const embassyAge = Number.isFinite(rel.embassyDay)
+        ? today - rel.embassyDay
+        : 0;
+      if (rel.embassy && embassyAge < EMBASSY_DAYS) delta += EMBASSY;
+      if (before > TOP_BAND) delta = rel.alliance ? -0.04 : -0.1;
       // Rastgele küçük diplomatik gürültü.
       delta += (rng() - 0.5) * 0.2;
       rel.relation = clamp(before + delta, 0, 100);

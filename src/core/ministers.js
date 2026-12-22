@@ -38,7 +38,9 @@
   // Günlük performans eşikleri: uyum + gürültü bu değerin üstündeyse
   // bakan başarılı sayılır ve itibarı artar; altındaysa düşer.
   const SUCCESS_THRESHOLD = 65;
-  const PROPOSAL_CHANCE = 0.05; // bakan başına günlük öneri olasılığı
+  // Bakan başına günlük öneri olasılığı. 0.21.0: 0,05 → 0,012; öneriler
+  // artık hazineye göre ölçeklendiği için çoğu alınabiliyor (yılda ~50).
+  const PROPOSAL_CHANCE = 0.012;
   // 0.20.0: öneriler eskiden süresiz birikiyordu (30'a kadar) ve Devlet
   // sekmesinin rozeti bütün yıl "9+" kalıyordu. Artık aynı anda en çok 3
   // öneri bekler; 20 gün içinde karar verilmeyen öneri düşer.
@@ -210,10 +212,30 @@
   ];
 
   // Büyük proje / önemli politika türleri: oyuncu onayı gerekir.
+  // 0.21.0 — öneri bedeli hazineye göre: üretildiği gün hazinenin
+  // %15–35'i (taban `min`, tavan `cost[1]`). Böylece öneri çoğu zaman
+  // alınabilir ve hazineyi tek tıkla boşaltmaz. Fayda değişmedi; öneri artık
+  // alınabildiği için sıklığı düşürüldü (zorluk aynı kalsın).
+  const PROPOSAL_SHARE = [0.15, 0.35];
   const PROPOSAL_KINDS = [
-    { kind: "project", cost: [800, 2600], benefit: { stability: 4 } },
-    { kind: "policy", cost: [300, 1400], benefit: { popularity: 6 } },
-    { kind: "reform", cost: [1600, 4200], benefit: { science: 18 } },
+    {
+      kind: "project",
+      cost: [800, 2600],
+      min: 200,
+      benefit: { stability: 4 },
+    },
+    {
+      kind: "policy",
+      cost: [300, 1400],
+      min: 120,
+      benefit: { popularity: 6 },
+    },
+    {
+      kind: "reform",
+      cost: [1600, 4200],
+      min: 300,
+      benefit: { science: 18 },
+    },
   ];
 
   const isRecord = (value) =>
@@ -573,8 +595,14 @@
       // Büyük proje / önemli politika → oyuncu onayına sunulur.
       if (rng() < PROPOSAL_CHANCE && pendingCount < PROPOSAL_MAX_PENDING) {
         const spec = PROPOSAL_KINDS[Math.floor(rng() * PROPOSAL_KINDS.length)];
+        const share =
+          PROPOSAL_SHARE[0] + rng() * (PROPOSAL_SHARE[1] - PROPOSAL_SHARE[0]);
         const cost = Math.round(
-          spec.cost[0] + rng() * (spec.cost[1] - spec.cost[0]),
+          clamp(
+            (Number(state.money) || 0) * share,
+            spec.min ?? spec.cost[0],
+            spec.cost[1],
+          ),
         );
         const proposal = {
           id: `p-${ministry.id}-${state.day}-${Math.floor(rng() * 1e6).toString(36)}`,
@@ -613,6 +641,15 @@
     state.money = Math.max(0, (Number(state.money) || 0) - cost);
     const applied = {};
     for (const [key, value] of Object.entries(proposal.benefit ?? {})) {
+      // Kalıcı çarpan faydaları (gelir/bilim yüzdesi).
+      const pct = { incomePct: "money", sciencePct: "science" }[key];
+      if (pct) {
+        if (!isRecord(state.multipliers)) continue;
+        const before = Number(state.multipliers[pct]) || 1;
+        state.multipliers[pct] = before * (1 + Number(value) / 100);
+        applied[key] = Number(value);
+        continue;
+      }
       if (!Number.isFinite(Number(state[key]))) continue;
       const next = Number(state[key]) + Number(value);
       applied[key] =
@@ -721,6 +758,7 @@
     rejectProposal,
     pendingProposals,
     PROPOSAL_KINDS,
+    PROPOSAL_SHARE,
     PROPOSAL_MAX_PENDING,
     PROPOSAL_DAYS,
     normalizeState,

@@ -402,6 +402,8 @@
     "ambitions",
     // Oyuncunun düşman ülkelere sabotajı
     "sabotage",
+    // 0.21.0 — otomatik duraklatma için görülen tehlike sayaçları
+    "dangerSeen",
   ]);
   const RIVAL_KEYS = new Set([
     "id",

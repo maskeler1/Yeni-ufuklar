@@ -613,15 +613,19 @@
         : money(m.defenseBudget),
       Boolean(milLive),
     );
-    // 0.20.0: kendi ülkende oyunun teknoloji seviyesi (Devlet sekmesiyle aynı).
+    // 0.21.0: oyundaki ülkelerde (sen ve 5 rakip) oyunun teknoloji
+    // seviyesi tek ölçekle; oyun dışı ülkelerde gerçek dünya puanı /10.
+    const rivalHere =
+      typeof state !== "undefined" && state && Array.isArray(state.rivals)
+        ? state.rivals.find((r) => playerIsoFor(r?.id) === country.id)
+        : null;
+    const gameTech = isHome ? Number(state.tech) : Number(rivalHere?.tech);
     setStat(
       "map-stat-tech",
-      isHome && Number.isFinite(Number(state.tech))
-        ? t("world.techHome")
-            .replace("{n}", String(Math.round(Number(state.tech))))
-            .replace("{s}", String(m.techLevel))
+      Number.isFinite(gameTech)
+        ? t("world.techHome").replace("{n}", String(Math.round(gameTech)))
         : `${m.techLevel}/10`,
-      isHome,
+      Number.isFinite(gameTech),
     );
     setStat("map-stat-relations", relationText(country.id));
     // Madde7 — etkileşimsiz ülke: temel bilgi görünür, not düşülür.
