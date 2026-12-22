@@ -384,7 +384,10 @@
         out.events.push({ kind: "proposalLapsed", id: s.proposal.id });
         note(state, "lapsed", { id: s.proposal.id });
         // Karar verilmeyen öneri sıranın sonuna geçer.
-        if (!s.rejected.includes(s.proposal.id)) s.rejected.push(s.proposal.id);
+        // 0.24.0 — sıranın gerçekten sonuna taşınır (eskiden listedeyse
+        // yerinde kalıyordu ve hep "Doğum yardımı" geri geliyordu).
+        s.rejected = s.rejected.filter((x) => x !== s.proposal.id);
+        s.rejected.push(s.proposal.id);
         s.proposal = null;
       }
       return;
@@ -396,7 +399,12 @@
     const open = INCENTIVES.filter((x) => !s.incentives.includes(x.id));
     if (!open.length) return;
     const fresh = open.filter((x) => !s.rejected.includes(x.id));
-    const choice = (fresh.length ? fresh : open)[0];
+    // Hepsi reddedildiyse en uzun süredir beklemeyen değil, en eski
+    // reddedilen gelir: üç teşvik sırayla döner.
+    const oldest = s.rejected
+      .map((id) => open.find((x) => x.id === id))
+      .find(Boolean);
+    const choice = fresh.length ? fresh[0] : (oldest ?? open[0]);
     s.proposal = { id: choice.id, day, until: day + PROPOSAL.lasts };
     s.lastProposalDay = day;
     out.events.push({ kind: "proposal", id: choice.id });
@@ -425,7 +433,8 @@
     const s = ensure(state);
     if (!s?.proposal) return { ok: false, error: "none" };
     const inc = incentiveById(s.proposal.id);
-    if (!s.rejected.includes(inc.id)) s.rejected.push(inc.id);
+    s.rejected = s.rejected.filter((x) => x !== inc.id);
+    s.rejected.push(inc.id);
     s.proposal = null;
     note(state, "rejected", { id: inc.id });
     return { ok: true, incentive: inc };

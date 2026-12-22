@@ -199,6 +199,68 @@
     return Boolean(partner) && researched.includes(partner);
   }
 
+  // 0.24.0 — sürekli araştırma: açılabilecek ağaç bitince her biri
+  // sınırsız seviyeli üç konu. Bilim bedeli 190'da durur (yedek stok 200
+  // olduğu için her zaman alınabilir); hazine bedeli seviyeyle büyür.
+  const researchRepeatables = [
+    {
+      id: "verimlilik",
+      icon: "⟳",
+      name: { tr: "Verimlilik programı", en: "Productivity programme" },
+      description: {
+        tr: "Her seviye geliri kalıcı olarak %3 artırır.",
+        en: "Each level permanently raises income by 3%.",
+      },
+      effect: "moneyMultiplier",
+      factor: 1.03,
+      cost: 120,
+      money: 300,
+    },
+    {
+      id: "tarim-verimi",
+      icon: "❦",
+      name: { tr: "Tarım verimi", en: "Crop yields" },
+      description: {
+        tr: "Her seviye gıda üretimini kalıcı olarak %4 artırır.",
+        en: "Each level permanently raises food output by 4%.",
+      },
+      effect: "foodMultiplier",
+      factor: 1.04,
+      cost: 110,
+      money: 250,
+    },
+    {
+      id: "bilim-altyapisi",
+      icon: "⌬",
+      name: { tr: "Bilim altyapısı", en: "Science infrastructure" },
+      description: {
+        tr: "Her seviye bilim üretimini kalıcı olarak %4 artırır.",
+        en: "Each level permanently raises science output by 4%.",
+      },
+      effect: "scienceMultiplier",
+      factor: 1.04,
+      cost: 130,
+      money: 350,
+    },
+  ];
+  const REPEAT_STEP = 1.12;
+  const REPEAT_SCIENCE_CAP = 190;
+
+  function repeatCost(item, level) {
+    const step = Math.pow(REPEAT_STEP, Math.max(0, Math.floor(level) || 0));
+    return {
+      science: Math.min(REPEAT_SCIENCE_CAP, Math.round(item.cost * step)),
+      money: Math.round(item.money * step),
+    };
+  }
+
   data.researchBranches = researchBranches;
-  data.research = { branchPartner, branchLocked };
+  data.researchRepeatables = researchRepeatables;
+  data.research = {
+    branchPartner,
+    branchLocked,
+    repeatCost,
+    REPEAT_STEP,
+    REPEAT_SCIENCE_CAP,
+  };
 })(globalThis);

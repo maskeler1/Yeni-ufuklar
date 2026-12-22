@@ -77,8 +77,8 @@
       icon: "💰",
       title: { tr: "Zengin Hazine", en: "Rich Treasury" },
       description: {
-        tr: "Hazineni 1500 birime ulaştır.",
-        en: "Grow your treasury to 1500.",
+        tr: "Hazineni 750 milyon dolar karşılığına çıkar.",
+        en: "Grow your treasury to the equivalent of $750 million.",
       },
       check: (state) => state.money >= 1500,
     },
@@ -143,8 +143,8 @@
       icon: "💎",
       title: { tr: "Milyoner", en: "Millionaire" },
       description: {
-        tr: "Hazineni 5000 birime ulaştır.",
-        en: "Grow your treasury to 5000.",
+        tr: "Hazineni 2,5 milyar dolar karşılığına çıkar.",
+        en: "Grow your treasury to the equivalent of $2.5 billion.",
       },
       category: "genel",
       check: (state) => state.money >= 5000,

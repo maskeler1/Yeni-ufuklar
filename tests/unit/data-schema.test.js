@@ -1267,7 +1267,12 @@ test("FAZ2 — Uyarı modülü: eşik, cooldown, susturma, geçmiş", () => {
   assert.equal(fired.length, 1, "yalnız hazine tetiklenir");
   assert.equal(fired[0].type, "hazine");
   assert.equal(typeof fired[0].text, "string");
-  assert.ok(fired[0].text.includes("40"), "metin gün/parametre içerir");
+  // 0.24.0 — tutar ülkenin parasıyla yazılır, "40 hazine" birimiyle değil.
+  assert.ok(
+    fired[0].text.includes(data.currency.format(base, 40)),
+    "metin tutarı para birimiyle içerir",
+  );
+  assert.doesNotMatch(fired[0].text, /hazine kaldı/);
   assert.equal(data.alerts.getHistory().length, 1);
 
   // Aynı gün tekrar tetiklenmez (cooldown)

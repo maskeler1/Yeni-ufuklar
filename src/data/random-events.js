@@ -148,7 +148,7 @@
       choices: [
         {
           title: {
-            tr: "İş gücüni hızla yerleştir",
+            tr: "İş gücünü hızla yerleştir",
             en: "Place the workforce quickly",
           },
           detail: {

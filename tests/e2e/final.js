@@ -208,6 +208,10 @@ const fixtureSaveRaw = fs.readFileSync(
     }
     // Gruplar gezildikten sonra varsayılan gruba dön.
     document.querySelector('.side-tab[data-tab="ekonomi"]')?.click();
+    // 0.24.0 — haber akışı yalnız Harita'da görünür.
+    const newsHiddenOffMap = !visible(".news-column");
+    document.querySelector('.side-tab[data-tab="harita"]')?.click();
+    const newsOnMap = visible(".news-column");
     const panelsInDom = [
       ".history-panel",
       ".advisor-panel",
@@ -226,6 +230,8 @@ const fixtureSaveRaw = fs.readFileSync(
     return {
       version: document.querySelector(".side-footer b").textContent,
       shortcutHint: visible(".shortcut-hint"),
+      newsHiddenOffMap,
+      newsOnMap,
       panelsInDom,
       allGroupsOk:
         Object.keys(groupAudit).length === 7 &&
@@ -259,6 +265,11 @@ const fixtureSaveRaw = fs.readFileSync(
       ui.allGroupsOk === true &&
       ui.historyPanel === true,
     JSON.stringify(ui),
+  );
+  add(
+    "Haber akışı yalnız Harita sekmesinde görünür",
+    ui.newsHiddenOffMap === true && ui.newsOnMap === true,
+    JSON.stringify({ off: ui.newsHiddenOffMap, on: ui.newsOnMap }),
   );
   add(
     "HUD kontrolleri görünür (ses, kayıt, hız)",

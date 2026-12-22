@@ -125,10 +125,12 @@ function renderResearch() {
     elements.researchLevel.textContent = i18nLevel0();
     return;
   }
+  // 0.24.0 — sayaç araştırma sayısıdır; teknoloji seviyesi ayrı yazılır
+  // (eskiden ikisi de "Seviye" diyordu: Araştırma 7/12, Devlet 346).
   elements.researchLevel.textContent = i18nLevel(
     state.researched.length,
     researchTopics.length,
-  );
+  ).replace("{t}", String(Math.round(Number(state.tech) || 0)));
   const researchApi = globalThis.YeniUfuklarData.research;
   const i18n = globalThis.YeniUfuklarData.i18n;
   const depthOf = (topic) => {
@@ -188,7 +190,7 @@ function renderResearch() {
       reasonText = fill("sci.needScience", missingScience);
     } else if (missingMoney > 0) {
       reasonKey = "sci.needMoney";
-      reasonText = fill("sci.needMoney", missingMoney);
+      reasonText = fill("sci.needMoney", formatMoney(missingMoney));
     } else if (state.ended) {
       reasonKey = "sci.ended";
       reasonText = i18n.t("sci.ended");
@@ -199,22 +201,24 @@ function renderResearch() {
     // basılabilirken "Araştır").
     const buttonLabel = disabled ? reasonText : i18n.t("sci.research");
     // Satırda yalnız düğmedeki nedenden farklı eksik bilim/hazine görünür.
-    const shortfall = disabled
-      ? [
-          reasonKey === "sci.needScience"
-            ? ""
-            : missingScience > 0
-              ? fill("sci.needScience", missingScience)
-              : "",
-          reasonKey === "sci.needMoney"
-            ? ""
-            : missingMoney > 0
-              ? fill("sci.needMoney", missingMoney)
-              : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : "";
+    // 0.24.0 — bitmiş ya da dalı kilitli kartta eksik bilim/hazine yazılmaz.
+    const shortfall =
+      disabled && !complete && !branchLocked
+        ? [
+            reasonKey === "sci.needScience"
+              ? ""
+              : missingScience > 0
+                ? fill("sci.needScience", missingScience)
+                : "",
+            reasonKey === "sci.needMoney"
+              ? ""
+              : missingMoney > 0
+                ? fill("sci.needMoney", formatMoney(missingMoney))
+                : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : "";
     // Madde-C — ana neden YALNIZ düğmede yazar (eskiden kartta da tekrar
     // ediyordu). Satırda yalnızca düğmedekinden farklı ek eksik görünür
     // (ör. düğme "12 bilim eksik", satır "40 hazine eksik").
@@ -263,7 +267,42 @@ function renderResearch() {
   ]
     .sort((a, b) => a[0] - b[0])
     .map(([depth, topics]) => renderTier(depth, topics))
-    .join("")}</div>`;
+    .join("")}${renderRepeatables()}</div>`;
+}
+
+// 0.24.0 — ağaç bitince açılan seviyeli sürekli araştırmalar. Ağaç
+// bitmeden yalnız bir satırlık bilgi görünür.
+function renderRepeatables() {
+  const data = globalThis.YeniUfuklarData;
+  const items = data.researchRepeatables ?? [];
+  if (!items.length || !state) return "";
+  const i18n = data.i18n;
+  const label = `<span class="tier-label">${escapeHtml(i18n.t("sci.repeatTier"))}</span>`;
+  if (!researchTreeDone())
+    return `<div class="research-tier research-repeat" data-tier="repeat">${label}<p class="research-repeat-note">${escapeHtml(i18n.t("sci.repeatLocked"))}</p></div>`;
+  const levels = state.researchLevels ?? {};
+  const cards = items
+    .map((item) => {
+      const level = Math.max(0, Math.floor(Number(levels[item.id]) || 0));
+      const cost = data.research.repeatCost(item, level);
+      const missingScience = Math.max(0, cost.science - state.science);
+      const missingMoney = Math.max(0, cost.money - state.money);
+      const disabled = missingScience > 0 || missingMoney > 0 || state.ended;
+      const reason =
+        missingScience > 0
+          ? i18n.t("sci.needScience").replace("{n}", String(missingScience))
+          : missingMoney > 0
+            ? i18n.t("sci.needMoney").replace("{n}", formatMoney(missingMoney))
+            : "";
+      const levelText = i18n.t("sci.repeatLevel").replace("{n}", String(level));
+      return `<div class="research-card research-repeat-card">
+      <span class="research-icon" aria-hidden="true">${escapeHtml(item.icon)}</span>
+      <span><strong>${escapeHtml(i18n.pick(item.name))} · ${escapeHtml(levelText)}</strong><small>${escapeHtml(i18n.pick(item.description))} · ${cost.science} ${escapeHtml(i18n.t("res.sciUnit"))} / ${escapeHtml(formatMoney(cost.money))}</small></span>
+      <button type="button" data-repeat="${escapeHtml(item.id)}" ${disabled ? 'disabled aria-disabled="true"' : ""} title="${escapeHtml(reason)}">${escapeHtml(disabled ? reason || i18n.t("sci.research") : i18n.t("sci.research"))}</button>
+    </div>`;
+    })
+    .join("");
+  return `<div class="research-tier research-repeat" data-tier="repeat">${label}<div class="tier-cards">${cards}</div></div>`;
 }
 
 // FAZ C6 — seviye kapısı: işlem mümkün mü (dip yoksa her zaman açık).
@@ -2159,7 +2198,8 @@ function renderMilitary() {
   put("mil-readiness", `%${Math.round(mil.readiness)}`);
   put("mil-morale", `%${Math.round(mil.morale)}`);
   put("mil-upkeep", `${formatMoney(upkeep.total)} / gün`);
-  put("mil-pay", int(mil.monthlyPay));
+  // 0.24.0 — gerçek veri: asker başına aylık maaş, ABD doları.
+  put("mil-pay", `$${int(mil.monthlyPay)} / asker`);
   const branch = document.getElementById("mil-branch")?.value ?? "ground";
   const count = Math.max(
     100,
@@ -2399,6 +2439,24 @@ function renderUnrest() {
   }
 }
 
+// 0.22.0/0.24.0 — afetteki bakanlıklar bakanlık listesindeki adla (İçişleri,
+// Sağlık…); eskiden uzmanlık alanı adı (Asayiş ve İç Güvenlik…) yazıyordu.
+function disasterMinistryNames(report) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  return (
+    (report?.ministries ?? [])
+      .map((m) => {
+        const ministry = globalThis.YeniUfuklarData.ministers?.MINISTRIES?.find(
+          (entry) => entry.domain === m,
+        );
+        const key = ministry ? `ministry.${ministry.id}` : `expertise.${m}`;
+        const label = i18n.t(key);
+        return label === key ? m : label;
+      })
+      .join(", ") || "—"
+  );
+}
+
 // ---- FAZ C9 — doğal afet paneli ------------------------------------------
 function renderDisaster() {
   const D = globalThis.YeniUfuklarData.disaster;
@@ -2428,17 +2486,15 @@ function renderDisaster() {
       <span>${escapeHtml(t("disaster.damage"))}: <strong>${escapeHtml(formatMoney(report.damage))}</strong></span>
       <span>${escapeHtml(t("disaster.severity"))}: <strong>${report.severity}/3</strong></span>
     </div>
-    <p class="faith-note">${escapeHtml(t("disaster.ministries"))}: <strong>${escapeHtml(
-      (report.ministries ?? [])
-        .map((m) => {
-          const key = `expertise.${m}`;
-          const label = t(key);
-          return label === key ? m : label;
-        })
-        .join(", ") || "—",
-    )}</strong> · ${escapeHtml(t("disaster.response"))}: <strong>%${
-      Number.isFinite(report.responseScore) ? report.responseScore : 0
-    }</strong></p>
+    ${
+      report.domestic
+        ? `<p class="faith-note">${escapeHtml(t("disaster.ministries"))}: <strong>${escapeHtml(
+            disasterMinistryNames(report),
+          )}</strong> · ${escapeHtml(t("disaster.response"))}: <strong>%${
+            Number.isFinite(report.responseScore) ? report.responseScore : 0
+          }</strong></p>`
+        : ""
+    }
     ${
       active
         ? `<p class="faith-note">${escapeHtml(t("disaster.reconstruction"))}: <strong>${active.left}/${active.reconstructionDays} ${escapeHtml(

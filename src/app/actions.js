@@ -55,6 +55,9 @@ function startGame() {
     yearbook: null,
     // 0.19.0 — ulusal hedefler ve mega projeler
     ambitions: null,
+    // 0.24.0 — sürekli araştırma seviyeleri ve diplomatik olay sayacı
+    researchLevels: {},
+    dipIncidents: {},
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -265,7 +268,8 @@ function advanceDay() {
       ? {
           money: 3000,
           science: 25,
-          message: "Çağ atladı: +3000 hazine, +25 bilim",
+          era: true,
+          message: "Çağ atladı",
         }
       : null);
   if (milestone) {
@@ -278,13 +282,11 @@ function advanceDay() {
       state.stability = clampStability(state.stability + milestone.stability);
     if (typeof milestone.science === "number")
       state.science = Math.min(999, state.science + milestone.science);
-    addEvent(
-      "◆",
-      `${state.day}. gün dönüm noktası`,
-      milestone.message,
-      "sistem",
-    );
-    showToast(`${state.day}. gün: ${milestone.message}`);
+    // 0.24.0 — ödül metni oyun birimiyle değil, ülkenin parasıyla yazılır
+    // ("+3000 hazine" yerine "Hazine +₺15,4 milyar").
+    const milestoneText = milestoneMessage(milestone);
+    addEvent("◆", `${state.day}. gün dönüm noktası`, milestoneText, "sistem");
+    showToast(`${state.day}. gün: ${milestoneText}`);
     playSfx("achievement");
   }
   const rates = ratesFor(state);
@@ -417,6 +419,12 @@ function advanceDay() {
 
   // FAZ C6 —6 seviyeli günlük ilişki sürüklemesi (seviye ↔ ilişki döngüsü).
   globalThis.YeniUfuklarData.diplomacy?.driftDaily?.(state, Math.random);
+  // 0.24.0 — ara sıra diplomatik sorun (sınır, ticaret, casusluk).
+  const incident = globalThis.YeniUfuklarData.diplomacy?.incidentTick?.(
+    state,
+    Math.random,
+  );
+  if (incident) announceIncident(incident);
   announceRelationChanges();
 
   // FAZ C7 — din/kültür: hoşgörü ve uyum günlük sürüklenir.
@@ -510,9 +518,18 @@ function advanceDay() {
       `${disasterNew.countryName} · Ölüm ${disasterNew.deaths} · Hasar ${formatMoney(disasterNew.damage)} · Yeniden yapılanma ${disasterNew.reconstructionDays} gün · Müdahale %${disasterNew.responseScore}`,
       "afet",
     );
-    showToast(`${disasterNew.title} — ${disasterNew.city}`, true);
-    playSfx("error");
-    if (disasterNew.domestic) openDisaster();
+    // 0.24.0 — kırmızı bildirim yalnız kendi ülkende; oyundaki rakip
+    // ülkedeki afet sade bildirim, oyunda olmayan ülkeninki yalnız haberde.
+    const rivalHit = state.rivals?.some(
+      (rival) => rival.id === disasterNew.countryId,
+    );
+    if (disasterNew.domestic) {
+      showToast(`${disasterNew.title} — ${disasterNew.city}`, true);
+      playSfx("error");
+      openDisaster();
+    } else if (rivalHit) {
+      showToast(`${disasterNew.title} — ${disasterNew.countryName}`);
+    }
     // 5. aşama: afet bir rakibi vurduysa yardım ister.
     const aidAsk = globalThis.YeniUfuklarData.society?.onDisaster?.(
       state,
@@ -572,9 +589,8 @@ function advanceDay() {
   // Denge: fazla bilim teknolojiye çevrilir, ama araştırma ağacı bitmeden
   // SCIENCE_RESERVE kadar stok korunur; yoksa stok 100'ü hiç geçemiyor ve
   // Nükleer enerji (120), Mavi ekonomi (170), Kuantum (180) alınamıyordu.
-  const scienceReserve = researchTreeDone()
-    ? 0
-    : globalThis.YeniUfuklarData.config.SCIENCE_RESERVE;
+  // 0.24.0 — ağaç bitince de yedek korunur: sürekli araştırmalar bilim ister.
+  const scienceReserve = globalThis.YeniUfuklarData.config.SCIENCE_RESERVE;
   // Her teknoloji seviyesi bir öncekinden pahalı (100 + seviye bilim):
   // teknoloji yıllar içinde yüzlerde kalır, 10.000 sınırına dayanmaz.
   if (state.science >= scienceReserve + techLevelCost(state.tech)) {
@@ -912,7 +928,7 @@ function advanceRivalRelations() {
     addEvent(
       "⇄",
       `${first.name}–${second.name} ticareti`,
-      `İki rakip ülke ${amount} hazinelik ticaret anlaşması imzaladı.`,
+      `İki rakip ülke ${formatMoney(amount)} tutarında ticaret anlaşması imzaladı.`,
     );
   } else if (roll < 80) {
     first.stability = Math.max(20, first.stability - 2);
@@ -960,6 +976,30 @@ function scaleEventEffect(effect, severity) {
   return scaled;
 }
 
+// 0.24.0 — para içeren seçenek metni her zaman etkiden üretilir, böylece
+// tutar ülkenin parasıyla görünür (içerik metnindeki "120 hazine" yerine).
+function choiceDetail(choice) {
+  const effect = choice?.effect;
+  if (effect && typeof effect.money === "number" && effect.money !== 0) {
+    const text = describeEffect(effect);
+    if (text) return text;
+  }
+  return globalThis.YeniUfuklarData.i18n.pick(choice?.detail ?? "");
+}
+
+// 0.24.0 — dönüm noktası ödülünü ülkenin parasıyla yazar.
+function milestoneMessage(milestone) {
+  const parts = [];
+  if (typeof milestone.money === "number")
+    parts.push(`Hazine ${formatMoney(milestone.money, { signed: true })}`);
+  if (typeof milestone.stability === "number")
+    parts.push(`istikrar +${milestone.stability}`);
+  if (typeof milestone.science === "number")
+    parts.push(`bilim +${milestone.science}`);
+  const text = parts.join(", ");
+  return milestone.era ? `Çağ atladı: ${text}` : text;
+}
+
 function describeEffect(effect) {
   const lang = globalThis.YeniUfuklarData.i18n.getLang();
   const labels = EVENT_EFFECT_LABELS[lang] ?? EVENT_EFFECT_LABELS.tr;
@@ -967,6 +1007,17 @@ function describeEffect(effect) {
   for (const [key, value] of Object.entries(effect)) {
     const label = labels[key];
     if (!label || typeof value !== "number" || value === 0) continue;
+    // 0.24.0 — para oyun birimiyle ("120 hazine") değil, ülkenin parasıyla
+    // yazılır ("₺615 milyon harca"); üst çubukla aynı ölçek.
+    if (key === "money") {
+      const amount = formatMoney(Math.abs(value));
+      parts.push(
+        lang === "en"
+          ? `${value > 0 ? "gain" : "spend"} ${amount}`
+          : `${amount} ${value > 0 ? "kazan" : "harca"}`,
+      );
+      continue;
+    }
     if (lang === "en")
       parts.push(
         value > 0
@@ -1052,7 +1103,7 @@ function triggerRandomEvent() {
     .map(
       (choice, index) => `
     <button class="event-choice" type="button" data-choice="${index}" ${canAffordEffects(choice.effect) ? "" : "disabled"}>
-      <strong>${escapeHtml(pick(choice.title))}</strong><small>${escapeHtml(pick(choice.detail))}</small>
+      <strong>${escapeHtml(pick(choice.title))}</strong><small>${escapeHtml(choiceDetail(choice))}</small>
     </button>
   `,
     )
@@ -1246,6 +1297,42 @@ function research(topicId) {
   renderTutorial();
 }
 
+// 0.24.0 — sürekli araştırma: her seviye kalıcı çarpan verir.
+function researchRepeat(itemId) {
+  if (!state || state.ended) return;
+  const data = globalThis.YeniUfuklarData;
+  const item = (data.researchRepeatables ?? []).find((x) => x.id === itemId);
+  if (!item || !researchTreeDone()) return;
+  if (!state.researchLevels || typeof state.researchLevels !== "object")
+    state.researchLevels = {};
+  const level = Math.max(
+    0,
+    Math.floor(Number(state.researchLevels[itemId]) || 0),
+  );
+  const cost = data.research.repeatCost(item, level);
+  if (state.science < cost.science || state.money < cost.money) {
+    showToast("Bu araştırma için yeterli bilim veya hazine yok.", true);
+    return;
+  }
+  state.science -= cost.science;
+  state.money -= cost.money;
+  data.centralBank?.record(state, "arastirma", -cost.money);
+  state.researchLevels[itemId] = level + 1;
+  const key = item.effect.replace("Multiplier", "");
+  if (Number.isFinite(state.multipliers?.[key]))
+    state.multipliers[key] *= item.factor;
+  state.tech += 1;
+  const text = data.i18n
+    .t("sci.repeatDone")
+    .replace("{n}", data.i18n.pick(item.name))
+    .replace("{l}", String(level + 1));
+  addEvent(item.icon, text, data.i18n.pick(item.description), "arastirma");
+  showToast(text);
+  data.ambitions?.note(state, "research");
+  render();
+  persistGame(false);
+}
+
 function conductDiplomacy(countryId, action) {
   if (!state || state.ended) {
     showToast("Diplomasi için önce oyuna başlamalısın.", true);
@@ -1295,7 +1382,10 @@ function conductDiplomacy(countryId, action) {
   } else if (action === "pact") {
     if (relation.pact) return;
     if (state.money < 100)
-      return showToast("Saldırmazlık paktı için 100 hazine gerekli.", true);
+      return showToast(
+        `Saldırmazlık paktı için ${formatMoney(100)} gerekli.`,
+        true,
+      );
     state.money -= 100;
     relation.pact = true;
     relation.relation = Math.min(100, relation.relation + 15);
@@ -1308,7 +1398,10 @@ function conductDiplomacy(countryId, action) {
         true,
       );
     if (state.money < 180 || state.science < 20)
-      return showToast("İttifak için 180 hazine ve 20 bilim gerekli.", true);
+      return showToast(
+        `İttifak için ${formatMoney(180)} ve 20 bilim gerekli.`,
+        true,
+      );
     state.money -= 180;
     state.science -= 20;
     relation.alliance = true;
@@ -1353,6 +1446,8 @@ function conductDiplomacy(countryId, action) {
     );
     playSfx("success");
     showToast(res.toast);
+    // 0.24.0 — öğreticinin diplomasi adımı her iyileştirici işlemle geçer.
+    globalThis.YeniUfuklarData.tutorial.advance(state, "diplomacy");
     syncAchievements();
     render();
     persistGame(false);
@@ -1369,6 +1464,8 @@ function conductDiplomacy(countryId, action) {
     );
     playSfx("success");
     showToast(res.toast);
+    // 0.24.0 — öğreticinin diplomasi adımı her iyileştirici işlemle geçer.
+    globalThis.YeniUfuklarData.tutorial.advance(state, "diplomacy");
     syncAchievements();
     render();
     persistGame(false);
@@ -1392,11 +1489,11 @@ function conductDiplomacy(countryId, action) {
       addEvent(
         "⚔",
         `${country.shortName} üzerine saldırı`,
-        `Harekât başarılı; ${outcome.gain} hazine ganimet olarak alındı.`,
+        `Harekât başarılı; ${formatMoney(outcome.gain)} ganimet olarak alındı.`,
         "savas",
       );
       playSfx("success");
-      showToast(`Zafer! ${outcome.gain} hazine ganimet alındı.`);
+      showToast(`Zafer! ${formatMoney(outcome.gain)} ganimet alındı.`);
     } else {
       addEvent(
         "✕",
@@ -1510,7 +1607,9 @@ function openWarIntel(countryId) {
   const canAfford = state.money >= report.cost.money;
   if (confirm) confirm.disabled = !canAfford;
   if (note) {
-    note.textContent = !canAfford ? i18n.t("war.noMoney") : "";
+    note.textContent = !canAfford
+      ? i18n.t("war.noMoney").replace("{m}", formatMoney(report.cost.money))
+      : "";
     note.className = "war-intel-note" + (!canAfford ? " err" : "");
   }
 
@@ -1542,7 +1641,12 @@ function confirmDeclareWar() {
       "no-money": "war.noMoney",
       self: "war.self",
     }[result.error];
-    showToast(i18n.t(msgKey || "war.self"), true);
+    showToast(
+      i18n
+        .t(msgKey || "war.self")
+        .replace("{m}", formatMoney(result.cost?.money ?? 250)),
+      true,
+    );
     if (result.error === "already-at-war" || result.error === "too-many-wars")
       closeWarIntel();
     return;
@@ -1913,22 +2017,7 @@ function openDisaster() {
         ? `${active.left}/${active.reconstructionDays} ${t("disaster.days")}`
         : `${report.reconstructionDays} ${t("disaster.days")}`,
     ],
-    [
-      "disaster.ministries",
-      (report.ministries ?? [])
-        .map((m) => {
-          // 0.22.0: bakanlık listesindeki adla (İçişleri, Sağlık…);
-          // eskiden uzmanlık alanı adı (Asayiş ve İç Güvenlik…) yazıyordu.
-          const ministry =
-            globalThis.YeniUfuklarData.ministers?.MINISTRIES?.find(
-              (entry) => entry.domain === m,
-            );
-          const key = ministry ? `ministry.${ministry.id}` : `expertise.${m}`;
-          const label = t(key);
-          return label === key ? m : label;
-        })
-        .join(", ") || "—",
-    ],
+    ["disaster.ministries", disasterMinistryNames(report)],
     ["disaster.response", `%${report.responseScore} (${report.appointed})`],
   ];
   if (box) {
@@ -2760,7 +2849,7 @@ document
       .t("mil.recruited")
       .replace("{n}", String(outcome.count))
       .replace("{total}", String(outcome.active))
-      .replace("{cost}", String(outcome.cost));
+      .replace("{cost}", formatMoney(outcome.cost));
     if (note) {
       note.textContent = message;
       note.className = "mil-note ok";
@@ -2833,6 +2922,8 @@ elements.regionList.addEventListener("click", (event) => {
   if (button) selectRegion(button.dataset.region);
 });
 elements.researchList.addEventListener("click", (event) => {
+  const repeat = event.target.closest("[data-repeat]");
+  if (repeat) return researchRepeat(repeat.dataset.repeat);
   const button = event.target.closest("[data-research]");
   if (button) research(button.dataset.research);
 });
@@ -3638,6 +3729,37 @@ try {
   /* depolama kapalıysa yoksay */
 }
 
+// 0.24.0 — sadeleştirme: kartlardaki uzun sabit açıklamalar "Nasıl çalışır?"
+// düğmesinin arkasına alınır; kart ilk bakışta yalnız sayıları ve düğmeleri
+// gösterir. Canlı bilgi satırları (aria-live) olduğu gibi kalır.
+function setupHelpToggles() {
+  const t = globalThis.YeniUfuklarData.i18n.t;
+  const selector =
+    ".stage :is(.panel-intro, .bank-note)[data-i18n]:not([aria-live])";
+  document.querySelectorAll(selector).forEach((text, index) => {
+    if (text.dataset.helpReady) return;
+    if ((text.textContent || "").trim().length < 60) return;
+    text.dataset.helpReady = "1";
+    text.classList.add("help-text");
+    if (!text.id) text.id = `help-text-${index}`;
+    text.hidden = true;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "help-toggle";
+    button.dataset.i18n = "ui.howItWorks";
+    button.textContent = t("ui.howItWorks");
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", text.id);
+    button.addEventListener("click", () => {
+      const open = text.hidden;
+      text.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+    });
+    text.before(button);
+  });
+}
+
+setupHelpToggles();
 renderCountryPicker();
 renderEvents();
 render();
@@ -4150,13 +4272,46 @@ function goalLabel(goal) {
   );
 }
 
+function announceIncident(incident) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const country = countryById(incident.countryId);
+  const name = country?.shortName ?? incident.countryId;
+  const title = i18n.t(`dip.inc.${incident.kind}.title`).replace("{n}", name);
+  const detail = i18n
+    .t(`dip.inc.${incident.kind}.detail`)
+    .replace("{n}", name)
+    .replace("{d}", String(incident.drop));
+  addEvent("⚠", title, detail, "diplomasi");
+  showToast(title, true);
+}
+
 function startMegaProject() {
   const data = globalThis.YeniUfuklarData;
   if (!state || state.ended) return;
   const select = document.getElementById("mega-select");
+  const button = document.getElementById("mega-start");
   const id = select?.value;
-  const res = data.ambitions.startMega(state, id);
   const t = data.i18n.t;
+  // 0.24.0 — taksit günlük net gelirden büyükse önce uyar, ikinci basışta
+  // başlat (ABD 60. günde Olimpiyat'ı başlatınca hazine 3 haftada bitiyordu).
+  const planned = data.ambitions.megaById(id);
+  if (planned && button && button.dataset.confirm !== id) {
+    const daily = data.ambitions.costFor(state, planned) / planned.days;
+    const net = megaNetDaily();
+    if (daily > net) {
+      button.dataset.confirm = id;
+      showToast(
+        t("amb.warnDaily")
+          .replace("{d}", formatMoney(daily))
+          .replace("{n}", formatMoney(net, { signed: true }))
+          .replace("{l}", formatMoney(net - daily, { signed: true })),
+        true,
+      );
+      return;
+    }
+  }
+  if (button) delete button.dataset.confirm;
+  const res = data.ambitions.startMega(state, id);
   if (!res.ok) {
     showToast(t(`amb.err.${res.reason}`), true);
     return;
@@ -4176,9 +4331,22 @@ function startMegaProject() {
   persistGame(false);
 }
 
+// Üst çubuktaki gibi: vergi, süren taksitler ve her gün işleyen kalemler.
+function megaNetDaily() {
+  const data = globalThis.YeniUfuklarData;
+  const rates = ratesFor(state);
+  const megaDaily = Number(data.ambitions?.megaDailyTotal?.(state)) || 0;
+  const otherDaily = Number(data.centralBank?.recurringDaily?.(state)) || 0;
+  return rates.money - megaDaily + otherDaily;
+}
+
 document
   .getElementById("mega-start")
   ?.addEventListener("click", startMegaProject);
+document.getElementById("mega-select")?.addEventListener("change", () => {
+  const button = document.getElementById("mega-start");
+  if (button) delete button.dataset.confirm;
+});
 
 // Danışman kartları — kabine toplantısı: günlük adım ve seçim.
 function advanceCouncil() {

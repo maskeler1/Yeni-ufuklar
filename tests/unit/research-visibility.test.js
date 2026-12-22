@@ -120,9 +120,11 @@ test("madde-C · kapalı konunun nedeni yalnız düğmede yazar, kartta tekrar e
   // Bilim tamam, hazine eksik: düğme hazineyi, satır ek bir şey yazmaz.
   sim.run("state.science = 999; state.money = 0; renderResearch();");
   const moneyOnly = sim.read("elements.researchList.innerHTML");
-  assert.match(moneyOnly, /hazine eksik<\/button>/);
+  // 0.24.0 — eksik hazine ülkenin parasıyla yazılır ("₺… eksik").
+  const MONEY_SHORT = /₺[^<]* eksik<\/button>/;
+  assert.match(moneyOnly, MONEY_SHORT);
   for (const card of moneyOnly.split('<div class="research-card').slice(1)) {
-    if (!/hazine eksik<\/button>/.test(card)) continue;
+    if (!MONEY_SHORT.test(card)) continue;
     assert.doesNotMatch(
       card,
       /research-reason/,
@@ -133,7 +135,7 @@ test("madde-C · kapalı konunun nedeni yalnız düğmede yazar, kartta tekrar e
   // İkisi de eksik: düğme bilimi, satır yalnız hazineyi yazar.
   sim.run("state.science = 0; state.money = 0; renderResearch();");
   const both = sim.read("elements.researchList.innerHTML");
-  assert.match(both, /data-reason="extra">\d+ hazine eksik</);
+  assert.match(both, /data-reason="extra">₺[^<]+ eksik</);
 });
 
 test("madde-C · araştırma katmanları okunur ızgarada (masaüstü + mobil)", () => {

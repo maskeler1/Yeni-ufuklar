@@ -342,6 +342,8 @@
     "labs",
     "tech",
     "multipliers",
+    "researchLevels",
+    "dipIncidents",
     "diplomacy",
     "rivals",
     "regions",
