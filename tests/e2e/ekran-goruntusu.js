@@ -358,9 +358,13 @@ const OUT = path.join(__dirname, "../../screenshots");
     const money = document.getElementById("money-value");
     return {
       devletCount: tab.dataset.count || "",
+      // 0.19.0: sayı dönüş kararları, isyan, kabine kararı, bakan ve
+      // teşvik önerileri ile boş bakanlıkları birlikte sayar.
       devletExpected: globalThis.YeniUfuklarData.uiFeedback.badgeText(
-        state.pendingDecisions.length,
+        globalThis.YeniUfuklarData.uiFeedback.tabCounts(state, 0, 0).devlet,
       ),
+      devletAtLeast:
+        Number(tab.dataset.count || 0) >= state.pendingDecisions.length,
       devletName: tab.getAttribute("aria-label") || tab.textContent.trim(),
       tabText: tab.textContent.trim(),
       moneyColor: getComputedStyle(money).color,
@@ -371,7 +375,9 @@ const OUT = path.join(__dirname, "../../screenshots");
   });
   add(
     "Devlet sekmesi bekleyen karar sayısını doğru gösterir",
-    ui.devletCount === ui.devletExpected && ui.tabText === "Devlet",
+    ui.devletCount === ui.devletExpected &&
+      ui.devletAtLeast &&
+      ui.tabText === "Devlet",
     JSON.stringify(ui),
   );
   add(

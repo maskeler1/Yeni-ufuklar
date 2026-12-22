@@ -39,6 +39,7 @@ const dataFiles = [
   "src/core/society.js",
   "src/core/council.js",
   "src/core/yearbook.js",
+  "src/core/ambitions.js",
   "src/core/ai-goals.js",
   "src/core/news.js",
   "src/core/chronicle.js",
@@ -1891,7 +1892,7 @@ test("FAZ10 — öğretici: adımlar, tetikler, süre, sözleşme", () => {
   assert.ok(
     Array.isArray(tut.STEPS) && tut.STEPS.length >= 3 && tut.STEPS.length <= 5,
   );
-  assert.equal(tut.DEADLINE_DAY, 10);
+  assert.equal(tut.DEADLINE_DAY, 30);
   assert.equal(tut.STEPS[0].trigger, "start");
   assert.equal(tut.STEPS[tut.STEPS.length - 1].trigger, "save");
 
@@ -1928,10 +1929,12 @@ test("FAZ10 — öğretici: adımlar, tetikler, süre, sözleşme", () => {
   assert.equal(tut.isFinished(s2), true);
   assert.equal(tut.advance(s2, "start"), false);
 
-  //10 günlük süre
+  // 30 günlük süre (0.19.0: 10'dan 30'a çıktı)
   const s3 = makeState();
-  assert.equal(tut.expire(s3), false, "gün10'dan önce kapanmaz");
+  assert.equal(tut.expire(s3), false, "gün 30'dan önce kapanmaz");
   s3.day = 10;
+  assert.equal(tut.expire(s3), false, "gün 10'da hâlâ açık");
+  s3.day = 30;
   assert.equal(tut.expire(s3), true);
   assert.equal(s3.tutorialDone, true);
   assert.equal(tut.expire(s3), false, "bitince tekrar kapanmaz");

@@ -34,7 +34,7 @@ const { openGame, report } = require("./harness");
   });
   add(
     "Hız kademeleri1×/2×/3×/4×",
-    tempo.options.join(",") === "1,2,3,4" && tempo.speed4 === "4",
+    tempo.options.join(",") === "1,2,3,4,8,16" && tempo.speed4 === "4",
     JSON.stringify(tempo),
   );
   add(

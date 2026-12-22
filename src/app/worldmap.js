@@ -499,7 +499,37 @@
       "map-card-detail",
       `${country.capital} \u00b7 ${regionLabel(country)}`,
     );
-    setStat("map-stat-pop", int(country.population));
+    // 0.19.0: oyuncunun ülkesinde nüfus oyunla birlikte değişir (Devlet
+    // sekmesindeki Toplum panelindeki sayıyla aynı kaynak).
+    const isHome =
+      typeof state !== "undefined" &&
+      state &&
+      playerIsoFor(state.countryId) === country.id;
+    // Kart kesin sayıyı (ör. 85.878.556) tutar; Toplum modülünün büyüme
+    // oranıyla ölçeklenir ki ilk gün sayı sıçramasın.
+    const popNow = isHome ? Number(data.society?.populationNow?.(state)) : NaN;
+    const popStart = isHome
+      ? Number(
+          data.society?.populationNow?.({
+            countryId: state.countryId,
+            society: state.society,
+            day: 1,
+          }),
+        )
+      : NaN;
+    const popRatio =
+      Number.isFinite(popNow) && Number.isFinite(popStart) && popStart > 0
+        ? popNow / popStart
+        : NaN;
+    setStat(
+      "map-stat-pop",
+      int(
+        Number.isFinite(popRatio)
+          ? Math.round(country.population * popRatio)
+          : country.population,
+      ),
+      Number.isFinite(popRatio),
+    );
     setStat("map-stat-area", `${int(country.area)} km\u00b2`);
     setStat("map-stat-capital", country.capital);
     setStat("map-stat-lang", languageLabel(country.languages) || "\u2014");
@@ -626,6 +656,17 @@
   function showCountryIfIdle(iso) {
     if (!autoShow || selectedIso) return;
     selectCountry(iso);
+  }
+
+  // 0.19.0: açık kart her çizimde güncellenir (yalnız harita görünürken);
+  // önceden kart yalnız tıklanınca dolduğu için 1 yıl sonra da ilk günün
+  // rakamlarını gösteriyordu.
+  function refreshSelected() {
+    if (!selectedIso || !els.card || els.card.hidden) return;
+    if (document.body.dataset.group && document.body.dataset.group !== "harita")
+      return;
+    const country = countryByIso(selectedIso);
+    if (country) renderDossier(country);
   }
 
   function selectCountry(iso) {
@@ -807,6 +848,7 @@
     buildPaths,
     selectCountry,
     showCountryIfIdle,
+    refreshSelected,
     hideDossier,
     refreshHighlights,
     resetView,

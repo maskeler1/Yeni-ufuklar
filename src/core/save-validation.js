@@ -210,7 +210,7 @@
       return false;
     if (
       saved.speed !== undefined &&
-      !["1", "2", "3", "4"].includes(saved.speed)
+      !["1", "2", "3", "4", "8", "16"].includes(saved.speed)
     )
       return false;
     if (state.history !== undefined) {
@@ -398,6 +398,8 @@
     "society",
     "council",
     "yearbook",
+    // 0.19.0 — ulusal hedefler ve mega projeler
+    "ambitions",
     // Oyuncunun düşman ülkelere sabotajı
     "sabotage",
   ]);

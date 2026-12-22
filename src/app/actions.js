@@ -54,6 +54,8 @@ function startGame() {
     council: null,
     // Yıl sonu karnesi
     yearbook: null,
+    // 0.19.0 — ulusal hedefler ve mega projeler
+    ambitions: null,
     resourceExportNoted: false,
     cabinet: { pool: [], appointed: {} },
     ministerHistory: [],
@@ -143,6 +145,8 @@ function startGame() {
   globalThis.YeniUfuklarData.society?.normalizeState(state);
   globalThis.YeniUfuklarData.council?.normalizeState(state);
   globalThis.YeniUfuklarData.yearbook?.normalizeState(state);
+  globalThis.YeniUfuklarData.ambitions?.normalizeState(state);
+  globalThis.YeniUfuklarData.ambitions?.ensureYear(state);
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
@@ -243,15 +247,15 @@ function advanceDay() {
   const bank = globalThis.YeniUfuklarData.centralBank;
   bank?.beginDay(state);
 
-  // FAZ10 — öğretici10 günlük hedefi: süre dolarsa kapat.
+  // FAZ10 — öğretici 30 günlük hedefi: süre dolarsa kapat.
   if (globalThis.YeniUfuklarData.tutorial.expire(state)) {
     addEvent(
       "📖",
       "Öğretici tamamlandı",
-      "10 günlük hedef süresi doldu.",
+      "30 günlük hedef süresi doldu.",
       "sistem",
     );
-    showToast("Öğretici süresi doldu —10 günlük hedef kapandı.");
+    showToast("Öğretici süresi doldu — 30 günlük hedef kapandı.");
   }
 
   // Dönüm noktası ödülleri (30/60/100/150/200 — tüm modlar);
@@ -541,6 +545,9 @@ function advanceDay() {
 
   // Yıl sonu karnesi: yıl bittiyse karneyi kapat, bugünü yıla ekle.
   advanceYearbook(Boolean(disasterNew?.domestic));
+
+  // 0.19.0 — yıllık ulusal hedefler ve mega proje taksiti.
+  advanceAmbitions();
 
   // Barış sonrası toparlanma: moral/lojistik yavaşça düzelir.
   if (state.warRecovery && typeof state.warRecovery === "object") {
@@ -1141,6 +1148,7 @@ function invest(projectId) {
     `${globalThis.YeniUfuklarData.i18n.pick(project.name)} ${globalThis.YeniUfuklarData.i18n.t("proj.startSuffix")}`,
   );
   playSfx("click");
+  globalThis.YeniUfuklarData.ambitions?.note(state, "invest");
   globalThis.YeniUfuklarData.tutorial.advance(state, "invest");
   renderTutorial();
 }
@@ -1200,6 +1208,7 @@ function research(topicId) {
     `${globalThis.YeniUfuklarData.i18n.pick(topic.name)} ${globalThis.YeniUfuklarData.i18n.t("res.researchedSuffix")}`,
   );
   playSfx("click");
+  globalThis.YeniUfuklarData.ambitions?.note(state, "research");
   globalThis.YeniUfuklarData.tutorial.advance(state, "research");
   renderTutorial();
 }
@@ -2278,6 +2287,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.society?.normalizeState(state);
   globalThis.YeniUfuklarData.council?.normalizeState(state);
   globalThis.YeniUfuklarData.yearbook?.normalizeState(state);
+  globalThis.YeniUfuklarData.ambitions?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -2307,7 +2317,7 @@ function applyLoadedGame(saved) {
     state.day,
   );
   // Madde5 —3×/4× dahil edilir; eski kayıt1×/2× ile aynen yüklenir.
-  elements.speed.value = ["1", "2", "3", "4"].includes(saved.speed)
+  elements.speed.value = ["1", "2", "3", "4", "8", "16"].includes(saved.speed)
     ? saved.speed
     : "1";
   elements.difficulty.value = state.difficulty;
@@ -3175,7 +3185,19 @@ syncThemeButton();
 
 elements.tutPrimary.addEventListener("click", () => {
   if (!state) return;
-  globalThis.YeniUfuklarData.tutorial.advance(state, "start");
+  const tut = globalThis.YeniUfuklarData.tutorial;
+  const step = tut.STEPS[state.tutorialStep];
+  // 0.19.0: ilk adım başlatır; sonrakiler oyuncuyu ilgili sekmeye götürür,
+  // son adım doğrudan kaydeder.
+  if (step?.trigger === "save") {
+    elements.saveButton.click();
+    return;
+  }
+  if (step?.tab) {
+    setSideTab(step.tab, { focus: true });
+    return;
+  }
+  tut.advance(state, "start");
   renderTutorial();
 });
 
@@ -4011,6 +4033,84 @@ function advanceYearbook(domesticDisaster) {
   addEvent("📋", title, t("yb.ev.detail").replace("{g}", grade), "sistem");
   showToast(`${title} · ${grade}`);
 }
+
+// 0.19.0 — ulusal hedefler ve mega projeler: günlük adım.
+function advanceAmbitions() {
+  const data = globalThis.YeniUfuklarData;
+  const amb = data.ambitions;
+  if (!amb || !state) return;
+  const t = data.i18n.t;
+  const res = amb.tickDaily(state);
+  if (res.newYear) {
+    addEvent(
+      "🎯",
+      t("amb.ev.newYear").replace("{y}", String(res.newYear)),
+      state.ambitions.goals.map((g) => goalLabel(g)).join(" · "),
+      "sistem",
+    );
+  }
+  for (const g of res.goalsDone) {
+    const label = goalLabel(g);
+    addEvent("🎯", t("amb.ev.goalDone"), label, "sistem");
+    showToast(`${t("amb.ev.goalDone")}: ${label}`);
+  }
+  if (res.allDone) showToast(t("amb.ev.allDone"));
+  if (res.megaDone) {
+    const name = data.i18n.pick(res.megaDone.name);
+    addEvent(
+      res.megaDone.icon,
+      t("amb.ev.megaDone").replace("{n}", name),
+      data.i18n.pick(res.megaDone.effect),
+      "ekonomi",
+    );
+    showToast(t("amb.ev.megaDone").replace("{n}", name));
+  }
+  // Boş kabine hatırlatması: 3. günde bir kez.
+  if (state.day === 3 && amb.emptyMinistries(state) > 0) {
+    addEvent(
+      "🏛",
+      t("amb.ev.emptyCabinet"),
+      t("amb.ev.emptyCabinetDetail"),
+      "sistem",
+    );
+    showToast(t("amb.ev.emptyCabinet"));
+  }
+}
+
+function goalLabel(goal) {
+  const data = globalThis.YeniUfuklarData;
+  const n =
+    goal.kind === "treasury" ? formatMoney(goal.target) : String(goal.target);
+  return data.i18n.t(`amb.g.${goal.kind}`).replace("{n}", n);
+}
+
+function startMegaProject() {
+  const data = globalThis.YeniUfuklarData;
+  if (!state || state.ended) return;
+  const select = document.getElementById("mega-select");
+  const id = select?.value;
+  const res = data.ambitions.startMega(state, id);
+  const t = data.i18n.t;
+  if (!res.ok) {
+    showToast(t(`amb.err.${res.reason}`), true);
+    return;
+  }
+  const mega = data.ambitions.megaById(id);
+  addEvent(
+    mega.icon,
+    t("amb.ev.megaStart").replace("{n}", data.i18n.pick(mega.name)),
+    t("amb.ev.megaStartDetail").replace("{d}", formatMoney(res.daily)),
+    "ekonomi",
+  );
+  showToast(t("amb.ev.megaStart").replace("{n}", data.i18n.pick(mega.name)));
+  playSfx("click");
+  render();
+  persistGame(false);
+}
+
+document
+  .getElementById("mega-start")
+  ?.addEventListener("click", startMegaProject);
 
 // Danışman kartları — kabine toplantısı: günlük adım ve seçim.
 function advanceCouncil() {

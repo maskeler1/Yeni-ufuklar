@@ -32,8 +32,29 @@
     const seen = Math.max(0, Math.floor(Number(alertsSeen) || 0));
     // Çözülmeyen isyan da Devlet grubunda bekleyen bir karardır.
     const unrest = state?.unrest?.active ? 1 : 0;
+    // 0.19.0: kabine kararı, bakan önerileri, teşvik önerisi ve boş
+    // bakanlıklar da Devlet sekmesinde bekleyen iştir (oyuncu haritadayken
+    // görmüyordu; kabine kararlarının süresi sessizce doluyordu).
+    const cabinetCard = state?.council?.card ? 1 : 0;
+    let proposals;
+    try {
+      proposals = data.ministers?.pendingProposals?.(state)?.length ?? 0;
+    } catch {
+      proposals = 0;
+    }
+    const incentive = state?.society?.proposal ? 1 : 0;
+    const emptyMinistry =
+      state?.cabinet && (data.ambitions?.emptyMinistries?.(state) ?? 0) > 0
+        ? 1
+        : 0;
     return {
-      devlet: decisions + unrest,
+      devlet:
+        decisions +
+        unrest +
+        cabinetCard +
+        proposals +
+        incentive +
+        emptyMinistry,
       kayitlar: Math.max(0, total - Math.min(seen, total)),
     };
   }

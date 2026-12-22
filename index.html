@@ -39,6 +39,7 @@
     <script src="src/core/society.js" defer></script>
     <script src="src/core/council.js" defer></script>
     <script src="src/core/yearbook.js" defer></script>
+    <script src="src/core/ambitions.js" defer></script>
     <script src="src/core/ai-goals.js" defer></script>
     <script src="src/core/news.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
@@ -98,6 +99,8 @@
             <option value="2">2×</option>
             <option value="3">3×</option>
             <option value="4">4×</option>
+            <option value="8">8×</option>
+            <option value="16">16×</option>
           </select>
         </label>
         <section class="top-resources" aria-label="Ülke kaynakları" data-i18n-attr="aria-label:res.areaAria">
@@ -679,6 +682,12 @@
               <div class="unrest-body" id="unrest-body" aria-live="polite"></div>
             </section>
           </section>
+          <section role="tabpanel" class="panel ambitions-panel" data-group="devlet" id="ambitions-panel" aria-labelledby="ambitions-title">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" id="ambitions-eyebrow" data-i18n="amb.eyebrow">BU YILIN HEDEFLERİ</p><h2 id="ambitions-title" data-i18n="amb.title">Ulusal hedefler</h2></div></div>
+            <ul class="ambitions-goals" id="ambitions-goals" aria-live="polite"></ul>
+            <div class="ambitions-mega"><select id="mega-select" aria-label="Mega proje" data-i18n-attr="aria-label:amb.megaAria"></select><button type="button" class="small-action" id="mega-start" data-i18n="amb.megaStart">Başlat</button></div>
+            <p class="ambitions-note" id="mega-status"></p>
+          </section>
           <section role="tabpanel" class="panel factions-panel" data-group="devlet" aria-labelledby="tab-devlet">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="fac.label">İÇ SİYASET</p><h2 data-i18n="fac.title">Hizipler</h2></div><span class="leader-icon" aria-hidden="true">⚖</span></div>
             <div class="factions-list" id="factions-list"></div>
@@ -744,7 +753,7 @@
               <button type="button" class="small-action" id="tut-primary" hidden data-i18n="tut.start">Başla</button>
               <button type="button" class="ghost-button" id="tut-skip" data-i18n="tut.skip">Atla</button>
             </div>
-            <span class="tutorial-note" id="tut-note" aria-live="polite" data-i18n="tut.note">Hedef: ilk10 gün içinde tamamla.</span>
+            <span class="tutorial-note" id="tut-note" aria-live="polite" data-i18n="tut.note">Hedef: ilk 30 gün içinde tamamla.</span>
           </section>
           <section role="tabpanel" class="panel military-panel" data-group="ordu" id="military-panel" aria-labelledby="tab-ordu">
             <div class="panel-heading compact-heading">
@@ -798,7 +807,7 @@
           </section>
           <section role="tabpanel" class="panel diplomacy-panel" data-group="diplomasi" aria-labelledby="tab-diplomasi">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="dip.label">DIŞ İLİŞKİLER</p><h2 data-i18n="dip.title">Diplomasi masası</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
-            <p class="panel-intro">Ticaret, güven ve bilim ortaklıkları kur.</p>
+            <p class="panel-intro" data-i18n="dip.legend">Mavi düğmeler ilişkiyi iyileştirir: Ticaret günlük gelir, Pakt güven, İttifak bilim ve ortak savunma verir. Kırmızı düğmeler baskı ve savaştır, ilişkiyi bozar. Düğmenin üstünde durunca bedeli ve etkisi görünür.</p>
             <div class="diplomacy-list" id="diplomacy-list"></div>
             <div class="spy-strip">
               <div class="spy-counter">
@@ -904,7 +913,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.18.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.19.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
