@@ -418,7 +418,7 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(t("dip.pactTitle"), dip, country.id, "pact", 100))}" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(t("dip.allianceTitle"), dip, country.id, "alliance", 180))}" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidNote"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < 200 || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle"), dip, country.id, "ambassador", 200))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < 200 || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", 200))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < 150 || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.normTitle"), dip, country.id, "normalize", 150))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
         <details class="diplomacy-more" data-dip-more="${escapeHtml(country.id)}"${dipMoreOpen.has(country.id) ? " open" : ""}><summary>${escapeHtml(t("dip.more"))}</summary><div class="diplomacy-more-body">
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="envoy" ${state.ended ? "disabled" : ""} title="${escapeHtml(t("faith.envoyNote"))}">🕊 ${escapeHtml(t("faith.envoyBtn"))}</button>
@@ -1097,6 +1097,19 @@ function ministerReport(candidate) {
   return box;
 }
 
+// 0.22.0 — öneri faydası metni; istikrar zaten doluysa bunu söyler.
+function proposalBenefitText(proposal) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const parts = Object.entries(proposal.benefit ?? {}).map(([key, value]) =>
+    key.endsWith("Pct")
+      ? `+%${value} ${i18n.t(`benefit.${key}`)}`
+      : `+${value} ${i18n.t(`benefit.${key}`)}`,
+  );
+  const stab = Number(proposal.benefit?.stability) || 0;
+  const full = stab > 0 && (Number(state?.stability) || 0) + stab > 100;
+  return parts.join(" · ") + (full ? ` ${i18n.t("benefit.full")}` : "");
+}
+
 /** Oyuncu onayı bekleyen büyük proje / önemli politika önerileri. */
 function syncProposals() {
   const block = elements.proposalBlock;
@@ -1128,6 +1141,11 @@ function syncProposals() {
         ? i18n.t("proposal.errMoney").replace("{n}", formatMoney(proposal.cost))
         : "";
       if (btn.title !== tip) btn.title = tip;
+      const benefit = btn
+        .closest("[data-proposal]")
+        ?.querySelector(".proposal-benefit");
+      const text = proposalBenefitText(proposal);
+      if (benefit && benefit.textContent !== text) benefit.textContent = text;
     }
   };
   if (list.dataset.signature === signature) {
@@ -1166,14 +1184,12 @@ function syncProposals() {
       const cost = document.createElement("span");
       cost.textContent = `${i18n.t("proposal.cost")}: ${formatMoney(proposal.cost)}`;
       meta.append(cost);
-      for (const [key, value] of Object.entries(proposal.benefit ?? {})) {
-        const benefit = document.createElement("span");
-        benefit.className = "proposal-benefit";
-        benefit.textContent = key.endsWith("Pct")
-          ? `+%${value} ${i18n.t(`benefit.${key}`)}`
-          : `+${value} ${i18n.t(`benefit.${key}`)}`;
-        meta.append(benefit);
-      }
+      // 0.22.0: faydalar tek satırda (bakan faydası iki kalem olabilir;
+      // DOM bütçesi için ek düğüm yok).
+      const benefit = document.createElement("span");
+      benefit.className = "proposal-benefit";
+      benefit.textContent = proposalBenefitText(proposal);
+      meta.append(benefit);
 
       const actions = document.createElement("div");
       actions.className = "proposal-actions";
@@ -1816,7 +1832,9 @@ function setResource(id, value, rate) {
     const share = trade.exportShare(state, id);
     if (value >= trade.RESOURCE_CAP) text = i18nApiT("res.noteFull");
     else if (value >= trade.STOCK_RESERVE && share > 0)
-      text = i18nApiT("res.noteSelling").replace("{p}", String(share));
+      text = globalThis.YeniUfuklarData.i18n.fixSuffixes(
+        i18nApiT("res.noteSelling").replace("{p}", String(share)),
+      );
   }
   note.hidden = !text;
   if (note.textContent !== text) note.textContent = text;
@@ -2055,7 +2073,12 @@ function render() {
   // bunları göstermeyince hazine yerinde sayarken büyük artış yazıyordu.
   const megaDaily =
     Number(globalThis.YeniUfuklarData.ambitions?.megaDailyTotal?.(state)) || 0;
-  setResource("money", state.money, rates.money - megaDaily);
+  // 0.22.0 — vergi dışında her gün işleyen kalemler (ordu, ithalat, dış
+  // ticaret, enflasyon…) de sayılır; üst çubuk gerçek değişime yaklaşır.
+  const otherDaily =
+    Number(globalThis.YeniUfuklarData.centralBank?.recurringDaily?.(state)) ||
+    0;
+  setResource("money", state.money, rates.money - megaDaily + otherDaily);
   setResource("food", state.food, rates.food);
   setResource("science", state.science, rates.science);
   renderMap(country);

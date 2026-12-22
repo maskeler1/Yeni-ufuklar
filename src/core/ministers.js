@@ -217,6 +217,13 @@
   // alınabilir ve hazineyi tek tıkla boşaltmaz. Fayda değişmedi; öneri artık
   // alınabildiği için sıklığı düşürüldü (zorluk aynı kalsın).
   const PROPOSAL_SHARE = [0.15, 0.35];
+  // Bu istikrarın üstünde +istikrar önerisi gelmez (fayda boşa gider).
+  const STABILITY_FULL = 90;
+  // Bakana yazılan faydalar (oyun durumuna değil).
+  const MINISTER_BENEFITS = {
+    popularity: [POPULARITY_MIN, 100],
+    ability: [ABILITY_MIN, ABILITY_MAX],
+  };
   const PROPOSAL_KINDS = [
     {
       kind: "project",
@@ -228,7 +235,11 @@
       kind: "policy",
       cost: [300, 1400],
       min: 120,
-      benefit: { popularity: 6 },
+      // 0.22.0: fayda öneriyi getiren bakana yazılır. Eskiden oyun durumunda
+      // olmayan `state.popularity` aranıyordu; para düşüp hiçbir şey olmuyordu.
+      // Başarı (ability) bakanın günlük performansını, dolayısıyla
+      // bakanlığın oyundaki etkisini yükseltir.
+      benefit: { popularity: 6, ability: 4 },
     },
     {
       kind: "reform",
@@ -594,7 +605,13 @@
 
       // Büyük proje / önemli politika → oyuncu onayına sunulur.
       if (rng() < PROPOSAL_CHANCE && pendingCount < PROPOSAL_MAX_PENDING) {
-        const spec = PROPOSAL_KINDS[Math.floor(rng() * PROPOSAL_KINDS.length)];
+        // 0.22.0: istikrar neredeyse doluyken +istikrar paketi önerilmez;
+        // onaylanınca hiçbir şey değiştirmiyordu.
+        const kinds =
+          (Number(state.stability) || 0) >= STABILITY_FULL
+            ? PROPOSAL_KINDS.filter((k) => !("stability" in k.benefit))
+            : PROPOSAL_KINDS;
+        const spec = kinds[Math.floor(rng() * kinds.length)];
         const share =
           PROPOSAL_SHARE[0] + rng() * (PROPOSAL_SHARE[1] - PROPOSAL_SHARE[0]);
         const cost = Math.round(
@@ -640,7 +657,27 @@
 
     state.money = Math.max(0, (Number(state.money) || 0) - cost);
     const applied = {};
+    // Öneriyi getiren bakan; görevden alındıysa bakanlığın şimdiki bakanı.
+    const pool = Array.isArray(state.cabinet?.pool) ? state.cabinet.pool : [];
+    const byId = (id) => pool.find((c) => isRecord(c) && c.id === id);
+    const minister =
+      byId(proposal.candidateId) ??
+      byId(state.cabinet?.appointed?.[proposal.ministryId]);
     for (const [key, value] of Object.entries(proposal.benefit ?? {})) {
+      const range = MINISTER_BENEFITS[key];
+      if (range) {
+        if (!minister) continue;
+        const next = Math.round(
+          clamp(
+            (Number(minister[key]) || 0) + Number(value),
+            range[0],
+            range[1],
+          ),
+        );
+        minister[key] = next;
+        applied[key] = next;
+        continue;
+      }
       // Kalıcı çarpan faydaları (gelir/bilim yüzdesi).
       const pct = { incomePct: "money", sciencePct: "science" }[key];
       if (pct) {

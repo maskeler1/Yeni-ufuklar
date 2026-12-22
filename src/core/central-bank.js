@@ -512,7 +512,38 @@
     };
   }
 
+  // 0.22.0 — üst çubuk için her gün kendiliğinden işleyen kalemler
+  // (vergi dışında): dış ticaret, maden, ordu bakımı, savaş, ithalat,
+  // sosyal yük, teşvik, borç taksiti ve enflasyon erimesi. Son 7 günün
+  // ortalaması; tek seferlik kalemler (afet, olay, yatırım…) sayılmaz.
+  const RECURRING_INCOME = ["ticaret", "ihracat", "maden"];
+  const RECURRING_EXPENSE = [
+    "ordu",
+    "savas",
+    "ithalat",
+    "sosyal",
+    "tesvik",
+    "borc",
+    "enflasyon",
+  ];
+  const RECURRING_DAYS = 7;
+  function recurringDaily(state) {
+    const cb = state?.centralBank;
+    if (!isRecord(cb)) return 0;
+    const window = [...(Array.isArray(cb.days) ? cb.days : []), cb.today]
+      .filter((d) => isRecord(d) && isRecord(d.income) && isRecord(d.expense))
+      .slice(-RECURRING_DAYS);
+    if (!window.length) return 0;
+    let total = 0;
+    for (const d of window) {
+      for (const k of RECURRING_INCOME) total += num(d.income[k]);
+      for (const k of RECURRING_EXPENSE) total -= num(d.expense[k]);
+    }
+    return round2(total / window.length);
+  }
+
   data.centralBank = {
+    recurringDaily,
     LEDGER_DAYS,
     PRINT_STEPS,
     PRINT_INFLATION,

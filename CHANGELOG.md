@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.22.0 — Oyuncu gözüyle 0.21.0 düzeltmeleri:** "Politika önerisi"nin
+  faydası artık öneriyi getiren bakana yazılır (+6 itibar, +4 başarı);
+  eskiden para düşüyor, fayda hiçbir yere işlenmiyordu. İstikrar 90 ve
+  üstündeyken +istikrar paketi önerilmez; bekleyen paketin faydası boşa
+  gidecekse kartta "(istikrar zaten dolu)" yazar. Üst çubuktaki günlük
+  hazine değişimi ordu bakımı, ithalat, dış ticaret, maden ve enflasyon
+  erimesini de sayar (son 7 gün ortalaması). Büyükelçinin katkısı ilişki
+  yükseldikçe azalır (50'ye kadar +12, 90 üstü +3); soğuma 80'de başlar ve
+  yükseldikçe artar. Türkçe sayı ekleri sayının okunuşuna göre ("%56'sı",
+  "17'ye"). Afet raporunda bakanlıklar listedeki adlarıyla yazılır.
+
 - **0.21.0 — Oyuncu gözüyle 0.20.0 düzeltmeleri:** isyan, iflas ya da
   ayaklanma sayacı başlayınca oyun kendiliğinden durur ve bildirir.
   Hazinenin yarısından fazlasını harcayan bakan önerisi iki tıkla onaylanır.

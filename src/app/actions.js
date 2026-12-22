@@ -1940,7 +1940,13 @@ function openDisaster() {
       "disaster.ministries",
       (report.ministries ?? [])
         .map((m) => {
-          const key = `expertise.${m}`;
+          // 0.22.0: bakanlık listesindeki adla (İçişleri, Sağlık…);
+          // eskiden uzmanlık alanı adı (Asayiş ve İç Güvenlik…) yazıyordu.
+          const ministry =
+            globalThis.YeniUfuklarData.ministers?.MINISTRIES?.find(
+              (entry) => entry.domain === m,
+            );
+          const key = ministry ? `ministry.${ministry.id}` : `expertise.${m}`;
           const label = t(key);
           return label === key ? m : label;
         })
@@ -3556,8 +3562,13 @@ elements.proposalList?.addEventListener("click", (event) => {
     if (cost > 0 && money >= cost && cost > money * 0.5) {
       const share = String(Math.round((cost / money) * 100));
       button.dataset.confirm = "1";
-      button.textContent = i18n.t("proposal.confirm").replace("{p}", share);
-      showToast(i18n.t("proposal.confirmToast").replace("{p}", share), true);
+      button.textContent = i18n.fixSuffixes(
+        i18n.t("proposal.confirm").replace("{p}", share),
+      );
+      showToast(
+        i18n.fixSuffixes(i18n.t("proposal.confirmToast").replace("{p}", share)),
+        true,
+      );
       return;
     }
   }
@@ -4165,7 +4176,9 @@ function goalLabel(goal) {
   const data = globalThis.YeniUfuklarData;
   const n =
     goal.kind === "treasury" ? formatMoney(goal.target) : String(goal.target);
-  return data.i18n.t(`amb.g.${goal.kind}`).replace("{n}", n);
+  return data.i18n.fixSuffixes(
+    data.i18n.t(`amb.g.${goal.kind}`).replace("{n}", n),
+  );
 }
 
 function startMegaProject() {
