@@ -116,6 +116,15 @@ test("mega proje her gün taksit öder, hazine yetmezse durur, bitince etkisini 
   assert.deepEqual(a.megas, []);
   assert.deepEqual(a.megaDone, ["rail"]);
   assert.equal(json(sim, "state.multipliers.money"), 1.08);
+  // 0.28.0: biten proje 2. ve 3. aşamayla yeniden yapılabilir; her aşama
+  // 1,8 kat pahalı, üçüncüden sonra kapanır.
+  assert.equal(json(sim, `${A}.stageOf(state, "rail")`), 1);
+  sim.run("state.money = 100;");
+  assert.equal(
+    json(sim, `${A}.costFor(state, ${A}.megaById("rail"))`),
+    Math.round(4000 * 1.8),
+  );
+  sim.run("state.money = 1000000; state.ambitions.megaStages.rail = 3;");
   assert.equal(json(sim, `${A}.startMega(state, "rail")`).reason, "done");
 });
 

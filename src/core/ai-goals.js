@@ -29,28 +29,28 @@
   const DOMAINS = [
     {
       id: "ekonomik",
-      label: "Ekonomik büyüme",
+      label: { tr: "Ekonomik büyüme", en: "Economic growth" },
       icon: "📈",
       base: () => 2500, // MUTLAK eşik (göreceli olsaydı asla ulaşılamazdı)
       measure: (c) => c.money ?? 0,
     },
     {
       id: "siyasi",
-      label: "Siyasi istikrar",
+      label: { tr: "Siyasi istikrar", en: "Political stability" },
       icon: "🏛",
       base: () => 75,
       measure: (c) => c.stability ?? 50,
     },
     {
       id: "diplomatik",
-      label: "Diplomatik nüfuz",
+      label: { tr: "Diplomatik nüfuz", en: "Diplomatic influence" },
       icon: "🤝",
       base: () => 55,
       measure: (c) => c.__avgRelation ?? 30,
     },
     {
       id: "savunma",
-      label: "Savunma gücü",
+      label: { tr: "Savunma gücü", en: "Defence strength" },
       icon: "🛡",
       base: () => 300,
       measure: (c) =>
@@ -60,14 +60,17 @@
     },
     {
       id: "ic",
-      label: "İç huzur (memnuniyet)",
+      label: {
+        tr: "İç huzur (memnuniyet)",
+        en: "Domestic peace (satisfaction)",
+      },
       icon: "☺",
       base: () => 70,
       measure: (c) => c.__satisfaction ?? SATISFACTION_START,
     },
     {
       id: "ticaret",
-      label: "Ticaret ağı",
+      label: { tr: "Ticaret ağı", en: "Trade network" },
       icon: "📦",
       base: () => 3,
       measure: (c) => c.__tradeCount ?? 0,
@@ -91,6 +94,7 @@
               isRecord(g) &&
               typeof g.domain === "string" &&
               DOMAINS.some((d) => d.id === g.domain) &&
+              (key === state.countryId || g.domain !== "ticaret") &&
               Number.isFinite(g.target),
           )
         : [];
@@ -157,13 +161,18 @@
     }
     const rival = (state.rivals ?? []).find((r) => r.id === countryId);
     if (!rival) return null;
-    const relations = Array.isArray(state.diplomacy)
-      ? state.diplomacy.reduce((sum, d) => sum + (d.relation ?? 0), 0) /
-        Math.max(1, state.diplomacy.length)
-      : 30;
-    const tradeCount = Array.isArray(state.diplomacy)
-      ? state.diplomacy.filter((d) => d.trade).length
+    // 0.28.0: rakibin ölçüsü kendi verisinden. Eskiden her rakip oyuncunun
+    // ortalama ilişkisini ve ticaret sayısını görüyordu; altı ülkenin hepsi
+    // "Diplomatik nüfuz 29/55" ve "Ticaret 0/3" gösteriyordu.
+    const rel = Array.isArray(state.diplomacy)
+      ? state.diplomacy.find((d) => d.countryId === countryId)
+      : null;
+    const relations = Number.isFinite(rel?.relation) ? rel.relation : 30;
+    const iso = data.war?.isoFor?.(countryId);
+    const partners = iso
+      ? (state.worldEcon?.countries?.[iso]?.tradePartners?.length ?? 0)
       : 0;
+    const tradeCount = partners + (rel?.trade ? 1 : 0);
     return {
       money: rival.money ?? 0,
       stability: rival.stability ?? 50,
@@ -194,8 +203,12 @@
       tech: ["siyasi", "ekonomik"],
     }[personality] ?? ["ekonomik"];
 
+    const isPlayer = countryId === state.countryId;
     const candidates = DOMAINS.filter(
-      (d) => !entry.goals.some((g) => g.domain === d.id),
+      (d) =>
+        !entry.goals.some((g) => g.domain === d.id) &&
+        // Rakipler arası ticaret oyunda izlenmez; rakibe ticaret hedefi verilmez.
+        (isPlayer || d.id !== "ticaret"),
     ).map((d) => {
       const target = d.base(ctx);
       const current = d.measure(ctx);
@@ -325,7 +338,9 @@
         const domain = DOMAINS.find((d) => d.id === g.domain);
         return {
           domain: g.domain,
-          label: domain?.label ?? g.domain,
+          label: domain?.label
+            ? (data.i18n?.pick?.(domain.label) ?? domain.label.tr)
+            : g.domain,
           icon: domain?.icon ?? "•",
           target: g.target,
           current: g.current,

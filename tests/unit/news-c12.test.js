@@ -201,8 +201,10 @@ test("tick bozuk durumda çökmez", () => {
 
 test("ESKİ HABERLER SİLİNMEZ: her haber kalıcı kroniğe yazılır", () => {
   const st = richState();
+  // 0.28.0: aynı haber 30 gün içinde kroniğe ikinci kez yazılmaz; testte
+  // haberler arası 31 gün bırakılır.
   for (let i = 0; i < 12; i++) {
-    st.day += 1;
+    st.day += 31;
     st.newsLastDay = 0;
     N.tick(st, () => 0.01);
   }
@@ -232,7 +234,7 @@ test("haber listesi limiti uygulanır, kronik limiti uygulanmaz", () => {
   const st = richState();
   const total = N.NEWS_LIMIT + 20;
   for (let i = 0; i < total; i++) {
-    st.day += 1;
+    st.day += 31;
     st.newsLastDay = 0;
     N.tick(st, () => 0.01);
   }
@@ -242,6 +244,18 @@ test("haber listesi limiti uygulanır, kronik limiti uygulanmaz", () => {
     chron.length > N.NEWS_LIMIT,
     `kronik limiti UYGULANMAZ: ${chron.length}`,
   );
+});
+
+test("0.28.0 · aynı haber 30 gün içinde kroniğe tekrar yazılmaz", () => {
+  const st = richState();
+  for (let i = 0; i < 10; i++) {
+    st.day += 1;
+    st.newsLastDay = 0;
+    N.tick(st, () => 0.01);
+  }
+  const chron = st.chronicle.filter((e) => e.type === "haber");
+  assert.ok(chron.length >= 1);
+  assert.ok(chron.length < 10, `tekrarlar ayıklandı: ${chron.length}`);
 });
 
 // ------------------------------------------------------------------ KAYIT

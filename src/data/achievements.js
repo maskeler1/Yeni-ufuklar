@@ -360,6 +360,78 @@
       category: "genel",
       check: (state) => researchLevelTotal(state) >= 15,
     },
+    // 0.28.0 — üçüncü yıl ve sonrası: Almanya 751. günden 1460'a kadar
+    // 23/27'de kalıyordu.
+    {
+      id: "uc-yil",
+      icon: "🏛",
+      title: { tr: "Kalıcı Devlet", en: "Enduring State" },
+      description: {
+        tr: "Ülkeni üç yıl (1.095 gün) ayakta tut.",
+        en: "Keep your country standing for three years (1,095 days).",
+      },
+      category: "genel",
+      check: (state) => state.day >= 1095,
+    },
+    {
+      id: "bes-yil",
+      icon: "👑",
+      title: { tr: "Beş Yıllık Plan", en: "Five-Year Plan" },
+      description: {
+        tr: "Ülkeni beş yıl (1.825 gün) ayakta tut.",
+        en: "Keep your country standing for five years (1,825 days).",
+      },
+      category: "genel",
+      check: (state) => state.day >= 1825,
+    },
+    {
+      id: "ucuncu-asama",
+      icon: "🏙",
+      title: { tr: "Üçüncü Aşama", en: "Third Stage" },
+      description: {
+        tr: "Bir mega projenin üçüncü aşamasını bitir.",
+        en: "Finish the third stage of a megaproject.",
+      },
+      category: "genel",
+      check: (state) =>
+        Object.values(state.ambitions?.megaStages ?? {}).some(
+          (n) => Number(n) >= 3,
+        ),
+    },
+    {
+      id: "uzlasma",
+      icon: "🤝",
+      title: { tr: "Ulusal Uzlaşma", en: "National Consensus" },
+      description: {
+        tr: "Dört hizbin dördünü de aynı anda 70 ve üstünde tut.",
+        en: "Have all four factions at 70 or more at once.",
+      },
+      category: "genel",
+      check: (state) =>
+        state.factions &&
+        ["sanayiciler", "ciftciler", "ordu", "aydinlar"].every(
+          (id) => Number(state.factions[id]) >= 70,
+        ),
+    },
+    {
+      id: "savunma-zaferi",
+      icon: "🛡",
+      title: { tr: "Yurt Savunması", en: "Homeland Defence" },
+      description: {
+        tr: "Sana savaş açan bir ülkeyi yen.",
+        en: "Defeat a country that declared war on you.",
+      },
+      category: "genel",
+      check: (state) =>
+        Array.isArray(state.wars) &&
+        state.wars.some(
+          (w) =>
+            w &&
+            w.aiDeclared &&
+            w.phase === "ended" &&
+            w.winner === w.defender?.iso,
+        ),
+    },
   ];
 
   data.achievements = achievements;

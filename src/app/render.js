@@ -113,13 +113,13 @@ function selectRegion(regionId) {
   const region = state.regions.find((entry) => entry.id === regionId);
   if (!region) return;
   state.selectedRegion = region.id;
-  renderRegions();
+  // Yatırım bedelleri bölge uzmanlığına göre değişir; hepsi yeniden çizilir.
+  render();
 }
 
 function renderRegions() {
   if (!state) {
-    elements.regionList.innerHTML =
-      '<div class="leaderboard-empty">Bölgeleri yönetmek için ülkeni seç.</div>';
+    elements.regionList.innerHTML = `<div class="leaderboard-empty">${tl("Bölgeleri yönetmek için ülkeni seç.", "Pick your country to manage regions.")}</div>`;
     return;
   }
   elements.regionList.innerHTML = state.regions
@@ -128,17 +128,46 @@ function renderRegions() {
         (total, buildings) => total + buildings,
         0,
       );
+      const def = regions.find((entry) => entry.id === region.id);
+      const pick = globalThis.YeniUfuklarData.i18n.pick;
+      const name = def?.label ? pick(def.label) : region.name;
+      const about = def?.about ? pick(def.about) : region.description;
+      const specialty = (def?.specialty ?? [])
+        .map((id) => globalThis.YeniUfuklarData.projects?.[id]?.name)
+        .filter(Boolean)
+        .map((n) => pick(n))
+        .join(", ");
+      const specText = specialty
+        ? tl(
+            `Uzmanlık: ${specialty} burada %15 ucuz`,
+            `Specialty: ${specialty} 15% cheaper here`,
+          )
+        : "";
       return `<button type="button" class="region-card${region.id === state.selectedRegion ? " active" : ""}" data-region="${escapeHtml(region.id)}" aria-pressed="${region.id === state.selectedRegion}">
-      <span class="region-symbol" aria-hidden="true">${escapeHtml(regions.find((entry) => entry.id === region.id)?.icon ?? "⌖")}</span>
-      <span><strong>${escapeHtml(region.name)}</strong><small>${escapeHtml(region.description)}</small></span>
-      <span class="region-buildings">${count} yatırım</span>
+      <span class="region-symbol" aria-hidden="true">${escapeHtml(def?.icon ?? "⌖")}</span>
+      <span><strong>${escapeHtml(name)}</strong><small>${escapeHtml(about)}</small>${specText ? `<small class="region-specialty">${escapeHtml(specText)}</small>` : ""}</span>
+      <span class="region-buildings">${count} ${tl("yatırım", "projects")}</span>
     </button>`;
     })
     .join("");
   const selected = state.regions.find(
     (region) => region.id === state.selectedRegion,
   );
-  elements.regionSelection.innerHTML = `Seçili bölge: <strong>${escapeHtml(selected?.name ?? "Başkent bölgesi")}</strong>`;
+  const selDef = regions.find((entry) => entry.id === selected?.id);
+  const balanced =
+    (globalThis.YeniUfuklarData.regionRules?.balanceFactor?.(state) ?? 1) > 1;
+  elements.regionSelection.innerHTML = `${tl("Seçili bölge", "Selected region")}: <strong>${escapeHtml(
+    selDef?.label
+      ? globalThis.YeniUfuklarData.i18n.pick(selDef.label)
+      : (selected?.name ?? tl("Başkent bölgesi", "Capital region")),
+  )}</strong> · ${escapeHtml(
+    balanced
+      ? tl("Dengeli kalkınma: gelir +%5", "Balanced development: income +5%")
+      : tl(
+          "Üç bölgede de 10 yatırım olunca gelir +%5",
+          "10 projects in all three regions gives income +5%",
+        ),
+  )}`;
 }
 
 function renderResearch() {
@@ -475,8 +504,7 @@ function renderDiplomacy() {
     }
   };
   if (!state) {
-    elements.diplomacyList.innerHTML =
-      '<div class="leaderboard-empty">Diplomasi için önce ülkeni seç.</div>';
+    elements.diplomacyList.innerHTML = `<div class="leaderboard-empty">${tl("Diplomasi için önce ülkeni seç.", "Pick your country before diplomacy.")}</div>`;
     renderSpyStrip();
     return;
   }
@@ -573,10 +601,11 @@ document.addEventListener("click", (event) => {
   else dipMoreOpen.add(id);
 });
 
-function addEvent(symbol, title, detail, type = "olay") {
+function addEvent(symbol, title, detail, type = "olay", options = {}) {
   events.unshift({ symbol, title, detail, day: state?.day ?? 1 });
   events = events.slice(0, 12); // "Ülkem" haber sekmesi: son 12 gelişme
-  if (state) {
+  // 0.28.0: kararı ayrıca kaydedilen gelişmeler (gelen öneri) kroniğe yazılmaz.
+  if (state && options.chronicle !== false) {
     globalThis.YeniUfuklarData.chronicle.append(state, {
       type,
       title,
@@ -746,7 +775,7 @@ function renderProfile() {
     [
       t("prof.current"),
       state
-        ? `${state.flag ?? ""} ${state.shortName} · GÜN ${state.day}`
+        ? `${state.flag ?? ""} ${state.shortName} · ${tl("GÜN", "DAY")} ${state.day}`
         : t("prof.noGame"),
     ],
     [
@@ -1577,8 +1606,7 @@ function renderAlerts() {
 function renderHistory() {
   if (!state || !Array.isArray(state.history) || !state.history.length) {
     elements.historyCount.textContent = "00";
-    elements.historyList.innerHTML =
-      '<div class="leaderboard-empty">Tarihçe için oyuna başla.</div>';
+    elements.historyList.innerHTML = `<div class="leaderboard-empty">${tl("Tarihçe için oyuna başla.", "Start a game to see history.")}</div>`;
     historySignature = null; // yeni oyun/boş durum → sıradaki çizim zorunlu
     return;
   }
@@ -1598,9 +1626,9 @@ function renderHistory() {
     "0",
   );
   const resources = [
-    { key: "money", label: "HAZİNE", icon: "$" },
-    { key: "food", label: "GIDA", icon: "✳" },
-    { key: "science", label: "BİLİM", icon: "⌬" },
+    { key: "money", label: tl("HAZİNE", "TREASURY"), icon: "$" },
+    { key: "food", label: tl("GIDA", "FOOD"), icon: "✳" },
+    { key: "science", label: tl("BİLİM", "SCIENCE"), icon: "⌬" },
   ];
   elements.historyList.innerHTML = resources
     .map((resource) => {
@@ -1734,24 +1762,31 @@ function renderAchievements() {
     clearEconomyNode(elements.achievementList);
     return;
   }
+  // 0.28.0: kilitli başarımlar bir düğmenin arkasında; açılınca çizilir.
+  // Kayıtlar 2. yılda 32 başarımla 2.100 öğe sınırını aşıyordu.
+  const chip = (achievement) => {
+    const owned = unlocked.includes(achievement.id);
+    const masked = Boolean(achievement.hidden) && !owned;
+    const title = masked
+      ? t("ach.hiddenTitle")
+      : i18nApiPick(achievement.title);
+    const description = masked
+      ? t("ach.hiddenDesc")
+      : i18nApiPick(achievement.description);
+    if (owned)
+      return `<div class="achievement-chip unlocked is-compact" title="${escapeHtml(description)}"><span class="achievement-icon" aria-hidden="true">${achievement.icon}</span><strong>${escapeHtml(title)}</strong></div>`;
+    return `<div class="achievement-chip${masked ? " hidden-achievement" : ""}" title="${escapeHtml(description)}"><span class="achievement-icon" aria-hidden="true">🔒</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></div>`;
+  };
+  const owned = achievements.filter((a) => unlocked.includes(a.id));
+  const locked = achievements.filter((a) => !unlocked.includes(a.id));
+  const lockedHtml = !locked.length
+    ? ""
+    : achievementsShowLocked
+      ? locked.map(chip).join("") +
+        `<button type="button" class="ghost-button achievement-toggle" data-ach-locked="hide">${escapeHtml(t("ach.hideLocked"))}</button>`
+      : `<button type="button" class="ghost-button achievement-toggle" data-ach-locked="show">${escapeHtml(t("ach.showLocked").replace("{n}", String(locked.length)))}</button>`;
   elements.achievementList.innerHTML =
-    yearbookHtml() +
-    achievements
-      .map((achievement) => {
-        const owned = unlocked.includes(achievement.id);
-        const masked = Boolean(achievement.hidden) && !owned;
-        const title = masked
-          ? t("ach.hiddenTitle")
-          : i18nApiPick(achievement.title);
-        const description = masked
-          ? t("ach.hiddenDesc")
-          : i18nApiPick(achievement.description);
-        return `<div class="achievement-chip${owned ? " unlocked" : ""}${masked ? " hidden-achievement" : ""}" title="${escapeHtml(description)}">
-      <span class="achievement-icon" aria-hidden="true">${owned ? achievement.icon : "🔒"}</span>
-      <span class="achievement-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></span>
-    </div>`;
-      })
-      .join("");
+    yearbookHtml() + owned.map(chip).join("") + lockedHtml;
 }
 
 // Danışman kartı (kabine toplantısı): seçeneklerin etkisini kısa yazıyla.
@@ -1871,8 +1906,7 @@ function renderAdvisor() {
   delete elements.advisorTip.dataset.councilSig;
   const tip = state ? getAdvisorTip(state, { score: scoreFor(state) }) : null;
   if (!tip) {
-    elements.advisorTip.innerHTML =
-      '<div class="leaderboard-empty">Danışman önerileri için oyuna başla.</div>';
+    elements.advisorTip.innerHTML = `<div class="leaderboard-empty">${tl("Danışman önerileri için oyuna başla.", "Start a game to get advisor tips.")}</div>`;
     return;
   }
   elements.advisorTip.innerHTML = `<div class="advisor-card">
@@ -1985,10 +2019,10 @@ function renderMap(country) {
     });
     elements.mapCardFlag.textContent = country.flag;
     elements.mapCardName.textContent = country.name;
-    elements.mapCardDetail.textContent = `${country.capital} · Başkent`;
+    elements.mapCardDetail.textContent = `${country.capital} · ${tl("Başkent", "Capital")}`;
     elements.mapCard.hidden = false;
   }
-  elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
+  elements.mapDate.textContent = `${tl("GÜN", "DAY")} ${String(state.day).padStart(2, "0")}`;
   elements.countryPill.hidden = false;
   elements.countryFlag.textContent = country.flag;
   elements.countryName.textContent = country.shortName;
@@ -2030,19 +2064,22 @@ function renderAmbitions() {
   // 0.20.0: bedel hazineyle ölçeklenir, aynı anda 2 proje yürür.
   const active = a.megas.map((x) => x.id);
   const costs = amb.MEGA.map((m) => formatMoney(amb.costFor(state, m)));
-  const key = `${a.megaDone.join(",")}|${active.join(",")}|${data.i18n.getLang?.() ?? ""}|${state.countryId}|${costs.join(",")}`;
+  const stages = amb.MEGA.map((m) => amb.stageOf(state, m.id));
+  const key = `${stages.join(",")}|${active.join(",")}|${data.i18n.getLang?.() ?? ""}|${state.countryId}|${costs.join(",")}`;
   if (key !== lastAmbitionsKey) {
     lastAmbitionsKey = key;
     const previous = select.value;
-    const blocked = (id) => a.megaDone.includes(id) || active.includes(id);
+    const blocked = (id) => !amb.megaOpen(state, id) || active.includes(id);
     select.innerHTML = amb.MEGA.map((m, i) => {
-      const done = a.megaDone.includes(m.id);
+      const done = !amb.megaOpen(state, m.id);
       const running = active.includes(m.id);
       const tag = done
         ? ` (${t("amb.doneShort")})`
         : running
           ? ` (${t("amb.running")})`
-          : "";
+          : stages[i] > 0
+            ? ` (${t("amb.stage").replace("{n}", String(stages[i] + 1))})`
+            : "";
       const label = `${m.icon} ${data.i18n.pick(m.name)} — ${costs[i]} · ${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}${tag}`;
       return `<option value="${m.id}"${blocked(m.id) ? " disabled" : ""}>${escapeHtml(label)}</option>`;
     }).join("");
@@ -2053,8 +2090,8 @@ function renderAmbitions() {
         : (firstOpen?.id ?? amb.MEGA[0].id);
   }
   const full = a.megas.length >= amb.MEGA_SLOTS;
-  const allDone = a.megaDone.length >= amb.MEGA.length;
-  const noneLeft = a.megaDone.length + a.megas.length >= amb.MEGA.length;
+  const allDone = amb.MEGA.every((m) => !amb.megaOpen(state, m.id));
+  const noneLeft = !amb.anyMegaLeft(state);
   select.disabled = full || noneLeft;
   button.disabled = full || noneLeft;
   const warned =
@@ -2150,7 +2187,7 @@ function render() {
   const country = countryById(state.countryId);
   const rates = ratesFor(state);
   elements.day.textContent = String(state.day).padStart(2, "0");
-  elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
+  elements.mapDate.textContent = `${tl("GÜN", "DAY")} ${String(state.day).padStart(2, "0")}`;
   renderSeasons();
   renderMines();
   renderArmy();
@@ -2197,7 +2234,10 @@ function render() {
     elements.population.textContent = popText;
   elements.stability.textContent = formatPercent(state.stability);
   elements.stabilityMeter.style.width = `${state.stability}%`;
-  elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} araştırma merkezi`;
+  elements.tech.textContent = tl(
+    `Seviye ${state.tech} · ${state.labs} araştırma merkezi`,
+    `Level ${state.tech} · ${state.labs} research centers`,
+  );
   elements.taxPolicy.value = fiscalPolicies[state.taxPolicy]
     ? state.taxPolicy
     : "balanced";
@@ -2309,18 +2349,29 @@ function renderMilitary() {
   put("mil-reserve", int(mil.reserve));
   put(
     "mil-equip",
-    `${int(mil.tanks)} · ${int(mil.aircraft)} · ${int(mil.ships)}`,
+    tl(
+      `${int(mil.tanks)} tank · ${int(mil.aircraft)} uçak · ${int(mil.ships)} gemi`,
+      `${int(mil.tanks)} tanks · ${int(mil.aircraft)} aircraft · ${int(mil.ships)} ships`,
+    ),
   );
-  put("mil-readiness", `%${Math.round(mil.readiness)}`);
-  put("mil-morale", `%${Math.round(mil.morale)}`);
-  put("mil-upkeep", `${formatMoney(upkeep.total)} / gün`);
+  put("mil-readiness", formatPercent(Math.round(mil.readiness)));
+  put("mil-morale", formatPercent(Math.round(mil.morale)));
+  put("mil-upkeep", `${formatMoney(upkeep.total)} / ${tl("gün", "day")}`);
   // 0.24.0 — gerçek veri: asker başına aylık maaş. 0.25.0: ülkenin parasıyla.
   const payUsd = Number(mil.monthlyPay);
   const fx = globalThis.YeniUfuklarData.currency?.formatUsd;
   put(
     "mil-pay",
-    `${typeof fx === "function" ? fx(state, payUsd) : `$${int(payUsd)}`} / asker`,
+    `${typeof fx === "function" ? fx(state, payUsd) : `$${int(payUsd)}`} / ${tl("asker", "soldier")}`,
   );
+  // 0.28.0: gerçek maaş ile oyundaki günlük gider karışıyordu (ABD'de
+  // aylık $6 bin × 396 bin asker ≈ günde $79 milyon, gider $5,5 milyon).
+  // Oyundaki gider dengeli tutulur; bunu satırın açıklaması söyler.
+  const payEl = document.getElementById("mil-pay");
+  if (payEl) payEl.title = globalThis.YeniUfuklarData.i18n.t("mil.payNote");
+  const upkeepEl = document.getElementById("mil-upkeep");
+  if (upkeepEl)
+    upkeepEl.title = globalThis.YeniUfuklarData.i18n.t("mil.upkeepNote");
   const branch = document.getElementById("mil-branch")?.value ?? "ground";
   const count = Math.max(
     100,
@@ -2670,16 +2721,14 @@ function renderAiGoals() {
       const rep = A.report(state, id);
       const isPlayer = id === state.countryId;
       const name = isPlayer
-        ? (countryById(id)?.shortName ?? id) + " · SEN"
+        ? (countryById(id)?.shortName ?? id) + ` · ${tl("SEN", "YOU")}`
         : ((state.rivals ?? []).find((r) => r.id === id)?.name ?? id);
       const sat = rep.satisfaction;
       const tone = sat >= 65 ? "good" : sat >= 40 ? "mid" : "low";
       const goals = rep.goals
         .map(
           (g) =>
-            `<span class="ai-goal" title="${escapeHtml(g.label)}">${g.icon} ${Math.round(
-              g.progress * 100,
-            )}%</span>`,
+            `<span class="ai-goal" title="${escapeHtml(`${g.label}: ${Math.round(g.current)}/${g.target}`)}">${g.icon} ${escapeHtml(g.label)} ${escapeHtml(formatPercent(Math.round(g.progress * 100)))}</span>`,
         )
         .join("");
       return `<div class="ai-row${isPlayer ? " is-player" : ""}">
@@ -2714,7 +2763,7 @@ function renderNews() {
         n,
       ) => `<article class="news-item" data-category="${escapeHtml(n.category)}">
         <span class="news-cat">${escapeHtml(catLabel(n.category))}</span>
-        <span class="news-day">GÜN ${String(n.day).padStart(2, "0")}</span>
+        <span class="news-day">${tl("GÜN", "DAY")} ${String(n.day).padStart(2, "0")}</span>
         ${n.countryName ? `<span class="news-country">${escapeHtml(n.countryName)}</span>` : ""}
         <p class="news-text">${escapeHtml(n.text)}</p>
       </article>`,
@@ -3594,7 +3643,7 @@ function renderMines() {
       .replace("{b}", String(total));
   } else {
     status.textContent = t("mines.next")
-      .replace("{c}", `%${Math.round(snap.chances[0].chance * 100)}`)
+      .replace("{c}", formatPercent(Math.round(snap.chances[0].chance * 100)))
       .replace("{n}", String(snap.streak));
   }
   // Rakip ülkelerin açık madenleri (rekabet: aynı madenden çok işletme

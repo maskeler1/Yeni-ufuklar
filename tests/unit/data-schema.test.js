@@ -390,7 +390,13 @@ test("Electron paket yapılandırması ayrıştırılmış veri dosyalarını i�
 test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", () => {
   const game = readGameBundle();
   assert.match(game, /data-region="\$\{escapeHtml\(region\.id\)\}"/);
-  assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
+  // 0.28.0: bölge adı veri dosyasından (iki dilli) ya da kayıttan gelir;
+  // her durumda kaçışlanır.
+  assert.match(game, /<strong>\$\{escapeHtml\(name\)\}<\/strong>/);
+  assert.match(
+    game,
+    /:\s*\(selected\?\.name \?\? tl\("Başkent bölgesi", "Capital region"\)\)/,
+  );
   // Karar kartları ve yasa satırları da kaçışlanır.
   assert.match(game, /escapeHtml\(title\)/);
   assert.match(game, /escapeHtml\(t\(`laws\.\$\{law\.id\}`\)\)/);

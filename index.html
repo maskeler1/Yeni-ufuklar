@@ -104,6 +104,8 @@
             <option value="4">4×</option>
             <option value="8">8×</option>
             <option value="16">16×</option>
+            <option value="32">32×</option>
+            <option value="64">64×</option>
           </select>
         </label>
         <section class="top-resources" aria-label="Ülke kaynakları" data-i18n-attr="aria-label:res.areaAria">
@@ -333,7 +335,7 @@
                 </button>
               </div>
               <div class="map-overlay-note">
-                <span class="live-dot"></span> CANLI STRATEJİ HARİTASI
+                <span class="live-dot"></span> <span data-i18n="map.live">CANLI STRATEJİ HARİTASI</span>
               </div>
               <div class="map-coordinates" id="map-coordinates">
                 E 28° 58′ &nbsp; N 41° 00′
@@ -469,14 +471,14 @@
               </div>
             </div>
             <div class="map-footer">
-              <span><span class="live-dot"></span> Dünya saati akıyor</span>
+              <span><span class="live-dot"></span> <span data-i18n="map.clock">Dünya saati akıyor</span></span>
               <span class="oil-readout"
                 ><span class="oil-dot" aria-hidden="true"></span
                 ><span data-i18n="world.oil">PETROL</span>
                 <strong id="oil-price">—</strong>
                 <small data-i18n="world.oilUnit">$/varil</small></span
               >
-              <span>Konumlar temsilidir <span class="footer-separator">·</span> Harita: Dünya</span>
+              <span><span data-i18n="map.approx">Konumlar temsilidir</span> <span class="footer-separator">·</span> <span data-i18n="map.scope">Harita: Dünya</span></span>
             </div>
           </section>
           <section role="tabpanel" class="panel mines-panel" data-group="harita" id="mines-panel" aria-labelledby="mines-title">
@@ -777,7 +779,7 @@
               <div><dt data-i18n="mil.readiness">Hazırlık</dt><dd id="mil-readiness">—</dd></div>
               <div><dt data-i18n="mil.morale">Moral</dt><dd id="mil-morale">—</dd></div>
               <div><dt data-i18n="mil.upkeep">Günlük gider</dt><dd id="mil-upkeep">—</dd></div>
-              <div><dt data-i18n="mil.pay">Aylık maaş</dt><dd id="mil-pay">—</dd></div>
+              <div><dt data-i18n="mil.pay">Gerçek aylık maaş</dt><dd id="mil-pay">—</dd></div>
             </dl>
             <form class="mil-recruit" id="mil-recruit-form">
               <label class="mil-field">
@@ -917,7 +919,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.27.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.28.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

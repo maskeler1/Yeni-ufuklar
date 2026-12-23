@@ -1,7 +1,7 @@
 "use strict";
 
 // FAZ 3 — İçerik doğrulaması:
-// 48 olay, 12 araştırma, 27 başarım doğru yükleniyor mu; araştırma akışı,
+// 48 olay, 12 araştırma, 32 başarım doğru yükleniyor mu; araştırma akışı,
 // kilit/ön koşul, çarpan etkisi ve başarım açılışı çalışıyor mu?
 
 const { openGame, report } = require("./harness");
@@ -37,8 +37,8 @@ const { openGame, report } = require("./harness");
     `=${content.research}`,
   );
   add(
-    "27 başarım yüklendi",
-    content.achievements === 27,
+    "32 başarım yüklendi",
+    content.achievements === 32,
     `=${content.achievements}`,
   );
   add("Olay başlıkları benzersiz", content.uniqueEventTitles === 48);
@@ -46,16 +46,17 @@ const { openGame, report } = require("./harness");
   // 2) Arayüz tüm kartları çiziyor mu
   const cards = await page.evaluate(() => {
     // 0.18.0: gizli gruplardaki uzun listeler grup açılınca çizilir.
-    const countIn = (group, selector) => {
-      const back = activeSideTab;
-      setSideTab(group);
-      const n = document.querySelectorAll(selector).length;
-      setSideTab(back);
-      return n;
-    };
     return {
       research: document.querySelectorAll(".research-card").length,
-      achievements: countIn("kayitlar", ".achievement-chip"),
+      // 0.28.0: kilitli başarımlar düğmeyle açılır.
+      achievements: (() => {
+        const back = activeSideTab;
+        setSideTab("kayitlar");
+        document.querySelector('[data-ach-locked="show"]')?.click();
+        const n = document.querySelectorAll(".achievement-chip").length;
+        setSideTab(back);
+        return n;
+      })(),
     };
   });
   add(
@@ -64,8 +65,8 @@ const { openGame, report } = require("./harness");
     `=${cards.research}`,
   );
   add(
-    "27 başarım kartı çizildi",
-    cards.achievements === 27,
+    "32 başarım kartı çizildi",
+    cards.achievements === 32,
     `=${cards.achievements}`,
   );
 
@@ -177,7 +178,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Başarım sayacı güncelleniyor",
-    achievement.counter === `${achievement.unlockedAfter}/27`,
+    achievement.counter === `${achievement.unlockedAfter}/32`,
     achievement.counter,
   );
 

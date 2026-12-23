@@ -166,7 +166,8 @@ let activeSideTab = "ekonomi";
 // Kronik sayfada en son CHRONICLE_PAGE kaydı gösterir; "daha eski" düğmesi
 // sınırı bir sayfa artırır. Hepsi birden çizilince uzun oyunda Kayıtlar
 // grubu 1.800+ öğeye çıkıyor, sayfa 2.100 sınırını aşıyordu.
-const CHRONICLE_PAGE = 20;
+// 0.28.0: 20 → 12 (Kayıtlar 2. yılda 2.100 öğe sınırını aşıyordu).
+const CHRONICLE_PAGE = 12;
 let chronicleFilter = { type: "all", day: "", limit: CHRONICLE_PAGE };
 // FAZ B1 — vergi taslağı: onaylanana kadar değişiklikler burada durur.
 let taxDraft = null;
@@ -196,6 +197,14 @@ function countryById(id) {
 
 // 0.26.0: yüzde Türkçede "%45", İngilizcede "45%" yazılır (oyunda iki biçim
 // karışıktı: istikrar "80%", enflasyon "%35").
+// 0.28.0: kilitli başarımlar yalnız istenince çizilir.
+let achievementsShowLocked = false;
+
+// 0.28.0: sabit Türkçe metinlerin İngilizce karşılığı (dil İngilizceyse).
+function tl(tr, en) {
+  return globalThis.YeniUfuklarData?.i18n?.getLang?.() === "en" ? en : tr;
+}
+
 // 0.27.0: akın iki tıkla onaylanır; ilk tık burada bekler (6 saniye).
 let pendingRaid = null;
 
@@ -315,14 +324,23 @@ function projectCost(game, projectId) {
   const factor = game
     ? (globalThis.YeniUfuklarData.factions?.costFactor?.(game) ?? 1)
     : 1;
+  const regionFactor = game
+    ? (globalThis.YeniUfuklarData.regionRules?.specialtyFactor?.(
+        game,
+        projectId,
+      ) ?? 1)
+    : 1;
   const base =
     project.money *
     factor *
+    regionFactor *
     config.projectCostMultiplier(builtCount(game, projectId));
   const days = config.PROJECT_INCOME_DAYS?.[projectId] ?? 0;
   const ramp = game ? (config.projectIncomeRamp?.(game.day) ?? 0) : 0;
   const floor =
-    days > 0 && ramp > 0 ? days * ramp * dailyIncomeForCost(game) * factor : 0;
+    days > 0 && ramp > 0
+      ? days * ramp * dailyIncomeForCost(game) * factor * regionFactor
+      : 0;
   return Math.floor(Math.max(base, floor));
 }
 
@@ -360,7 +378,9 @@ function ratesFor(game) {
         (globalThis.YeniUfuklarData.taxes?.incomeMultiplier(game) ?? 1) *
         // Merkez bankası: basılan para enflasyonu yükseltir, vergi
         // gelirinin gerçek değeri erir (basılmadıkça 1.0).
-        (globalThis.YeniUfuklarData.centralBank?.incomeFactor?.(game) ?? 1),
+        (globalThis.YeniUfuklarData.centralBank?.incomeFactor?.(game) ?? 1) *
+        // 0.28.0: üç bölgede de en az 10 yatırım → gelir +%5.
+        (globalThis.YeniUfuklarData.regionRules?.balanceFactor?.(game) ?? 1),
     ),
     // Sanayileşme şehir nüfusunu, şehir nüfusu da gıda talebini büyütür:
     // tüketim sanayinin kareköküyle artar (fabrika çoğaldıkça tarım da gerekir).

@@ -6,6 +6,29 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.28.0 — Tam inceleme düzeltmeleri, 3. paket (kalan maddeler):**
+  - Kronik 500 kayıt tutar; dolunca önce eski haber ve sistem satırları
+    silinir. Aynı haber 30 gün içinde tekrar yazılmaz; petrol/hazine dolgu
+    haberleri, ticaret haberi ve gelen bakan önerisi satırı kroniğe girmez.
+    Kronik sayfası 12 kayıt gösterir.
+  - Yeni hızlar: 32× ve 64× (bir yıl ~12 ve ~6 dakika).
+  - Kayıt kodu ~%20 kısa: dünya ekonomisi ve dünya ordularındaki sayılar
+    kodda 4 anlamlı basamakla yazılır.
+  - İngilizce mod: bildirimler, kronik satırları, isyan metinleri, ordu ve
+    bölge kartları, harita yazıları İngilizce; maden yüzdesi "35%".
+  - Ordu: envanter "tank · uçak · gemi" etiketli; "Gerçek aylık maaş"
+    ile oyundaki günlük gider ayrıldı ve açıklandı; asker alımı ucuzladı
+    (1.000 kara askeri ~$75 milyon).
+  - Mega projeler aşamalı: biten proje 2. ve 3. aşamayla yeniden yapılır
+    (her aşama 1,8 kat pahalı).
+  - Bölgeler anlam kazandı: her bölgenin uzmanlık yatırımı orada %15 ucuz;
+    üç bölgede de 10 yatırım olunca gelir +%5.
+  - Yapay zekâ ülkeleri paneli her ülkenin kendi ilişkisini ölçer, hedefin
+    adını ve yüzdesini yazar; rakiplere ölçülemeyen ticaret hedefi verilmez.
+  - 5 yeni başarım (3 yıl, 5 yıl, mega projenin 3. aşaması, dört hizip de
+    70+, sana savaş açanı yenmek) → 32 başarım. Kazanılan başarımlar tek
+    satır, kilitli olanlar düğmeyle açılır; Kayıtlar sekmesi 2. yılda
+    2.100 öğe sınırının altında kalır.
 - **0.27.0 — Tam inceleme düzeltmeleri, 2. paket (oyun dengesi):**
   - Hizipler artık kıpırdıyor: 50'ye dönüş günde 0,5 puan yerine uzaklığın
     %1,5'i; kıtlık, %50 üstü enflasyon, kemer sıkma, kaybedilen savaş ve

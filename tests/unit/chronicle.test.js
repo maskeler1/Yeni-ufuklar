@@ -33,6 +33,39 @@ function freshState(over = {}) {
   return { day: 5, chronicle: [], ...over };
 }
 
+test("0.28.0 · kronik dolunca önce eski haber/sistem satırları silinir", () => {
+  const state = freshState({ day: 1 });
+  for (let i = 1; i <= 520; i++) {
+    state.day = i;
+    C.append(state, {
+      type: i % 2 ? "haber" : "savas",
+      title: `Kayıt ${i}`,
+    });
+  }
+  assert.equal(state.chronicle.length, 500);
+  // En eski savaş kaydı (gün 2) duruyor, en eski haberler silindi.
+  assert.equal(state.chronicle[0].title, "Kayıt 2");
+  assert.equal(state.chronicle[0].type, "savas");
+});
+
+test("0.28.0 · aynı başlık ve metin 30 gün içinde iki kez yazılmaz", () => {
+  const state = freshState({ day: 10 });
+  assert.equal(
+    C.append(state, { type: "haber", title: "A", detail: "x" }),
+    true,
+  );
+  state.day = 20;
+  assert.equal(
+    C.append(state, { type: "haber", title: "A", detail: "x" }),
+    false,
+  );
+  state.day = 45;
+  assert.equal(
+    C.append(state, { type: "haber", title: "A", detail: "x" }),
+    true,
+  );
+});
+
 test("tür kümesi C7-C12 türlerini de içeriyor", () => {
   assert.equal(C.TYPES.length, 13);
   for (const type of [
@@ -52,7 +85,7 @@ test("tür kümesi C7-C12 türlerini de içeriyor", () => {
   ]) {
     assert.ok(C.TYPES.includes(type), `eksik tür: ${type}`);
   }
-  assert.equal(C.LIMIT, 300);
+  assert.equal(C.LIMIT, 500);
 });
 
 test("sanitize geçerli kaydı olduğu gibi arındırır", () => {
@@ -105,12 +138,12 @@ test("sanitize gün sınırı ve başlık uzunluğunu zorlar", () => {
 
 test("sanitize liste boyutunu LIMIT ile sınırlar", () => {
   const list = [];
-  for (let i = 1; i <= 320; i++) {
+  for (let i = 1; i <= 520; i++) {
     list.push({ day: i, type: "olay", title: `Kayıt ${i}` });
   }
-  const out = C.sanitize(list, 400);
-  assert.equal(out.length, 300);
-  assert.equal(out[out.length - 1].title, "Kayıt 320");
+  const out = C.sanitize(list, 600);
+  assert.equal(out.length, 500);
+  assert.equal(out[out.length - 1].title, "Kayıt 520");
   assert.equal(out[0].title, "Kayıt 21");
 });
 
@@ -182,7 +215,7 @@ test("valid şekil denetimi yapar", () => {
   );
   // Limit aşımı → reddet
   const tooMany = [];
-  for (let i = 1; i <= 301; i++) {
+  for (let i = 1; i <= 501; i++) {
     tooMany.push({ day: i, type: "olay", title: "X", detail: "", result: "" });
   }
   assert.equal(C.valid(tooMany), false);
