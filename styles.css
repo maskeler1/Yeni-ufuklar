@@ -3863,3 +3863,45 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   font-weight: 600;
   pointer-events: none;
 }
+
+/* 0.32.0 — kayıt yuvaları */
+.slots-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(127, 140, 160, 0.25);
+  border-radius: 8px;
+}
+.slot-row small {
+  display: block;
+  opacity: 0.8;
+}
+.slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.slots-note {
+  opacity: 0.85;
+  font-size: 0.9rem;
+}
+.setup-slots-button {
+  margin: 0 0 12px;
+}
+@media (max-width: 600px) {
+  .slot-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .slot-actions {
+    justify-content: flex-start;
+  }
+}

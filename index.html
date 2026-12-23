@@ -164,6 +164,7 @@
               <button class="small-action" id="save-code-get" type="button" data-i18n="save.codeGet">Kayıt kodunu al</button>
               <button class="small-action" id="save-code-load" type="button" data-i18n="save.codeLoad">Koddan yükle</button>
               <button class="small-action" id="save-code-share" type="button" data-i18n="save.share">Paylaş</button>
+              <button class="small-action" id="slots-button" type="button" data-i18n="slots.open">Kayıt yuvaları</button>
               <textarea id="save-code-area" class="save-code-area" rows="4" spellcheck="false" hidden data-i18n-attr="placeholder:save.codeArea;aria-label:save.codeArea" placeholder="Kayıt kodu buraya yapıştırılır" aria-label="Kayıt kodu"></textarea>
             </div>
           </div>
@@ -951,7 +952,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.31.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.32.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -968,6 +969,7 @@
           </button>
           <span class="setup-continue-or" data-i18n="setup.orNew">ya da yeni bir ülke seç</span>
         </div>
+        <button type="button" class="small-action setup-slots-button" id="setup-slots-button" data-i18n="slots.open">Kayıt yuvaları</button>
         <div class="country-picker" id="country-picker" role="group" aria-label="Başlangıç ülkesi" data-i18n-attr="aria-label:a11y.countryPicker"></div>
         <label class="difficulty-picker"><span data-i18n="setup.difficulty">Zorluk</span>
           <select id="difficulty-select">
@@ -1036,6 +1038,18 @@
         <div class="result-actions">
           <button class="start-button" id="result-new-game" type="button"><span data-i18n="action.newGame">Yeni oyun</span> <span aria-hidden="true">→</span></button>
           <button class="small-action" id="result-close" type="button" data-i18n="action.close">Kapat</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="result-dialog slots-dialog" id="slots-dialog" aria-labelledby="slots-title">
+      <div class="result-shell">
+        <p class="eyebrow" data-i18n="slots.eyebrow">KAYIT</p>
+        <h2 id="slots-title" data-i18n="slots.title">Kayıt yuvaları</h2>
+        <p class="slots-note" data-i18n="slots.note">Süren oyun her dakika kendiliğinden kaydedilir. Yuvalar ayrı oyunları saklamak içindir; yuvadan yüklemek süren oyunun yerine geçer.</p>
+        <div class="slots-list" id="slots-list"></div>
+        <div class="result-actions">
+          <button class="small-action" id="slots-close" type="button" data-i18n="slots.close">Kapat</button>
         </div>
       </div>
     </dialog>

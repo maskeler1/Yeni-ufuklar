@@ -6,6 +6,15 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.32.0 — Kayıt yuvaları:**
+  - Üç kayıt yuvası (A, B, C): menüde ve açılış ekranında "Kayıt
+    yuvaları". Süren oyun bir yuvaya kaydedilir, yuvadaki oyun ülke, gün,
+    yıl ve kayıt saatiyle görünür. Dolu yuvanın üzerine yazmak ve süren
+    oyunun yerine yuva yüklemek iki dokunuşla onaylanır.
+  - Süren oyun eskisi gibi her dakika kendiliğinden kaydedilir; yuvalar
+    ayrı oyunları saklamak içindir. Masaüstü uygulaması da yeni yuvaları
+    tanır.
+
 - **0.31.0 — Yeni özellikler, 3. paket:**
   - Bölge haritası: Ekonomi'de üç bölge ülkenin gerçek bölge adlarıyla
     (Türkiye'de İç Anadolu, Marmara ve Karadeniz, Ege ve Akdeniz…) harita

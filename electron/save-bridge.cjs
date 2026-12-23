@@ -6,7 +6,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const VALID_SLOTS = ["1", "2", "3", "auto"];
+// 0.32.0: "a", "b", "c" oyuncunun kendi kayıt yuvaları.
+const VALID_SLOTS = ["1", "2", "3", "auto", "a", "b", "c"];
 // Madde-D — eski 256000 sınırı ~20. günden sonraki kayıtları reddediyordu
 // (60. gün kaydı ~320 bin karakter). Oyun tarafı sınırıyla aynı.
 const MAX_PAYLOAD = 4000000;
