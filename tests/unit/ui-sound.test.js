@@ -84,7 +84,10 @@ test("oyun kodu ses, gösterge ve sonuç ekranını akışa bağlar", () => {
   assert.match(game, /function updateMuteUI\(\)/);
   assert.match(game, /setSfxEnabled\(next\)/);
   // FAZ C14: gösterge yuva numarası yerine gün + saat damgası taşır.
-  assert.match(game, /elements\.saveIndicator\.textContent =\s*\n?\s*`✓ GÜN/);
+  assert.match(
+    game,
+    /elements\.saveIndicator\.textContent =\s*\n?\s*`✓ \$\{tl\("GÜN", "DAY"\)\}/,
+  );
   assert.match(game, /\$\{saveClock\(\)\}/);
   assert.match(game, /playSfx\("achievement"\)/);
   assert.match(game, /playSfx\("error"\)/);

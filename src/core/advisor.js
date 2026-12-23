@@ -170,8 +170,9 @@
         state.ambitions &&
         Array.isArray(state.ambitions.megas) &&
         state.ambitions.megas.length === 0 &&
-        Array.isArray(state.ambitions.megaDone) &&
-        state.ambitions.megaDone.length < 9,
+        (globalThis.YeniUfuklarData?.ambitions?.anyMegaLeft?.(state) ??
+          (Array.isArray(state.ambitions.megaDone) &&
+            state.ambitions.megaDone.length < 9)),
       tip: {
         icon: "🏗",
         title: { tr: "Mega proje yok", en: "No mega project running" },

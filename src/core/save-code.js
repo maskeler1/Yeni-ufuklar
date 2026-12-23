@@ -43,8 +43,20 @@
   }
 
   // Ondalıklı sayıları kısaltan derin kopya (tam sayılar ve metinler aynen).
+  // 0.28.0: dünya ekonomisi ve dünya orduları (167 ülke) kodun %80'ini
+  // tutuyordu; bu iki blokta sayılar 4 anlamlı basamağa yuvarlanır (büyük
+  // tam sayılar dahil: GSYİH 292.020.394.236 → 292.000.000.000). Oyuna
+  // etkisi yoktur; kod ~%20 kısalır.
+  const WORLD_KEYS = ["worldEcon", "worldMil"];
+  const WORLD_PRECISION = 4;
+  function roundWorld(entry) {
+    if (typeof entry !== "number" || !Number.isFinite(entry)) return entry;
+    if (Number.isInteger(entry) && Math.abs(entry) < 1e4) return entry;
+    return Number(entry.toPrecision(WORLD_PRECISION));
+  }
+
   function trimNumbers(value) {
-    return JSON.parse(
+    const trimmed = JSON.parse(
       JSON.stringify(value, (key, entry) =>
         typeof entry === "number" &&
         Number.isFinite(entry) &&
@@ -53,6 +65,17 @@
           : entry,
       ),
     );
+    const target =
+      trimmed && typeof trimmed === "object" && trimmed.state
+        ? trimmed.state
+        : trimmed;
+    if (target && typeof target === "object")
+      for (const key of WORLD_KEYS)
+        if (target[key] && typeof target[key] === "object")
+          target[key] = JSON.parse(
+            JSON.stringify(target[key], (k, entry) => roundWorld(entry)),
+          );
+    return trimmed;
   }
 
   function bytesToBase64Url(bytes) {

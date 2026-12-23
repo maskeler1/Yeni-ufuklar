@@ -91,7 +91,15 @@ test("6 hedef alanı tanımlı: ekonomik/siyasi/diplomatik/savunma/iç/ticaret",
     "ticaret",
   ]);
   for (const d of A.DOMAINS) {
-    assert.ok(typeof d.label === "string" && d.label.length > 3, "etiket");
+    // 0.28.0: etiket iki dilli.
+    assert.ok(
+      typeof d.label?.tr === "string" && d.label.tr.length > 3,
+      "etiket (tr)",
+    );
+    assert.ok(
+      typeof d.label?.en === "string" && d.label.en.length > 3,
+      "etiket (en)",
+    );
     assert.ok(typeof d.icon === "string" && d.icon, "ikon");
     assert.equal(typeof d.base, "function", "hedef üretici");
     assert.equal(typeof d.measure, "function", "ölçüm");

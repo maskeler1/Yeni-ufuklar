@@ -1,7 +1,7 @@
 "use strict";
 
 // FAZ 3 — İçerik doğrulaması:
-// 48 olay, 12 araştırma, 27 başarım doğru yükleniyor mu; araştırma akışı,
+// 48 olay, 12 araştırma, 32 başarım doğru yükleniyor mu; araştırma akışı,
 // kilit/ön koşul, çarpan etkisi ve başarım açılışı çalışıyor mu?
 
 const { openGame, report } = require("./harness");
@@ -37,8 +37,8 @@ const { openGame, report } = require("./harness");
     `=${content.research}`,
   );
   add(
-    "27 başarım yüklendi",
-    content.achievements === 27,
+    "32 başarım yüklendi",
+    content.achievements === 32,
     `=${content.achievements}`,
   );
   add("Olay başlıkları benzersiz", content.uniqueEventTitles === 48);
@@ -55,7 +55,10 @@ const { openGame, report } = require("./harness");
     };
     return {
       research: document.querySelectorAll(".research-card").length,
-      achievements: countIn("kayitlar", ".achievement-chip"),
+      // 0.28.0: kilitli başarımlar düğmeyle açılır.
+      achievements:
+        ((achievementsShowLocked = true),
+        countIn("kayitlar", ".achievement-chip")),
     };
   });
   add(
@@ -64,8 +67,8 @@ const { openGame, report } = require("./harness");
     `=${cards.research}`,
   );
   add(
-    "27 başarım kartı çizildi",
-    cards.achievements === 27,
+    "32 başarım kartı çizildi",
+    cards.achievements === 32,
     `=${cards.achievements}`,
   );
 
@@ -177,7 +180,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Başarım sayacı güncelleniyor",
-    achievement.counter === `${achievement.unlockedAfter}/27`,
+    achievement.counter === `${achievement.unlockedAfter}/32`,
     achievement.counter,
   );
 

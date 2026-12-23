@@ -17,7 +17,7 @@ test("madde5 · hız seçeneği1×/2×/3×/4×", () => {
   const options = [
     ...html.matchAll(/<option value="(\d+)">\d+×<\/option>/g),
   ].map((m) => m[1]);
-  assert.deepEqual(options, ["1", "2", "3", "4", "8", "16"]);
+  assert.deepEqual(options, ["1", "2", "3", "4", "8", "16", "32", "64"]);
   // "Sonraki olaya atla" kaldırıldı: olaylar zaten kendiliğinden gelir.
   assert.doesNotMatch(html, /id="skip-event-button"/);
 });
@@ -25,7 +25,7 @@ test("madde5 · hız seçeneği1×/2×/3×/4×", () => {
 test("madde5 · kayıt3×/4× hızı geri yükler (eski1×/2× kayıt aynen)", () => {
   assert.match(
     actions,
-    /\["1", "2", "3", "4", "8", "16"\]\.includes\(saved\.speed\)\s*\? saved\.speed\s*: "1"/,
+    /\["1", "2", "3", "4", "8", "16", "32", "64"\]\.includes\(\s*saved\.speed,?\s*\)\s*\? saved\.speed\s*: "1"/,
   );
 });
 
@@ -38,7 +38,7 @@ test("madde5 · kayıt doğrulaması3×/4× hızı kabul eder", () => {
   const validation = read("src/core/save-validation.js");
   assert.match(
     validation,
-    /\["1", "2", "3", "4", "8", "16"\]\.includes\(saved\.speed\)/,
+    /\["1", "2", "3", "4", "8", "16", "32", "64"\]\.includes\(saved\.speed\)/,
   );
   assert.equal(
     /\["1", "2"\]\.includes\(saved\.speed\)/.test(validation),

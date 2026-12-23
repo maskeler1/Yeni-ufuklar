@@ -17,7 +17,9 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
   // Oyuncu birim maliyetleri (oyun parası)
-  const RECRUIT_COST = { ground: 0.5, air: 2, navy: 2.5 };
+  // 0.28.0: 1.000 kara askeri ₺13,6 milyar tutuyordu (asker başı ~$250 bin,
+  // bir sanayi bölgesinden pahalı). Asker başı eğitim ve donatım ~$75 bin.
+  const RECRUIT_COST = { ground: 0.15, air: 0.6, navy: 0.8 };
   const EQUIP_COST = { tank: 8, aircraft: 60, ship: 200 };
   // Günlük kişi başı bakım (oyun parası) — başlangıç ordusu ~5/gün gelirin ~%12'si
   const UPKEEP_PER_SOLDIER = 0.0002;

@@ -126,7 +126,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Hız seçenekleri1×/2×/3×/4×/8×/16×",
-    JSON.stringify(speedOptions) === '["1","2","3","4","8","16"]',
+    JSON.stringify(speedOptions) === '["1","2","3","4","8","16","32","64"]',
     JSON.stringify(speedOptions),
   );
 
@@ -146,7 +146,10 @@ const { openGame, report } = require("./harness");
       diplomacy: document.querySelectorAll(".diplomacy-card").length,
       laws: countIn("devlet", ".law-row"),
       history: document.querySelectorAll(".history-row").length,
-      achievements: countIn("kayitlar", ".achievement-chip"),
+      // 0.28.0: kilitli başarımlar düğmeyle açılır.
+      achievements:
+        ((achievementsShowLocked = true),
+        countIn("kayitlar", ".achievement-chip")),
       advisor: document.querySelectorAll(".advisor-card").length,
       events: document.querySelectorAll(".event-item").length,
       money: document.querySelector("#money-value").textContent,
@@ -172,7 +175,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Başarımlar render edildi",
-    panels.achievements === 27,
+    panels.achievements === 32,
     `=${panels.achievements}`,
   );
   add(

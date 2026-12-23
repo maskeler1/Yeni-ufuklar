@@ -163,8 +163,10 @@ const { openGame, report } = require("./harness");
   const durable = await page.evaluate(() => {
     const N = globalThis.YeniUfuklarData.news;
     // Çok gün üret; liste limitlensin ama kronik büyümeye devam etsin.
+    // 0.28.0: aynı haber 30 gün içinde kroniğe tekrar yazılmaz; günler
+    // arası 31 gün bırakılır.
     for (let i = 0; i < N.NEWS_LIMIT + 25; i++) {
-      state.day += 1;
+      state.day += 31;
       state.newsLastDay = 0;
       N.tick(state, () => 0.01);
     }

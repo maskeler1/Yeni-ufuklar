@@ -3696,3 +3696,22 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   background: rgba(214, 69, 65, 0.1);
   font-weight: 600;
 }
+
+/* 0.28.0 — bölge uzmanlığı */
+.region-card .region-specialty {
+  display: block;
+  margin-top: 2px;
+  color: var(--accent, #3a7bd5);
+  font-weight: 600;
+}
+.achievement-chip.is-compact {
+  align-items: center;
+  gap: 8px;
+}
+.achievement-chip.is-compact strong {
+  font-size: 0.86rem;
+}
+.achievement-toggle {
+  grid-column: 1 / -1;
+  justify-self: start;
+}

@@ -35,6 +35,12 @@
   const REFILLS_PER_YEAR = 3;
   // 0.20.0: aynı anda en çok 2 mega proje.
   const MEGA_SLOTS = 2;
+  // 0.28.0 — mega projeler aşamalı: biten proje iki kez daha (2. ve 3.
+  // aşama) yapılabilir; her aşama bir öncekinin 1,8 katı tutar ve aynı
+  // etkiyi yeniden verir. Almanya'da 9 projenin 9'u ~900. günde bitiyor,
+  // 3. yıldan sonra yapılacak büyük iş kalmıyordu.
+  const MEGA_STAGES = 3;
+  const STAGE_COST = 1.8;
 
   // ------------------------------------------------------------ MEGA PROJE
   const MEGA = [
@@ -195,10 +201,27 @@
 
   // 0.20.0: mega projenin bedeli hazineyle ölçeklenir: en az taban bedel,
   // ya da başlarken hazinenin projeye göre %20–90'ı. Bedel başlarken sabitlenir.
+  function stageOf(state, id) {
+    const stages = state?.ambitions?.megaStages;
+    return isRecord(stages) ? Math.max(0, Math.floor(num(stages[id]))) : 0;
+  }
+
+  function megaOpen(state, id) {
+    return stageOf(state, id) < MEGA_STAGES;
+  }
+
   function costFor(state, m) {
     if (!m) return 0;
     const scaled = Math.round((num(state?.money) * num(m.share)) / 100) * 100;
-    return Math.max(m.cost, scaled);
+    const stage = stageOf(state, m.id);
+    return Math.round(Math.max(m.cost, scaled) * Math.pow(STAGE_COST, stage));
+  }
+
+  // Başlatılabilecek (bitmemiş ve şu an yürümeyen) proje var mı?
+  function anyMegaLeft(state) {
+    const a = state?.ambitions;
+    const running = Array.isArray(a?.megas) ? a.megas.map((x) => x.id) : [];
+    return MEGA.some((m) => megaOpen(state, m.id) && !running.includes(m.id));
   }
 
   function rewardFor(state) {
@@ -315,8 +338,7 @@
     },
     mega: {
       make: (state, a) =>
-        a.megaDone.length + activeMegas(a).length < MEGA.length &&
-        num(state.day) > YEAR
+        anyMegaLeft(state) && num(state.day) > YEAR
           ? { kind: "mega", target: num(a.counts.mega) + 1 }
           : null,
       done: (state, g, a) => num(a.counts.mega) >= g.target,
@@ -375,10 +397,10 @@
     return Array.isArray(a?.megas) ? a.megas : [];
   }
 
-  function normMega(raw, done) {
+  function normMega(raw, stages) {
     if (!isRecord(raw)) return null;
     const m = megaById(raw.id);
-    if (!m || done.includes(raw.id)) return null;
+    if (!m || num(stages[raw.id]) >= MEGA_STAGES) return null;
     return {
       id: raw.id,
       cost: Math.max(m.cost, num(raw.cost, m.cost)),
@@ -410,10 +432,20 @@
         out.counts[k] = Math.max(0, Math.floor(num(a.counts[k])));
     if (Array.isArray(a.megaDone))
       out.megaDone = [...new Set(a.megaDone.filter((id) => megaById(id)))];
+    // Aşama sayısı; eski kayıtta biten proje 1. aşama sayılır.
+    out.megaStages = {};
+    for (const id of out.megaDone) out.megaStages[id] = 1;
+    if (isRecord(a.megaStages))
+      for (const [id, v] of Object.entries(a.megaStages))
+        if (megaById(id))
+          out.megaStages[id] = Math.max(
+            out.megaStages[id] ?? 0,
+            Math.min(MEGA_STAGES, Math.floor(num(v))),
+          );
     // 0.19.0 kayıtları tek "mega" alanı tutuyordu.
     const rawMegas = Array.isArray(a.megas) ? a.megas : a.mega ? [a.mega] : [];
     for (const raw of rawMegas) {
-      const m = normMega(raw, out.megaDone);
+      const m = normMega(raw, out.megaStages);
       if (
         m &&
         !out.megas.some((x) => x.id === m.id) &&
@@ -497,7 +529,7 @@
     const a = ensure(state);
     const m = megaById(id);
     if (!a || !m) return { ok: false, reason: "unknown" };
-    if (a.megaDone.includes(id)) return { ok: false, reason: "done" };
+    if (!megaOpen(state, id)) return { ok: false, reason: "done" };
     if (a.megas.some((x) => x.id === id))
       return { ok: false, reason: "active" };
     if (a.megas.length >= MEGA_SLOTS) return { ok: false, reason: "busy" };
@@ -594,7 +626,9 @@
       }
       if (entry.daysDone >= m.days) {
         m.apply(state);
-        a.megaDone.push(m.id);
+        if (!isRecord(a.megaStages)) a.megaStages = {};
+        a.megaStages[m.id] = Math.min(MEGA_STAGES, num(a.megaStages[m.id]) + 1);
+        if (!a.megaDone.includes(m.id)) a.megaDone.push(m.id);
         a.counts.mega += 1;
         out.megaDone = m;
         out.megasDone.push(m);
@@ -680,6 +714,10 @@
     MEGA_SLOTS,
     GOALS_PER_YEAR,
     megaById,
+    MEGA_STAGES,
+    stageOf,
+    megaOpen,
+    anyMegaLeft,
     costFor,
     rewardFor,
     activeMegas,

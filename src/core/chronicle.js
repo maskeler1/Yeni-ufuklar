@@ -6,7 +6,14 @@
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
-  const CHRONICLE_LIMIT = 300;
+  // 0.28.0: sınır 300'den 500'e çıktı; dolunca önce eski haber ve sistem
+  // satırları silinir, savaş ve kriz gibi önemli kayıtlar daha uzun kalır.
+  // Aynı başlık ve metin 30 gün içinde tekrar yazılmaz (ticaret haberi
+  // kronikteki satırların %22'siydi).
+  const CHRONICLE_LIMIT = 500;
+  const MINOR_TYPES = ["haber", "sistem", "ekonomi"];
+  const KEEP_RECENT = 120;
+  const DEDUPE_DAYS = 30;
   const TYPES = [
     "olay",
     "savas",
@@ -61,9 +68,21 @@
     );
     if (!record) return false;
     if (!Array.isArray(state.chronicle)) state.chronicle = [];
-    state.chronicle.push(record);
-    if (state.chronicle.length > CHRONICLE_LIMIT)
-      state.chronicle.splice(0, state.chronicle.length - CHRONICLE_LIMIT);
+    const list = state.chronicle;
+    for (let i = list.length - 1; i >= Math.max(0, list.length - 40); i -= 1) {
+      const prev = list[i];
+      if (record.day - prev.day > DEDUPE_DAYS) break;
+      if (prev.title === record.title && prev.detail === record.detail)
+        return false;
+    }
+    list.push(record);
+    while (list.length > CHRONICLE_LIMIT) {
+      const cut = list.length - KEEP_RECENT;
+      const minor = list.findIndex(
+        (x, i) => i < cut && MINOR_TYPES.includes(x.type),
+      );
+      list.splice(minor >= 0 ? minor : 0, 1);
+    }
     return true;
   }
 

@@ -28,6 +28,9 @@
       ? data.factions.FACTIONS.map((x) => x.id)
       : FACTION_IDS;
 
+  // 0.28.0: isyan metinleri İngilizce modda İngilizce.
+  const L = (tr, en) => (data.i18n?.getLang?.() === "en" ? en : tr);
+
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -46,16 +49,25 @@
   const TYPES = [
     {
       id: "grev",
-      title: "İşçi Grevi",
+      get title() {
+        return L("İşçi Grevi", "Workers' Strike");
+      },
       icon: "🏗",
       weight: (state) => clamp((45 - faction(state, "sanayiciler")) / 45, 0, 1),
       cause: (state) =>
-        `Sanayi kesiminde memnuniyet ${r0(faction(state, "sanayiciler"))}/100; işçi talepleri karşılanmadı.`,
-      demands: "Ücret zammı ve sendikal haklar",
+        L(
+          `Sanayi kesiminde memnuniyet ${r0(faction(state, "sanayiciler"))}/100; işçi talepleri karşılanmadı.`,
+          `Industrial satisfaction ${r0(faction(state, "sanayiciler"))}/100; workers' demands were not met.`,
+        ),
+      get demands() {
+        return L("Ücret zammı ve sendikal haklar", "Pay rise and union rights");
+      },
     },
     {
       id: "gosteri",
-      title: "Vergi Karşıtı Gösteri",
+      get title() {
+        return L("Vergi Karşıtı Gösteri", "Anti-Tax Protest");
+      },
       icon: "✊",
       weight: (state) => {
         const t = rates(state);
@@ -64,22 +76,39 @@
       },
       cause: (state) => {
         const t = rates(state);
-        return `KDV %${r0(t.kdv ?? 0)} ve gelir vergisi %${r0(t.gelir ?? 0)} — yükü hafifletin çağrısı.`;
+        return L(
+          `KDV %${r0(t.kdv ?? 0)} ve gelir vergisi %${r0(t.gelir ?? 0)} — yükü hafifletin çağrısı.`,
+          `VAT ${r0(t.kdv ?? 0)}% and income tax ${r0(t.gelir ?? 0)}% — a call to ease the burden.`,
+        );
       },
-      demands: "Vergi indirimi",
+      get demands() {
+        return L("Vergi indirimi", "Tax cut");
+      },
     },
     {
       id: "gida",
-      title: "Gıda İsyanı",
+      get title() {
+        return L("Gıda İsyanı", "Food Riot");
+      },
       icon: "🍞",
       weight: (state) => clamp((40 - (state.food ?? 0)) / 40, 0, 1),
       cause: (state) =>
-        `Gıda stokları ${r0(state.food ?? 0)}/100; fiyatlar ve raflar gerildi.`,
-      demands: "Fiyat denetimi ve stok dağıtımı",
+        L(
+          `Gıda stokları ${r0(state.food ?? 0)}/100; fiyatlar ve raflar gerildi.`,
+          `Food stocks ${r0(state.food ?? 0)}/100; prices and shelves are strained.`,
+        ),
+      get demands() {
+        return L(
+          "Fiyat denetimi ve stok dağıtımı",
+          "Price controls and stock distribution",
+        );
+      },
     },
     {
       id: "ogrenci",
-      title: "Öğrenci Hareketi",
+      get title() {
+        return L("Öğrenci Hareketi", "Student Movement");
+      },
       icon: "🎓",
       weight: (state) => {
         const labs = Number.isFinite(state.labs) ? state.labs : 0;
@@ -87,12 +116,19 @@
         return clamp((30 - Math.min(science, 20 + labs * 5)) / 40, 0, 1);
       },
       cause: (state) =>
-        `Bilim stoku ${r0(state.science ?? 0)} puanda kaldı; üniversite ve laboratuvar yatırımı yetersiz.`,
-      demands: "Eğitim bütçesi artışı",
+        L(
+          `Bilim stoku ${r0(state.science ?? 0)} puanda kaldı; üniversite ve laboratuvar yatırımı yetersiz.`,
+          `Science stock stuck at ${r0(state.science ?? 0)}; too little university and lab investment.`,
+        ),
+      get demands() {
+        return L("Eğitim bütçesi artışı", "A bigger education budget");
+      },
     },
     {
       id: "isizlik",
-      title: "İşsizlik Protestosu",
+      get title() {
+        return L("İşsizlik Protestosu", "Unemployment Protest");
+      },
       icon: "🧱",
       weight: (state) => {
         const tax = rates(state);
@@ -106,13 +142,20 @@
       },
       cause: (state) => {
         const tax = rates(state);
-        return `İşveren yükü yüksek (gelir %${r0(tax.gelir ?? 0)}, kurumlar %${r0(tax.kurumlar ?? 0)}); istihdam daralıyor.`;
+        return L(
+          `İşveren yükü yüksek (gelir %${r0(tax.gelir ?? 0)}, kurumlar %${r0(tax.kurumlar ?? 0)}); istihdam daralıyor.`,
+          `Employer burden is high (income ${r0(tax.gelir ?? 0)}%, corporate ${r0(tax.kurumlar ?? 0)}%); jobs are shrinking.`,
+        );
       },
-      demands: "İstihdam teşviki",
+      get demands() {
+        return L("İstihdam teşviki", "Job incentives");
+      },
     },
     {
       id: "gerilim",
-      title: "Toplumsal Gerilim",
+      get title() {
+        return L("Toplumsal Gerilim", "Social Tension");
+      },
       icon: "☮",
       weight: (state) => {
         const tol = state.faith?.tolerance;
@@ -122,36 +165,71 @@
       cause: (state) => {
         const tol = state.faith?.tolerance;
         const value = Number.isFinite(tol) ? tol : 50;
-        return `Toplumsal hoşgörü ${r0(value)}/100; kimlik gerilimi tırmanıyor.`;
+        return L(
+          `Toplumsal hoşgörü ${r0(value)}/100; kimlik gerilimi tırmanıyor.`,
+          `Social tolerance ${r0(value)}/100; identity tension is rising.`,
+        );
       },
-      demands: "Hoşgörü ve birlik çağrısı",
+      get demands() {
+        return L("Hoşgörü ve birlik çağrısı", "A call for tolerance and unity");
+      },
     },
     {
       id: "memur",
-      title: "Memur Maaş Eylemi",
+      get title() {
+        return L("Memur Maaş Eylemi", "Civil Servants' Pay Action");
+      },
       icon: "🏛",
       weight: (state) => clamp((300 - (state.money ?? 0)) / 300, 0, 1),
       cause: (state) =>
-        `Hazine ${data.currency?.format(state, state.money ?? 0) ?? r0(state.money ?? 0)}; kamu maaşları zamanında ödenemiyor.`,
-      demands: "Maaş ödemesi ve personel güvencesi",
+        L(
+          `Hazine ${data.currency?.format(state, state.money ?? 0) ?? r0(state.money ?? 0)}; kamu maaşları zamanında ödenemiyor.`,
+          `Treasury ${data.currency?.format(state, state.money ?? 0) ?? r0(state.money ?? 0)}; public wages cannot be paid on time.`,
+        ),
+      get demands() {
+        return L(
+          "Maaş ödemesi ve personel güvencesi",
+          "Paid wages and job security",
+        );
+      },
     },
     {
       id: "miting",
-      title: "İktidar Karşıtı Miting",
+      get title() {
+        return L("İktidar Karşıtı Miting", "Anti-Government Rally");
+      },
       icon: "📢",
       weight: (state) => clamp((40 - (state.stability ?? 50)) / 40, 0, 1),
       cause: (state) =>
-        `İstikrar ${r0(state.stability ?? 50)}/100; iktidara güven düşük.`,
-      demands: "Yönetim değişikliği ve şeffaflık",
+        L(
+          `İstikrar ${r0(state.stability ?? 50)}/100; iktidara güven düşük.`,
+          `Stability ${r0(state.stability ?? 50)}/100; trust in the government is low.`,
+        ),
+      get demands() {
+        return L(
+          "Yönetim değişikliği ve şeffaflık",
+          "A change of government and transparency",
+        );
+      },
     },
     {
       id: "guvenlik",
-      title: "Güvenlik Kuvvetleri Gerilimi",
+      get title() {
+        return L("Güvenlik Kuvvetleri Gerilimi", "Security Forces Tension");
+      },
       icon: "🪖",
       weight: (state) => clamp((40 - faction(state, "ordu")) / 40, 0, 1),
       cause: (state) =>
-        `Güvenlik kesiminde memnuniyet ${r0(faction(state, "ordu"))}/100; komuta ve özlük sorunları.`,
-      demands: "Özlük hakları ve komuta düzeni",
+        L(
+          `Güvenlik kesiminde memnuniyet ${r0(faction(state, "ordu"))}/100; komuta ve özlük sorunları.`,
+          `Security forces' satisfaction ${r0(faction(state, "ordu"))}/100; command and personnel problems.`,
+        ),
+      get demands() {
+        return L(
+          "Özlük hakları ve komuta düzeni",
+          "Personnel rights and chain of command",
+        );
+      },
     },
   ];
 
@@ -166,7 +244,12 @@
       stability: -4,
       factions: { ordu: 6, sanayiciler: -4, aydinlar: -3, ciftciler: -2 },
       risk: 0.35,
-      riskText: "Müdahale sırasında olaylar büyüdü.",
+      get riskText() {
+        return L(
+          "Müdahale sırasında olaylar büyüdü.",
+          "Clashes grew during the crackdown.",
+        );
+      },
       riskStability: -5,
       riskFaction: { ordu: 3, aydinlar: -5 },
     },
@@ -177,7 +260,12 @@
       stability: 5,
       factions: { sanayiciler: 4, ciftciler: 4, aydinlar: 2, ordu: -1 },
       risk: 0.15,
-      riskText: "Taviz bütçeyi zorladı; kesimler arasında gerilim kaldı.",
+      get riskText() {
+        return L(
+          "Taviz bütçeyi zorladı; kesimler arasında gerilim kaldı.",
+          "The concessions strained the budget; tension between groups remains.",
+        );
+      },
       riskStability: -3,
       riskFaction: { ordu: -3 },
     },
@@ -188,7 +276,12 @@
       stability: 3,
       factions: { sanayiciler: 3, ciftciler: 3, aydinlar: 3, ordu: 1 },
       risk: 0.3,
-      riskText: "Müzakere tıkandı; talepler karşılanmadı.",
+      get riskText() {
+        return L(
+          "Müzakere tıkandı; talepler karşılanmadı.",
+          "Talks stalled; demands were not met.",
+        );
+      },
       riskStability: -4,
       riskFaction: { sanayiciler: -3, aydinlar: -3 },
     },
@@ -199,7 +292,12 @@
       stability: 9,
       factions: { sanayiciler: 7, ciftciler: 7, aydinlar: 6, ordu: 2 },
       risk: 0.1,
-      riskText: "Taleplerin tamamı bütçeyi aştı; kısmi uygulama yapıldı.",
+      get riskText() {
+        return L(
+          "Taleplerin tamamı bütçeyi aştı; kısmi uygulama yapıldı.",
+          "Meeting every demand exceeded the budget; it was done in part.",
+        );
+      },
       riskStability: -4,
       riskFaction: { ordu: -4, sanayiciler: -2 },
     },
@@ -210,8 +308,12 @@
       stability: -8,
       factions: { ordu: 10, sanayiciler: -7, ciftciler: -6, aydinlar: -8 },
       risk: 0.5,
-      riskText:
-        "Sert müdahale çok sayıda yaralı bıraktı; tepki ülke geneline yayıldı.",
+      get riskText() {
+        return L(
+          "Sert müdahale çok sayıda yaralı bıraktı; tepki ülke geneline yayıldı.",
+          "The harsh crackdown left many injured; anger spread across the country.",
+        );
+      },
       riskStability: -9,
       riskFaction: { ordu: -4, aydinlar: -6, sanayiciler: -4 },
     },
@@ -222,7 +324,12 @@
       stability: 6,
       factions: { sanayiciler: 5, ciftciler: 4, aydinlar: 4, ordu: -6 },
       risk: 0.25,
-      riskText: "Görevden alınanlar yakın çevresiyle tepki gösterdi.",
+      get riskText() {
+        return L(
+          "Görevden alınanlar yakın çevresiyle tepki gösterdi.",
+          "Those dismissed and their circles pushed back.",
+        );
+      },
       riskStability: -3,
       riskFaction: { ordu: -5, sanayiciler: -2 },
     },

@@ -152,15 +152,24 @@ function startGame() {
   events = [];
   globalThis.YeniUfuklarData.chronicle.logSystem(
     state,
-    `${country.shortName} yönetimi başladı`,
+    tl(
+      `${country.shortName} yönetimi başladı`,
+      `${country.shortName} administration begins`,
+    ),
     `Zorluk: ${state.difficulty}`,
   );
   resultShown = false;
   if (elements.resultDialog.open) elements.resultDialog.close();
   addEvent(
     "✦",
-    `${country.shortName} yönetimi başladı`,
-    "Geleceğini şekillendirecek ilk gün.",
+    tl(
+      `${country.shortName} yönetimi başladı`,
+      `${country.shortName} administration begins`,
+    ),
+    tl(
+      "Geleceğini şekillendirecek ilk gün.",
+      "The first day that will shape your future.",
+    ),
   );
   state.history = pushHistory(
     state.history,
@@ -203,7 +212,10 @@ function startGame() {
               selectedScenarioId === "zengin" ? "scen.zengin" : "scen.kriz",
             ),
           )
-      : `${country.flag} ${country.shortName} için yeni bir dönem başlıyor.`,
+      : tl(
+          `${country.flag} ${country.shortName} için yeni bir dönem başlıyor.`,
+          `${country.flag} A new era begins for ${country.shortName}.`,
+        ),
   );
 }
 
@@ -253,11 +265,16 @@ function advanceDay() {
   if (globalThis.YeniUfuklarData.tutorial.expire(state)) {
     addEvent(
       "📖",
-      "Öğretici tamamlandı",
-      "30 günlük hedef süresi doldu.",
+      tl("Öğretici tamamlandı", "Tutorial finished"),
+      tl("30 günlük hedef süresi doldu.", "The 30-day goal period ended."),
       "sistem",
     );
-    showToast("Öğretici süresi doldu — 30 günlük hedef kapandı.");
+    showToast(
+      tl(
+        "Öğretici süresi doldu — 30 günlük hedef kapandı.",
+        "Tutorial time is up — the 30-day goal closed.",
+      ),
+    );
   }
 
   // Dönüm noktası ödülleri (30/60/100/150/200 — tüm modlar);
@@ -269,7 +286,7 @@ function advanceDay() {
           money: 3000,
           science: 25,
           era: true,
-          message: "Çağ atladı",
+          message: tl("Çağ atladı", "New era"),
         }
       : null);
   if (milestone) {
@@ -285,8 +302,18 @@ function advanceDay() {
     // 0.24.0 — ödül metni oyun birimiyle değil, ülkenin parasıyla yazılır
     // ("+3000 hazine" yerine "Hazine +₺15,4 milyar").
     const milestoneText = milestoneMessage(milestone);
-    addEvent("◆", `${state.day}. gün dönüm noktası`, milestoneText, "sistem");
-    showToast(`${state.day}. gün: ${milestoneText}`);
+    addEvent(
+      "◆",
+      tl(`${state.day}. gün dönüm noktası`, `Day ${state.day} milestone`),
+      milestoneText,
+      "sistem",
+    );
+    showToast(
+      tl(
+        `${state.day}. gün: ${milestoneText}`,
+        `Day ${state.day}: ${milestoneText}`,
+      ),
+    );
     playSfx("achievement");
   }
   const rates = ratesFor(state);
@@ -359,6 +386,7 @@ function advanceDay() {
       i18n.t("proposal.label"),
       i18n.t(`proposal.title.${proposal.kind}`).replace("{n}", ministryName),
       "sistem",
+      { chronicle: false },
     );
   }
 
@@ -487,8 +515,8 @@ function advanceDay() {
     addEvent(
       faithTick.event.type === "harmony-up" ? "🕌" : "⚠",
       faithTick.event.type === "harmony-up"
-        ? "Kültürel uyum yükseldi"
-        : "Kültürel uyum düştü",
+        ? tl("Kültürel uyum yükseldi", "Cultural harmony rose")
+        : tl("Kültürel uyum düştü", "Cultural harmony fell"),
       faithTick.event.text,
       "kultur",
     );
@@ -503,17 +531,26 @@ function advanceDay() {
     const sol = unrestTick.solution;
     addEvent(
       sol.icon,
-      "İsyan kontrol edilemedi",
-      `${unrestTick.outcome.text ?? ""} İstikrar ${unrestTick.outcome.stabilityDelta}.`.trim(),
+      tl("İsyan kontrol edilemedi", "The unrest got out of control"),
+      `${unrestTick.outcome.text ?? ""} ${tl("İstikrar", "Stability")} ${unrestTick.outcome.stabilityDelta}.`.trim(),
       "isyan",
     );
-    showToast("İsyan büyüdü: sert müdahale uygulandı.", true);
+    showToast(
+      tl(
+        "İsyan büyüdü: sert müdahale uygulandı.",
+        "The unrest grew: a hard crackdown was used.",
+      ),
+      true,
+    );
     playSfx("error");
   } else if (unrestTick && !unrestTick.forced) {
     addEvent(
       "⚠",
-      "Protesto sürüyor",
-      `Çözülmedi: istikrar ${unrestTick.stabilityHit}. Gün ${unrestTick.days}/7.`,
+      tl("Protesto sürüyor", "Protest continues"),
+      tl(
+        `Çözülmedi: istikrar ${unrestTick.stabilityHit}. Gün ${unrestTick.days}/7.`,
+        `Unresolved: stability ${unrestTick.stabilityHit}. Day ${unrestTick.days}/7.`,
+      ),
       "isyan",
     );
   }
@@ -527,7 +564,7 @@ function advanceDay() {
     );
     addEvent(
       unrestNew.icon,
-      `${type?.title ?? "Halk hareketi"} (Şiddet ${unrestNew.severity})`,
+      `${type?.title ?? tl("Halk hareketi", "Popular movement")} (${tl("Şiddet", "Severity")} ${unrestNew.severity})`,
       unrestNew.cause,
       "isyan",
     );
@@ -550,11 +587,14 @@ function advanceDay() {
   if (disasterTick?.reconstructed) {
     addEvent(
       "🏗",
-      "Yeniden yapılanma tamamlandı",
-      `${disasterTick.report.city} ayağa kalktı; istikrar toparlandı.`,
+      tl("Yeniden yapılanma tamamlandı", "Reconstruction complete"),
+      tl(
+        `${disasterTick.report.city} ayağa kalktı; istikrar toparlandı.`,
+        `${disasterTick.report.city} is back on its feet; stability recovered.`,
+      ),
       "afet",
     );
-    showToast("Yeniden yapılanma tamamlandı.");
+    showToast(tl("Yeniden yapılanma tamamlandı.", "Reconstruction complete."));
   }
   const disasterNew = trackMoney("afet", () =>
     globalThis.YeniUfuklarData.disaster?.advance?.(state, Math.random),
@@ -566,7 +606,10 @@ function advanceDay() {
     addEvent(
       disasterNew.icon,
       `${disasterNew.title} · ${disasterNew.city}`,
-      `${disasterNew.countryName} · Ölüm ${disasterNew.deaths} · Hasar ${formatMoney(disasterNew.damage)} · Yeniden yapılanma ${disasterNew.reconstructionDays} gün · Müdahale %${disasterNew.responseScore}`,
+      tl(
+        `${disasterNew.countryName} · Ölüm ${disasterNew.deaths} · Hasar ${formatMoney(disasterNew.damage)} · Yeniden yapılanma ${disasterNew.reconstructionDays} gün · Müdahale ${formatPercent(disasterNew.responseScore)}`,
+        `${disasterNew.countryName} · Deaths ${disasterNew.deaths} · Damage ${formatMoney(disasterNew.damage)} · Reconstruction ${disasterNew.reconstructionDays} days · Response ${formatPercent(disasterNew.responseScore)}`,
+      ),
       "afet",
     );
     // 0.24.0 — kırmızı bildirim yalnız kendi ülkende; oyundaki rakip
@@ -654,8 +697,11 @@ function advanceDay() {
     if (Math.floor(state.tech / 10) > Math.floor(techBefore / 10)) {
       addEvent(
         "⌬",
-        "Teknolojik atılım",
-        `Bilim yatırımları teknoloji seviyeni ${state.tech} yaptı.`,
+        tl("Teknolojik atılım", "Technological breakthrough"),
+        tl(
+          `Bilim yatırımları teknoloji seviyeni ${state.tech} yaptı.`,
+          `Science investment raised your technology level to ${state.tech}.`,
+        ),
         "arastirma",
       );
     }
@@ -665,15 +711,21 @@ function advanceDay() {
     state.stability = clampStability(state.stability - 2);
     addEvent(
       "!",
-      "Gıda stokları kritik",
-      "Gıda üretimini artırmak istikrarı korur.",
+      tl("Gıda stokları kritik", "Food stocks critical"),
+      tl(
+        "Gıda üretimini artırmak istikrarı korur.",
+        "Raising food output protects stability.",
+      ),
     );
   } else if (state.day % 12 === 0) {
     state.stability = Math.min(100, state.stability + 1);
     addEvent(
       "✦",
-      "Ulusal istikrar yükseldi",
-      "Düzenli kaynak akışı halkın güvenini artırıyor.",
+      tl("Ulusal istikrar yükseldi", "National stability rose"),
+      tl(
+        "Düzenli kaynak akışı halkın güvenini artırıyor.",
+        "A steady flow of resources is building public trust.",
+      ),
     );
   }
 
@@ -1064,7 +1116,7 @@ function milestoneMessage(milestone) {
   if (typeof milestone.science === "number")
     parts.push(`bilim +${milestone.science}`);
   const text = parts.join(", ");
-  return milestone.era ? `Çağ atladı: ${text}` : text;
+  return milestone.era ? tl(`Çağ atladı: ${text}`, `New era: ${text}`) : text;
 }
 
 function describeEffect(effect) {
@@ -1196,7 +1248,13 @@ function resolveEvent(choiceIndex) {
   if (!choice) return;
   const effect = choice.effect;
   if (!canAffordEffects(effect))
-    return showToast("Bu karar için yeterli kaynak yok.", true);
+    return showToast(
+      tl(
+        "Bu karar için yeterli kaynak yok.",
+        "Not enough resources for this decision.",
+      ),
+      true,
+    );
   const moneyBeforeEvent = state.money;
   // Olay kararı kaynağı yalnız kendi etkisi kadar değiştirir. Eski kod
   // sonucu 9.999'a kırpıyordu: hazine 9.999'u geçince harcama seçeneği bile
@@ -1261,14 +1319,26 @@ function researchTreeDone() {
 
 function invest(projectId) {
   if (!state || state.ended) {
-    showToast("Önce bir ülke seçip oyuna başlamalısın.", true);
+    showToast(
+      tl(
+        "Önce bir ülke seçip oyuna başlamalısın.",
+        "Pick a country and start a game first.",
+      ),
+      true,
+    );
     return;
   }
   const project = projects[projectId];
   if (!project) return;
   const cost = projectCost(state, projectId);
   if (state.money < cost) {
-    showToast("Bu yatırım için yeterli hazine yok.", true);
+    showToast(
+      tl(
+        "Bu yatırım için yeterli hazine yok.",
+        "Not enough treasury for this investment.",
+      ),
+      true,
+    );
     return;
   }
   state.money -= cost;
@@ -1286,7 +1356,7 @@ function invest(projectId) {
   addEvent(
     project.symbol,
     `${globalThis.YeniUfuklarData.i18n.pick(project.name)} ${globalThis.YeniUfuklarData.i18n.t("proj.doneSuffix")}`,
-    `${formatMoney(cost)} harcandı.`,
+    tl(`${formatMoney(cost)} harcandı.`, `${formatMoney(cost)} spent.`),
     "ekonomi",
   );
   syncAchievements();
@@ -1312,7 +1382,13 @@ function invest(projectId) {
 
 function research(topicId) {
   if (!state || state.ended) {
-    showToast("Araştırma yapmak için önce oyuna başlamalısın.", true);
+    showToast(
+      tl(
+        "Araştırma yapmak için önce oyuna başlamalısın.",
+        "Start a game before researching.",
+      ),
+      true,
+    );
     return;
   }
   const topic = researchTopics.find((entry) => entry.id === topicId);
@@ -1331,11 +1407,17 @@ function research(topicId) {
     return;
   }
   if (topic.prerequisite && !state.researched.includes(topic.prerequisite)) {
-    showToast("Önce bu araştırmanın ön koşulunu tamamla.", true);
+    showToast(
+      tl(
+        "Önce bu araştırmanın ön koşulunu tamamla.",
+        "Complete this research's prerequisite first.",
+      ),
+      true,
+    );
     return;
   }
   if (state.science < topic.cost || state.money < topic.money) {
-    showToast("Bu araştırma için yeterli bilim veya hazine yok.", true);
+    showToast(globalThis.YeniUfuklarData.i18n.t("sci.repeatShort"), true);
     return;
   }
   state.science -= topic.cost;
@@ -1354,7 +1436,10 @@ function research(topicId) {
   globalThis.YeniUfuklarData.factions.applyResearch(state);
   addEvent(
     topic.icon,
-    `Araştırma tamamlandı: ${globalThis.YeniUfuklarData.i18n.pick(topic.name)}`,
+    tl(
+      `Araştırma tamamlandı: ${globalThis.YeniUfuklarData.i18n.pick(topic.name)}`,
+      `Research complete: ${globalThis.YeniUfuklarData.i18n.pick(topic.name)}`,
+    ),
     globalThis.YeniUfuklarData.i18n.pick(topic.description),
     "arastirma",
   );
@@ -1410,7 +1495,13 @@ function researchRepeat(itemId) {
 
 function conductDiplomacy(countryId, action) {
   if (!state || state.ended) {
-    showToast("Diplomasi için önce oyuna başlamalısın.", true);
+    showToast(
+      tl(
+        "Diplomasi için önce oyuna başlamalısın.",
+        "Start a game before using diplomacy.",
+      ),
+      true,
+    );
     return;
   }
   const relation = state.diplomacy.find(
@@ -1458,7 +1549,10 @@ function conductDiplomacy(countryId, action) {
     if (relation.pact) return;
     if (state.money < 100)
       return showToast(
-        `Saldırmazlık paktı için ${formatMoney(100)} gerekli.`,
+        tl(
+          `Saldırmazlık paktı için ${formatMoney(100)} gerekli.`,
+          `A non-aggression pact needs ${formatMoney(100)}.`,
+        ),
         true,
       );
     state.money -= 100;
@@ -1469,12 +1563,18 @@ function conductDiplomacy(countryId, action) {
     if (relation.alliance) return;
     if (!relation.pact || relation.relation < 30)
       return showToast(
-        "İttifak için önce pakt kurup ilişkileri geliştirmelisin.",
+        tl(
+          "İttifak için önce pakt kurup ilişkileri geliştirmelisin.",
+          "For an alliance, first sign a pact and improve relations.",
+        ),
         true,
       );
     if (state.money < 180 || state.science < 20)
       return showToast(
-        `İttifak için ${formatMoney(180)} ve 20 bilim gerekli.`,
+        tl(
+          `İttifak için ${formatMoney(180)} ve 20 bilim gerekli.`,
+          `An alliance needs ${formatMoney(180)} and 20 science.`,
+        ),
         true,
       );
     state.money -= 180;
@@ -1500,7 +1600,10 @@ function conductDiplomacy(countryId, action) {
     addEvent(
       "⛨",
       `${country.shortName} ambargosu`,
-      `Ambargo uygulandı; −${res.drop} ilişki.`,
+      tl(
+        `Ambargo uygulandı; −${res.drop} ilişki.`,
+        `Embargo applied; −${res.drop} relations.`,
+      ),
       "diplomasi",
     );
     playSfx("achievement");
@@ -1515,8 +1618,14 @@ function conductDiplomacy(countryId, action) {
     if (!res.ok) return showToast(dipError(res.error), true);
     addEvent(
       "🏛",
-      `${country.shortName} büyükelçisi`,
-      `Büyükelçi atandı; +${res.gain} ilişki.`,
+      tl(
+        `${country.shortName} büyükelçisi`,
+        `Ambassador to ${country.shortName}`,
+      ),
+      tl(
+        `Büyükelçi atandı; +${res.gain} ilişki.`,
+        `Ambassador appointed; +${res.gain} relations.`,
+      ),
       "diplomasi",
     );
     playSfx("success");
@@ -1534,7 +1643,10 @@ function conductDiplomacy(countryId, action) {
     addEvent(
       "☮",
       `${country.shortName} ile normalizasyon`,
-      `İlişkiler onarıldı; +${res.gain} ilişki.`,
+      tl(
+        `İlişkiler onarıldı; +${res.gain} ilişki.`,
+        `Relations repaired; +${res.gain} relations.`,
+      ),
       "diplomasi",
     );
     playSfx("success");
@@ -1630,17 +1742,25 @@ function conductDiplomacy(countryId, action) {
     "⇄",
     `${country.shortName} ile diplomasi`,
     action === "trade"
-      ? "Ticaret anlaşması yürürlüğe girdi."
+      ? tl("Ticaret anlaşması yürürlüğe girdi.", "Trade agreement in force.")
       : action === "pact"
-        ? "Saldırmazlık paktı imzalandı."
-        : "Bilim ortaklığı içeren ittifak kuruldu.",
+        ? tl("Saldırmazlık paktı imzalandı.", "Non-aggression pact signed.")
+        : tl(
+            "Bilim ortaklığı içeren ittifak kuruldu.",
+            "Alliance with a science partnership formed.",
+          ),
     "diplomasi",
   );
   globalThis.YeniUfuklarData.tutorial.advance(state, "diplomacy");
   syncAchievements();
   render();
   persistGame(false);
-  showToast(`${country.shortName} ile diplomatik adım tamamlandı.`);
+  showToast(
+    tl(
+      `${country.shortName} ile diplomatik adım tamamlandı.`,
+      `Diplomatic step with ${country.shortName} complete.`,
+    ),
+  );
 }
 
 // ---- FAZ C4 — savaş ilanı / barış akışı ----------------------------------
@@ -1762,7 +1882,10 @@ function confirmDeclareWar() {
   addEvent(
     "🏳",
     i18n.t("war.declared").replace("{n}", country?.shortName || target),
-    `Seferberlik: −${formatMoney(result.cost.money)}. Cephe açıldı.`,
+    tl(
+      `Seferberlik: −${formatMoney(result.cost.money)}. Cephe açıldı.`,
+      `Mobilisation: −${formatMoney(result.cost.money)}. The front is open.`,
+    ),
     "savas",
   );
   playSfx("achievement");
@@ -2101,7 +2224,7 @@ function resolveUnrest() {
   closeUnrest();
   addEvent(
     res.failed ? "⚠" : "✓",
-    `${type?.title ?? "İsyan"} → ${sol?.icon ?? ""} ${i18n.t(
+    `${type?.title ?? tl("İsyan", "Unrest")} → ${sol?.icon ?? ""} ${i18n.t(
       "unrest.sol." + res.solution,
     )}`,
     res.failed
@@ -2324,8 +2447,14 @@ function confirmAid() {
   closeAid();
   addEvent(
     "🤝",
-    `${country?.shortName || target} yardımı`,
-    `${res.amount} ${i18n.t(res.type === "money" ? "dip.aidMoney" : "dip.aidFood")} gönderildi; +${res.gain} ilişki.`,
+    tl(
+      `${country?.shortName || target} yardımı`,
+      `Aid to ${country?.shortName || target}`,
+    ),
+    tl(
+      `${res.amount} ${i18n.t(res.type === "money" ? "dip.aidMoney" : "dip.aidFood")} gönderildi; +${res.gain} ilişki.`,
+      `${res.amount} ${i18n.t(res.type === "money" ? "dip.aidMoney" : "dip.aidFood")} sent; +${res.gain} relations.`,
+    ),
     "diplomasi",
   );
   playSfx("success");
@@ -2458,7 +2587,11 @@ function startAutoSave() {
 
 async function persistGame(showNotice = true) {
   if (!state) {
-    if (showNotice) showToast("Kaydedilecek bir oyun bulunamadı.", true);
+    if (showNotice)
+      showToast(
+        tl("Kaydedilecek bir oyun bulunamadı.", "No game to save."),
+        true,
+      );
     return false;
   }
   try {
@@ -2468,7 +2601,7 @@ async function persistGame(showNotice = true) {
     await writeSave(BACKUP_SLOT, payload);
     saveWarningShown = false;
     elements.loadButton.disabled = false;
-    elements.saveIndicator.textContent = `✓ GÜN ${String(state.day).padStart(2, "0")} · ${saveClock()}`;
+    elements.saveIndicator.textContent = `✓ ${tl("GÜN", "DAY")} ${String(state.day).padStart(2, "0")} · ${saveClock()}`;
     if (showNotice) {
       playSfx("success");
       showToast("Oyunun bu cihazda kaydedildi.");
@@ -2583,7 +2716,10 @@ function applyLoadedGame(saved) {
     state.day,
   );
   // Madde5 —3×/4× dahil edilir; eski kayıt1×/2× ile aynen yüklenir.
-  elements.speed.value = ["1", "2", "3", "4", "8", "16"].includes(saved.speed)
+  // 0.28.0: 32× ve 64× (bir yıl ~12 ve ~6 dakika).
+  elements.speed.value = ["1", "2", "3", "4", "8", "16", "32", "64"].includes(
+    saved.speed,
+  )
     ? saved.speed
     : "1";
   elements.difficulty.value = state.difficulty;
@@ -2599,7 +2735,12 @@ function applyLoadedGame(saved) {
   startTicker();
   persistGame(false);
   if (state.ended) showResultScreen();
-  showToast("Kayıt yüklendi. Devam etmek için oynat düğmesine bas.");
+  showToast(
+    tl(
+      "Kayıt yüklendi. Devam etmek için oynat düğmesine bas.",
+      "Save loaded. Press play to continue.",
+    ),
+  );
   // Dönüşte bekleyen kararlar: ülkenin şu anki durumundan en çok 3 kart;
   // bir kez belirgin pencerede gösterilir (zaman akmaz, yalnız karar bekler).
   // Yalnız oturumun ilk yüklemesinde (oyuna dönüşte) çıkar; oyun içinde
@@ -2719,16 +2860,46 @@ async function loadGame() {
   }
   if (backupOutcome.saved) {
     applyLoadedGame(backupOutcome.saved);
-    showToast("Kayıt doğrulanamadı veya bozuk; yedek kaydı yükleniyor.", true);
+    showToast(
+      tl(
+        "Kayıt doğrulanamadı veya bozuk; yedek kaydı yükleniyor.",
+        "Save could not be verified or is damaged; loading the backup.",
+      ),
+      true,
+    );
     return;
   }
   if (outcome.error === "size")
-    return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
+    return showToast(
+      tl(
+        "Kayıt dosyası güvenli boyut sınırını aşıyor.",
+        "The save file is over the safe size limit.",
+      ),
+      true,
+    );
   if (outcome.error === "parse")
-    return showToast("Kayıt dosyası okunamadı veya bozulmuş.", true);
+    return showToast(
+      tl(
+        "Kayıt dosyası okunamadı veya bozulmuş.",
+        "The save file could not be read or is damaged.",
+      ),
+      true,
+    );
   if (outcome.error === "shape")
-    return showToast("Kayıt uyumsuz veya bozuk; yeni oyun başlat.", true);
-  return showToast("Kayıt doğrulanamadı veya bozuk; yeni oyun başlat.", true);
+    return showToast(
+      tl(
+        "Kayıt uyumsuz veya bozuk; yeni oyun başlat.",
+        "The save is incompatible or damaged; start a new game.",
+      ),
+      true,
+    );
+  return showToast(
+    tl(
+      "Kayıt doğrulanamadı veya bozuk; yeni oyun başlat.",
+      "The save could not be verified or is damaged; start a new game.",
+    ),
+    true,
+  );
 }
 
 // Madde10 — aynı imzalı yük hem dosya indirme hem de "kayıt kodu" olarak
@@ -2771,7 +2942,13 @@ function buildCodePayload() {
 function exportGame() {
   const payload = buildExportPayload();
   if (!payload)
-    return showToast("Dışa aktarmak için önce oyuna başlamalısın.", true);
+    return showToast(
+      tl(
+        "Dışa aktarmak için önce oyuna başlamalısın.",
+        "Start a game before exporting.",
+      ),
+      true,
+    );
   const url = URL.createObjectURL(
     new Blob([payload], { type: "application/json" }),
   );
@@ -2780,7 +2957,7 @@ function exportGame() {
   link.download = "nova-kayit.json";
   link.click();
   URL.revokeObjectURL(url);
-  showToast("Kayıt dosyası dışa aktarıldı.");
+  showToast(tl("Kayıt dosyası dışa aktarıldı.", "Save file exported."));
 }
 
 // Madde10 — dosya ve yapıştırılan kod aynı doğrulama yolundan geçer.
@@ -3027,8 +3204,13 @@ document.querySelectorAll(".map-marker").forEach((marker) => {
     if (state) {
       const country = countryById(marker.dataset.country);
       if (country.id === state.countryId)
-        showToast(`${country.flag} Başkent: ${country.capital}`);
-      else showToast(`${country.flag} ${country.shortName} — rakip ülke`);
+        showToast(
+          `${country.flag} ${tl("Başkent", "Capital")}: ${country.capital}`,
+        );
+      else
+        showToast(
+          `${country.flag} ${country.shortName} — ${tl("rakip ülke", "rival country")}`,
+        );
       return;
     }
     chooseCountry(marker.dataset.country);
@@ -3092,7 +3274,7 @@ elements.taxPolicy.addEventListener("change", () => {
     fiscalPolicies[state.taxPolicy].description;
   addEvent(
     "%",
-    "Ekonomi politikası değişti",
+    tl("Ekonomi politikası değişti", "Economic policy changed"),
     fiscalPolicies[state.taxPolicy].description,
     "ekonomi",
   );
@@ -3128,7 +3310,10 @@ elements.exportFood?.addEventListener("change", () =>
 
 elements.pauseButton.addEventListener("click", () => {
   if (!state || state.ended) {
-    showToast("Önce yeni bir oyun başlatmalısın.", true);
+    showToast(
+      tl("Önce yeni bir oyun başlatmalısın.", "Start a new game first."),
+      true,
+    );
     return;
   }
   state.paused = !state.paused;
@@ -3139,7 +3324,10 @@ function applyShortcut(action) {
   if (!action) return;
   if (action === "toggle-pause") {
     if (!state || state.ended) {
-      showToast("Önce yeni bir oyun başlatmalısın.", true);
+      showToast(
+        tl("Önce yeni bir oyun başlatmalısın.", "Start a new game first."),
+        true,
+      );
       return;
     }
     state.paused = !state.paused;
@@ -3239,7 +3427,9 @@ function updateMuteUI() {
     "aria-label",
     on ? muteText.t("mute.on") : muteText.t("mute.off"),
   );
-  elements.muteButton.title = on ? "Sesi kapat" : "Sesi aç";
+  elements.muteButton.title = on
+    ? tl("Sesi kapat", "Mute sound")
+    : tl("Sesi aç", "Unmute sound");
 }
 
 elements.muteButton.addEventListener("click", () => {
@@ -3257,7 +3447,9 @@ function updateMusicUI() {
     "aria-label",
     on ? musicText.t("music.on") : musicText.t("music.off"),
   );
-  elements.musicButton.title = on ? "Müziği kapat" : "Müziği aç";
+  elements.musicButton.title = on
+    ? tl("Müziği kapat", "Stop music")
+    : tl("Müziği aç", "Play music");
 }
 
 elements.musicButton.addEventListener("click", () => {
@@ -3534,7 +3726,12 @@ telemetryToggleEl?.addEventListener("change", () => {
   const exportButton = document.getElementById("telemetry-export");
   if (exportButton) exportButton.disabled = !telemetry?.isEnabled();
   if (telemetry?.isEnabled())
-    showToast("Hata günlüğü açıldı — yalnızca bu cihazda saklanır.");
+    showToast(
+      tl(
+        "Hata günlüğü açıldı — yalnızca bu cihazda saklanır.",
+        "Error log on — kept only on this device.",
+      ),
+    );
 });
 document.getElementById("telemetry-export")?.addEventListener("click", () => {
   const telemetry = globalThis.YeniUfuklarData.telemetry;
@@ -3708,8 +3905,11 @@ elements.taxApply.addEventListener("click", () => {
     taxDraft = { ...state.taxRates };
     addEvent(
       "%",
-      "Vergi politikası değişti",
-      `${outcome.changes.length} oran güncellendi (günlük ${outcome.dailyDelta >= 0 ? "+" : ""}${outcome.dailyDelta} gelir).`,
+      tl("Vergi politikası değişti", "Tax policy changed"),
+      tl(
+        `${outcome.changes.length} oran güncellendi (günlük ${outcome.dailyDelta >= 0 ? "+" : ""}${outcome.dailyDelta} gelir).`,
+        `${outcome.changes.length} rates updated (daily income ${outcome.dailyDelta >= 0 ? "+" : ""}${outcome.dailyDelta}).`,
+      ),
       "ekonomi",
     );
     render();
@@ -4115,7 +4315,7 @@ function advanceMines() {
   const res = mines.tickDaily(state, Math.random);
   if (!res) return;
   const nameOf = (site) => i18n.pick(mines.MINERALS[site.mineral].name);
-  const pct = (p) => `%${Math.round(p * 100)}`;
+  const pct = (p) => formatPercent(Math.round(p * 100));
   if (res.drill) {
     const { site } = res.drill;
     if (res.drill.kind === "found") {
@@ -4816,4 +5016,12 @@ document.getElementById("society-body")?.addEventListener("click", (event) => {
   playSfx("click");
   render();
   persistGame(false);
+});
+
+// 0.28.0 — kilitli başarımları göster/gizle.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-ach-locked]");
+  if (!button) return;
+  achievementsShowLocked = button.dataset.achLocked === "show";
+  renderAchievements();
 });

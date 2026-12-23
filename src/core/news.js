@@ -281,8 +281,15 @@
     state.news = state.news.slice(0, NEWS_LIMIT);
 
     // ESKİ HABERLER SİLİNMEZ: kalıcı olarak kroniğe yazılır.
+    // 0.28.0: dolgu haberleri (petrol fiyatı, hazine) ve her gün aynı
+    // ticaret haberi kroniğe yazılmaz; haber akışında görünmeye devam eder.
     const chronicle = data.chronicle;
-    if (chronicle && typeof chronicle.append === "function") {
+    if (
+      chronicle &&
+      typeof chronicle.append === "function" &&
+      !pick.filler &&
+      category.id !== "ticaret"
+    ) {
       chronicle.append(state, {
         type: "haber",
         title: `${category.icon} ${category.label}`,
