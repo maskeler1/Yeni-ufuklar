@@ -6,6 +6,9 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.32.2 — Pencereler:** yeni oyun ve profil pencerelerinin sol üstündeki
+  küçük "N" kaldırıldı; başlık yazısı köşeye kaydı.
+
 - **0.32.1 — Üst çubuk:** sol üstteki sarı "N" rozeti kaldırıldı; ülke kutusu
   sola kaydı. Sayfa başlığı ekran okuyucular için yerinde kalır.
 
