@@ -78,17 +78,18 @@ test("her rakibe bir kişilik atanır ve diplomasi kartında gösterilir", () =>
   assert.doesNotMatch(game, /leader-rank/);
 });
 
-test("rakipler altı günde bir birbirleriyle etkileşir", () => {
+test("rakipler sekiz günde bir birbirleriyle etkileşir (rastgele, çeşitli metin)", () => {
   assert.match(game, /function advanceRivalRelations\(\)/);
-  assert.match(game, /state\.day % 6 !== 0/);
+  assert.match(game, /state\.day % 8 !== 0/);
   assert.match(game, /advanceRivalRelations\(\);/);
   const relations = game.slice(
     game.indexOf("function advanceRivalRelations("),
     game.indexOf("function triggerRandomEvent("),
   );
-  assert.match(relations, /ticareti/);
-  assert.match(relations, /gerginliği/);
-  assert.match(relations, /bilim paylaştı/);
+  assert.match(relations, /rivalrel\.trade\$\{variant\}/);
+  assert.match(relations, /rivalrel\.tension\$\{variant\}/);
+  assert.match(relations, /rivalrel\.science\$\{variant\}/);
+  assert.match(relations, /Math\.random\(\)/);
   assert.match(relations, /first\.money -= amount/);
   assert.match(
     relations,

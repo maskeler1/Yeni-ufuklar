@@ -2737,6 +2737,7 @@ h1 {
 .tools-toggle { display: inline-flex; gap: 6px; align-items: center; padding: 9px 12px; font-size: 11px; }
 .tools-panel {
   width: 300px;
+  max-width: calc(100vw - 16px);
   gap: 10px;
   padding: 12px;
   background: #15100c;
@@ -3636,3 +3637,47 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 /* 0.25.0 — defterdeki "Düzenli akış" açıklaması satıra sığar. */
 .bank-ledger tr.bank-regular th,
 .bank-ledger tr.bank-regular td { white-space: normal; text-align: left; color: var(--muted); font-size: 11px; line-height: 1.45; vertical-align: top; }
+
+/* ——— 0.26.0 · tam inceleme düzeltmeleri ——— */
+/* Açık tema: üst çubuğun solu (ülke, gün) karanlık zeminde koyu yazıyla
+   okunmuyordu; harita kartı hep koyu olduğundan başlığı açık renk. */
+:root[data-theme="light"] .topbar {
+  background: rgba(248, 250, 247, .94);
+  border-bottom: 1px solid var(--line);
+}
+:root[data-theme="light"] .country-pill { background: var(--surface-1); }
+.map-country-card .map-card-titles strong,
+.map-country-card .map-card-head strong { color: #eef3fb; }
+/* Ülke kutusundaki kimlik ("Dengeli devlet") üç satıra bölünmesin. */
+.country-pill-copy small { white-space: nowrap; }
+/* Masaüstünde isyan rozeti açıkken enflasyon "%.." diye kesiliyordu:
+   kaynak kutuları değeri gösterecek kadar geniş kalır, kayıt saati
+   rozet açıkken gizlenir. */
+@media (min-width: 1101px) {
+  .top-resource { min-width: 124px; }
+  .topbar:has(.danger-badge:not([hidden])) .save-indicator { display: none; }
+}
+/* Telefonda Merkez Bankası defteri sağdan kesiliyordu: tutarlar satıra
+   sığmazsa alt satıra iner. */
+@media (max-width: 600px) {
+  .bank-ledger th,
+  .bank-ledger td { padding: 4px 3px; font-size: 11px; white-space: normal; overflow-wrap: anywhere; }
+  .bank-ledger { table-layout: fixed; }
+  .bank-ledger thead th:first-child,
+  .bank-ledger th[scope="row"] { width: 38%; }
+}
+/* Başlangıçta odak başlıkta durur (ilk ülke kartı seçili gibi görünmesin). */
+#setup-title:focus { outline: none; }
+/* Açık tema: kısayol tuşları ve bildirim kutusu koyu zeminde koyu yazıyla
+   okunmuyordu. */
+:root[data-theme="light"] .shortcut-hint kbd {
+  background: var(--surface-1);
+  color: var(--text);
+}
+:root[data-theme="light"] .toast {
+  background: rgba(255, 255, 255, .96);
+  border-color: var(--line-strong);
+  color: var(--text);
+  box-shadow: 0 14px 32px rgba(28, 42, 34, .18);
+}
+:root[data-theme="light"] .toast.error { color: var(--red); }

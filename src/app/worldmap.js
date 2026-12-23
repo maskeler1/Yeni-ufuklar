@@ -213,6 +213,16 @@
     return isTr() ? country.nameTR || country.name : country.name;
   }
 
+  // Oynanabilir ülkelerde başkent oyunun kendi verisinden (Türkçe: "Yeni
+  // Delhi"); diğerlerinde dünya verisinden.
+  function capitalLabel(country) {
+    if (!isTr()) return country.capital;
+    const own = (data.countries ?? []).find(
+      (c) => playerIsoFor(c.id) === country.id,
+    );
+    return own?.capital || country.capital;
+  }
+
   function regionLabel(country) {
     const raw = country.subregion || country.region || "";
     if (!isTr()) return raw;
@@ -478,7 +488,20 @@
     const lat = ((2 * Math.atan(Math.exp(my)) - Math.PI / 2) * 180) / Math.PI;
     const ns = lat >= 0 ? "N" : "S";
     const ew = lon >= 0 ? "E" : "W";
+    coordsTouched = true;
     els.coords.textContent = `${ew} ${Math.abs(lon).toFixed(2)}°  ${ns} ${Math.abs(lat).toFixed(2)}°`;
+  }
+
+  // 0.26.0: fare haritaya gelene kadar koordinat yazısı oyuncunun ülkesini
+  // gösterir (eskiden her ülkede İstanbul'du).
+  let coordsTouched = false;
+  function showHomeCoords(home) {
+    if (coordsTouched || !els.coords || !home) return;
+    const ll = countryByIso(home)?.latlng;
+    if (!Array.isArray(ll) || ll.length < 2) return;
+    const [lat, lon] = ll.map(Number);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    els.coords.textContent = `${lon >= 0 ? "E" : "W"} ${Math.abs(lon).toFixed(2)}°  ${lat >= 0 ? "N" : "S"} ${Math.abs(lat).toFixed(2)}°`;
   }
 
   // --- Bilgi paneli --------------------------------------------------------
@@ -519,7 +542,7 @@
     setStat("map-card-name", countryLabel(country));
     setStat(
       "map-card-detail",
-      `${country.capital} \u00b7 ${regionLabel(country)}`,
+      `${capitalLabel(country)} \u00b7 ${regionLabel(country)}`,
     );
     // 0.19.0: oyuncunun ülkesinde nüfus oyunla birlikte değişir (Devlet
     // sekmesindeki Toplum panelindeki sayıyla aynı kaynak).
@@ -543,21 +566,32 @@
       Number.isFinite(popNow) && Number.isFinite(popStart) && popStart > 0
         ? popNow / popStart
         : NaN;
+    // 0.26.0: oyuncunun ülkesinde oyundaki nüfusun kendisi yazılır (kart
+    // 214 milyon, oyun 217,4 milyon diyordu: iki ayrı başlangıç verisi).
     setStat(
       "map-stat-pop",
       int(
-        Number.isFinite(popRatio)
-          ? Math.round(country.population * popRatio)
-          : country.population,
+        Number.isFinite(popNow) && popNow > 0
+          ? Math.round(popNow * 1e6)
+          : Number.isFinite(popRatio)
+            ? Math.round(country.population * popRatio)
+            : country.population,
       ),
-      Number.isFinite(popRatio),
+      Number.isFinite(popNow) && popNow > 0,
     );
     setStat("map-stat-area", `${int(country.area)} km\u00b2`);
-    setStat("map-stat-capital", country.capital);
+    setStat("map-stat-capital", capitalLabel(country));
     setStat("map-stat-lang", languageLabel(country.languages) || "\u2014");
     setStat("map-stat-religion", religionText(country.religion));
     setStat("map-stat-gov", country.government || "\u2014");
-    setStat("map-stat-leader", country.leader || "\u2014");
+    // 0.26.0: devlet başkanı kendi ülkesinin dilinde uydurma bir ad
+    // (eskiden her ülkede Türkçe ad vardı); oyuncunun ülkesinde oyuncu.
+    setStat(
+      "map-stat-leader",
+      isHome
+        ? t("world.leaderYou")
+        : data.leaderNames?.leaderFor?.(country) || country.leader || "\u2014",
+    );
     // Ekonomi: canlı dünya simülasyonu varsa onu göster
     setStat(
       "map-stat-gdp",
@@ -738,6 +772,7 @@
     if (!els.group) return;
     const st = state;
     const home = st ? playerIsoFor(st.countryId) : null;
+    showHomeCoords(home);
     els.group.querySelectorAll("path.wc").forEach((path) => {
       const iso = path.dataset.iso;
       path.classList.toggle("home", Boolean(home) && iso === home);

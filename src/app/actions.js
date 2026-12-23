@@ -913,37 +913,53 @@ function announceRelationChanges() {
 }
 
 function advanceRivalRelations() {
-  if (state.day % 6 !== 0) return;
+  // 0.26.0: eşleşme ve sonuç güne bağlıydı; aynı "X–Y gerginliği" tam 30
+  // günde bir aynı metinle dönüyordu. Artık rastgele, metin çeşitli ve
+  // Dünya haberi olarak yazılır.
+  if (state.day % 8 !== 0) return;
   const rivals = state.rivals;
   const count = rivals.length;
   if (count < 2) return;
-  const first = rivals[state.day % count];
-  const second = rivals[(state.day * 7 + 3) % count];
-  if (!first || !second || first.id === second.id) return;
-  const roll = (state.day * 13) % 100;
-  if (roll < 50 && first.money >= 40) {
-    const amount = 40 + (state.day % 5) * 10;
+  const first = rivals[Math.floor(Math.random() * count)];
+  let second = rivals[Math.floor(Math.random() * count)];
+  if (!first || !second) return;
+  if (first.id === second.id)
+    second = rivals[(rivals.indexOf(first) + 1) % count];
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const variant = Math.random() < 0.5 ? 1 : 2;
+  const fill = (key, amount) =>
+    i18n
+      .t(key)
+      .replace("{a}", first.name)
+      .replace("{b}", second.name)
+      .replace("{m}", amount == null ? "" : formatMoney(amount));
+  const roll = Math.random();
+  if (roll < 0.5 && first.money >= 40) {
+    const amount = 40 + Math.floor(Math.random() * 5) * 10;
     first.money -= amount;
     second.money += amount;
     addEvent(
       "⇄",
-      `${first.name}–${second.name} ticareti`,
-      `İki rakip ülke ${formatMoney(amount)} tutarında ticaret anlaşması imzaladı.`,
+      fill(`rivalrel.trade${variant}.title`),
+      fill(`rivalrel.trade${variant}.detail`, amount),
+      "haber",
     );
-  } else if (roll < 80) {
+  } else if (roll < 0.8) {
     first.stability = Math.max(20, first.stability - 2);
     second.stability = Math.max(20, second.stability - 2);
     addEvent(
       "⚠",
-      `${first.name}–${second.name} gerginliği`,
-      "Sınır anlaşmazlığı iki ülkenin istikrarını zayıflattı.",
+      fill(`rivalrel.tension${variant}.title`),
+      fill(`rivalrel.tension${variant}.detail`),
+      "haber",
     );
   } else {
     second.science = Math.min(999, second.science + 20);
     addEvent(
       "⌬",
-      `${first.name} bilim paylaştı`,
-      `${second.name} laboratuvarları 20 bilim kazandı.`,
+      fill(`rivalrel.science${variant}.title`),
+      fill(`rivalrel.science${variant}.detail`),
+      "haber",
     );
   }
 }
@@ -1160,7 +1176,11 @@ function resolveEvent(choiceIndex) {
   syncAchievements();
   render();
   persistGame(false);
-  showToast(globalThis.YeniUfuklarData.i18n.t("evt.decided"));
+  // 0.26.0: her olayda aynı "Kararın ulusal gündeme yansıdı" yerine
+  // seçilen kararın kendisi yazılır.
+  showToast(
+    `${globalThis.YeniUfuklarData.i18n.pick(choice.title)} · ${globalThis.YeniUfuklarData.i18n.t("evt.decided")}`,
+  );
 }
 
 // Bir sonraki teknoloji seviyesinin bilim bedeli (oyuncu ve rakip aynı).
@@ -1569,7 +1589,7 @@ function openWarIntel(countryId) {
   if (title)
     title.textContent = `${cardCountry?.flag || report.flag} ${cardCountry?.shortName || report.name}`;
 
-  const pct = (v) => `${Math.round(v * 100)}%`;
+  const pct = (v) => formatPercent(Math.round(v * 100));
   const fmt = (n) => Number(n || 0).toLocaleString("tr-TR");
   const riskKey = {
     low: "war.riskLow",
@@ -1684,10 +1704,27 @@ function openPeace(warId) {
   const war = state.wars.find((w) => w.id === warId);
   if (!dialog || !war) return;
 
-  if (title) title.textContent = `${war.attacker.name} × ${war.defender.name}`;
-  if (repInput) repInput.value = String(Math.min(5000, opts.maxReparations));
-  if (maxRep)
-    maxRep.textContent = `${i18n.t("war.maxRep")}: ${opts.maxReparations}`;
+  if (title)
+    title.textContent = `${warSideLabel(war.attacker)} × ${warSideLabel(war.defender)}`;
+  // 0.26.0: kazanan tazminat ister, kaybeden öder. Tutar ülke parasıyla.
+  if (repInput) {
+    repInput.disabled = !opts.playerWinning;
+    repInput.value = String(
+      opts.playerWinning
+        ? Math.min(5000, opts.maxReparations)
+        : opts.reparationsDue,
+    );
+  }
+  const showRep = () => {
+    if (!maxRep) return;
+    maxRep.textContent = opts.playerWinning
+      ? `${i18n.t("war.repYouGet").replace("{m}", formatMoney(Number(repInput?.value) || 0))} · ${i18n.t("war.maxRep")}: ${formatMoney(Math.min(5000, opts.maxReparations))}`
+      : i18n
+          .t("war.repYouPay")
+          .replace("{m}", formatMoney(opts.reparationsDue));
+  };
+  showRep();
+  if (repInput) repInput.oninput = showRep;
 
   if (terr) {
     terr.innerHTML = opts.occupied.length
@@ -1737,12 +1774,14 @@ function confirmPeace() {
   closePeace();
   addEvent(
     "☮",
-    i18n.t("war.peaceDone").replace("{n}", String(res.reparations)),
+    i18n.t("war.peaceDone").replace("{n}", formatMoney(res.reparations)),
     `${i18n.t("war.noTroop")} ${i18n.t("war.recoveryLeft").replace("{n}", String(res.terms.recoveryDays))}`,
     "savas",
   );
   playSfx("success");
-  showToast(i18n.t("war.peaceDone").replace("{n}", String(res.reparations)));
+  showToast(
+    i18n.t("war.peaceDone").replace("{n}", formatMoney(res.reparations)),
+  );
   render();
   persistGame(false);
 }
@@ -1756,13 +1795,17 @@ function confirmSurrender() {
   closePeace();
   addEvent(
     "🏳",
-    i18n.t("war.surrenderDone").replace("{n}", String(res.terms.reparations)),
+    i18n
+      .t("war.surrenderDone")
+      .replace("{n}", formatMoney(res.terms.reparations)),
     i18n.t("war.noTroop"),
     "savas",
   );
   playSfx("achievement");
   showToast(
-    i18n.t("war.surrenderDone").replace("{n}", String(res.terms.reparations)),
+    i18n
+      .t("war.surrenderDone")
+      .replace("{n}", formatMoney(res.terms.reparations)),
   );
   render();
   persistGame(false);
@@ -2014,11 +2057,16 @@ function openDisaster() {
     [
       "disaster.reconstruction",
       active
-        ? `${active.left}/${active.reconstructionDays} ${t("disaster.days")}`
+        ? t("disaster.daysLeft")
+            .replace("{l}", String(active.left))
+            .replace("{t}", String(active.reconstructionDays))
         : `${report.reconstructionDays} ${t("disaster.days")}`,
     ],
     ["disaster.ministries", disasterMinistryNames(report)],
-    ["disaster.response", `%${report.responseScore} (${report.appointed})`],
+    [
+      "disaster.response",
+      `${formatPercent(report.responseScore)} · ${t("disaster.appointedN").replace("{n}", String(report.appointed))}`,
+    ],
   ];
   if (box) {
     box.innerHTML = rows
@@ -2801,7 +2849,14 @@ function showResultScreen() {
   if (recordOutcome.improved.length) {
     elements.resultStats.insertAdjacentHTML(
       "beforeend",
-      `<div><span>🏆 ${escapeHtml(i18n.t("prof.trophy"))}</span><strong>${recordOutcome.improved.length}</strong></div>`,
+      // 0.26.0: kaç rekor değil, hangi rekorlar kırıldı ("Yeni kariyer
+      // rekoru 4" neyin rekoru olduğunu söylemiyordu).
+      `<div><span>🏆 ${escapeHtml(i18n.t("prof.trophy"))}</span><strong>${escapeHtml(
+        recordOutcome.improved
+          .filter((key) => key !== "bestScore")
+          .map((key) => i18n.t(`prof.${key}`))
+          .join(" · ") || String(recordOutcome.improved.length),
+      )}</strong></div>`,
     );
   }
   elements.resultDialog.showModal();
@@ -3285,6 +3340,22 @@ function setToolsMenuOpen(open) {
   if (!toolsPanel || !toolsButton) return;
   toolsPanel.hidden = !open;
   toolsButton.setAttribute("aria-expanded", String(open));
+  if (open) keepToolsPanelOnScreen();
+}
+
+// 0.26.0: telefonda Menü düğmesi solda; sağa hizalı kutu ekranın soluna
+// taşıyor, Kaydet/Yükle/Yeni oyun görünmüyordu. Kutu ekrana sığacak kadar
+// kaydırılır.
+function keepToolsPanelOnScreen() {
+  toolsPanel.style.right = "";
+  const margin = 8;
+  const rect = toolsPanel.getBoundingClientRect();
+  const viewport = window.innerWidth || document.documentElement.clientWidth;
+  let shift = 0;
+  if (rect.left < margin) shift = margin - rect.left;
+  else if (rect.right > viewport - margin)
+    shift = viewport - margin - rect.right;
+  if (shift !== 0) toolsPanel.style.right = `${-shift}px`;
 }
 
 if (toolsButton && toolsPanel) {
@@ -3519,7 +3590,7 @@ document.getElementById("war-list")?.addEventListener("click", (event) => {
         "🏳",
         i18n
           .t("war.surrenderDone")
-          .replace("{n}", String(res.terms.reparations)),
+          .replace("{n}", formatMoney(res.terms.reparations)),
         i18n.t("war.noTroop"),
         "savas",
       );
@@ -3527,7 +3598,7 @@ document.getElementById("war-list")?.addEventListener("click", (event) => {
       showToast(
         i18n
           .t("war.surrenderDone")
-          .replace("{n}", String(res.terms.reparations)),
+          .replace("{n}", formatMoney(res.terms.reparations)),
       );
       render();
       persistGame(false);
@@ -3791,7 +3862,18 @@ startAutoSave();
 const savedGameAvailable = hasSavedGame();
 elements.loadButton.disabled = !savedGameAvailable;
 elements.saveButton.disabled = true;
-setDialog(!savedGameAvailable);
+// 0.26.0: kayıt varsa açılışta kendiliğinden yüklenir (eskiden boş bir
+// harita kalıyor, oyun ancak Menü → Yükle ile geliyordu). Yükleme olmazsa
+// ülke seçimi açılır.
+function resumeSavedGameOnStart() {
+  return loadGame()
+    .catch(() => {})
+    .then(() => {
+      if (!state) setDialog(true);
+    });
+}
+if (savedGameAvailable) void resumeSavedGameOnStart();
+else setDialog(true);
 // Göç asenkron tamamlandığında yükleme düğmesi ve kurulum ekranı yeniden
 // değerlendirilir. Aksi halde hasSavedGame() göçten önce çalışır: eski yuva
 // (slot-2/3/auto) kaydı olan kullanıcı kaydını yükleyemez ve kurulum ekranı
@@ -3799,7 +3881,10 @@ setDialog(!savedGameAvailable);
 void migrateLegacySaves().then(() => {
   if (!hasSavedGame()) return;
   elements.loadButton.disabled = false;
-  if (elements.setup.open) setDialog(false);
+  if (!state && elements.setup.open) {
+    setDialog(false);
+    void resumeSavedGameOnStart();
+  }
 });
 
 // ---- 1. aşama: merkez bankası ve ürün ticareti -----------------------------
@@ -4193,6 +4278,10 @@ document.getElementById("merc-hire")?.addEventListener("click", () => {
       .replace("{d}", formatMoney(result.daily)),
     "savas",
   );
+  // 0.26.0: kiralama sessizce para düşüyordu.
+  showToast(
+    `${t("army.hiredTitle").replace("{n}", fmt(result.pack.size))} · −${formatMoney(result.cost)}`,
+  );
   render();
   persistGame(false);
 });
@@ -4440,6 +4529,12 @@ document.getElementById("advisor-tip")?.addEventListener("click", (event) => {
       .replace("{e}", councilEffectsText(result.option.effects)),
     "sistem",
   );
+  showToast(
+    t("council.ev.chosenTitle").replace(
+      "{o}",
+      t(`council.opt.${result.option.id}`),
+    ),
+  );
   playSfx("click");
   render();
   persistGame(false);
@@ -4546,6 +4641,9 @@ document.getElementById("society-body")?.addEventListener("click", (event) => {
         d: formatMoney(result.incentive.daily),
       }),
       "ekonomi",
+    );
+    showToast(
+      societyText("soc.ev.approvedTitle", { n: incName(result.incentive) }),
     );
   } else if (action === "reject") {
     result = soc.rejectIncentive(state);

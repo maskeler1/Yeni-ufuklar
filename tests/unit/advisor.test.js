@@ -51,7 +51,7 @@ function healthyState(overrides = {}) {
     diplomacy: [
       {
         countryId: "abd",
-        relation: 10,
+        relation: 60,
         trade: false,
         pact: false,
         alliance: false,
@@ -135,7 +135,7 @@ test("dengeli durumda sıradaki en iyi öneri verilir", () => {
     diplomacy: [
       {
         countryId: "abd",
-        relation: 10,
+        relation: 60,
         trade: true,
         pact: false,
         alliance: false,
@@ -197,4 +197,19 @@ test("oyun kodu danışmanı render akışına bağlar", () => {
   assert.match(game, /escapeHtml\(i18nApiPick\(tip\.title\)\)/);
   assert.match(game, /escapeHtml\(i18nApiPick\(tip\.detail\)\)/);
   assert.match(game, /renderAdvisor\(\);/);
+});
+
+test("0.26.0 · gergin ilişki, boş bakanlık ve mega proje önerileri", () => {
+  const base = {
+    ...healthyState(),
+    day: 120,
+    diplomacy: [{ countryId: "abd", relation: 20, trade: true }],
+  };
+  assert.equal(data.advisor.getAdvisorTip(base).id, "iliski-gergin");
+  const calm = {
+    ...base,
+    diplomacy: [{ countryId: "abd", relation: 70, trade: true }],
+    cabinet: { appointed: { icisleri: "x" } },
+  };
+  assert.equal(data.advisor.getAdvisorTip(calm).id, "bakan-bos");
 });

@@ -194,6 +194,13 @@ function countryById(id) {
   return countries.find((country) => country.id === id);
 }
 
+// 0.26.0: yüzde Türkçede "%45", İngilizcede "45%" yazılır (oyunda iki biçim
+// karışıktı: istikrar "80%", enflasyon "%35").
+function formatPercent(value) {
+  const lang = globalThis.YeniUfuklarData?.i18n?.getLang?.() ?? "tr";
+  return lang === "en" ? `${value}%` : `%${value}`;
+}
+
 function formatNumber(value) {
   return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(
     Math.floor(value),
