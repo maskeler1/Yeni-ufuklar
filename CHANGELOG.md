@@ -6,6 +6,23 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.31.0 — Yeni özellikler, 3. paket:**
+  - Bölge haritası: Ekonomi'de üç bölge ülkenin gerçek bölge adlarıyla
+    (Türkiye'de İç Anadolu, Marmara ve Karadeniz, Ege ve Akdeniz…) harita
+    biçiminde; renk yoğunluğu yatırım sayısını gösterir, dokununca bölge
+    seçilir. Bölge kartları da gerçek adları yazar.
+  - Kısa kayıt kodu: 167 ülkenin dünya verisi kodda yalnız başlangıçtan
+    farkıyla yazılır; 1. yılda kod ~%30 kısa (75 binden 54 bin karaktere).
+    Eski kodlar okunmaya devam eder.
+  - Paylaş düğmesi: kayıt kodu telefonun paylaşım menüsüne (mesaj,
+    e-posta, AirDrop…) küçük bir dosya olarak verilir; içe aktarma artık
+    .txt kod dosyasını da kabul eder.
+  - Tam İngilizce: afet ve kriz adları, ülke adları (haritada, haberlerde,
+    savaşta), rakip kişilikleri, maliye politikası açıklamaları, panel
+    açıklamaları, din ve kültür adları, sekme ve üst çubuk ipuçları,
+    hata günlüğü metinleri İngilizce modda İngilizce. Türk yer ve rüzgâr
+    adları özel ad olarak kalır.
+
 - **0.30.0 — Yeni özellikler, 2. paket:**
   - Ülkeye özel görev zincirleri: her ülkenin gerçek bir sorununa dayalı
     üç adımlık görev (Türkiye enerji bağımsızlığı, ABD sanayiyi geri

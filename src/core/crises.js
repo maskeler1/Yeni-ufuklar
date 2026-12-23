@@ -15,10 +15,21 @@
     {
       id: "deprem",
       icon: "🌍",
-      title: "Büyük deprem",
-      detail:
-        "Sanayi ve savunma altyapısı hasar gördü; acil yardım harcamaları hazineyi zorladı.",
-      toast: "Deprem oldu: altyapı hasarı ve acil harcama!",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Major earthquake"
+          : "Büyük deprem";
+      },
+      get detail() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Industrial and defence infrastructure was damaged; emergency spending strained the treasury."
+          : "Sanayi ve savunma altyapısı hasar gördü; acil yardım harcamaları hazineyi zorladı.";
+      },
+      get toast() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Earthquake: infrastructure damage and emergency spending!"
+          : "Deprem oldu: altyapı hasarı ve acil harcama!";
+      },
       effects: {
         stability: -12,
         money: -150,
@@ -29,10 +40,19 @@
     {
       id: "salgin",
       icon: "🦠",
-      title: "Salgın",
-      detail:
-        "Salgın gıda stoklarını ve laboratuvarları vurdu; üretim yavaşladı.",
-      toast: "Salgın: gıda ve bilim üretimi çöktü!",
+      get title() {
+        return data.i18n?.getLang?.() === "en" ? "Epidemic" : "Salgın";
+      },
+      get detail() {
+        return data.i18n?.getLang?.() === "en"
+          ? "The epidemic hit food stocks and labs; production slowed."
+          : "Salgın gıda stoklarını ve laboratuvarları vurdu; üretim yavaşladı.";
+      },
+      get toast() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Epidemic: food and science output collapsed!"
+          : "Salgın: gıda ve bilim üretimi çöktü!";
+      },
       effects: {
         stability: -10,
         science: -40,
@@ -43,9 +63,21 @@
     {
       id: "kriz",
       icon: "📉",
-      title: "Ekonomik kriz",
-      detail: "Finansal çöküş hazineyi ve sanayiyi eritti; güven sarsıldı.",
-      toast: "Ekonomik kriz: hazine ve sanayi eridi!",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Economic crisis"
+          : "Ekonomik kriz";
+      },
+      get detail() {
+        return data.i18n?.getLang?.() === "en"
+          ? "A financial crash drained the treasury and industry; confidence was shaken."
+          : "Finansal çöküş hazineyi ve sanayiyi eritti; güven sarsıldı.";
+      },
+      get toast() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Economic crisis: treasury and industry melted away!"
+          : "Ekonomik kriz: hazine ve sanayi eridi!";
+      },
       effects: {
         stability: -15,
         moneyPct: 0.15,

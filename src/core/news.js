@@ -15,15 +15,71 @@
   const FILLER_GAP = 10; // durum satırları (hazine, petrol, uyum) en çok 10 günde bir
 
   const CATEGORIES = [
-    { id: "ekonomi", icon: "💹", label: "Ekonomi" },
-    { id: "siyaset", icon: "🏛", label: "Siyaset" },
-    { id: "diplomasi", icon: "🤝", label: "Diplomasi" },
-    { id: "savas", icon: "⚔", label: "Savaş" },
-    { id: "teknoloji", icon: "🔬", label: "Teknoloji" },
-    { id: "ticaret", icon: "📦", label: "Ticaret" },
-    { id: "dogal", icon: "🌍", label: "Doğal Afet" },
-    { id: "ic", icon: "📢", label: "İç Gündem" },
-    { id: "kultur", icon: "🕌", label: "Kültür" },
+    {
+      id: "ekonomi",
+      icon: "💹",
+      get label() {
+        return data.i18n?.getLang?.() === "en" ? "Economy" : "Ekonomi";
+      },
+    },
+    {
+      id: "siyaset",
+      icon: "🏛",
+      get label() {
+        return data.i18n?.getLang?.() === "en" ? "Politics" : "Siyaset";
+      },
+    },
+    {
+      id: "diplomasi",
+      icon: "🤝",
+      get label() {
+        return data.i18n?.getLang?.() === "en" ? "Diplomacy" : "Diplomasi";
+      },
+    },
+    {
+      id: "savas",
+      icon: "⚔",
+      get label() {
+        return data.i18n?.getLang?.() === "en" ? "War" : "Savaş";
+      },
+    },
+    {
+      id: "teknoloji",
+      icon: "🔬",
+      get label() {
+        return data.i18n?.getLang?.() === "en" ? "Technology" : "Teknoloji";
+      },
+    },
+    {
+      id: "ticaret",
+      icon: "📦",
+      get label() {
+        return data.i18n?.getLang?.() === "en" ? "Trade" : "Ticaret";
+      },
+    },
+    {
+      id: "dogal",
+      icon: "🌍",
+      get label() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Natural Disaster"
+          : "Doğal Afet";
+      },
+    },
+    {
+      id: "ic",
+      icon: "📢",
+      get label() {
+        return data.i18n?.getLang?.() === "en" ? "Home Affairs" : "İç Gündem";
+      },
+    },
+    {
+      id: "kultur",
+      icon: "🕌",
+      get label() {
+        return data.i18n?.getLang?.() === "en" ? "Culture" : "Kültür";
+      },
+    },
   ];
 
   const isRecord = (value) =>
@@ -35,17 +91,23 @@
       const c = data.countries?.find?.((x) => x.id === countryId);
       return c?.shortName ?? countryId;
     }
+    // 0.31.0: ad dile göre ülke verisinden (kayıttaki rakip adı Türkçe).
+    const known = data.countries?.find?.((x) => x.id === countryId);
+    if (known?.shortName) return known.shortName;
     const rival = (state?.rivals ?? []).find((r) => r.id === countryId);
-    if (rival?.name) return rival.name;
-    // Slug listesi (oynanabilir/rakip ülkeler) → kısa ad.
+    // Slug listesi (oynanabilir/rakip ülkeler) → kısa ad (dile göre).
     const slug = data.countries?.find?.((x) => x.id === countryId);
     if (slug) return slug.shortName ?? slug.name ?? countryId;
+    if (rival?.name) return rival.name;
     // slug → ISO3 → dünya listesi (COUNTRIES bir dizi, anahtarı ISO3).
     const iso =
       data.war?.isoFor?.(countryId) ??
       (/^[A-Z]{3}$/.test(countryId) ? countryId : null);
     const w = iso ? data.world?.COUNTRIES?.find?.((x) => x.id === iso) : null;
-    if (w) return w.nameTR ?? w.name ?? countryId;
+    if (w)
+      return data.i18n?.getLang?.() === "en"
+        ? (w.shortName ?? w.name ?? countryId)
+        : (w.nameTR ?? w.name ?? countryId);
     return countryId;
   }
 

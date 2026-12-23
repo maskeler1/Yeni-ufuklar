@@ -107,6 +107,117 @@
     return bytes;
   }
 
+  // 0.31.0 — dünya blokları kodda yalnız başlangıçtan farkıyla yazılır.
+  // 167 ülkenin ekonomi ve ordu kaydı kodun ~%75'iydi; çoğu alan oyun
+  // boyunca başlangıç verisiyle aynı kalır ya da ona oranla değişir. Kodda
+  // her alan başlangıç değerine oranı (4 anlamlı basamak) olarak yazılır,
+  // değişmeyen alan hiç yazılmaz. Yüklerken başlangıç verisi yeniden
+  // kurulup oranlar uygulanır. Kod 1. yılda ~%30 kısalır.
+  const PACK_PRECISION = 4;
+  const sig = (v) => Number(v.toPrecision(PACK_PRECISION));
+
+  function baselineFor(state) {
+    const base = { countryId: state?.countryId };
+    data.worldEcon?.ensure?.(base);
+    data.worldMil?.ensureWorld?.(base);
+    return base;
+  }
+
+  function packBlock(block, baseBlock) {
+    if (!block || typeof block !== "object" || !block.countries) return block;
+    const delta = {};
+    for (const [iso, entry] of Object.entries(block.countries)) {
+      const b = baseBlock?.countries?.[iso];
+      if (!b || !entry || typeof entry !== "object") {
+        delta[iso] = { "=": entry };
+        continue;
+      }
+      const d = {};
+      for (const [k, v] of Object.entries(entry)) {
+        const bv = b[k];
+        if (JSON.stringify(v) === JSON.stringify(bv)) continue;
+        if (
+          typeof v === "number" &&
+          typeof bv === "number" &&
+          Number.isFinite(v) &&
+          bv !== 0 &&
+          !(Number.isInteger(v) && Math.abs(v) < 1e6)
+        ) {
+          const r = sig(v / bv);
+          if (r === 1) continue;
+          d[k] = { r };
+        } else {
+          d[k] = v;
+        }
+      }
+      // Başlangıçta olup kayıtta olmayan alan.
+      for (const k of Object.keys(b)) if (!(k in entry)) d[k] = { x: 1 };
+      if (Object.keys(d).length) delta[iso] = d;
+    }
+    const rest = { ...block };
+    delete rest.countries;
+    return { ...rest, packed: 1, delta };
+  }
+
+  function unpackBlock(block, baseBlock) {
+    if (!block || typeof block !== "object" || block.packed !== 1) return block;
+    const countries = JSON.parse(JSON.stringify(baseBlock?.countries ?? {}));
+    for (const [iso, d] of Object.entries(block.delta ?? {})) {
+      if (d && Object.prototype.hasOwnProperty.call(d, "=")) {
+        countries[iso] = d["="];
+        continue;
+      }
+      const entry = countries[iso] ?? (countries[iso] = {});
+      for (const [k, v] of Object.entries(d ?? {})) {
+        if (v && typeof v === "object" && !Array.isArray(v) && "r" in v)
+          entry[k] = Number(entry[k]) * Number(v.r);
+        else if (v && typeof v === "object" && !Array.isArray(v) && v.x === 1)
+          delete entry[k];
+        else entry[k] = v;
+      }
+    }
+    const rest = { ...block };
+    delete rest.packed;
+    delete rest.delta;
+    return { ...rest, countries };
+  }
+
+  // Kayıt gövdesindeki dünya bloklarını sıkıştırır (kopya döndürür).
+  function packWorld(body) {
+    const state = body?.state;
+    if (!state || !data.worldEcon?.ensure || !data.worldMil?.ensureWorld)
+      return body;
+    const base = baselineFor(state);
+    return {
+      ...body,
+      state: {
+        ...state,
+        worldEcon: packBlock(state.worldEcon, base.worldEcon),
+        worldMil: packBlock(state.worldMil, base.worldMil),
+      },
+    };
+  }
+
+  function isPacked(body) {
+    return (
+      body?.state?.worldEcon?.packed === 1 ||
+      body?.state?.worldMil?.packed === 1
+    );
+  }
+
+  function unpackWorld(body) {
+    if (!isPacked(body)) return body;
+    const base = baselineFor(body.state);
+    return {
+      ...body,
+      state: {
+        ...body.state,
+        worldEcon: unpackBlock(body.state.worldEcon, base.worldEcon),
+        worldMil: unpackBlock(body.state.worldMil, base.worldMil),
+      },
+    };
+  }
+
   // JSON metni → kısa kod. Destek yoksa null döner (çağıran JSON'a düşer).
   async function encode(jsonText) {
     if (typeof jsonText !== "string" || !supported()) return null;
@@ -161,6 +272,9 @@
     supported,
     isCode,
     trimNumbers,
+    packWorld,
+    unpackWorld,
+    isPacked,
     encode,
     decode,
     toJson,

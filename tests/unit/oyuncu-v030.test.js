@@ -128,3 +128,48 @@ test("0.30.0 · oyun içinde zirve olay penceresiyle sorulur ve karar uygulanır
   assert.equal(sim.read("currentEvent"), null);
   assert.ok(sim.read("state.diplomacy[0].relation") < r0 + 0.5);
 });
+
+test("0.31.0 · kayıt kodunda dünya blokları farkla yazılır ve geri açılır", () => {
+  const { sim } = createSimulation({ countryId: "turkiye", days: 120 });
+  const r = json(
+    sim,
+    `(() => {
+      const sc = ${D}.saveCode;
+      const body = sc.trimNumbers({ version: 3, state });
+      const packed = sc.packWorld(body);
+      const back = sc.unpackWorld(JSON.parse(JSON.stringify(packed)));
+      const keys = (o) => Object.keys(o).sort().join(",");
+      let worst = 0;
+      let keyDiff = 0;
+      for (const blk of ["worldEcon", "worldMil"]) {
+        const a = body.state[blk].countries;
+        const b = back.state[blk].countries;
+        if (keys(a) !== keys(b)) keyDiff++;
+        for (const iso of Object.keys(a)) {
+          if (keys(a[iso]) !== keys(b[iso])) keyDiff++;
+          for (const [k, v] of Object.entries(a[iso])) {
+            if (typeof v !== "number") {
+              if (JSON.stringify(v) !== JSON.stringify(b[iso][k])) keyDiff++;
+              continue;
+            }
+            const rel = v === 0 ? Math.abs(b[iso][k]) : Math.abs(b[iso][k] - v) / Math.abs(v);
+            worst = Math.max(worst, rel);
+          }
+        }
+      }
+      return {
+        packed: sc.isPacked(packed),
+        before: JSON.stringify(body).length,
+        after: JSON.stringify(packed).length,
+        worst,
+        keyDiff,
+        oil: back.state.worldEcon.oilPrice === body.state.worldEcon.oilPrice,
+      };
+    })()`,
+  );
+  assert.equal(r.packed, true);
+  assert.equal(r.keyDiff, 0);
+  assert.ok(r.worst < 0.001, `en kötü sapma ${r.worst}`);
+  assert.ok(r.oil);
+  assert.ok(r.after < r.before * 0.85, `${r.after} / ${r.before}`);
+});

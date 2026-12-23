@@ -313,7 +313,11 @@
     return Object.entries(religion)
       .sort((a, b) => b[1] - a[1])
       .filter(([, v]) => v >= 0.1)
-      .map(([name, v]) => `${name} %${round1(v)}`)
+      .map(([name, v]) =>
+        isTr()
+          ? `${name} %${round1(v)}`
+          : `${data.faithWord?.(name) ?? name} ${round1(v)}%`,
+      )
       .join(" · ");
   }
 
@@ -933,8 +937,18 @@
     refreshHighlights();
   }
 
+  // 0.31.0: dil değişince harita ülke adları da değişir.
+  function relabel() {
+    if (!built || !els.group) return;
+    for (const c of worldData()?.COUNTRIES ?? []) {
+      const path = document.getElementById(`wc-${c.id}`);
+      if (path) path.setAttribute("aria-label", countryLabel(c));
+    }
+  }
+
   data.worldMap = {
     init,
+    relabel,
     buildPaths,
     selectCountry,
     showCountryIfIdle,

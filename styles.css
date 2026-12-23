@@ -3829,3 +3829,37 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   font-size: 0.88rem;
   opacity: 0.85;
 }
+
+/* 0.31.0 — bölge haritası */
+.region-map {
+  margin: 4px 0 12px;
+}
+.region-map-svg {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  margin: 0 auto;
+}
+.region-zone {
+  cursor: pointer;
+}
+.region-zone path {
+  fill: #3a7bd5;
+  stroke: rgba(127, 140, 160, 0.55);
+  stroke-width: 1.5;
+}
+.region-zone.active path {
+  stroke: #f2b544;
+  stroke-width: 3;
+}
+.region-zone:focus-visible path {
+  stroke: #f2b544;
+  stroke-width: 3;
+}
+.region-zone text {
+  fill: currentColor;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}

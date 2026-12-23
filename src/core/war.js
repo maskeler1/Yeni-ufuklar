@@ -332,6 +332,8 @@
     const own = (data.countries ?? []).find((c) => c.id === countryId);
     if (own) return own.shortName || own.name;
     const world = data.world?.COUNTRIES?.find((c) => c.id === iso);
+    if (data.i18n?.getLang?.() === "en")
+      return world?.shortName || world?.name || countryId;
     return world?.shortNameTR || world?.nameTR || world?.shortName || countryId;
   }
 

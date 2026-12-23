@@ -164,7 +164,13 @@ function renderRegions() {
       const def = regions.find((entry) => entry.id === region.id);
       const pick = globalThis.YeniUfuklarData.i18n.pick;
       const name = def?.label ? pick(def.label) : region.name;
-      const about = def?.about ? pick(def.about) : region.description;
+      const place =
+        globalThis.YeniUfuklarData.regionPlaces?.[state.countryId]?.[region.id];
+      const about = place
+        ? pick(place)
+        : def?.about
+          ? pick(def.about)
+          : region.description;
       const specialty = (def?.specialty ?? [])
         .map((id) => globalThis.YeniUfuklarData.projects?.[id]?.name)
         .filter(Boolean)
@@ -183,6 +189,7 @@ function renderRegions() {
     </button>`;
     })
     .join("");
+  renderRegionMap();
   const selected = state.regions.find(
     (region) => region.id === state.selectedRegion,
   );
@@ -201,6 +208,45 @@ function renderRegions() {
           "10 projects in all three regions gives income +5%",
         ),
   )}`;
+}
+
+// 0.31.0 — bölge haritası: üç bölge ülke biçiminde yan yana; renk
+// yoğunluğu yatırım sayısını, kalın çizgi seçili bölgeyi gösterir. Bölgeye
+// tıklayınca yatırımlar oraya gider.
+const REGION_MAP_SHAPES = {
+  north: "M14 12 L150 6 L292 14 L300 58 L160 66 L8 56 Z",
+  capital: "M8 60 L160 70 L300 62 L296 110 L150 118 L12 108 Z",
+  south: "M12 112 L150 122 L296 114 L284 160 L150 172 L22 158 Z",
+};
+const REGION_MAP_LABEL_Y = { north: 36, capital: 90, south: 142 };
+function renderRegionMap() {
+  const box = document.getElementById("region-map");
+  if (!box || !state) return;
+  const data = globalThis.YeniUfuklarData;
+  const pick = data.i18n.pick;
+  const counts = Object.fromEntries(
+    state.regions.map((r) => [
+      r.id,
+      Object.values(r.buildings ?? {}).reduce(
+        (t, n) => t + (Number(n) || 0),
+        0,
+      ),
+    ]),
+  );
+  const max = Math.max(1, ...Object.values(counts));
+  const parts = ["north", "capital", "south"]
+    .filter((id) => REGION_MAP_SHAPES[id] && id in counts)
+    .map((id) => {
+      const place = data.regionPlaces?.[state.countryId]?.[id];
+      const def = regions.find((r) => r.id === id);
+      const name = place ? pick(place) : def?.label ? pick(def.label) : id;
+      const share = (0.15 + 0.7 * (counts[id] / max)).toFixed(2);
+      const active = id === state.selectedRegion;
+      return `<g class="region-zone${active ? " active" : ""}" data-region="${id}" role="button" tabindex="0" aria-pressed="${active}" aria-label="${escapeHtml(name)}"><path d="${REGION_MAP_SHAPES[id]}" fill-opacity="${share}"/><text x="150" y="${REGION_MAP_LABEL_Y[id]}" text-anchor="middle">${escapeHtml(name)} · ${counts[id]}</text></g>`;
+    })
+    .join("");
+  const html = `<svg viewBox="0 0 308 178" class="region-map-svg" aria-label="${escapeHtml(tl("Bölge haritası", "Region map"))}">${parts}</svg>`;
+  if (box.innerHTML !== html) box.innerHTML = html;
 }
 
 function renderResearch() {
@@ -601,7 +647,7 @@ function renderDiplomacy() {
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(t("dip.tradeTitle"), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(t("dip.pactTitle"), dip, country.id, "pact", 100))}" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(t("dip.allianceTitle"), dip, country.id, "alliance", 180))}" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(t("dip.allianceTitle"), dip, country.id, "alliance", 180))}" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidNote"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < 200 || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", 200))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < 150 || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.normTitle"), dip, country.id, "normalize", 150))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
@@ -993,6 +1039,34 @@ function renderCompare() {
 }
 
 // 0.30.0 — ülke görevi paneli (Devlet).
+// 0.31.0 — din ve kültür adları kayıtta Türkçe; İngilizcede çevrilir.
+const FAITH_EN = {
+  İslam: "Islam",
+  Hristiyan: "Christian",
+  Yahudi: "Jewish",
+  Hindu: "Hindu",
+  Budizm: "Buddhism",
+  Sih: "Sikh",
+  Şinto: "Shinto",
+  Dinssiz: "Non-religious",
+  Diğer: "Other",
+  Yerel: "Folk religion",
+  "Yerel/İnanç": "Folk religion",
+  Hoa: "Hoa",
+  "Anadolu / Türk kültürü": "Anatolian / Turkish culture",
+  "Kuzey Amerika kültürü": "North American culture",
+  "Orta Avrupa kültürü": "Central European culture",
+  "Güney Asya kültürü": "South Asian culture",
+  "Doğu Asya kültürü": "East Asian culture",
+  "Latin Amerika kültürü": "Latin American culture",
+  "Yerel kültür": "Local culture",
+};
+function faithWord(word) {
+  if (globalThis.YeniUfuklarData.i18n.getLang?.() !== "en") return word;
+  return FAITH_EN[word] ?? word;
+}
+globalThis.YeniUfuklarData.faithWord = faithWord;
+
 function renderQuest() {
   const panel = document.getElementById("quest-panel");
   if (!panel || !state || groupHidden("devlet")) return;
@@ -1827,7 +1901,7 @@ function renderHistory() {
       const points = sparklinePoints(series, 220, 54);
       return `<div class="history-row">
       <span class="history-label"><i aria-hidden="true">${resource.icon}</i>${resource.label}</span>
-      <svg class="history-spark ${rising ? "up" : "down"}" viewBox="0 0 220 54" preserveAspectRatio="none" role="img" aria-label="${resource.label} eğilimi, ${series.length} günlük">
+      <svg class="history-spark ${rising ? "up" : "down"}" viewBox="0 0 220 54" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(tl(`${resource.label} eğilimi, ${series.length} günlük`, `${resource.label} trend, ${series.length} days`))}">
         <polyline points="${points}" vector-effect="non-scaling-stroke"></polyline>
       </svg>
       <strong class="history-value">${resource.key === "money" ? formatMoney(latest) : formatNumber(latest)}</strong>
@@ -2744,7 +2818,7 @@ function renderFaith() {
     .slice(0, 5)
     .map(
       ([name, v]) =>
-        `<span class="faith-chip">${escapeHtml(name)} <strong>%${v}</strong></span>`,
+        `<span class="faith-chip">${escapeHtml(faithWord(name))} <strong>${escapeHtml(formatPercent(v))}</strong></span>`,
     )
     .join("");
 
@@ -2752,8 +2826,8 @@ function renderFaith() {
     <div class="faith-head">
       <span class="faith-mark" aria-hidden="true">🕌</span>
       <span>
-        <strong>${escapeHtml(p.religion)}</strong>
-        <small>${escapeHtml(p.culture)}</small>
+        <strong>${escapeHtml(faithWord(p.religion))}</strong>
+        <small>${escapeHtml(faithWord(p.culture))}</small>
       </span>
     </div>
     <div class="faith-bars">
@@ -2769,7 +2843,7 @@ function renderFaith() {
       </div>
     </div>
     <div class="faith-dist">${dist || `<small>${escapeHtml(t("faith.noDist"))}</small>`}</div>
-    <p class="faith-note">${escapeHtml(t("faith.sentCount"))}: <strong>${fmt(p.sentCount)}</strong> · ${escapeHtml(t("faith.envoyBtn"))} → diplomasi kartları</p>
+    <p class="faith-note">${escapeHtml(t("faith.sentCount"))}: <strong>${fmt(p.sentCount)}</strong> · ${escapeHtml(t("faith.envoyBtn"))} → ${escapeHtml(tl("diplomasi kartları", "diplomacy cards"))}</p>
   `;
   // Genişlikler CSSOM ile (CSP style-src 'self' → HTML style öznitesi yasak)
   box.querySelectorAll(".faith-bar i[data-value]").forEach((el) => {

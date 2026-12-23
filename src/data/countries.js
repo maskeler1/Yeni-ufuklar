@@ -118,5 +118,35 @@
       y: 39,
     },
   ];
+  // 0.31.0 — tam İngilizce: ülke adı ve nüfus metni dile göre okunur.
+  const EN = {
+    abd: { name: "United States of America", shortName: "USA" },
+    brezilya: { name: "Brazil", shortName: "Brazil" },
+    almanya: { name: "Germany", shortName: "Germany" },
+    turkiye: { name: "Türkiye", shortName: "Türkiye" },
+    hindistan: { name: "India", shortName: "India" },
+    japonya: { name: "Japan", shortName: "Japan" },
+  };
+  const isEn = () => data.i18n?.getLang?.() === "en";
+  for (const country of countries) {
+    const tr = {
+      name: country.name,
+      shortName: country.shortName,
+      population: country.population,
+    };
+    const en = {
+      ...EN[country.id],
+      population: String(tr.population)
+        .replace("milyar", "billion")
+        .replace("milyon", "million"),
+    };
+    for (const key of ["name", "shortName", "population"]) {
+      Object.defineProperty(country, key, {
+        enumerable: true,
+        configurable: true,
+        get: () => (isEn() ? (en[key] ?? tr[key]) : tr[key]),
+      });
+    }
+  }
   data.countries = countries;
 })(globalThis);
