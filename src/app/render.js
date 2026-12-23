@@ -992,6 +992,72 @@ function renderCompare() {
     bar.style.width = `${bar.dataset.w}%`;
 }
 
+// 0.30.0 — ülke görevi paneli (Devlet).
+function renderQuest() {
+  const panel = document.getElementById("quest-panel");
+  if (!panel || !state || groupHidden("devlet")) return;
+  const data = globalThis.YeniUfuklarData;
+  const t = data.i18n.t;
+  const lang = data.i18n.getLang?.() === "en" ? "en" : "tr";
+  const v = data.quests?.view(state, lang);
+  panel.hidden = !v;
+  if (!v) return;
+  const title = `${v.name} · ${Math.min(v.current, v.total)}/${v.total}`;
+  const titleEl = document.getElementById("quest-title");
+  if (titleEl.textContent !== title) titleEl.textContent = title;
+  document.getElementById("quest-icon").textContent = v.icon;
+  const intro = v.finished ? t("quest.done") : v.intro;
+  const introEl = document.getElementById("quest-intro");
+  if (introEl.textContent !== intro) introEl.textContent = intro;
+  const pct = (x) => (lang === "en" ? `${x}%` : `%${x}`);
+  const html = v.steps
+    .map((s) => {
+      let state_ = s.done ? "✓" : s.active ? "▸" : "○";
+      let prog = "";
+      if (s.progress) {
+        const have =
+          s.type === "inflationBelow"
+            ? pct(Math.round(s.progress.have * 10) / 10)
+            : String(Math.floor(s.progress.have));
+        const need =
+          s.type === "inflationBelow"
+            ? `<${pct(s.progress.need)}`
+            : String(s.progress.need);
+        prog = ` <span class="quest-prog">${escapeHtml(have)} / ${escapeHtml(need)}</span>`;
+      }
+      return `<li class="${s.done ? "is-done" : s.active ? "is-active" : ""}"><b aria-hidden="true">${state_}</b> ${escapeHtml(s.text)}${prog}<small>${escapeHtml(t("quest.reward"))}: ${escapeHtml(s.reward)}</small></li>`;
+    })
+    .join("");
+  const list = document.getElementById("quest-steps");
+  if (list.innerHTML !== html) list.innerHTML = html;
+}
+
+// 0.30.0 — diplomasi masasında blok ve sonraki zirve.
+function renderSummitLine() {
+  const line = document.getElementById("summit-line");
+  if (!line || !state || groupHidden("diplomasi")) return;
+  const data = globalThis.YeniUfuklarData;
+  const t = data.i18n.t;
+  const s = data.summits;
+  if (!s) return;
+  const bloc = s.blocOf(state);
+  const parts = [];
+  if (bloc.length >= 2)
+    parts.push(
+      t("sum.blocLine").replace(
+        "{m}",
+        bloc.map((id) => countryById(id)?.shortName ?? id).join(", "),
+      ),
+    );
+  else parts.push(t("sum.noBloc"));
+  const next = Number(state.summits?.next) || s.FIRST_DAY;
+  parts.push(
+    t("sum.next").replace("{d}", String(Math.max(0, next - state.day))),
+  );
+  const text = parts.join(" · ");
+  if (line.textContent !== text) line.textContent = text;
+}
+
 // 0.29.0 — süren hizip talebi: ne istendiği, ilerleme, kalan gün.
 function renderFactionDemand() {
   const box = document.getElementById("faction-demand");
@@ -2436,6 +2502,8 @@ function render() {
   renderChronicle();
   renderAlerts();
   renderCompare();
+  renderQuest();
+  renderSummitLine();
   renderTabBadges();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
