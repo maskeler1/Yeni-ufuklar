@@ -121,7 +121,7 @@ test("girdi odaktayken kısayollar tetiklenmez", () => {
 test("arayüz kısayol ipuçlarını gösterir", () => {
   const html = readProjectFile("index.html");
   assert.match(html, /class="shortcut-hint"/);
-  assert.match(html, /<kbd>Boşluk<\/kbd>/);
+  assert.match(html, /<kbd[^>]*>Boşluk<\/kbd>/);
   assert.match(html, /<kbd>S<\/kbd>/);
   assert.match(html, /<kbd>L<\/kbd>/);
   const css = readProjectFile("styles.css");

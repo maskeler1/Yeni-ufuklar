@@ -1156,11 +1156,13 @@ function choiceDetail(choice) {
 function milestoneMessage(milestone) {
   const parts = [];
   if (typeof milestone.money === "number")
-    parts.push(`Hazine ${formatMoney(milestone.money, { signed: true })}`);
+    parts.push(
+      `${tl("Hazine", "Treasury")} ${formatMoney(milestone.money, { signed: true })}`,
+    );
   if (typeof milestone.stability === "number")
-    parts.push(`istikrar +${milestone.stability}`);
+    parts.push(`${tl("istikrar", "stability")} +${milestone.stability}`);
   if (typeof milestone.science === "number")
-    parts.push(`bilim +${milestone.science}`);
+    parts.push(`${tl("bilim", "science")} +${milestone.science}`);
   const text = parts.join(", ");
   return milestone.era ? tl(`Çağ atladı: ${text}`, `New era: ${text}`) : text;
 }
@@ -2983,7 +2985,9 @@ function buildExportPayload(pretty = true) {
 function buildCodePayload() {
   if (!state) return null;
   const saveCode = globalThis.YeniUfuklarData.saveCode;
-  const body = saveCode ? saveCode.trimNumbers(exportBody()) : exportBody();
+  const trimmed = saveCode ? saveCode.trimNumbers(exportBody()) : exportBody();
+  // 0.31.0: dünya blokları kodda yalnız başlangıçtan farkıyla yazılır.
+  const body = saveCode?.packWorld ? saveCode.packWorld(trimmed) : trimmed;
   return JSON.stringify(
     globalThis.YeniUfuklarData.saveIntegrity.signPayload(body),
   );
@@ -3024,12 +3028,19 @@ async function applySaveText(raw, origin) {
   try {
     // Madde-D — kısa kod ("NOVA1:…") önce açılır; eski JSON kodu/dosya aynen.
     const saveCode = globalThis.YeniUfuklarData.saveCode;
-    const json = saveCode ? await saveCode.toJson(raw) : raw;
-    const saved = JSON.parse(json);
-    if (
-      !globalThis.YeniUfuklarData.saveIntegrity.verifyPayload(saved) ||
-      !globalThis.YeniUfuklarData.validateSave(saved)
-    ) {
+    let json = saveCode ? await saveCode.toJson(raw) : raw;
+    let saved = JSON.parse(json);
+    const integrity = globalThis.YeniUfuklarData.saveIntegrity;
+    if (!integrity.verifyPayload(saved)) {
+      showToast(i18n.t("save.codeInvalid"), true);
+      return false;
+    }
+    // 0.31.0: sıkıştırılmış dünya blokları açılır ve kayıt yeniden imzalanır.
+    if (saveCode?.isPacked?.(saved)) {
+      saved = integrity.signPayload(saveCode.unpackWorld(saved));
+      json = JSON.stringify(saved);
+    }
+    if (!globalThis.YeniUfuklarData.validateSave(saved)) {
       showToast(i18n.t("save.codeInvalid"), true);
       return false;
     }
@@ -3094,6 +3105,40 @@ async function showSaveCode() {
   }
 }
 
+// 0.31.0 — telefonda kayıt paylaşma: kod küçük bir dosya olarak paylaşım
+// menüsüne (mesaj, e-posta, AirDrop…) verilir. Dosya paylaşımı yoksa kod
+// metin olarak paylaşılır; paylaşım hiç yoksa kod kopyalanır.
+async function shareSaveCode() {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const json = buildCodePayload();
+  if (!json) return showToast(i18n.t("save.codeNoGame"), true);
+  let code;
+  try {
+    code = (await globalThis.YeniUfuklarData.saveCode?.encode(json)) || json;
+  } catch {
+    code = json;
+  }
+  const day = state?.day ?? 0;
+  const name = `nova-${state?.countryId ?? "kayit"}-gun${day}.txt`;
+  try {
+    if (typeof File === "function" && navigator.canShare) {
+      const file = new File([code], name, { type: "text/plain" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "NOVA" });
+        return showToast(i18n.t("save.shared"));
+      }
+    }
+    if (typeof navigator.share === "function") {
+      await navigator.share({ text: code, title: "NOVA" });
+      return showToast(i18n.t("save.shared"));
+    }
+  } catch (error) {
+    // Kullanıcı paylaşımı kapattıysa sessizce dur.
+    if (error?.name === "AbortError") return;
+  }
+  return showSaveCode();
+}
+
 async function loadSaveCode() {
   const area = getSaveCodeArea();
   const raw = area ? area.value : "";
@@ -3106,6 +3151,9 @@ document.getElementById("save-code-get")?.addEventListener("click", () => {
 });
 document.getElementById("save-code-load")?.addEventListener("click", () => {
   void loadSaveCode();
+});
+document.getElementById("save-code-share")?.addEventListener("click", () => {
+  void shareSaveCode();
 });
 
 // Denetim P1-1: yenilgi metinleri i18n'den okunur (TR/EN).
@@ -3309,6 +3357,19 @@ elements.eventChoices.addEventListener("click", (event) => {
 elements.regionList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-region]");
   if (button) selectRegion(button.dataset.region);
+});
+// 0.31.0 — bölge haritasından seçim (fare ve klavye).
+const regionMapBox = document.getElementById("region-map");
+regionMapBox?.addEventListener("click", (event) => {
+  const zone = event.target.closest("[data-region]");
+  if (zone) selectRegion(zone.dataset.region);
+});
+regionMapBox?.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const zone = event.target.closest("[data-region]");
+  if (!zone) return;
+  event.preventDefault();
+  selectRegion(zone.dataset.region);
 });
 elements.researchList.addEventListener("click", (event) => {
   const repeat = event.target.closest("[data-repeat]");

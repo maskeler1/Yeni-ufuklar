@@ -9,10 +9,17 @@
   };
 
   const personalities = ["aggressive", "diplomatic", "tech"];
+  const isEn = () => data.i18n?.getLang?.() === "en";
   const personalityLabels = {
-    aggressive: "Saldırgan",
-    diplomatic: "Diplomat",
-    tech: "Teknoloji odaklı",
+    get aggressive() {
+      return isEn() ? "Aggressive" : "Saldırgan";
+    },
+    get diplomatic() {
+      return isEn() ? "Diplomatic" : "Diplomat";
+    },
+    get tech() {
+      return isEn() ? "Tech-focused" : "Teknoloji odaklı";
+    },
   };
   const personalityIcons = { aggressive: "⚔", diplomatic: "⇄", tech: "⌬" };
 

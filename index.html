@@ -111,10 +111,10 @@
           </select>
         </label>
         <section class="top-resources" aria-label="Ülke kaynakları" data-i18n-attr="aria-label:res.areaAria">
-          <div class="top-resource money-card" title="HAZİNE">
+          <div class="top-resource money-card" title="HAZİNE" data-i18n-attr="title:res.treasury">
             <span class="resource-icon" aria-hidden="true">$</span>
             <span class="top-resource-copy"><span class="eyebrow" data-i18n="res.treasury">HAZİNE</span><strong class="resource-value" id="money-value">—</strong></span>
-            <span class="resource-trend positive" id="money-trend" aria-label="günlük değişim">—</span>
+            <span class="resource-trend positive" id="money-trend" aria-label="günlük değişim" data-i18n-attr="aria-label:top.dailyChange">—</span>
             <small class="resource-note" id="money-note" hidden></small>
           </div>
           <div class="top-resource inflation-card" title="ENFLASYON" data-i18n-attr="title:res.inflation">
@@ -122,16 +122,16 @@
             <span class="top-resource-copy"><span class="eyebrow" data-i18n="res.inflation">ENFLASYON</span><strong class="resource-value" id="inflation-value">—</strong></span>
             <span class="resource-trend" id="inflation-trend" aria-label="1 ABD doları" data-i18n-attr="aria-label:res.fxAria">—</span>
           </div>
-          <div class="top-resource food-card" title="GIDA">
+          <div class="top-resource food-card" title="GIDA" data-i18n-attr="title:res.food">
             <span class="resource-icon" aria-hidden="true">✳</span>
             <span class="top-resource-copy"><span class="eyebrow" data-i18n="res.food">GIDA</span><strong class="resource-value" id="food-value">—</strong></span>
-            <span class="resource-trend positive" id="food-trend" aria-label="günlük değişim">—</span>
+            <span class="resource-trend positive" id="food-trend" aria-label="günlük değişim" data-i18n-attr="aria-label:top.dailyChange">—</span>
             <small class="resource-note" id="food-note" hidden></small>
           </div>
-          <div class="top-resource science-card" title="BİLİM">
+          <div class="top-resource science-card" title="BİLİM" data-i18n-attr="title:res.science">
             <span class="resource-icon" aria-hidden="true">⌬</span>
             <span class="top-resource-copy"><span class="eyebrow" data-i18n="res.science">BİLİM</span><strong class="resource-value" id="science-value">—</strong></span>
-            <span class="resource-trend positive" id="science-trend" aria-label="günlük değişim">—</span>
+            <span class="resource-trend positive" id="science-trend" aria-label="günlük değişim" data-i18n-attr="aria-label:top.dailyChange">—</span>
             <small class="resource-note" id="science-note" hidden></small>
           </div>
         </section>
@@ -160,9 +160,10 @@
               </button>
             </div>
             <div class="tools-group tools-code">
-              <input id="import-file" type="file" accept="application/json,.json" hidden>
+              <input id="import-file" type="file" accept="application/json,.json,text/plain,.txt" hidden>
               <button class="small-action" id="save-code-get" type="button" data-i18n="save.codeGet">Kayıt kodunu al</button>
               <button class="small-action" id="save-code-load" type="button" data-i18n="save.codeLoad">Koddan yükle</button>
+              <button class="small-action" id="save-code-share" type="button" data-i18n="save.share">Paylaş</button>
               <textarea id="save-code-area" class="save-code-area" rows="4" spellcheck="false" hidden data-i18n-attr="placeholder:save.codeArea;aria-label:save.codeArea" placeholder="Kayıt kodu buraya yapıştırılır" aria-label="Kayıt kodu"></textarea>
             </div>
           </div>
@@ -171,13 +172,13 @@
 
       <main class="dashboard" id="main-content" tabindex="-1">
         <nav class="side-tabs" role="tablist" aria-label="Ekran grupları" data-i18n-attr="aria-label:tabs.aria" aria-orientation="vertical">
-          <button class="side-tab active" id="tab-harita" type="button" role="tab" data-tab="harita" aria-selected="true" tabindex="0" title="Harita (Shift+1)"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3.2 3.6 3.2 14.4 0 18c-3.2-3.6-3.2-14.4 0-18z"/></svg></span><span class="side-tab-label" data-i18n="tab.harita">Harita</span></button>
-          <button class="side-tab" id="tab-ekonomi" type="button" role="tab" data-tab="ekonomi" aria-selected="false" tabindex="-1" title="Ekonomi (Shift+2)"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 20h16"/><path d="M5 16l5-5 3 3 6-7"/><path d="M15 7h4v4"/></svg></span><span class="side-tab-label" data-i18n="tab.ekonomi">Ekonomi</span></button>
-          <button class="side-tab" id="tab-devlet" type="button" role="tab" data-tab="devlet" aria-selected="false" tabindex="-1" title="Devlet (Shift+3)"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 9.5L12 4l9 5.5"/><path d="M5.5 10v8M9.8 10v8M14.2 10v8M18.5 10v8"/><path d="M3 20.5h18"/></svg></span><span class="side-tab-label" data-i18n="tab.devlet">Devlet</span></button>
-          <button class="side-tab" id="tab-ordu" type="button" role="tab" data-tab="ordu" aria-selected="false" tabindex="-1" title="Ordu (Shift+4)"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 3v6c0 4.8-3.4 7.8-8 9c-4.6-1.2-8-4.2-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="side-tab-label" data-i18n="tab.ordu">Ordu</span></button>
-          <button class="side-tab" id="tab-diplomasi" type="button" role="tab" data-tab="diplomasi" aria-selected="false" tabindex="-1" title="Diplomasi (Shift+5)"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5h11v8H9l-5 4z"/><path d="M15 9h5v8.5L17 15h-5.5v-2"/></svg></span><span class="side-tab-label" data-i18n="tab.diplomasi">Diplomasi</span></button>
-          <button class="side-tab" id="tab-arastirma" type="button" role="tab" data-tab="arastirma" aria-selected="false" tabindex="-1" title="Araştırma (Shift+6)"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18a2 2 0 0 0 1.8 3h10a2 2 0 0 0 1.8-3L14 9.5V3"/><path d="M7.5 15h9"/></svg></span><span class="side-tab-label" data-i18n="tab.arastirma">Araştırma</span></button>
-          <button class="side-tab" id="tab-kayitlar" type="button" role="tab" data-tab="kayitlar" aria-selected="false" tabindex="-1" title="Kayıtlar (Shift+7)"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span><span class="side-tab-label" data-i18n="tab.kayitlar">Kayıtlar</span></button>
+          <button class="side-tab active" id="tab-harita" type="button" role="tab" data-tab="harita" aria-selected="true" tabindex="0" title="Harita (Shift+1)" data-i18n-attr="title:tab.haritaKey"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3.2 3.6 3.2 14.4 0 18c-3.2-3.6-3.2-14.4 0-18z"/></svg></span><span class="side-tab-label" data-i18n="tab.harita">Harita</span></button>
+          <button class="side-tab" id="tab-ekonomi" type="button" role="tab" data-tab="ekonomi" aria-selected="false" tabindex="-1" title="Ekonomi (Shift+2)" data-i18n-attr="title:tab.ekonomiKey"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 20h16"/><path d="M5 16l5-5 3 3 6-7"/><path d="M15 7h4v4"/></svg></span><span class="side-tab-label" data-i18n="tab.ekonomi">Ekonomi</span></button>
+          <button class="side-tab" id="tab-devlet" type="button" role="tab" data-tab="devlet" aria-selected="false" tabindex="-1" title="Devlet (Shift+3)" data-i18n-attr="title:tab.devletKey"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 9.5L12 4l9 5.5"/><path d="M5.5 10v8M9.8 10v8M14.2 10v8M18.5 10v8"/><path d="M3 20.5h18"/></svg></span><span class="side-tab-label" data-i18n="tab.devlet">Devlet</span></button>
+          <button class="side-tab" id="tab-ordu" type="button" role="tab" data-tab="ordu" aria-selected="false" tabindex="-1" title="Ordu (Shift+4)" data-i18n-attr="title:tab.orduKey"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l8 3v6c0 4.8-3.4 7.8-8 9c-4.6-1.2-8-4.2-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="side-tab-label" data-i18n="tab.ordu">Ordu</span></button>
+          <button class="side-tab" id="tab-diplomasi" type="button" role="tab" data-tab="diplomasi" aria-selected="false" tabindex="-1" title="Diplomasi (Shift+5)" data-i18n-attr="title:tab.diplomasiKey"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5h11v8H9l-5 4z"/><path d="M15 9h5v8.5L17 15h-5.5v-2"/></svg></span><span class="side-tab-label" data-i18n="tab.diplomasi">Diplomasi</span></button>
+          <button class="side-tab" id="tab-arastirma" type="button" role="tab" data-tab="arastirma" aria-selected="false" tabindex="-1" title="Araştırma (Shift+6)" data-i18n-attr="title:tab.arastirmaKey"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18a2 2 0 0 0 1.8 3h10a2 2 0 0 0 1.8-3L14 9.5V3"/><path d="M7.5 15h9"/></svg></span><span class="side-tab-label" data-i18n="tab.arastirma">Araştırma</span></button>
+          <button class="side-tab" id="tab-kayitlar" type="button" role="tab" data-tab="kayitlar" aria-selected="false" tabindex="-1" title="Kayıtlar (Shift+7)" data-i18n-attr="title:tab.kayitlarKey"><span class="side-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span><span class="side-tab-label" data-i18n="tab.kayitlar">Kayıtlar</span></button>
         </nav>
         <section class="stage" aria-label="Ülke yönetim alanı" data-i18n-attr="aria-label:a11y.mainArea">
           <section role="tabpanel" class="panel map-panel" data-group="harita" id="map-panel" aria-labelledby="tab-harita">
@@ -249,7 +250,7 @@
                   tabindex="0"
                 >
                   <span class="marker-pulse"></span
-                  ><span class="marker-label">ABD</span>
+                  ><span class="marker-label" data-i18n="marker.abd">ABD</span>
                 </div>
                 <div
                   class="map-marker marker-brazil"
@@ -259,7 +260,7 @@
                   tabindex="0"
                 >
                   <span class="marker-pulse"></span
-                  ><span class="marker-label">BREZİLYA</span>
+                  ><span class="marker-label" data-i18n="marker.brezilya">BREZİLYA</span>
                 </div>
                 <div
                   class="map-marker marker-germany"
@@ -269,7 +270,7 @@
                   tabindex="0"
                 >
                   <span class="marker-pulse"></span
-                  ><span class="marker-label">ALMANYA</span>
+                  ><span class="marker-label" data-i18n="marker.almanya">ALMANYA</span>
                 </div>
                 <div
                   class="map-marker marker-turkey"
@@ -279,7 +280,7 @@
                   tabindex="0"
                 >
                   <span class="marker-pulse"></span
-                  ><span class="marker-label">TÜRKİYE</span>
+                  ><span class="marker-label" data-i18n="marker.turkiye">TÜRKİYE</span>
                 </div>
                 <div
                   class="map-marker marker-india"
@@ -289,7 +290,7 @@
                   tabindex="0"
                 >
                   <span class="marker-pulse"></span
-                  ><span class="marker-label">HİNDİSTAN</span>
+                  ><span class="marker-label" data-i18n="marker.hindistan">HİNDİSTAN</span>
                 </div>
                 <div
                   class="map-marker marker-japan"
@@ -299,7 +300,7 @@
                   tabindex="0"
                 >
                   <span class="marker-pulse"></span
-                  ><span class="marker-label">JAPONYA</span>
+                  ><span class="marker-label" data-i18n="marker.japonya">JAPONYA</span>
                 </div>
               </div>
               <div
@@ -605,7 +606,7 @@
           </section>
           <section role="tabpanel" class="panel projects-panel" data-group="ekonomi" aria-labelledby="tab-ekonomi">
             <div class="panel-heading compact-heading"><div><p class="eyebrow"><span data-i18n="dec.label">KARARLAR</span> <span class="heading-dot">·</span> <span data-i18n="dec.sub">YATIRIM</span></p><h2 data-i18n="dec.title">Ulusunu geliştir</h2></div><span class="decision-count">01—06</span></div>
-            <p class="panel-intro">Kaynaklarını uzun vadeli güce dönüştür.</p>
+            <p class="panel-intro" data-i18n="proj.intro">Kaynaklarını uzun vadeli güce dönüştür.</p>
             <div class="project-list">
               <button class="project-card" type="button" data-project="industry">
                 <span class="project-icon industry-icon">↗</span>
@@ -652,7 +653,8 @@
           </section>
           <section role="tabpanel" class="panel regions-panel" data-group="ekonomi" aria-labelledby="tab-ekonomi">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="reg.label">YEREL YÖNETİM</p><h2 data-i18n="reg.title">Bölgeler ve şehirler</h2></div><span class="leader-icon" aria-hidden="true">⌖</span></div>
-            <p class="panel-intro">Yatırımlarını yerleştirmek için bir bölge seç.</p>
+            <p class="panel-intro" data-i18n="reg.intro">Yatırımlarını yerleştirmek için bir bölge seç.</p>
+            <div class="region-map" id="region-map"></div>
             <div class="region-list" id="region-list"></div>
             <p class="region-selection" id="region-selection">Seçili bölge: <strong>Başkent</strong></p>
           </section>
@@ -868,7 +870,7 @@
           </section>
           <section role="tabpanel" class="panel research-panel" data-group="arastirma" aria-labelledby="tab-arastirma">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="sci.label">BİLİM VE TEKNOLOJİ</p><h2 data-i18n="sci.title">Araştırma ağacı</h2></div><span class="tech-badge" id="research-level">SEVİYE 0</span></div>
-            <p class="panel-intro">Bilimini harca, kalıcı gelişmelerin kilidini aç.</p>
+            <p class="panel-intro" data-i18n="sci.intro">Bilimini harca, kalıcı gelişmelerin kilidini aç.</p>
             <div class="research-list" id="research-list"></div>
           </section>
           <section role="tabpanel" class="panel chronicle-panel" data-group="kayitlar" aria-labelledby="tab-kayitlar">
@@ -944,12 +946,12 @@
           </section>
           <div class="shortcut-hint" role="note" aria-label="Klavye kısayolları" data-i18n-attr="aria-label:kb.aria">
             <span class="eyebrow" data-i18n="kb.label">KISAYOLLAR</span>
-            <span><kbd>Boşluk</kbd> <span data-i18n="kb.pause">duraklat</span></span>
+            <span><kbd data-i18n="kb.space">Boşluk</kbd> <span data-i18n="kb.pause">duraklat</span></span>
             <span><kbd>1</kbd><kbd>2</kbd> <span data-i18n="kb.speed">hız</span></span>
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.30.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.31.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

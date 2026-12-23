@@ -238,26 +238,42 @@ const fiscalPolicies = {
   balanced: {
     income: 1,
     stability: 0,
-    description:
-      "Gelir ve istikrar arasında dengeli yaklaşım; ek bonus veya ceza yok.",
+    get description() {
+      return tl(
+        "Gelir ve istikrar arasında dengeli yaklaşım; ek bonus veya ceza yok.",
+        "A balanced approach between income and stability; no extra bonus or penalty.",
+      );
+    },
   },
   growth: {
     income: 1.15,
     stability: -0.1,
-    description:
-      "Gelir %15 artar; büyümenin istikrar üzerindeki günlük baskısı hafiftir.",
+    get description() {
+      return tl(
+        "Gelir %15 artar; büyümenin istikrar üzerindeki günlük baskısı hafiftir.",
+        "Income +15%; growth puts light daily pressure on stability.",
+      );
+    },
   },
   austerity: {
     income: 0.95,
     stability: 0.15,
-    description:
-      "Gelir yalnızca %5 azalır; tasarruf istikrarı kademeli olarak güçlendirir.",
+    get description() {
+      return tl(
+        "Gelir yalnızca %5 azalır; tasarruf istikrarı kademeli olarak güçlendirir.",
+        "Income falls only 5%; saving slowly strengthens stability.",
+      );
+    },
   },
   welfare: {
     income: 0.9,
     stability: 0.3,
-    description:
-      "Gelir %10 azalır; sosyal refah istikrarı daha güçlü biçimde artırır.",
+    get description() {
+      return tl(
+        "Gelir %10 azalır; sosyal refah istikrarı daha güçlü biçimde artırır.",
+        "Income −10%; social welfare raises stability more strongly.",
+      );
+    },
   },
 };
 

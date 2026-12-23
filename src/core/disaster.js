@@ -34,7 +34,11 @@
     {
       id: "deprem",
       icon: "🌍",
-      title: "Büyük Deprem",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Major Earthquake"
+          : "Büyük Deprem";
+      },
       base: { deaths: 900, damage: 420 },
       ministries: ["order", "health", "transport"],
       reconstruction: 22,
@@ -42,7 +46,9 @@
     {
       id: "tsunami",
       icon: "🌊",
-      title: "Tsunami",
+      get title() {
+        return data.i18n?.getLang?.() === "en" ? "Tsunami" : "Tsunami";
+      },
       base: { deaths: 700, damage: 380 },
       ministries: ["transport", "order", "health"],
       reconstruction: 18,
@@ -50,7 +56,11 @@
     {
       id: "sel",
       icon: "🌧",
-      title: "Şiddetli Sel",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Severe Flood"
+          : "Şiddetli Sel";
+      },
       base: { deaths: 380, damage: 260 },
       ministries: ["transport", "agriculture", "order"],
       reconstruction: 14,
@@ -58,7 +68,11 @@
     {
       id: "kuraklik",
       icon: "☀️",
-      title: "Uzun Süreli Kuraklık",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Long Drought"
+          : "Uzun Süreli Kuraklık";
+      },
       base: { deaths: 210, damage: 300 },
       ministries: ["agriculture", "treasury", "energy"],
       reconstruction: 30,
@@ -66,7 +80,11 @@
     {
       id: "orman",
       icon: "🔥",
-      title: "Orman Yangını",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Forest Fire"
+          : "Orman Yangını";
+      },
       base: { deaths: 160, damage: 220 },
       ministries: ["order", "transport", "agriculture"],
       reconstruction: 12,
@@ -74,7 +92,11 @@
     {
       id: "firtina",
       icon: "🌀",
-      title: "Kasırga / Şiddetli Fırtına",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Hurricane / Severe Storm"
+          : "Kasırga / Şiddetli Fırtına";
+      },
       base: { deaths: 460, damage: 330 },
       ministries: ["transport", "energy", "order"],
       reconstruction: 16,
@@ -82,7 +104,11 @@
     {
       id: "volkan",
       icon: "🌋",
-      title: "Volkanik Patlama",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Volcanic Eruption"
+          : "Volkanik Patlama";
+      },
       base: { deaths: 540, damage: 350 },
       ministries: ["order", "health", "transport"],
       reconstruction: 25,
@@ -90,7 +116,9 @@
     {
       id: "salgin",
       icon: "🦠",
-      title: "Salgın Hastalık",
+      get title() {
+        return data.i18n?.getLang?.() === "en" ? "Epidemic" : "Salgın Hastalık";
+      },
       base: { deaths: 620, damage: 240 },
       ministries: ["health", "education", "treasury"],
       reconstruction: 20,
@@ -98,7 +126,11 @@
     {
       id: "cig",
       icon: "❄️",
-      title: "Çığ / Buzul Çökmesi",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Avalanche / Glacier Collapse"
+          : "Çığ / Buzul Çökmesi";
+      },
       base: { deaths: 240, damage: 170 },
       ministries: ["transport", "order", "health"],
       reconstruction: 10,
@@ -106,7 +138,11 @@
     {
       id: "asteroit",
       icon: "☄️",
-      title: "Meteor Çarpması",
+      get title() {
+        return data.i18n?.getLang?.() === "en"
+          ? "Meteor Strike"
+          : "Meteor Çarpması";
+      },
       base: { deaths: 800, damage: 520 },
       ministries: ["order", "health", "energy", "transport"],
       reconstruction: 35,
@@ -196,7 +232,7 @@
     const c = iso ? data.world?.COUNTRIES?.find?.((x) => x.id === iso) : null;
     if (c)
       return lang === "en"
-        ? (c.name ?? countryId)
+        ? (c.shortName ?? c.name ?? countryId)
         : (c.nameTR ?? c.name ?? countryId);
     return countryId;
   }

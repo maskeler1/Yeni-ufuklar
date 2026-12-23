@@ -36,6 +36,42 @@
     },
   ];
   data.regions = regions;
+  // 0.31.0 — bölgelerin ülkeye göre gerçek adı (bölge haritasında ve
+  // kartlarda). Anahtarlar oyunun üç bölgesidir: başkent (yönetim, bilim),
+  // kuzey (sanayi, enerji), güney (tarım, liman).
+  const P = (tr, en) => ({ tr, en });
+  data.regionPlaces = {
+    turkiye: {
+      capital: P("İç Anadolu (Ankara)", "Central Anatolia (Ankara)"),
+      north: P("Marmara ve Karadeniz", "Marmara and Black Sea"),
+      south: P("Ege ve Akdeniz", "Aegean and Mediterranean"),
+    },
+    abd: {
+      capital: P("Doğu Kıyısı (Washington)", "East Coast (Washington)"),
+      north: P("Ortabatı sanayi kuşağı", "Midwest industrial belt"),
+      south: P("Güney ve Teksas", "South and Texas"),
+    },
+    brezilya: {
+      capital: P("Merkez-Batı (Brasília)", "Centre-West (Brasília)"),
+      north: P("Güneydoğu (São Paulo)", "Southeast (São Paulo)"),
+      south: P("Güney ve kıyı limanları", "South and coastal ports"),
+    },
+    almanya: {
+      capital: P("Berlin-Brandenburg", "Berlin-Brandenburg"),
+      north: P("Ruhr ve Ren havzası", "Ruhr and Rhine valley"),
+      south: P("Bavyera ve kuzey limanları", "Bavaria and northern ports"),
+    },
+    hindistan: {
+      capital: P("Delhi ve kuzey ovası", "Delhi and the northern plain"),
+      north: P("Maharashtra ve Gujarat", "Maharashtra and Gujarat"),
+      south: P("Güney kıyıları ve Pencap", "Southern coast and Punjab"),
+    },
+    japonya: {
+      capital: P("Kanto (Tokyo)", "Kanto (Tokyo)"),
+      north: P("Kansai ve Chubu", "Kansai and Chubu"),
+      south: P("Kyushu ve Hokkaido", "Kyushu and Hokkaido"),
+    },
+  };
   // 0.28.0 — bölgeler: uzmanlık yatırımı bölgesinde %15 ucuz; üç bölgede
   // de en az 10 yatırım varsa "dengeli kalkınma" geliri %5 artırır.
   // Eskiden bütün yatırımlar seçili bölgeye gidiyor, seçimin farkı yoktu.
