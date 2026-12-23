@@ -84,8 +84,12 @@ const fixture = JSON.parse(
     JSON.stringify(migrated),
   );
   add(
-    "Göç eden kayıt v1 biçiminde ve doğrulanabilir",
-    migrated.version === 1 && migrated.countryId === fixture.state.countryId,
+    // 0.26.0: kayıt açılışta kendiliğinden yüklenir ve hemen v3 (imzalı)
+    // biçiminde yeniden yazılabilir; ikisi de geçerli göçtür.
+    "Göç eden kayıt geçerli biçimde (v1 ya da imzalı v3)",
+    (migrated.version === 1 ||
+      (migrated.version === 3 && migrated.checksum === "string")) &&
+      migrated.countryId === fixture.state.countryId,
     `v=${migrated.version} country=${migrated.countryId}`,
   );
 
