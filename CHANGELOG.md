@@ -6,6 +6,9 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.32.1 — Üst çubuk:** sol üstteki sarı "N" rozeti kaldırıldı; ülke kutusu
+  sola kaydı. Sayfa başlığı ekran okuyucular için yerinde kalır.
+
 - **0.32.0 — Kayıt yuvaları:**
   - Üç kayıt yuvası (A, B, C): menüde ve açılış ekranında "Kayıt
     yuvaları". Süren oyun bir yuvaya kaydedilir, yuvadaki oyun ülke, gün,

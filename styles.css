@@ -3905,3 +3905,17 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
     justify-content: flex-start;
   }
 }
+
+/* 0.32.1 — üst çubuktaki "N" rozeti kaldırıldı; başlık yalnız ekran okuyucular
+   için kalır ve çubukta yer kaplamaz. */
+.topbar h1.brand.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
