@@ -128,22 +128,25 @@ const { openGame, report } = require("./harness");
   // ---- 2/16 Rakipler arası etkileşim ----
   const rivalEvents = await page.evaluate(() => {
     state.nextEventDay = 999; // rastgele olayları sustur
-    state.day = 5;
+    state.day = 7;
     const stabilityBefore = state.rivals.map((r) => r.stability);
-    advanceDay(); // gün 6 → etkileşim tetiklenir
+    advanceDay(); // gün 8 → etkileşim tetiklenir (0.26.0: 8 günde bir)
     const log = document.querySelector("#event-list").textContent;
     return {
       day: state.day,
       stabilityBefore,
       stabilityAfter: state.rivals.map((r) => r.stability),
-      hasInteraction: /ticareti|gerginliği|bilim paylaştı/.test(log),
+      hasInteraction:
+        /ticaret|anlaşma|anlaşmazlığı|büyükelçisini|bilim|araştırma/.test(log),
       interactionText:
-        (log.match(/ticareti|gerginliği|bilim paylaştı/) || [])[0] || "",
+        (log.match(
+          /ticaret|anlaşma|anlaşmazlığı|büyükelçisini|bilim|araştırma/,
+        ) || [])[0] || "",
     };
   });
   add(
-    "6. günde rakipler arası dünya haberi çıkıyor",
-    rivalEvents.day === 6 && rivalEvents.hasInteraction,
+    "8. günde rakipler arası dünya haberi çıkıyor",
+    rivalEvents.day === 8 && rivalEvents.hasInteraction,
     JSON.stringify(rivalEvents),
   );
 

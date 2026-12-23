@@ -11,6 +11,7 @@ const root = path.join(__dirname, "../..");
 const dataFiles = [
   "src/data/countries.js",
   "src/data/world.js",
+  "src/data/leader-names.js",
   "src/data/projects.js",
   "src/data/research.js",
   "src/data/regions.js",
@@ -624,8 +625,14 @@ test("uygulama açılışında kayıt varsa başlangıç penceresi yüklemeyi en
 
   assert.match(startup, /const savedGameAvailable = hasSavedGame\(\)/);
   assert.match(startup, /elements\.loadButton\.disabled = !savedGameAvailable/);
-  assert.match(startup, /setDialog\(!savedGameAvailable\)/);
-  assert.doesNotMatch(startup, /setDialog\(true\)/);
+  // 0.26.0: kayıt varsa açılışta kendiliğinden yüklenir; yükleme
+  // olmazsa ülke seçimi açılır (boş harita kalmaz).
+  assert.match(
+    startup,
+    /if \(savedGameAvailable\) void resumeSavedGameOnStart\(\)/,
+  );
+  assert.match(startup, /else setDialog\(true\)/);
+  assert.match(game, /function resumeSavedGameOnStart\(\)[\s\S]*?loadGame\(\)/);
 });
 
 test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {

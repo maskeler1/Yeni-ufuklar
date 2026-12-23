@@ -300,6 +300,17 @@
   }
 
   // ---- Savaş ilanı -------------------------------------------------------
+  // 0.26.0: savaş kartında oyuncu "Oyuncu", rakip İngilizce adıyla
+  // ("United States") yazıyordu. Ad oyunun kendi ülke verisinden alınır.
+  function sideName(state, countryId, iso) {
+    if (countryId && countryId === state?.countryId && state?.countryName)
+      return state.countryName;
+    const own = (data.countries ?? []).find((c) => c.id === countryId);
+    if (own) return own.shortName || own.name;
+    const world = data.world?.COUNTRIES?.find((c) => c.id === iso);
+    return world?.shortNameTR || world?.nameTR || world?.shortName || countryId;
+  }
+
   function activeWars(state) {
     if (!state || !Array.isArray(state.wars)) return [];
     return state.wars.filter((w) => w.phase === "active");
@@ -381,15 +392,12 @@
       attacker: {
         iso: attackerIso,
         countryId: state.countryId,
-        name: state.countryName || "Oyuncu",
+        name: sideName(state, state.countryId, attackerIso),
       },
       defender: {
         iso: defenderIso,
         countryId,
-        name:
-          rival?.shortName ||
-          data.world?.COUNTRIES?.find((c) => c.id === defenderIso)?.shortName ||
-          countryId,
+        name: sideName(state, countryId, defenderIso),
       },
       sides: {
         [attackerIso]: commit(atkForces),
@@ -696,10 +704,19 @@
     const playerSide = war.sides[playerIso];
     const isPlayerAttacker = playerIso === aIso;
 
+    const winnerIso = war.front >= 50 ? aIso : dIso;
+    const playerWinning = winnerIso === playerIso;
+    const foeSide = war.sides[isPlayerAttacker ? dIso : aIso];
     return {
       ok: true,
       warId,
       isPlayerAttacker,
+      // 0.26.0: kaybeden taraf tazminat öder. Eskiden oyuncu ezilse bile
+      // tazminat alanı "isteyeceğin" gibi duruyordu ve bedeli oyuncu ödüyordu.
+      playerWinning,
+      reparationsDue: playerWinning
+        ? 0
+        : Math.max(0, r0((foeSide?.spent || 0) * 0.8 + 200)),
       front: war.front,
       duration: (war.lastDay ?? war.startDay) - war.startDay,
       powHeld: war.pow[playerIso] || 0, // oyuncunun tuttuğu esir
@@ -752,6 +769,8 @@
         180,
       ),
     };
+    const opts = peaceOptions(state, warId);
+    if (opts.ok && !opts.playerWinning) terms.reparations = opts.reparationsDue;
     const result = settlePeace(state, war, terms, rng, day0(state));
     data.markets?.shock?.(state, "peace", {});
     return result;
@@ -918,6 +937,7 @@
     sidePower,
     intel,
     activeWars,
+    sideName,
     warWith,
     declareWar,
     syncMapWar,

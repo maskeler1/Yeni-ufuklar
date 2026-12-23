@@ -76,6 +76,19 @@ function chooseCountry(id) {
   });
 }
 
+// 0.26.0: savaş tarafının adı oyunun kendi ülke verisinden (eski kayıtlarda
+// "Oyuncu" / "United States" yazıyordu).
+function warSideLabel(side) {
+  if (!side) return "";
+  return (
+    globalThis.YeniUfuklarData.war?.sideName?.(
+      state,
+      side.countryId,
+      side.iso,
+    ) || side.name
+  );
+}
+
 function setDialog(open) {
   if (open) {
     if (state) elements.dialogClose.hidden = false;
@@ -165,8 +178,16 @@ function renderResearch() {
   const renderCard = (topic) => {
     const complete = state.researched.includes(topic.id);
     const hasPartner = researchApi.branchPartner(topic.id) !== null;
+    // 0.26.0: ön koşulu kapanmış bir dalda kalan konu da kalıcı kilitlidir
+    // (eskiden "Ön koşul: …" yazıp sonsuza dek bekliyordu).
+    const prereqDead =
+      !complete &&
+      Boolean(topic.prerequisite) &&
+      !state.researched.includes(topic.prerequisite) &&
+      researchApi.branchLocked(topic.prerequisite, state.researched);
     const branchLocked =
-      !complete && researchApi.branchLocked(topic.id, state.researched);
+      !complete &&
+      (researchApi.branchLocked(topic.id, state.researched) || prereqDead);
     const unlocked =
       !topic.prerequisite || state.researched.includes(topic.prerequisite);
     const missingScience = Math.max(0, topic.cost - state.science);
@@ -195,6 +216,9 @@ function renderResearch() {
     if (complete) {
       reasonKey = "sci.complete";
       reasonText = i18n.t("sci.complete");
+    } else if (branchLocked && prereqDead) {
+      reasonKey = "sci.branchLocked";
+      reasonText = fill("sci.prereqLocked", prereqName);
     } else if (branchLocked) {
       reasonKey = "sci.branchLocked";
       reasonText = i18n.t("sci.branchLocked");
@@ -427,7 +451,8 @@ function renderDiplomacy() {
       // güvenilirlik, tarih ve askerî derinlik (C3).
       const intelLine = intel
         ? (() => {
-            const pct = (v) => `${Math.round((Number(v) || 0) * 100)}%`;
+            const pct = (v) =>
+              formatPercent(Math.round((Number(v) || 0) * 100));
             const relKey =
               {
                 high: "spy.relHigh",
@@ -509,7 +534,10 @@ function addEvent(symbol, title, detail, type = "olay") {
 }
 
 function renderEvents() {
-  elements.eventCount.textContent = String(Math.max(events.length, 1)).padStart(
+  // 0.26.0: sayaç gösterilen haber sayısını yazar (eskiden "12" deyip 3
+  // haber gösteriyordu); tümü Kayıtlar'daki kronikte.
+  const shown = events.slice(0, 5);
+  elements.eventCount.textContent = String(Math.max(shown.length, 1)).padStart(
     2,
     "0",
   );
@@ -519,14 +547,13 @@ function renderEvents() {
     )}</span></div>`;
     return;
   }
-  elements.eventList.innerHTML = events
-    .slice(0, 3)
+  elements.eventList.innerHTML = shown
     .map(
       (event) => `
     <div class="event-item">
       <span class="event-type" aria-hidden="true">${escapeHtml(event.symbol)}</span>
       <span><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.detail)}</small></span>
-      <time>GÜN ${String(event.day).padStart(2, "0")}</time>
+      <time>${escapeHtml(i18nApiT("top.day"))} ${String(event.day).padStart(2, "0")}</time>
     </div>
   `,
     )
@@ -810,7 +837,7 @@ function renderFactions() {
         bar.setAttribute("role", "img");
         bar.setAttribute(
           "aria-label",
-          `${i18n.t(`fac.${faction.id}`)} ${value}%`,
+          `${i18n.t(`fac.${faction.id}`)} ${formatPercent(value)}`,
         );
         const fill = document.createElement("i");
         fill.style.width = `${value}%`;
@@ -821,7 +848,7 @@ function renderFactions() {
         bar.append(fill);
         const num = document.createElement("strong");
         num.className = "faction-value";
-        num.textContent = `${value}%`;
+        num.textContent = formatPercent(value);
         // Durum etiketi: bonusun açık olduğunu ya da kriz riskini söyler.
         const status = document.createElement("small");
         status.className = "faction-status";
@@ -924,7 +951,9 @@ function syncTaxPanel() {
     const input = row.querySelector('[data-role="rate"]');
     if (valueEl) {
       valueEl.textContent =
-        next === current ? `${current}%` : `${current}% → ${next}%`;
+        next === current
+          ? formatPercent(current)
+          : `${formatPercent(current)} → ${formatPercent(next)}`;
       valueEl.classList.toggle("tax-value--changed", next !== current);
     }
     if (input && Number(input.value) !== next) input.value = String(next);
@@ -977,7 +1006,7 @@ function syncTaxPanel() {
           const names = (entry.changes ?? [])
             .map(
               (change) =>
-                `${i18n.t(`taxrate.${change.id}`)} ${change.from}%→${change.to}%`,
+                `${i18n.t(`taxrate.${change.id}`)} ${formatPercent(change.from)}→${formatPercent(change.to)}`,
             )
             .join(", ");
           item.textContent = `${i18n.t("taxrate.historyDay")} ${entry.day}: ${names} (${entry.dailyDelta >= 0 ? "+" : ""}${entry.dailyDelta})`;
@@ -2113,7 +2142,7 @@ function render() {
     : country.population;
   if (elements.population.textContent !== popText)
     elements.population.textContent = popText;
-  elements.stability.textContent = `${state.stability}%`;
+  elements.stability.textContent = formatPercent(state.stability);
   elements.stabilityMeter.style.width = `${state.stability}%`;
   elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} araştırma merkezi`;
   elements.taxPolicy.value = fiscalPolicies[state.taxPolicy]
@@ -2148,7 +2177,9 @@ function render() {
   const oil = globalThis.YeniUfuklarData.worldEcon?.oilPrice(state);
   const oilEl = document.getElementById("oil-price");
   if (oilEl)
-    oilEl.textContent = Number.isFinite(oil) ? `$${oil.toFixed(1)}` : "—";
+    oilEl.textContent = Number.isFinite(oil)
+      ? `$${oil.toLocaleString(globalThis.YeniUfuklarData.i18n?.getLang?.() === "en" ? "en-US" : "tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+      : "—";
   renderRegions();
   renderResearch();
   renderDiplomacy();
@@ -2305,16 +2336,18 @@ function renderWar() {
         </div>`;
       };
 
+      const aName = warSideLabel(w.attacker);
+      const dName = warSideLabel(w.defender);
       const myLabel = isAttacker
         ? t("war.you")
         : w.attacker.countryId === state.countryId
           ? t("war.you")
-          : w.attacker.name;
-      const foeLabel = isAttacker ? w.defender.name : t("war.enemy");
+          : aName;
+      const foeLabel = isAttacker ? dName : t("war.enemy");
 
       return `<article class="war-card" data-war-id="${escapeHtml(w.id)}">
         <header class="war-card-head">
-          <strong>${escapeHtml(w.attacker.name)} <span aria-hidden="true">vs</span> ${escapeHtml(w.defender.name)}</strong>
+          <strong>${escapeHtml(aName)} <span aria-hidden="true">vs</span> ${escapeHtml(dName)}</strong>
           <small>${days} ${escapeHtml(t("war.day"))} · ${escapeHtml(t("war.weariness"))}: ${Math.max(0, 120 - days)}</small>
         </header>
         <div class="war-front" role="img" aria-label="${escapeHtml(t("war.front"))} ${frontPct}">
@@ -2322,12 +2355,12 @@ function renderWar() {
           <span class="war-front-num">${frontPct}</span>
         </div>
         <div class="war-sides">
-          ${sideRow(aSide, w.attacker.name + (isAttacker ? ` (${t("war.you")})` : ""), aIso)}
-          ${sideRow(dSide, w.defender.name + (!isAttacker ? ` (${t("war.you")})` : ""), dIso)}
+          ${sideRow(aSide, aName + (isAttacker ? ` (${t("war.you")})` : ""), aIso)}
+          ${sideRow(dSide, dName + (!isAttacker ? ` (${t("war.you")})` : ""), dIso)}
         </div>
         <dl class="war-meta">
           <div><dt>${escapeHtml(t("war.pow"))}</dt><dd>${fmt(powHeld)} / ${fmt(powAgainst)}</dd></div>
-          <div><dt>${escapeHtml(t("war.costDay"))}</dt><dd>${dayCost.toFixed(1)}</dd></div>
+          <div><dt>${escapeHtml(t("war.costDay"))}</dt><dd>${escapeHtml(formatMoney(dayCost))}</dd></div>
           <div><dt>${escapeHtml(t("war.casualties"))}</dt><dd>${fmt(totalLoss)}</dd></div>
         </dl>
         <div class="war-actions">
@@ -2534,8 +2567,10 @@ function renderDisaster() {
     }
     ${
       active
-        ? `<p class="faith-note">${escapeHtml(t("disaster.reconstruction"))}: <strong>${active.left}/${active.reconstructionDays} ${escapeHtml(
-            t("disaster.days"),
+        ? `<p class="faith-note">${escapeHtml(t("disaster.reconstruction"))}: <strong>${escapeHtml(
+            t("disaster.daysLeft")
+              .replace("{l}", String(active.left))
+              .replace("{t}", String(active.reconstructionDays)),
           )}</strong></p>`
         : `<p class="faith-note">${escapeHtml(t("disaster.reconstructionDone"))}</p>`
     }
@@ -3066,7 +3101,7 @@ function renderSociety() {
         b: dec(p.boost, 2),
         l: p.left,
       }),
-    )}</small><small>${escapeHtml(p.ref)}</small></p><div class="bank-row"><button type="button" class="small-action" data-soc="approve">${escapeHtml(
+    )}</small><small>${escapeHtml(t("soc.refExample").replace("{r}", p.ref))}</small></p><div class="bank-row"><button type="button" class="small-action" data-soc="approve">${escapeHtml(
       t("soc.approve"),
     )}</button><button type="button" class="small-action" data-soc="reject">${escapeHtml(
       t("soc.reject"),

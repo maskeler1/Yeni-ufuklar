@@ -76,7 +76,7 @@ const { openGame, report } = require("./harness");
   }));
   add(
     "Petrol göstergesi arayüzde görünüyor",
-    oilUi.visible && /^\$\d+\.\d$/.test(oilUi.text || ""),
+    oilUi.visible && /^\$\d+[.,]\d$/.test(oilUi.text || ""),
     String(oilUi.text),
   );
 

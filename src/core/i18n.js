@@ -8,6 +8,22 @@
 
   const DICT = {
     tr: {
+      "rivalrel.trade1.title": "{a}–{b} ticareti",
+      "rivalrel.trade1.detail":
+        "İki ülke {m} tutarında ticaret anlaşması imzaladı.",
+      "rivalrel.trade2.title": "{a} ile {b} arasında liman anlaşması",
+      "rivalrel.trade2.detail":
+        "Yeni gemi seferleri iki ülke arasında {m} tutarında ticaret getirdi.",
+      "rivalrel.tension1.title": "{a}–{b} sınır anlaşmazlığı",
+      "rivalrel.tension1.detail":
+        "Sınırdaki tartışma iki ülkenin istikrarını zayıflattı.",
+      "rivalrel.tension2.title": "{a}, {b} büyükelçisini çağırdı",
+      "rivalrel.tension2.detail":
+        "Gümrük kavgası iki ülkede de huzursuzluk yarattı.",
+      "rivalrel.science1.title": "{a}, {b} ile bilim paylaştı",
+      "rivalrel.science1.detail": "{b} laboratuvarları 20 bilim kazandı.",
+      "rivalrel.science2.title": "{a}–{b} ortak araştırma programı",
+      "rivalrel.science2.detail": "Ortak programdan {b} 20 bilim kazandı.",
       "a11y.skip": "Ana içeriğe geç",
       "a11y.home": "NOVA ÜLKE YÖNETİM SİMÜLATÖRÜ ana sayfa",
       "brand.name": "NOVA",
@@ -367,9 +383,10 @@
         "Yakın zamanda yerel afet olmadı; afet yardımı istenemez.",
       "soc.nobody": "Hiçbir ülke yardım etmedi; ilişkiler zayıf.",
       "soc.noMoney": "Hazine yetmiyor: {m} gerekiyor.",
+      "soc.refExample": "Gerçek dünyadan örnek · {r}",
       "soc.noFood": "Gıda stoğu yetmiyor: {n} gerekiyor.",
       "soc.note":
-        "Ortanca yaş BM 2024, doğurganlık TÜİK, CDC, Destatis ve Japonya 2024 verilerinden. Refah iyiyse doğurganlık ve yaşam süresi artar; yardım ilişkiyi güçlendirir, reddetmek zayıflatır.",
+        "Ortanca yaş BM 2024; doğurganlık TÜİK (Türkiye), CDC (ABD), Destatis (Almanya), Japonya Sağlık Bakanlığı ve BM 2024 (Brezilya, Hindistan) verilerinden. Refah iyiyse doğurganlık ve yaşam süresi artar; yardım ilişkiyi güçlendirir, reddetmek zayıflatır.",
       "soc.ev.proposalTitle": "Teşvik önerisi onayında: {n}",
       "soc.ev.proposalDetail":
         "Doğurganlık düşük. Peşin {c}, günlük {d}. Devlet grubunda Toplum panelinden karar ver.",
@@ -649,6 +666,9 @@
       "war.powAgainst": "Rakibin tuttuğu esir",
       "war.duration": "Süre",
       "war.maxRep": "Ödenebilecek azami tazminat",
+      "war.repYouGet": "Cephe senin lehine: {m} tazminat alırsın",
+      "war.repYouPay":
+        "Cephe rakibin lehine: barışta {m} tazminatı sen ödersin",
       "world.oil": "PETROL",
       "world.oilUnit": "$/varil",
       "world.growth": "Büyüme",
@@ -697,6 +717,7 @@
       "world.relHome": "Senin ülken",
       "world.relRival": "Diplomasi kurabileceğin ülke",
       "world.relNeutral": "Tarafsız",
+      "world.leaderYou": "Sen (oyuncu)",
       "world.relNone": "Henüz ilişki yok",
       "world.flagTrade": "Ticaret",
       "world.flagPact": "Pakt",
@@ -809,6 +830,7 @@
       "sci.branchLabel": "DAL SEÇİMİ · GERİ DÖNÜŞ YOK",
       "sci.branchChosen": "Bu dal seçildi",
       "sci.branchLocked": "Dal kilitli",
+      "sci.prereqLocked": "Dal kilitli: {n} seçilmedi",
       "sci.errBranch": "Bu dal kilitli: {n} seçilmişti — seçim geri dönüşsüz.",
       "proj.industry.name": "Sanayi bölgesi",
       "proj.industry.sub": "Günlük gelirini artır",
@@ -824,7 +846,7 @@
       "proj.port.sub": "Hazine ve istikrar kazandırır",
       "proj.note": "Yatırımlar her gün kaynak üretir.",
       "pwa.updateReady": "Yeni sürüm hazır — sayfayı yenilemek için F5.",
-      "evt.decided": "Kararın ulusal gündeme yansıdı.",
+      "evt.decided": "karar uygulandı",
       "ach.prefix": "Başarım: {title}",
       "ach.newUnlocked": "Yeni başarım açıldı: {icon} {title}",
       "res.sciUnit": "bilim",
@@ -1253,6 +1275,8 @@
       "disaster.days": "gün",
       "disaster.ministries": "Müdahale eden bakanlıklar",
       "disaster.response": "Müdahale kalitesi",
+      "disaster.daysLeft": "{l} gün kaldı (toplam {t} gün)",
+      "disaster.appointedN": "{n} görevli bakan",
       "disaster.severity": "Şiddet",
       "disaster.note":
         "Bakanlıklar birlikte çalışır; yardım göndererek süreci hızlandırabilirsin.",
@@ -1491,6 +1515,23 @@
       "decisions.budget.skip": "Ek ödenek verme",
     },
     en: {
+      "rivalrel.trade1.title": "{a}–{b} trade",
+      "rivalrel.trade1.detail":
+        "The two countries signed a trade deal worth {m}.",
+      "rivalrel.trade2.title": "Port deal between {a} and {b}",
+      "rivalrel.trade2.detail":
+        "New shipping routes brought {m} in trade between them.",
+      "rivalrel.tension1.title": "{a}–{b} border dispute",
+      "rivalrel.tension1.detail":
+        "A row on the border weakened stability in both countries.",
+      "rivalrel.tension2.title": "{a} recalls {b}'s ambassador",
+      "rivalrel.tension2.detail":
+        "A customs quarrel stirred unrest in both countries.",
+      "rivalrel.science1.title": "{a} shares science with {b}",
+      "rivalrel.science1.detail": "{b}'s laboratories gained 20 science.",
+      "rivalrel.science2.title": "{a}–{b} joint research programme",
+      "rivalrel.science2.detail":
+        "{b} gained 20 science from the joint programme.",
       "a11y.skip": "Skip to content",
       "a11y.home": "NOVA NATION MANAGEMENT SIMULATOR home",
       "brand.name": "NOVA",
@@ -1849,10 +1890,11 @@
       "soc.noNeed.afet":
         "No recent domestic disaster; you cannot ask for disaster aid.",
       "soc.nobody": "No country helped; relations are weak.",
+      "soc.refExample": "Real-world example · {r}",
       "soc.noMoney": "Not enough treasury: {m} needed.",
       "soc.noFood": "Not enough food: {n} needed.",
       "soc.note":
-        "Median age from UN 2024; fertility from TÜİK, CDC, Destatis and Japan 2024. Good welfare raises fertility and life expectancy; helping builds relations, declining hurts them.",
+        "Median age from UN 2024; fertility from TÜİK (Türkiye), CDC (USA), Destatis (Germany), Japan's health ministry and UN 2024 (Brazil, India). Good welfare raises fertility and life expectancy; helping builds relations, declining hurts them.",
       "soc.ev.proposalTitle": "Incentive awaits your approval: {n}",
       "soc.ev.proposalDetail":
         "Fertility is low. Upfront {c}, daily {d}. Decide in the Society panel of the State group.",
@@ -2136,6 +2178,9 @@
       "war.powAgainst": "POWs held against you",
       "war.duration": "Duration",
       "war.maxRep": "Maximum payable reparations",
+      "war.repYouGet": "The front favours you: you receive {m} in reparations",
+      "war.repYouPay":
+        "The front favours your enemy: you pay {m} in reparations",
       "world.oil": "OIL",
       "world.oilUnit": "$/bbl",
       "world.growth": "Growth",
@@ -2184,6 +2229,7 @@
       "world.relHome": "Your country",
       "world.relRival": "Country you can deal with",
       "world.relNeutral": "Neutral",
+      "world.leaderYou": "You (player)",
       "world.relNone": "No relations yet",
       "world.flagTrade": "Trade",
       "world.flagPact": "Pact",
@@ -2295,6 +2341,7 @@
       "sci.branchLabel": "BRANCH CHOICE · NO RETURN",
       "sci.branchChosen": "This path chosen",
       "sci.branchLocked": "Path locked",
+      "sci.prereqLocked": "Branch locked: {n} not chosen",
       "sci.errBranch":
         "This path is locked: {n} was chosen — the choice is irreversible.",
       "proj.industry.name": "Industrial zone",
@@ -2311,7 +2358,7 @@
       "proj.port.sub": "Adds treasury and stability",
       "proj.note": "Investments produce resources every day.",
       "pwa.updateReady": "New version ready — press F5 to reload.",
-      "evt.decided": "Your decision reached the national agenda.",
+      "evt.decided": "decision applied",
       "ach.prefix": "Achievement: {title}",
       "ach.newUnlocked": "New achievement unlocked: {icon} {title}",
       "res.sciUnit": "science",
@@ -2738,6 +2785,8 @@
       "disaster.days": "days",
       "disaster.ministries": "Responding ministries",
       "disaster.response": "Response quality",
+      "disaster.daysLeft": "{l} days left (of {t})",
+      "disaster.appointedN": "{n} ministers on duty",
       "disaster.severity": "Intensity",
       "disaster.note":
         "Ministries work together; sending aid speeds things up.",

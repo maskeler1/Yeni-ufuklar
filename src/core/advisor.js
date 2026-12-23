@@ -113,9 +113,81 @@
         },
       },
     },
+    // 0.26.0 — geç oyun önerileri: eskiden "Teknolojik atılım kapıda" ve
+    // "Sanayi yatırımı için hazır" bütün oyun boyunca dönüp duruyordu.
+    {
+      id: "iliski-gergin",
+      match: (state) =>
+        Array.isArray(state.diplomacy) &&
+        state.diplomacy.some((d) => d && Number(d.relation) < 35),
+      tip: {
+        icon: "🏛",
+        title: {
+          tr: "Bir ülkeyle ilişkiler gergin",
+          en: "Relations are tense with a country",
+        },
+        detail: {
+          tr: "Diplomasi sekmesinde ilişkisi 35'in altındaki ülkeye büyükelçi ya da normalizasyon gönder; düşmanca ülke sabotaj ve sınır saldırısına başvurabilir.",
+          en: "Send an ambassador or normalisation from Diplomacy to the country below 35; a hostile country may sabotage or raid your border.",
+        },
+      },
+    },
+    {
+      id: "hizip-dusuk",
+      match: (state) =>
+        state.factions &&
+        typeof state.factions === "object" &&
+        Object.values(state.factions).some((v) => Number(v) < 35),
+      tip: {
+        icon: "⚖",
+        title: { tr: "Bir hizip huzursuz", en: "A faction is restless" },
+        detail: {
+          tr: "Devlet sekmesindeki Hizipler kartında en düşük hizbin istediği yatırımı yap; 30'un altında grev başlar.",
+          en: "Make the investment the lowest faction wants (Factions card in State); below 30 strikes begin.",
+        },
+      },
+    },
+    {
+      id: "bakan-bos",
+      match: (state) =>
+        Number(state.day) > 3 &&
+        state.cabinet &&
+        typeof state.cabinet.appointed === "object" &&
+        Object.values(state.cabinet.appointed).filter(Boolean).length < 12,
+      tip: {
+        icon: "🏛",
+        title: { tr: "Boş bakanlık var", en: "A ministry is empty" },
+        detail: {
+          tr: "Devlet sekmesindeki Bakanlıklar'dan boş bakanlığa aday ata; afetlerde ve krizlerde müdahale kalitesi bakanlara bağlı.",
+          en: "Appoint a candidate to the empty ministry in State; disaster and crisis response depends on ministers.",
+        },
+      },
+    },
+    {
+      id: "mega-bos",
+      match: (state) =>
+        Number(state.day) > 60 &&
+        state.ambitions &&
+        Array.isArray(state.ambitions.megas) &&
+        state.ambitions.megas.length === 0 &&
+        Array.isArray(state.ambitions.megaDone) &&
+        state.ambitions.megaDone.length < 9,
+      tip: {
+        icon: "🏗",
+        title: { tr: "Mega proje yok", en: "No mega project running" },
+        detail: {
+          tr: "Devlet sekmesindeki Ulusal hedefler kartından bir mega proje başlat; bitince gelir, gıda ya da bilim kalıcı artar.",
+          en: "Start a mega project from National goals in State; when finished it raises income, food or science for good.",
+        },
+      },
+    },
     {
       id: "teknoloji-esigi",
-      match: (state) => Number.isFinite(state.science) && state.science >= 95,
+      match: (state) =>
+        Number.isFinite(state.science) &&
+        state.science >= 95 &&
+        Number.isFinite(state.labs) &&
+        state.labs < 6,
       tip: {
         icon: "⌬",
         title: {
@@ -166,7 +238,10 @@
     },
     {
       id: "sanayi-yatirimi",
-      match: (state) => Number.isFinite(state.money) && state.money >= 240,
+      match: (state) =>
+        Number.isFinite(state.money) &&
+        state.money >= 240 &&
+        !(Number(state.industry) >= 8),
       tip: {
         icon: "↗",
         title: {

@@ -13,6 +13,7 @@ const root = path.join(__dirname, "../..");
 const SCRIPTS = [
   "src/data/countries.js",
   "src/data/world.js",
+  "src/data/leader-names.js",
   "src/data/projects.js",
   "src/data/research.js",
   "src/data/regions.js",

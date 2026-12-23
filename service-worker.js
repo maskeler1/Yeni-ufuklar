@@ -18,6 +18,7 @@ const APP_ASSETS = [
   "./manifest.webmanifest",
   "./src/data/countries.js",
   "./src/data/world.js",
+  "./src/data/leader-names.js",
   "./src/data/projects.js",
   "./src/data/research.js",
   "./src/data/regions.js",

@@ -6,6 +6,32 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.26.0 — Tam inceleme düzeltmeleri, 1. paket (gerçek tarayıcıda denendi):**
+  - Kayıt varsa oyun açılışta kendiliğinden yüklenir (eskiden boş harita
+    kalıyor, oyun yalnız Menü → Yükle ile geliyordu).
+  - Telefonda Menü ekrana sığar (360–390 px'te ekranın soluna taşıyor,
+    Kaydet/Yükle/Yeni oyun görünmüyordu).
+  - Açık tema: üst çubuk, ülke adı, gün, kısayol tuşları ve bildirimler
+    okunur; harita kartı başlığı görünür.
+  - Üst çubukta isyan rozeti açıkken enflasyon kesilmez; ülke kimliği tek
+    satır; telefonda Merkez Bankası defteri sığar.
+  - Haritada devlet başkanları ülkesinin dilinde uydurma adlar taşır,
+    oyuncunun ülkesinde "Sen (oyuncu)"; kendi ülke kartında oyundaki nüfus;
+    oynanabilir ülkelerde Türkçe başkent; koordinat yazısı oyuncunun ülkesi.
+  - Savaş ekranı ve barış penceresi gerçek ülke adlarıyla ("Oyuncu",
+    "United States" yerine); günlük gider ve tazminat ülke parasıyla;
+    kaybeden taraf tazminat öder (ezilen oyuncu tazminat alıyordu).
+  - Yüzde her yerde Türkçede "%45", İngilizcede "45%".
+  - Araştırma: kapanan dalın arkasındaki konular "Dal kilitli: … seçilmedi".
+  - Afet raporu "N gün kaldı (toplam M gün)" ve "N görevli bakan".
+  - Haber akışı sayacı gösterilen haber sayısı (5); teşvik onayı, kabine
+    seçimi, paralı asker kiralama bildirim verir; olay kararı bildirimi
+    seçilen kararı yazar; rakipler arası haberler rastgele ve çeşitli.
+  - Danışman geç oyunda gergin ilişki, huzursuz hizip, boş bakanlık ve
+    boştaki mega proje için öneri verir.
+  - Teşvik kartındaki gerçek ülke örnekleri "Gerçek dünyadan örnek" diye
+    yazılır; toplum kaynak satırı ülkeleri ayrı ayrı sayar.
+  - Sonuç ekranı hangi kariyer rekorunun kırıldığını yazar.
 - **0.25.0 — Oyuncu gözüyle 0.24.0 düzeltmeleri (gerçek tarayıcıda denendi):**
   - Sol menü: 0.24.0'da Harita dışındaki sekmelerde 84 px'e daralıp yazıları
     kesiyordu ("Ekonor", "Diplom"); geniş ekranda yeniden 196 px.
