@@ -1,0 +1,117 @@
+"use strict";
+
+// 0.27.0 — tam inceleme (0.25.0) düzeltmeleri, 2. paket: hizipler, akın,
+// yapay zekâ ültimatomu ve savaşı, diplomatik olaylar, bakan önerileri,
+// geç oyun parası.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createSimulation } = require("../helpers/simulate.js");
+
+const D = "globalThis.YeniUfuklarData";
+const json = (sim, expr) => JSON.parse(sim.read(`JSON.stringify(${expr})`));
+
+test("0.27.0 · bakan önerisi ülkeye bakanlığın alanında somut fayda verir", () => {
+  const { sim } = createSimulation({ days: 1 });
+  const b = (kind, ministry, full = false) =>
+    JSON.parse(
+      sim.read(
+        `JSON.stringify(${D}.ministers.benefitFor(${D}.ministers.PROPOSAL_KINDS.find((k) => k.kind === "${kind}"), "${ministry}", ${full}))`,
+      ),
+    );
+  assert.deepEqual(b("project", "tarim"), { farms: 2, stability: 2 });
+  assert.deepEqual(b("project", "egitim", true), { labs: 2 });
+  assert.equal(b("policy", "hazine").incomePct, 2);
+  assert.equal(b("policy", "saglik").sciencePct, 3);
+  assert.equal(b("policy", "savunma").stability, 5);
+  assert.equal(b("policy", "savunma", true).stability, undefined);
+  assert.deepEqual(b("reform", "sanayi"), { incomePct: 3, sciencePct: 3 });
+  sim.run(
+    `state.money = 5000; state.farms = 3; state.cabinetProposals = [{ id: "pf", day: state.day, ministryId: "tarim", kind: "project", cost: 500, benefit: { farms: 2 }, status: "pending" }];`,
+  );
+  sim.read(`${D}.ministers.approveProposal(state, "pf").ok`);
+  assert.equal(sim.read("state.farms"), 5);
+});
+
+test("0.27.0 · geç oyunda yatırım bedeli en az birkaç günlük gelir", () => {
+  const { sim } = createSimulation({ days: 1 });
+  const cost = (day) =>
+    sim.read(`(state.day = ${day}, projectCost(state, "industry"))`);
+  sim.run("state.industry = 400;");
+  const income = sim.read("ratesFor(state).money");
+  assert.ok(cost(100) < income * 4, "erken oyunda gelire bağlı taban yok");
+  assert.ok(cost(400) >= Math.floor(income * 4) - 1);
+  const ramp = json(
+    sim,
+    `[0, 180, 270, 360, 999].map(${D}.config.projectIncomeRamp)`,
+  );
+  assert.deepEqual(ramp, [0, 0, 0.5, 1, 1]);
+});
+
+test("0.27.0 · akın: paktlı ülkeye kapalı, şans istihbaratla aynı hesaptan", () => {
+  const { sim } = createSimulation({ countryId: "turkiye", days: 1 });
+  const rel = "state.diplomacy.find((d) => d.countryId === 'almanya')";
+  sim.run(`state.money = 99999; ${rel}.pact = true;`);
+  assert.equal(sim.read(`${D}.war.canAttack(state, ${rel}, state.day)`), false);
+  sim.run(`${rel}.pact = false; ${rel}.alliance = false;`);
+  assert.equal(sim.read(`${D}.war.canAttack(state, ${rel}, state.day)`), true);
+  const chance = sim.read(`${D}.war.raidChance(state, "almanya")`);
+  const intel = sim.read(
+    `${D}.war.intel(state, "almanya", () => 0.5).winChance`,
+  );
+  assert.ok(chance >= 0.1 && chance <= 0.85);
+  // Aynı kuvvet hesabı: istihbarat şansıyla en çok sınır kırpması kadar fark.
+  assert.ok(Math.abs(chance - Math.min(0.85, Math.max(0.1, intel))) < 1e-9);
+});
+
+test("0.27.0 · rakip ültimatom verir, süre dolunca savaş açar; ilişki düzelirse geri çeker", () => {
+  const { sim } = createSimulation({ countryId: "turkiye", days: 1 });
+  const rel = "state.diplomacy.find((d) => d.countryId === 'almanya')";
+  sim.run(
+    `state.day = 400; ${rel}.relation = 3; ${rel}.pact = false; ${rel}.alliance = false; state.rivals.find((r) => r.id === "almanya").personality = "aggressive"; state.army.lastHostile = {};`,
+  );
+  let got = null;
+  for (let i = 0; i < 4000 && !got; i++) {
+    sim.run(`${D}.army.tickDaily(state, Math.random);`);
+    got = json(sim, `${D}.army.ultimatumOf(state)`);
+    if (!got) sim.run(`state.army.lastHostile = {}; ${rel}.relation = 3;`);
+  }
+  assert.ok(got, "ültimatom geldi");
+  const rid = got.rid;
+  // Süre dolunca ilişki hâlâ kötüyse savaş açılır, oyuncu savunan taraftır.
+  sim.run(
+    `state.day = ${got.deadline}; state.diplomacy.find((d) => d.countryId === "${rid}").relation = 3;`,
+  );
+  sim.run(`${D}.army.tickDaily(state, Math.random);`);
+  const war = json(sim, `${D}.war.warWith(state, "${rid}")`);
+  assert.ok(war, "savaş açıldı");
+  assert.equal(war.defender.countryId, "turkiye");
+  assert.equal(war.aiDeclared, true);
+  // Pakt varsa rakip savaş açamaz.
+  sim.run(`state.wars = []; ${rel}.pact = true;`);
+  assert.equal(
+    sim.read(
+      `${D}.war.rivalDeclaresWar(state, "almanya", Math.random, state.day).ok`,
+    ),
+    false,
+  );
+});
+
+test("0.27.0 · diplomatik olaydan sonra ilişki yavaşça eski düzeyine döner", () => {
+  const { sim } = createSimulation({ countryId: "turkiye", days: 1 });
+  sim.run(
+    `state.day = 300; state.dipIncidents = { nextDay: 300 }; for (const d of state.diplomacy) { d.relation = 70; d.pact = false; d.alliance = false; d.embassy = false; }`,
+  );
+  const inc = json(sim, `${D}.diplomacy.incidentTick(state, () => 0.1)`);
+  assert.ok(inc && inc.drop > 0 && inc.drop <= 18);
+  const id = inc.countryId;
+  const relOf = () =>
+    sim.read(`state.diplomacy.find((d) => d.countryId === "${id}").relation`);
+  const low = relOf();
+  // Sonraki olay 70–130 gün sonra.
+  assert.ok(sim.read("state.dipIncidents.nextDay") >= 370);
+  for (let d = 0; d < 160; d++)
+    sim.run(`state.day += 1; ${D}.diplomacy.driftDaily(state, () => 0.5);`);
+  assert.ok(relOf() > low + 5, "gerginlik geçince ilişki toparlandı");
+  assert.ok(relOf() <= 71);
+});

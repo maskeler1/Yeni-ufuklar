@@ -135,7 +135,9 @@ test("applyInvestment bilinen projede etki uygular", () => {
     factions: { sanayiciler: 98, ciftciler: 50, ordu: 50, aydinlar: 50 },
   });
   F.applyInvestment(maxed, "industry");
-  assert.equal(maxed.factions.sanayiciler, 100);
+  // 0.27.0: uca yaklaştıkça etki küçülür, 100'ü aşmaz.
+  assert.ok(maxed.factions.sanayiciler > 98);
+  assert.ok(maxed.factions.sanayiciler < 99);
 });
 
 test("applyResearch aydınlara yazar", () => {
@@ -145,6 +147,35 @@ test("applyResearch aydınlara yazar", () => {
   assert.equal(state.factions.sanayiciler, 49);
 });
 
+test("0.27.0 · aynı gün art arda yatırım hizbi giderek daha az etkiler", () => {
+  const state = freshState({ day: 5 });
+  F.applyInvestment(state, "farm");
+  F.applyInvestment(state, "farm");
+  assert.equal(state.factions.ciftciler, 62); // 8 + 4
+  state.day = 6;
+  F.applyInvestment(state, "farm");
+  assert.ok(state.factions.ciftciler > 69);
+});
+
+test("0.27.0 · hizipler ülkenin gidişatına göre kıpırdar", () => {
+  const hungry = freshState({ day: 90, food: 10, labs: 0 });
+  const p = F.dailyPressure(hungry);
+  assert.ok(p.ciftciler < 0, "kıtlıkta çiftçiler küser");
+  assert.ok(p.aydinlar < 0, "laboratuvarsız ülkede aydınlar küser");
+  const war = freshState({
+    countryId: "turkiye",
+    wars: [
+      {
+        phase: "active",
+        front: 25,
+        attacker: { countryId: "turkiye" },
+        defender: { countryId: "abd" },
+      },
+    ],
+  });
+  assert.ok(F.dailyPressure(war).ordu < 0, "kaybedilen savaş orduyu küstürür");
+});
+
 test("advance memnuniyeti yavaşça 50'ye çeker", () => {
   const state = freshState({
     day: 20,
@@ -152,8 +183,9 @@ test("advance memnuniyeti yavaşça 50'ye çeker", () => {
   });
   const out = F.advance(state, () => 0.99); // grev/kriz tetiklemez
   assert.equal(plain(out).length, 0);
-  assert.equal(state.factions.sanayiciler, 89.5);
-  assert.equal(state.factions.ciftciler, 20.5);
+  // 0.27.0: dönüş uzaklığın günde %1,5'i (eskiden sabit 0,5).
+  assert.equal(state.factions.sanayiciler, 89.4);
+  assert.equal(state.factions.ciftciler, 20.45);
   assert.equal(state.factions.ordu, 50);
 });
 

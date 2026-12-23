@@ -473,6 +473,16 @@
       "army.ev.sabotageMineTitle": "Sabotaj: {p} madeni durdu",
       "army.ev.sabotageMineDetail":
         "Şüpheler {c} üzerinde; maden {d} gün çalışmayacak.",
+      "army.ev.ultimatumTitle": "{c} ültimatom verdi",
+      "army.ev.ultimatumDetail":
+        "{c} ilişkiyi {d} gün içinde {g}'e çıkarmanı ya da saldırmazlık paktı imzalamanı istiyor; yoksa savaş ilan edecek. Büyükelçi, normalleşme ya da yardım ilişkiyi yükseltir.",
+      "army.ev.ultimatumEndTitle": "{c} ültimatomu geri çekti",
+      "army.ev.ultimatumEndDetail": "İlişki düzeldi; savaş tehlikesi geçti.",
+      "army.ev.declaredTitle": "{c} savaş ilan etti",
+      "army.ev.declaredDetail":
+        "Ültimatomun süresi doldu. Savunan tarafsın: Ordu sekmesinden cepheyi izle, barış iste ya da ordunu güçlendir.",
+      "army.ultimatumNow":
+        "{c} ültimatom verdi: {d} gün içinde ilişkiyi {g}'e çıkar ya da pakt imzala, yoksa savaş ilan edecek.",
       "army.ev.attackTitle": "{c} sınıra saldırdı",
       "army.ev.attackDetail":
         "{n} asker kaybı; istikrar −2, ilişkiler −10. Altın yükseldi.",
@@ -623,7 +633,7 @@
       "war.declared": "Savaş ilan edildi: {n}",
       "war.panelLabel": "SAVAŞ CEPHESİ",
       "war.none":
-        "Aktif savaş yok. Ordun barışta caydırıcıdır: askerî gücü yüksek ülkeye rakipler daha az savaş açar, sınır saldırısı ve sabotaj daha az tutar. Savaşı yalnız sen başlatmak istersen Diplomasi kartından ilan edebilirsin.",
+        "Aktif savaş yok. Ordun barışta caydırıcıdır: ilişkisi çok kötü, saldırgan ya da senden güçlü bir rakip önce ültimatom verir, 20 gün içinde ilişki düzelmezse savaş ilan eder; güçlü ordu bunu, sınır saldırısını ve sabotajı azaltır. Savaşı sen başlatmak istersen Diplomasi kartından ilan edebilirsin.",
       "dip.legend":
         "Mavi düğmeler ilişkiyi iyileştirir: Ticaret günlük gelir, Pakt güven, İttifak bilim ve ortak savunma verir. Normalizasyon gergin ilişkiyi onarır. Din görevlisi, ambargo, casus, sabotaj ve savaş «Diğer» altındadır; kırmızı olanlar ilişkiyi bozar. Düğmenin üstünde durunca bedeli ve etkisi görünür.",
       "dip.more": "Diğer ▾",
@@ -717,6 +727,33 @@
       "world.relHome": "Senin ülken",
       "world.relRival": "Diplomasi kurabileceğin ülke",
       "world.relNeutral": "Tarafsız",
+      "war.frontTitle": "Cephe · {n} · {d}. gün",
+      "war.frontDetail":
+        "Kayıplar: saldırgan {a}, savunan {b}. Cephe {f} (50 denge; yüksek değer saldırganın lehine).",
+      "war.wearyTitle": "Savaş yorgunluğu",
+      "war.wearyDetail": "Savaş uzadı; kamuoyu barış istiyor.",
+      "war.wearyToast": "Savaş yorgunluğu: barış görüşmelerini düşün.",
+      "war.foeSurrender": "{n} teslim oldu · tazminat {m}",
+      "war.breakTitle": "Ordun teslimiyet sınırında",
+      "war.breakDetail":
+        "Cephedeki kuvvetin ya da moralin çöktü. Barış iste ya da teslim ol; ordunu güçlendirmek de cepheyi tutar.",
+      "war.aiPeace": "{n} barışı kabul etti · tazminat {m}",
+      "sci.repeatShort": "Bu araştırma için yeterli bilim veya hazine yok.",
+      "raid.button": "Akın",
+      "raid.wait": "Bekle {n} gün",
+      "raid.confirm": "Emin misin? · şans {p}",
+      "raid.title":
+        "Sınır ötesine kısa akın: bedeli {c}, başarı şansı {p}. Başarılıysa ganimet alınır; her durumda ilişki sert düşer ve ticaret yolu kesilir. Savaş ilan etmez.",
+      "raid.treaty":
+        "Saldırmazlık paktı ya da ittifak olan ülkeye akın yapılamaz.",
+      "raid.noMoney": "Akın için hazine yetmiyor.",
+      "raid.armed":
+        "{n} üzerine akın: başarı şansı {p}, bedeli {c}. İlişki sert düşer, ticaret yolu kesilir. Onaylamak için Akın düğmesine 6 saniye içinde tekrar bas.",
+      "raid.eventTitle": "{n} üzerine akın",
+      "raid.won": "Akın başarılı; {g} ganimet alındı.",
+      "raid.wonToast": "Akın başarılı · {g} ganimet",
+      "raid.lost": "Akın başarısız oldu; birlikler geri çekildi.",
+      "raid.lostToast": "Akın başarısız oldu.",
       "world.leaderYou": "Sen (oyuncu)",
       "world.relNone": "Henüz ilişki yok",
       "world.flagTrade": "Ticaret",
@@ -869,6 +906,7 @@
       "sci.repeatLocked":
         "Açılabilecek bütün araştırmalar bitince burada seviyeli sürekli araştırmalar açılır.",
       "sci.repeatLevel": "seviye {n}",
+      "sci.repeatNext": "sonraki seviye +{p}",
       "sci.repeatDone": "{n} seviye {l} oldu.",
       "sci.empty": "Araştırmalar oyuna başladıktan sonra açılır.",
       "route.label": "TİCARET ROTALARI",
@@ -964,7 +1002,7 @@
       "proposal.title.policy": "{n} politika önerisi",
       "proposal.title.reform": "{n} reform paketi",
       "proposal.detail.project":
-        "{m}, bütçeden {c} ayırarak yeni bir yatırım öneriyor.",
+        "{m}, bütçeden {c} ayırarak bakanlığının alanında iki tesis kurmayı öneriyor.",
       "proposal.detail.policy":
         "{m}, {c} karşılığında önemli bir politika değişikliği öneriyor.",
       "proposal.detail.reform":
@@ -988,6 +1026,10 @@
       "benefit.science": "Bilim",
       "benefit.incomePct": "kalıcı gelir",
       "benefit.sciencePct": "kalıcı bilim",
+      "benefit.industry": "sanayi bölgesi",
+      "benefit.farms": "akıllı tarım",
+      "benefit.power": "savunma sanayii",
+      "benefit.labs": "araştırma merkezi",
       "report.title": "Günlük Rapor",
       "report.ok": "Sorunsuz",
       "report.problem": "Sorun tespit edildi",
@@ -1385,7 +1427,7 @@
       "res.noteSelling": "Fazlanın %{p}'i satılıyor",
       "res.noteFull": "Depo dolu",
       "fac.help":
-        "Hizipler halkın dört kesimidir. Memnuniyet 70 ve üstündeyse bonus verir: Sanayiciler gelir +%10 ve yatırım −%10, Çiftçiler gıda +%15, Aydınlar bilim +%15, Ordu kriz zararı −%20. 30'un altında grev, 10'un altında ayaklanma ve darbe riski başlar. Yatırımlar, araştırmalar ve bakan atamaları memnuniyeti değiştirir.",
+        "Hizipler halkın dört kesimidir. Memnuniyet 70 ve üstündeyse bonus verir: Sanayiciler gelir +%10 ve yatırım −%10, Çiftçiler gıda +%15, Aydınlar bilim +%15, Ordu kriz zararı −%20. 30'un altında grev, 10'un altında ayaklanma ve darbe riski başlar. Yatırımlar, araştırmalar ve bakan atamaları memnuniyeti değiştirir; aynı gün art arda yapılan yatırımın etkisi azalır. Ülkenin gidişatı da etkiler: kıtlık çiftçileri, %50 üstü enflasyon ve kemer sıkma sanayicileri, kaybedilen savaş orduyu, laboratuvarsız ülke aydınları küstürür. Memnuniyet zamanla yavaşça 50'ye döner.",
       "fac.bonus.sanayiciler": "Bonus açık: gelir +%10, yatırım −%10",
       "fac.bonus.ciftciler": "Bonus açık: gıda +%15",
       "fac.bonus.aydinlar": "Bonus açık: bilim +%15",
@@ -1983,6 +2025,17 @@
       "army.ev.sabotageMineTitle": "Sabotage: {p} mine halted",
       "army.ev.sabotageMineDetail":
         "{c} is suspected; the mine is down for {d} days.",
+      "army.ev.ultimatumTitle": "{c} issued an ultimatum",
+      "army.ev.ultimatumDetail":
+        "{c} wants relations raised to {g} or a non-aggression pact within {d} days, or it will declare war. Ambassadors, normalization or aid raise relations.",
+      "army.ev.ultimatumEndTitle": "{c} withdrew its ultimatum",
+      "army.ev.ultimatumEndDetail":
+        "Relations improved; the danger of war has passed.",
+      "army.ev.declaredTitle": "{c} declared war",
+      "army.ev.declaredDetail":
+        "The ultimatum ran out. You are the defender: watch the front in the Army tab, sue for peace or strengthen your army.",
+      "army.ultimatumNow":
+        "{c} issued an ultimatum: raise relations to {g} or sign a pact within {d} days, or it will declare war.",
       "army.ev.attackTitle": "{c} attacked the border",
       "army.ev.attackDetail":
         "{n} troops lost; stability −2, relations −10. Gold rose.",
@@ -2134,7 +2187,7 @@
       "war.declared": "War declared: {n}",
       "war.panelLabel": "WAR FRONT",
       "war.none":
-        "No active war. Your army deters in peacetime: rivals declare war less often on a strong country, and border raids and sabotage succeed less. If you want to start a war yourself, declare it from a diplomacy card.",
+        "No active war. Your army deters in peacetime: a rival with very bad relations that is aggressive or stronger than you first issues an ultimatum and declares war if relations do not improve within 20 days; a strong army makes this, border raids and sabotage rarer. If you want to start a war yourself, declare it from a diplomacy card.",
       "dip.legend":
         "Blue buttons improve relations: Trade gives daily income, Pact builds trust, Alliance gives science and joint defence. Normalisation repairs tense relations. Envoy, sanctions, spy, sabotage and war are under «More»; the red ones hurt relations. Hover a button to see its cost and effect.",
       "dip.more": "More ▾",
@@ -2229,6 +2282,33 @@
       "world.relHome": "Your country",
       "world.relRival": "Country you can deal with",
       "world.relNeutral": "Neutral",
+      "war.frontTitle": "Front · {n} · day {d}",
+      "war.frontDetail":
+        "Losses: attacker {a}, defender {b}. Front {f} (50 is even; higher favours the attacker).",
+      "war.wearyTitle": "War weariness",
+      "war.wearyDetail": "The war has dragged on; the public wants peace.",
+      "war.wearyToast": "War weariness: consider peace talks.",
+      "war.foeSurrender": "{n} surrendered · reparations {m}",
+      "war.breakTitle": "Your army is at its breaking point",
+      "war.breakDetail":
+        "Your forces or morale at the front have collapsed. Sue for peace or surrender; strengthening your army also holds the front.",
+      "war.aiPeace": "{n} accepted peace · reparations {m}",
+      "sci.repeatShort": "Not enough science or treasury for this research.",
+      "raid.button": "Raid",
+      "raid.wait": "Wait {n} days",
+      "raid.confirm": "Sure? · chance {p}",
+      "raid.title":
+        "Short cross-border raid: costs {c}, success chance {p}. On success you take loot; either way relations drop sharply and the trade route is cut. It does not declare war.",
+      "raid.treaty":
+        "You cannot raid a country you have a non-aggression pact or alliance with.",
+      "raid.noMoney": "Not enough treasury for a raid.",
+      "raid.armed":
+        "Raid on {n}: success chance {p}, costs {c}. Relations drop sharply and the trade route is cut. Press Raid again within 6 seconds to confirm.",
+      "raid.eventTitle": "Raid on {n}",
+      "raid.won": "The raid succeeded; {g} in loot taken.",
+      "raid.wonToast": "Raid succeeded · {g} loot",
+      "raid.lost": "The raid failed; the troops pulled back.",
+      "raid.lostToast": "The raid failed.",
       "world.leaderYou": "You (player)",
       "world.relNone": "No relations yet",
       "world.flagTrade": "Trade",
@@ -2381,6 +2461,7 @@
       "sci.repeatLocked":
         "Once every reachable research is done, levelled ongoing research opens here.",
       "sci.repeatLevel": "level {n}",
+      "sci.repeatNext": "next level +{p}",
       "sci.repeatDone": "{n} reached level {l}.",
       "sci.empty": "Research unlocks once the game begins.",
       "route.label": "TRADE ROUTES",
@@ -2475,7 +2556,8 @@
       "proposal.title.project": "{n} investment package",
       "proposal.title.policy": "{n} policy proposal",
       "proposal.title.reform": "{n} reform package",
-      "proposal.detail.project": "{m} proposes a new investment worth {c}.",
+      "proposal.detail.project":
+        "{m} proposes spending {c} to build two facilities in the ministry's field.",
       "proposal.detail.policy": "{m} proposes a key policy change costing {c}.",
       "proposal.detail.reform": "{m} proposes a sweeping reform costing {c}.",
       "proposal.approve": "Approve",
@@ -2497,6 +2579,10 @@
       "benefit.science": "Science",
       "benefit.incomePct": "lasting income",
       "benefit.sciencePct": "lasting science",
+      "benefit.industry": "industrial zone",
+      "benefit.farms": "smart farming",
+      "benefit.power": "defense industry",
+      "benefit.labs": "research center",
       "report.title": "Daily Report",
       "report.ok": "No issues",
       "report.problem": "Problem detected",
@@ -2896,7 +2982,7 @@
       "res.noteSelling": "{p}% of surplus sold",
       "res.noteFull": "Storage full",
       "fac.help":
-        "Factions are the four groups of your people. At 70 or more satisfaction they give a bonus: Industrialists income +10% and investment −10%, Farmers food +15%, Intellectuals science +15%, Army crisis damage −20%. Below 30 strikes become possible, below 10 riots and coups. Investments, research and minister appointments change satisfaction.",
+        "Factions are the four groups of your people. At 70 or more satisfaction they give a bonus: Industrialists income +10% and investment −10%, Farmers food +15%, Intellectuals science +15%, Army crisis damage −20%. Below 30 strikes become possible, below 10 riots and coups. Investments, research and minister appointments change satisfaction; repeated investments on the same day count for less. The country's course matters too: famine upsets Farmers, inflation above 50% and austerity upset Industrialists, a losing war upsets the Army, a country with no labs upsets Intellectuals. Satisfaction slowly returns towards 50.",
       "fac.bonus.sanayiciler": "Bonus on: income +10%, investment −10%",
       "fac.bonus.ciftciler": "Bonus on: food +15%",
       "fac.bonus.aydinlar": "Bonus on: science +15%",

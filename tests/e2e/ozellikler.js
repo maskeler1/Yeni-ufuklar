@@ -30,20 +30,32 @@ const { openGame, report } = require("./harness");
     const relation = state.diplomacy.find((entry) => entry.countryId === "abd");
     const rival = state.rivals.find((entry) => entry.id === "abd");
     state.money = 2000;
+    relation.pact = false;
+    relation.alliance = false;
     render();
     const button = document.querySelector(
       '[data-diplomacy="abd"][data-action="attack"]',
     );
     const buttonVisible = Boolean(button);
+    const idleText = button ? button.textContent.trim() : "";
     const before = {
       money: state.money,
       relation: relation.relation,
       rivalMoney: rival.money,
     };
+    // 0.27.0: akın iki tıkla onaylanır; ilk tık yalnız şansı gösterir.
+    conductDiplomacy("abd", "attack");
+    const armedMoney = state.money;
+    const armedText =
+      document
+        .querySelector('[data-diplomacy="abd"][data-action="attack"]')
+        ?.textContent.trim() ?? "";
     conductDiplomacy("abd", "attack");
     return {
       buttonVisible,
-      buttonText: button ? button.textContent.trim() : "",
+      buttonText: idleText,
+      armedText,
+      armedUntouched: armedMoney === before.money,
       before,
       after: {
         money: state.money,
@@ -72,6 +84,11 @@ const { openGame, report } = require("./harness");
       war.after.rivalMoney <= war.before.rivalMoney &&
       war.after.rivalMoney >= war.before.rivalMoney - 300,
     JSON.stringify({ ...war.after, moneyDelta }),
+  );
+  add(
+    "Akın ilk tıkta onay ister (şans gösterir, para düşmez)",
+    war.armedUntouched === true && /şans/.test(war.armedText),
+    war.armedText,
   );
   add(
     "Saldırı ilişki ve günlük kaydı etkiliyor",

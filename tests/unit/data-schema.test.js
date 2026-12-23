@@ -1490,6 +1490,8 @@ test("FAZ4 — Hizipler: yatırım etkileri, bonuslar, krizler, bakan atama", ()
   assert.equal(fac.applyInvestment(state, "farm"), true);
   assert.equal(state.factions.ciftciler, 58, "çiftçi yatırımı +8");
   assert.equal(state.factions.sanayiciler, 49, "sanayiciler -1");
+  // Aynı gün ikinci yatırım yarı etki eder (0.27.0) → ertesi güne geç.
+  state.day = 2;
   fac.applyInvestment(state, "lab");
   assert.equal(state.factions.aydinlar, 57, "lab → aydınlar +7");
   assert.equal(fac.applyInvestment(state, "bogus"), false);
@@ -1539,7 +1541,11 @@ test("FAZ4 — Hizipler: yatırım etkileri, bonuslar, krizler, bakan atama", ()
   const drift = makeState();
   drift.factions.ordu = 40;
   fac.advance(drift, () => 0.99);
-  assert.equal(drift.factions.ordu, 40.5, "düşük memnuniyet yavaşça artar");
+  assert.equal(
+    drift.factions.ordu,
+    40.15,
+    "düşük memnuniyet yavaşça artar (uzaklığın %1,5'i)",
+  );
 
   // Tek bakan sistemi: kabine ataması bağlı hizbi etkiler
   const appointState = makeState();

@@ -388,31 +388,82 @@ function advanceDay() {
     globalThis.YeniUfuklarData.war?.tickWar?.(state, Math.random, state.day),
   );
   if (warTick?.events?.length) {
+    const warApi = globalThis.YeniUfuklarData.war;
+    const i18nWar = globalThis.YeniUfuklarData.i18n;
+    const playerIso = warApi.isoFor(state.countryId);
     for (const ev of warTick.events) {
-      if (ev.aLoss > 0 || ev.dLoss > 0) {
+      const war = state.wars.find((w) => w.id === ev.warId);
+      if (!war || war.phase !== "active") continue;
+      const playerAttacks = war.attacker.iso === playerIso;
+      const foe = playerAttacks ? war.defender : war.attacker;
+      // 0.27.0: cephe haberi her gün değil 5 günde bir (kronik doluyordu).
+      if (
+        (ev.aLoss > 0 || ev.dLoss > 0) &&
+        (state.day - war.startDay) % 5 === 0
+      ) {
         addEvent(
           "⚔",
-          `Cephe ${state.day}. gün`,
-          `Ön hattında kayıplar: saldırgan ${ev.aLoss}, savunan ${ev.dLoss}. Cephe ${Math.round(ev.front)}.`,
+          i18nWar
+            .t("war.frontTitle")
+            .replace("{n}", foe.name)
+            .replace("{d}", String(state.day - war.startDay)),
+          i18nWar
+            .t("war.frontDetail")
+            .replace("{a}", String(ev.aLoss))
+            .replace("{b}", String(ev.dLoss))
+            .replace("{f}", String(Math.round(ev.front))),
           "savas",
         );
       }
-      if (ev.weariness) {
+      // Yorgunluk ve teslimiyet eşiği savaş başına bir kez duyurulur.
+      if (ev.weariness && !war.wearyNoted) {
+        war.wearyNoted = true;
         addEvent(
           "⏳",
-          "Savaş yorgunluğu",
-          "Savaş uzadı; kamuoyu barış istiyor.",
+          i18nWar.t("war.wearyTitle"),
+          i18nWar.t("war.wearyDetail"),
           "savas",
         );
-        showToast("Savaş yorgunluğu — barış görüşmelerini düşünün.", true);
+        showToast(i18nWar.t("war.wearyToast"), true);
       }
-      if (ev.aBreak || ev.dBreak) {
+      // 0.27.0: kuvveti ya da morali çöken rakip teslim olur; oyuncunun
+      // kendi ordusu çökerse bir kez uyarılır (teslim olmak oyuncunun kararı).
+      const foeBroke = playerAttacks ? ev.dBreak : ev.aBreak;
+      const meBroke = playerAttacks ? ev.aBreak : ev.dBreak;
+      if (foeBroke) {
+        const res = warApi.surrender(state, war.id, foe.countryId);
+        if (res?.ok) {
+          const text = i18nWar
+            .t("war.foeSurrender")
+            .replace("{n}", foe.name)
+            .replace("{m}", formatMoney(res.terms.reparations));
+          addEvent("🏳", text, i18nWar.t("war.noTroop"), "savas");
+          showToast(text);
+          playSfx("achievement");
+          continue;
+        }
+      }
+      if (meBroke && !war.breakNoted) {
+        war.breakNoted = true;
         addEvent(
           "🏳",
-          "Teslimiyet eşiği",
-          "Taraflardan biri teslimiyet sınırına geldi.",
+          i18nWar.t("war.breakTitle"),
+          i18nWar.t("war.breakDetail"),
           "savas",
         );
+        showToast(i18nWar.t("war.breakTitle"), true);
+      }
+      // Rakibin açtığı savaş 180 günü geçerse rakip barışı kabul eder.
+      if (war.aiDeclared && state.day - war.startDay >= 180) {
+        const res = warApi.makePeace(state, war.id, {});
+        if (res?.ok) {
+          const text = i18nWar
+            .t("war.aiPeace")
+            .replace("{n}", foe.name)
+            .replace("{m}", formatMoney(res.reparations));
+          addEvent("☮", text, i18nWar.t("war.noTroop"), "savas");
+          showToast(text);
+        }
       }
     }
   }
@@ -1083,7 +1134,9 @@ function triggerRandomEvent() {
     0,
     RECENT_EVENT_MEMORY,
   );
-  const severity = 1 + state.day / EVENT_SEVERITY_DAY_FACTOR;
+  const severity =
+    (1 + state.day / EVENT_SEVERITY_DAY_FACTOR) *
+    (difficultySettings[state.difficulty]?.eventSeverity ?? 1);
   const event =
     severity === 1
       ? picked
@@ -1331,7 +1384,7 @@ function researchRepeat(itemId) {
   );
   const cost = data.research.repeatCost(item, level);
   if (state.science < cost.science || state.money < cost.money) {
-    showToast("Bu araştırma için yeterli bilim veya hazine yok.", true);
+    showToast(data.i18n.t("sci.repeatShort"), true);
     return;
   }
   state.science -= cost.science;
@@ -1340,8 +1393,10 @@ function researchRepeat(itemId) {
   state.researchLevels[itemId] = level + 1;
   const key = item.effect.replace("Multiplier", "");
   if (Number.isFinite(state.multipliers?.[key]))
-    state.multipliers[key] *= item.factor;
-  state.tech += 1;
+    state.multipliers[key] *= data.research.repeatFactor
+      ? data.research.repeatFactor(item, level)
+      : item.factor;
+  if (level < (data.research.REPEAT_TECH_LEVELS ?? Infinity)) state.tech += 1;
   const text = data.i18n
     .t("sci.repeatDone")
     .replace("{n}", data.i18n.pick(item.name))
@@ -1493,35 +1548,66 @@ function conductDiplomacy(countryId, action) {
   } else if (action === "attack") {
     const rival = state.rivals.find((entry) => entry.id === countryId);
     if (!rival) return;
+    const i18nRaid = globalThis.YeniUfuklarData.i18n;
     if (!war.canAttack(state, relation, state.day)) {
+      pendingRaid = null;
+      if (war.attackBlockedByTreaty?.(relation))
+        return showToast(i18nRaid.t("raid.treaty"), true);
       const remaining = war.cooldownRemaining(relation, state.day);
-      const reason =
+      return showToast(
         state.money < war.ATTACK_COST.money
-          ? "hazine"
-          : remaining > 0
-            ? `hazırlık (${remaining} gün)`
-            : "hazırlık";
-      return showToast(`Saldırı için yeterli ${reason} yok.`, true);
+          ? i18nRaid.t("raid.noMoney")
+          : i18nRaid.t("raid.wait").replace("{n}", remaining),
+        true,
+      );
     }
-    const outcome = war.resolveAttack(state, rival, relation, state.day);
+    // 0.27.0: akın iki tıkla onaylanır; ilk tık şansı ve bedeli gösterir.
+    const chance = war.raidChance?.(state, countryId);
+    const pct = Number.isFinite(chance) ? Math.round(chance * 100) : null;
+    if (
+      !pendingRaid ||
+      pendingRaid.countryId !== countryId ||
+      Date.now() - pendingRaid.at >= 6000
+    ) {
+      pendingRaid = { countryId, at: Date.now() };
+      render();
+      return showToast(
+        i18nRaid
+          .t("raid.armed")
+          .replace("{n}", country.shortName)
+          .replace("{p}", pct === null ? "?" : formatPercent(pct))
+          .replace("{c}", formatMoney(war.ATTACK_COST.money)),
+      );
+    }
+    pendingRaid = null;
+    const outcome = war.resolveAttack(
+      state,
+      rival,
+      relation,
+      state.day,
+      Math.random,
+      Number.isFinite(chance) ? chance : null,
+    );
     if (!outcome) return;
     if (outcome.success) {
       addEvent(
         "⚔",
-        `${country.shortName} üzerine saldırı`,
-        `Harekât başarılı; ${formatMoney(outcome.gain)} ganimet olarak alındı.`,
+        i18nRaid.t("raid.eventTitle").replace("{n}", country.shortName),
+        i18nRaid.t("raid.won").replace("{g}", formatMoney(outcome.gain)),
         "savas",
       );
       playSfx("success");
-      showToast(`Zafer! ${formatMoney(outcome.gain)} ganimet alındı.`);
+      showToast(
+        i18nRaid.t("raid.wonToast").replace("{g}", formatMoney(outcome.gain)),
+      );
     } else {
       addEvent(
         "✕",
-        `${country.shortName} üzerine saldırı`,
-        "Harekât başarısız oldu; birlikler geri çekildi.",
+        i18nRaid.t("raid.eventTitle").replace("{n}", country.shortName),
+        i18nRaid.t("raid.lost"),
         "savas",
       );
-      showToast("Saldırı başarısız oldu.", true);
+      showToast(i18nRaid.t("raid.lostToast"), true);
     }
     const cutResult = globalThis.YeniUfuklarData.routes.cut(state, countryId, {
       warCut: true,
@@ -4159,6 +4245,9 @@ function advanceArmy() {
     sabotage: "💥",
     sabotageMine: "💥",
     attack: "⚔",
+    ultimatum: "⚠",
+    ultimatumEnd: "🕊",
+    declared: "⚔",
     sanctions: "⛔",
     sanctionsEnd: "✓",
     talks: "🕊",
@@ -4174,6 +4263,9 @@ function advanceArmy() {
     sabotage: "savas",
     sabotageMine: "savas",
     attack: "savas",
+    ultimatum: "savas",
+    ultimatumEnd: "diplomasi",
+    declared: "savas",
     sanctions: "diplomasi",
     sanctionsEnd: "diplomasi",
     talks: "diplomasi",
@@ -4189,6 +4281,7 @@ function advanceArmy() {
       p: ev.place ?? "",
       d: ev.days ?? 0,
       h: ev.hit ?? 0,
+      g: ev.goal ?? 0,
       l: [
         ...(ev.arms ?? []).map((x) => `${x.name} ${fmtInt(x.n)}`),
         ...(ev.mercs
@@ -4207,8 +4300,21 @@ function advanceArmy() {
       fill(t(detailKey), values),
       TYPE[ev.kind] ?? "savas",
     );
-    if (["attack", "sanctions", "talks", "desert"].includes(ev.kind))
-      showToast(title, ev.kind !== "talks");
+    if (
+      ["attack", "sanctions", "talks", "desert", "ultimatumEnd"].includes(
+        ev.kind,
+      )
+    )
+      showToast(title, ev.kind !== "talks" && ev.kind !== "ultimatumEnd");
+    // 0.27.0: ültimatom ve savaş ilanı oyunu durdurur ki oyuncu görsün.
+    if (ev.kind === "ultimatum" || ev.kind === "declared") {
+      state.paused = true;
+      showToast(
+        ev.kind === "ultimatum" ? fill(t("army.ultimatumNow"), values) : title,
+        true,
+      );
+      playSfx("error");
+    }
   }
 }
 

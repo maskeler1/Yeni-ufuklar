@@ -31,7 +31,7 @@ test("öneri bedeli hazineye göre ölçeklenir; yüzde faydası çarpana işlen
   const { sim } = createSimulation({ days: 1 });
   const kinds = json(sim, `${D}.ministers.PROPOSAL_KINDS`);
   const share = json(sim, `${D}.ministers.PROPOSAL_SHARE`);
-  assert.deepEqual(share, [0.15, 0.35]);
+  assert.deepEqual(share, [0.1, 0.2]); // 0.27.0: %15–35'ten indi
   for (const k of kinds) assert.ok(Number.isFinite(k.min));
   sim.run(
     `state.money = 2000; state.multipliers.money = 1; state.cabinetProposals = [{ id: "p1", day: state.day, ministryId: "maliye", kind: "project", cost: 400, benefit: { stability: 5, incomePct: 2 }, status: "pending" }];`,
