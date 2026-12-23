@@ -6,6 +6,20 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.30.0 — Yeni özellikler, 2. paket:**
+  - Ülkeye özel görev zincirleri: her ülkenin gerçek bir sorununa dayalı
+    üç adımlık görev (Türkiye enerji bağımsızlığı, ABD sanayiyi geri
+    getirme, Brezilya tarım ve orman dengesi, Almanya enerji dönüşümü,
+    Hindistan dijital dönüşüm, Japonya yaşlanan nüfus). Devlet sekmesinde
+    adım, ilerleme ve ödülüyle görünür; her adım kalıcı ödül verir.
+  - Diplomatik zirveler: 200. günden sonra 150–210 günde bir iklim,
+    ticaret, güvenlik ya da ortak proje zirvesi toplanır. İlişkisi 40 ve
+    üstü en az iki ülke gelir. Katılmak hazinenin %3–7'sine mal olur,
+    katılımcılarla ilişkiyi 5–8 artırır; katılmamak ilişkiyi 3 düşürür.
+  - İttifak bloğu: iki müttefikle kurulur; zirvede müttefiklerle ilişki
+    ek +2, istikrar +1 ve rakiplerin ültimatom ihtimali yarıya iner.
+    Diplomasi masasında blok ve sonraki zirve yazar.
+
 - **0.29.0 — Yeni özellikler, 1. paket:**
   - Açılışta "Devam et": kayıtlı ya da süren oyun varsa yeni oyun ekranının
     başında ülke, gün ve yılıyla görünür; tek tıkla oyuna dönülür.

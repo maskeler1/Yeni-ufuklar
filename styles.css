@@ -3795,3 +3795,37 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   margin: 10px 0 16px;
   overflow-x: auto;
 }
+
+/* 0.30.0 — ülke görevi ve zirve satırı */
+.quest-steps {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.quest-steps li {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(127, 140, 160, 0.2);
+}
+.quest-steps li.is-active {
+  border-color: rgba(58, 123, 213, 0.6);
+}
+.quest-steps li.is-done {
+  opacity: 0.7;
+}
+.quest-steps small {
+  display: block;
+  margin-top: 2px;
+  opacity: 0.75;
+}
+.quest-prog {
+  font-weight: 600;
+  margin-left: 4px;
+}
+.summit-line {
+  margin: 4px 0 10px;
+  font-size: 0.88rem;
+  opacity: 0.85;
+}

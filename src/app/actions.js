@@ -112,6 +112,8 @@ function startGame() {
     factionDemandNext: null,
     factionLoyal: {},
     yearStats: [],
+    quest: { step: 0, doneDays: [] },
+    summits: { next: 200, held: 0, joined: 0, last: null },
     researched: [],
     history: [],
     achievements: [],
@@ -804,6 +806,15 @@ function advanceDay() {
     );
     if (demandEvent) announceFactionDemand(demandEvent);
   }
+  // 0.30.0 — ülke görevi ve zirveler.
+  if (!state.ended) {
+    const questDone = globalThis.YeniUfuklarData.quests?.tick(state);
+    if (questDone) announceQuest(questDone);
+  }
+  if (!state.ended && !currentEvent && !anyDialogOpen()) {
+    const offer = globalThis.YeniUfuklarData.summits?.tick(state, Math.random);
+    if (offer) offerSummit(offer);
+  }
   if (!state.ended) {
     const crisis = globalThis.YeniUfuklarData.crises.advance(state);
     if (crisis) {
@@ -1309,6 +1320,8 @@ function resolveEvent(choiceIndex) {
     "olaylar",
     state.money - moneyBeforeEvent,
   );
+  // 0.30.0: zirve gibi özel kararların kendi etkisi.
+  if (typeof choice.apply === "function") choice.apply(state);
   if (typeof effect.stability === "number")
     state.stability = clampStability(state.stability + effect.stability);
   addEvent(
@@ -2722,6 +2735,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.council?.normalizeState(state);
   globalThis.YeniUfuklarData.yearbook?.normalizeState(state);
   globalThis.YeniUfuklarData.ambitions?.normalizeState(state);
+  globalThis.YeniUfuklarData.quests?.normalizeState(state);
+  globalThis.YeniUfuklarData.summits?.normalizeState(state);
   globalThis.YeniUfuklarData.laws?.normalizeState(state);
   globalThis.YeniUfuklarData.returnDecisions?.normalizeState(state);
   // FAZ C3 — ordu kaydı yoksa kur (eski kayıtlar bozulmadan yüklenir)
@@ -5166,6 +5181,76 @@ function demandText(d) {
     .replace("{p}", proj)
     .replace("{t}", i18n.t(`tax.${d.target}`));
   return { fac, what };
+}
+
+// 0.30.0 — ülke görevi adımı tutuldu.
+function announceQuest(done) {
+  const data = globalThis.YeniUfuklarData;
+  const t = data.i18n.t;
+  const en = data.i18n.getLang?.() === "en";
+  const lang = en ? "en" : "tr";
+  const name = en ? done.chain.name.en : done.chain.name.tr;
+  const title = (done.finished ? t("quest.finishTitle") : t("quest.stepTitle"))
+    .replace("{q}", name)
+    .replace("{n}", String(done.index + 1));
+  const detail = `${data.quests.stepText(done.step, lang)} · ${data.quests.rewardText(done.step.reward, lang)}`;
+  addEvent(done.chain.icon, title, detail, "sistem");
+  showToast(`${title} · ${data.quests.rewardText(done.step.reward, lang)}`);
+  playSfx("success");
+}
+
+function anyDialogOpen() {
+  return [...document.querySelectorAll("dialog")].some((d) => d.open === true);
+}
+
+// 0.30.0 — zirve daveti olay penceresinde sorulur.
+function offerSummit(offer) {
+  const data = globalThis.YeniUfuklarData;
+  const t = data.i18n.t;
+  const pick = data.i18n.pick;
+  const names = offer.guests
+    .map((id) => countryById(id)?.shortName ?? id)
+    .join(", ");
+  const s = offer.summit;
+  currentEvent = {
+    title: { tr: `${s.icon} ${s.name.tr}`, en: `${s.icon} ${s.name.en}` },
+    description: s.text,
+  };
+  currentChoices = [
+    {
+      title: { tr: "Katıl", en: "Attend" },
+      effect: { money: -offer.cost },
+      detail: t("sum.joinDetail")
+        .replace("{c}", formatMoney(offer.cost))
+        .replace("{g}", String(s.gain))
+        .replace("{e}", pick(s.effectText)),
+      apply: (st) => data.summits.join(st, offer),
+    },
+    {
+      title: { tr: "Katılma", en: "Stay away" },
+      effect: {},
+      detail: t("sum.skipDetail").replace(
+        "{d}",
+        String(data.summits.SKIP_DROP),
+      ),
+      apply: (st) => data.summits.skip(st, offer),
+    },
+  ];
+  state.eventWasPaused = state.paused;
+  state.paused = true;
+  elements.eventTitle.textContent = pick(currentEvent.title);
+  elements.eventDescription.textContent = `${pick(s.text)} ${t("sum.guests").replace("{g}", names)}${offer.bloc ? ` ${t("sum.bloc")}` : ""}`;
+  elements.eventChoices.innerHTML = currentChoices
+    .map(
+      (choice, index) => `
+    <button class="event-choice" type="button" data-choice="${index}" ${canAffordEffects(choice.effect) ? "" : "disabled"}>
+      <strong>${escapeHtml(pick(choice.title))}</strong><small>${escapeHtml(choice.detail)}</small>
+    </button>
+  `,
+    )
+    .join("");
+  elements.eventDialog.showModal();
+  playSfx("event");
 }
 
 function announceFactionDemand(ev) {

@@ -43,6 +43,8 @@
     <script src="src/core/council.js" defer></script>
     <script src="src/core/yearbook.js" defer></script>
     <script src="src/core/ambitions.js" defer></script>
+    <script src="src/core/quests.js" defer></script>
+    <script src="src/core/summits.js" defer></script>
     <script src="src/core/ai-goals.js" defer></script>
     <script src="src/core/news.js" defer></script>
     <script src="src/core/chronicle.js" defer></script>
@@ -704,6 +706,11 @@
             <p class="ambitions-warn" id="mega-warn" role="alert" hidden></p>
             <p class="ambitions-note" id="mega-status"></p>
           </section>
+          <section role="tabpanel" class="panel quest-panel" data-group="devlet" id="quest-panel" aria-labelledby="quest-title">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="quest.label">ÜLKE GÖREVİ</p><h2 id="quest-title">—</h2></div><span class="leader-icon" id="quest-icon" aria-hidden="true">★</span></div>
+            <p class="panel-intro" id="quest-intro"></p>
+            <ol class="quest-steps" id="quest-steps" aria-live="polite"></ol>
+          </section>
           <section role="tabpanel" class="panel factions-panel" data-group="devlet" aria-labelledby="tab-devlet">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="fac.label">İÇ SİYASET</p><h2 data-i18n="fac.title">Hizipler</h2></div><span class="leader-icon" aria-hidden="true">⚖</span></div>
             <p class="faction-demand" id="faction-demand" hidden aria-live="polite"></p>
@@ -825,6 +832,7 @@
           <section role="tabpanel" class="panel diplomacy-panel" data-group="diplomasi" aria-labelledby="tab-diplomasi">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="dip.label">DIŞ İLİŞKİLER</p><h2 data-i18n="dip.title">Diplomasi masası</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
             <p class="panel-intro" data-i18n="dip.legend">Mavi düğmeler ilişkiyi iyileştirir: Ticaret günlük gelir, Pakt güven, İttifak bilim ve ortak savunma verir. Kırmızı düğmeler baskı ve savaştır, ilişkiyi bozar. Düğmenin üstünde durunca bedeli ve etkisi görünür.</p>
+            <p class="summit-line" id="summit-line"></p>
             <div class="diplomacy-list" id="diplomacy-list"></div>
             <div class="spy-strip">
               <div class="spy-counter">
@@ -941,7 +949,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.29.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.30.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

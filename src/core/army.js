@@ -808,7 +808,11 @@
         !rel.alliance &&
         rawRel - (hostile ? 10 : 0) < ULTIMATUM.trigger &&
         (aggressive || weakness >= 0.3) &&
-        rng() < ULTIMATUM.chance * boldness
+        rng() <
+          ULTIMATUM.chance *
+            boldness *
+            // 0.30.0: ittifak bloğu ültimatom ihtimalini yarıya indirir.
+            (data.summits?.threatFactor?.(state) ?? 1)
       ) {
         a.ultimatum = { rid, day, deadline: day + ULTIMATUM.days };
         a.lastHostile[rid] = day;

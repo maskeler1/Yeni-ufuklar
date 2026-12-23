@@ -355,6 +355,9 @@
     "factionLoyal",
     // 0.29.0: yıllık ülke karşılaştırması.
     "yearStats",
+    // 0.30.0: ülke görevi ve zirveler.
+    "quest",
+    "summits",
     "researched",
     "history",
     "achievements",

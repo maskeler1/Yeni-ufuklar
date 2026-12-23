@@ -41,6 +41,8 @@ const dataFiles = [
   "src/core/council.js",
   "src/core/yearbook.js",
   "src/core/ambitions.js",
+  "src/core/quests.js",
+  "src/core/summits.js",
   "src/core/ai-goals.js",
   "src/core/news.js",
   "src/core/chronicle.js",
