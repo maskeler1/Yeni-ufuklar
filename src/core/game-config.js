@@ -100,7 +100,49 @@
     lab: 4,
     tech: 4.5,
     port: 4,
+    datacenter: 5,
+    satellite: 6,
   };
+  // 0.29.0 — geç oyun çağları. Her çağ yeni bir yatırım türü ve yeni bir
+  // mega proje açar; çağ değişince oyun durur ve haber verir. 3. yıldan
+  // sonra yapılacak yeni iş kalmıyordu.
+  const ERAS = [
+    {
+      id: "sanayi",
+      from: 1,
+      name: { tr: "Sanayi çağı", en: "Industrial era" },
+    },
+    {
+      id: "dijital",
+      from: 731,
+      name: { tr: "Dijital çağ", en: "Digital era" },
+      unlocks: {
+        tr: "Veri merkezi yatırımı ve Ulusal fiber ağı mega projesi açıldı.",
+        en: "Data centre investment and the National fibre network megaproject are open.",
+      },
+    },
+    {
+      id: "uzay",
+      from: 1096,
+      name: { tr: "Uzay çağı", en: "Space era" },
+      unlocks: {
+        tr: "Uydu üssü yatırımı ve Ay üssü mega projesi açıldı.",
+        en: "Satellite base investment and the Moon base megaproject are open.",
+      },
+    },
+  ];
+  function eraOf(day) {
+    const d = Number(day) || 1;
+    let current = ERAS[0];
+    for (const era of ERAS) if (d >= era.from) current = era;
+    return current;
+  }
+  function eraReached(day, eraId) {
+    if (!eraId) return true;
+    const era = ERAS.find((e) => e.id === eraId);
+    return !era || (Number(day) || 1) >= era.from;
+  }
+
   function projectIncomeRamp(day) {
     const d = Number(day) || 0;
     return Math.max(0, Math.min(1, (d - 180) / 180));
@@ -194,6 +236,9 @@
     PROJECT_COST_STEP,
     projectCostMultiplier,
     PROJECT_INCOME_DAYS,
+    ERAS,
+    eraOf,
+    eraReached,
     projectIncomeRamp,
     rivalPressure,
     rivalGrowthFactor,

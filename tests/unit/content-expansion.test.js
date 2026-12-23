@@ -90,15 +90,19 @@ test("madde6 · yeni araştırma seçenekleri eklendi (10 → 12)", () => {
 
 test("madde6 · yeni yatırım türleri eklendi (4 → 6)", () => {
   assert.deepEqual(Object.keys(data.projects).sort(), [
+    "datacenter",
     "farm",
     "industry",
     "lab",
     "port",
     "power",
+    "satellite",
     "tech",
   ]);
   const state = { industry: 0, power: 0, farms: 0, labs: 0 };
-  for (const project of Object.values(data.projects)) project.apply(state);
+  // 0.29.0: çağ yatırımları (veri merkezi, uydu üssü) ayrıca sınanır.
+  for (const project of Object.values(data.projects))
+    if (!project.era) project.apply(state);
   assert.deepEqual(state, {
     industry: 1,
     power: 1,

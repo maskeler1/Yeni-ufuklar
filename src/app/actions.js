@@ -107,6 +107,11 @@ function startGame() {
       },
     })),
     selectedRegion: "capital",
+    era: "sanayi",
+    factionDemand: null,
+    factionDemandNext: null,
+    factionLoyal: {},
+    yearStats: [],
     researched: [],
     history: [],
     achievements: [],
@@ -257,6 +262,28 @@ function advanceDay() {
   globalThis.YeniUfuklarData.sanitizeState(state);
   const moneyAtStart = state.money;
   state.day += 1;
+  // 0.29.0 — yeni çağ: haber, bildirim ve oyun durur.
+  const eraNow = globalThis.YeniUfuklarData.config.eraOf?.(state.day);
+  if (eraNow) {
+    if (!state.era) state.era = eraNow.id;
+    else if (state.era !== eraNow.id) {
+      state.era = eraNow.id;
+      const pick = globalThis.YeniUfuklarData.i18n.pick;
+      const title = tl(
+        `Yeni çağ: ${pick(eraNow.name)}`,
+        `New era: ${pick(eraNow.name)}`,
+      );
+      addEvent(
+        "✦",
+        title,
+        pick(eraNow.unlocks ?? { tr: "", en: "" }),
+        "sistem",
+      );
+      showToast(`${title} · ${pick(eraNow.unlocks ?? { tr: "", en: "" })}`);
+      state.paused = true;
+      playSfx("achievement");
+    }
+  }
   // Merkez bankası: dünkü defteri kapat, bugünün defterini aç.
   const bank = globalThis.YeniUfuklarData.centralBank;
   bank?.beginDay(state);
@@ -768,6 +795,14 @@ function advanceDay() {
       playSfx("error");
       renderFactions();
     }
+  }
+  // 0.29.0 — hizip talepleri.
+  if (!state.ended) {
+    const demandEvent = globalThis.YeniUfuklarData.factions.tickDemand?.(
+      state,
+      Math.random,
+    );
+    if (demandEvent) announceFactionDemand(demandEvent);
   }
   if (!state.ended) {
     const crisis = globalThis.YeniUfuklarData.crises.advance(state);
@@ -3154,6 +3189,14 @@ document
     const branch = document.getElementById("mil-branch").value;
     const count = Number(document.getElementById("mil-count").value);
     const outcome = api.recruit(state, branch, count);
+    // 0.29.0: asker alımı ordunun talebine sayılır.
+    if (outcome.ok)
+      globalThis.YeniUfuklarData.factions.noteDemand?.(
+        state,
+        "recruit",
+        null,
+        Math.floor(count) || 0,
+      );
     const dict = globalThis.YeniUfuklarData.i18n;
     const note = document.getElementById("mil-note");
     if (!outcome.ok) {
@@ -4628,7 +4671,94 @@ function advanceYearbook(domesticDisaster) {
   const title = t("yb.ev.title").replace("{y}", String(r.year));
   addEvent("📋", title, t("yb.ev.detail").replace("{g}", grade), "sistem");
   showToast(`${title} · ${grade}`);
+  // 0.29.0 — yıl sonu: ülke karşılaştırması için kayıt ve özet penceresi.
+  recordYearStats(r.year);
+  showYearDialog(r);
 }
+
+// Altı ülkenin yıl sonu değerleri (GSYİH, ordu, teknoloji, istikrar).
+function countryStats(id) {
+  const data = globalThis.YeniUfuklarData;
+  const iso = data.war?.isoFor?.(id);
+  const isPlayer = id === state.countryId;
+  const rival = (state.rivals ?? []).find((r) => r.id === id);
+  const gdp = Number(state.worldEcon?.countries?.[iso]?.gdp) || null;
+  const army = isPlayer
+    ? (data.worldMil?.totalForces?.(state.military) ?? null)
+    : Number(state.worldMil?.countries?.[iso]?.active) || null;
+  return {
+    gdp,
+    army,
+    tech: isPlayer ? Number(state.tech) || 0 : Number(rival?.tech) || 0,
+    stability: Math.round(
+      isPlayer ? Number(state.stability) || 0 : Number(rival?.stability) || 0,
+    ),
+  };
+}
+
+function recordYearStats(year) {
+  if (!Array.isArray(state.yearStats)) state.yearStats = [];
+  const ids = [state.countryId, ...(state.rivals ?? []).map((r) => r.id)];
+  const countries = {};
+  for (const id of ids) countries[id] = countryStats(id);
+  state.yearStats = [
+    ...state.yearStats.filter((x) => x && x.year !== year),
+    { year, countries },
+  ].slice(-10);
+}
+
+function showYearDialog(report) {
+  const dialog = document.getElementById("year-dialog");
+  if (!dialog || typeof dialog.showModal !== "function") return;
+  const data = globalThis.YeniUfuklarData;
+  const t = data.i18n.t;
+  const reports = data.yearbook.snapshot(state)?.reports ?? [];
+  const prev = reports.length >= 2 ? reports[reports.length - 2] : null;
+  const en = data.i18n.getLang?.() === "en";
+  const dec = (v, d = 1) =>
+    Number.isFinite(v)
+      ? new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+          minimumFractionDigits: d,
+          maximumFractionDigits: d,
+        }).format(v)
+      : "—";
+  const gradeOf = (r) =>
+    r?.overall ? `${r.overall} · ${t(`yb.grade.${r.overall}`)}` : "—";
+  const rows = [
+    [t("yb.growth"), (r) => formatPercent(dec(r.growth))],
+    [t("yb.inflation"), (r) => formatPercent(dec(r.inflation))],
+    [t("yb.happiness"), (r) => `${dec(r.happiness, 0)}/100`],
+    [t("yb.fertility"), (r) => dec(r.fertilityEnd, 2)],
+    [t("yb.treasury"), (r) => formatMoney(r.money, { signed: true })],
+    [t("yd.overall"), (r) => gradeOf(r)],
+  ];
+  const head = `<tr><th></th><th>${escapeHtml(t("yd.thisYear").replace("{y}", String(report.year)))}</th>${prev ? `<th>${escapeHtml(t("yd.thisYear").replace("{y}", String(prev.year)))}</th>` : ""}</tr>`;
+  const body = rows
+    .map(
+      ([label, fn]) =>
+        `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(fn(report))}</td>${prev ? `<td>${escapeHtml(fn(prev))}</td>` : ""}</tr>`,
+    )
+    .join("");
+  document.getElementById("year-title").textContent = t("yd.title").replace(
+    "{y}",
+    String(report.year),
+  );
+  document.getElementById("year-summary").textContent = t(
+    prev ? "yd.summaryCompare" : "yd.summaryFirst",
+  );
+  document.getElementById("year-body").innerHTML =
+    `<table class="year-table">${head}${body}</table>`;
+  state.paused = true;
+  if (!dialog.open) dialog.showModal();
+}
+
+document.getElementById("year-close")?.addEventListener("click", () => {
+  document.getElementById("year-dialog")?.close();
+  render();
+});
+document
+  .getElementById("compare-metric")
+  ?.addEventListener("change", () => renderCompare());
 
 // 0.19.0 — ulusal hedefler ve mega projeler: günlük adım.
 function advanceAmbitions() {
@@ -5016,6 +5146,63 @@ document.getElementById("society-body")?.addEventListener("click", (event) => {
   playSfx("click");
   render();
   persistGame(false);
+});
+
+// 0.29.0 — hizip talebi duyurusu.
+function demandText(d) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const fac = i18n.t(`fac.${d.faction}`);
+  const proj = d.target
+    ? i18n.pick(
+        globalThis.YeniUfuklarData.projects?.[d.target]?.name ?? {
+          tr: d.target,
+          en: d.target,
+        },
+      )
+    : "";
+  const what = i18n
+    .t(`facd.${d.kind}`)
+    .replace("{n}", String(d.count))
+    .replace("{p}", proj)
+    .replace("{t}", i18n.t(`tax.${d.target}`));
+  return { fac, what };
+}
+
+function announceFactionDemand(ev) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const { fac, what } = demandText(ev.demand);
+  if (ev.type === "new") {
+    const title = i18n.t("facd.newTitle").replace("{f}", fac);
+    const detail = i18n
+      .t("facd.newDetail")
+      .replace("{w}", what)
+      .replace("{d}", String(ev.demand.until - ev.demand.day));
+    addEvent("✋", title, detail, "hizip");
+    showToast(`${title}: ${what}`);
+  } else if (ev.type === "met") {
+    const title = i18n.t("facd.metTitle").replace("{f}", fac);
+    addEvent("✓", title, i18n.t("facd.metDetail"), "hizip");
+    showToast(title);
+    playSfx("success");
+  } else {
+    const title = i18n.t("facd.failTitle").replace("{f}", fac);
+    addEvent("✕", title, i18n.t("facd.failDetail"), "hizip");
+    showToast(title, true);
+  }
+  renderFactions();
+}
+
+// 0.29.0 — açılış ekranındaki "Devam et".
+document.getElementById("continue-button")?.addEventListener("click", () => {
+  const box = document.getElementById("setup-continue");
+  if (box?.dataset.live === "1" && state) {
+    setDialog(false);
+    render();
+    return;
+  }
+  void loadGame().then(() => {
+    if (state) setDialog(false);
+  });
 });
 
 // 0.28.0 — kilitli başarımları göster/gizle.

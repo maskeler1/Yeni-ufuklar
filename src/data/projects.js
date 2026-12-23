@@ -55,6 +55,27 @@
         state.stability = Math.min(100, (state.stability ?? 0) + 4);
       },
     },
+    // 0.29.0 — çağ yatırımları (çağa gelince açılır).
+    datacenter: {
+      name: { tr: "Veri merkezi", en: "Data centre" },
+      symbol: "▦",
+      money: 360,
+      era: "dijital",
+      apply: (state) => {
+        state.tech = (state.tech ?? 0) + 1;
+        state.labs = (state.labs ?? 0) + 1;
+      },
+    },
+    satellite: {
+      name: { tr: "Uydu üssü", en: "Satellite base" },
+      symbol: "✦",
+      money: 420,
+      era: "uzay",
+      apply: (state) => {
+        state.tech = (state.tech ?? 0) + 1;
+        state.power = (state.power ?? 0) + 1;
+      },
+    },
   };
   data.projects = projects;
 })(globalThis);

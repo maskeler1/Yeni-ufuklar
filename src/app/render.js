@@ -102,10 +102,43 @@ function setDialog(open) {
         button.setAttribute("aria-pressed", "false");
       });
     }
+    void renderContinueCard();
     elements.setup.showModal();
   } else if (elements.setup.open) {
     elements.setup.close();
   }
+}
+
+// 0.29.0 — açılış ekranında "Devam et": süren oyun ya da son kaydın
+// ülkesi, günü ve yılı. Oyun sürüyorsa pencereyi kapatır, yoksa kaydı yükler.
+async function renderContinueCard() {
+  const box = document.getElementById("setup-continue");
+  const meta = document.getElementById("continue-meta");
+  if (!box || !meta) return;
+  let info = null;
+  if (state && !state.ended) {
+    info = { countryId: state.countryId, day: state.day, live: true };
+  } else {
+    try {
+      const raw = await readSave(SINGLE_SLOT);
+      const parsed = raw ? JSON.parse(raw) : null;
+      const saved = parsed?.state;
+      if (saved && !saved.ended && saved.countryId)
+        info = { countryId: saved.countryId, day: saved.day, live: false };
+    } catch {
+      info = null;
+    }
+  }
+  if (!info) {
+    box.hidden = true;
+    return;
+  }
+  const country = countryById(info.countryId);
+  const day = Math.max(1, Number(info.day) || 1);
+  const year = Math.floor((day - 1) / 365) + 1;
+  meta.textContent = `${country?.flag ?? ""} ${country?.shortName ?? info.countryId} · ${tl("Gün", "Day")} ${day} · ${tl(`${year}. yıl`, `year ${year}`)}`;
+  box.dataset.live = info.live ? "1" : "0";
+  box.hidden = false;
 }
 
 function selectRegion(regionId) {
@@ -895,11 +928,101 @@ function renderRoutes() {
   );
 }
 
+// 0.29.0 — ülke karşılaştırması: seçilen ölçüde altı ülke, geçmiş yıl
+// sonları ve bugün. Değer en yükseğe göre çubukla da gösterilir.
+function renderCompare() {
+  const box = document.getElementById("compare-body");
+  if (!box) return;
+  if (!state || groupHidden("kayitlar")) {
+    if (box.childElementCount) box.replaceChildren();
+    return;
+  }
+  const data = globalThis.YeniUfuklarData;
+  const t = data.i18n.t;
+  const metric = document.getElementById("compare-metric")?.value || "gdp";
+  const ids = [state.countryId, ...(state.rivals ?? []).map((r) => r.id)];
+  const years = (Array.isArray(state.yearStats) ? state.yearStats : []).slice(
+    -3,
+  );
+  const en = data.i18n.getLang?.() === "en";
+  const fmt = (v) => {
+    if (!Number.isFinite(v)) return "—";
+    // GSYİH oyuncunun parasıyla (milyar, trilyon).
+    if (metric === "gdp")
+      return (
+        data.currency?.formatUsd?.(state, v) ??
+        `$${new Intl.NumberFormat(en ? "en-US" : "tr-TR", { notation: "compact", maximumFractionDigits: 1 }).format(v)}`
+      );
+    return new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+      notation: metric === "army" ? "compact" : "standard",
+      maximumFractionDigits: 1,
+    }).format(v);
+  };
+  const nowVals = Object.fromEntries(
+    ids.map((id) => [id, countryStats(id)[metric]]),
+  );
+  const max = Math.max(1, ...Object.values(nowVals).map((v) => Number(v) || 0));
+  const head = `<tr><th>${escapeHtml(t("cmp.country"))}</th>${years
+    .map(
+      (y) =>
+        `<th>${escapeHtml(t("cmp.year").replace("{y}", String(y.year)))}</th>`,
+    )
+    .join("")}<th>${escapeHtml(t("cmp.now"))}</th></tr>`;
+  const rows = ids
+    .map((id) => {
+      const c = countryById(id);
+      const name = `${c?.flag ?? ""} ${c?.shortName ?? id}`;
+      const now = nowVals[id];
+      const width = Math.round(((Number(now) || 0) / max) * 100);
+      return `<tr${id === state.countryId ? ' class="is-player"' : ""}><th scope="row">${escapeHtml(name)}</th>${years
+        .map((y) => `<td>${escapeHtml(fmt(y.countries?.[id]?.[metric]))}</td>`)
+        .join(
+          "",
+        )}<td class="compare-now"><span class="compare-bar" data-w="${width}"></span><b>${escapeHtml(fmt(now))}</b></td></tr>`;
+    })
+    .join("");
+  const note = years.length
+    ? ""
+    : `<p class="compare-note">${escapeHtml(t("cmp.note"))}</p>`;
+  const html = `<table class="compare-table">${head}${rows}</table>${note}`;
+  if (box.innerHTML === html) return;
+  box.innerHTML = html;
+  // Sayfa kuralı satır içi stile izin vermez; genişlik betikten verilir.
+  for (const bar of box.querySelectorAll(".compare-bar"))
+    bar.style.width = `${bar.dataset.w}%`;
+}
+
+// 0.29.0 — süren hizip talebi: ne istendiği, ilerleme, kalan gün.
+function renderFactionDemand() {
+  const box = document.getElementById("faction-demand");
+  if (!box || !state) return;
+  const data = globalThis.YeniUfuklarData;
+  const d = data.factions.demandOf?.(state);
+  if (!d) {
+    if (!box.hidden) box.hidden = true;
+    return;
+  }
+  const i18n = data.i18n;
+  const { fac, what } = demandText(d);
+  const p = data.factions.demandProgress(state, d);
+  const left = Math.max(0, d.until - state.day);
+  const text = i18n
+    .t("facd.box")
+    .replace("{f}", fac)
+    .replace("{w}", what)
+    .replace("{a}", String(p.now))
+    .replace("{b}", String(p.of))
+    .replace("{d}", String(left));
+  if (box.textContent !== text) box.textContent = text;
+  box.hidden = false;
+}
+
 function renderFactions() {
   if (!state || !elements.factionsList) return;
   const data = globalThis.YeniUfuklarData;
   const i18n = data.i18n;
   data.factions.normalizeState(state);
+  renderFactionDemand();
   const signature = `${data.factions.FACTIONS.map(
     (faction) => `${faction.id}:${state.factions[faction.id]}`,
   ).join("|")}|${i18n.t("fac.title")}`;
@@ -2071,15 +2194,26 @@ function renderAmbitions() {
     const previous = select.value;
     const blocked = (id) => !amb.megaOpen(state, id) || active.includes(id);
     select.innerHTML = amb.MEGA.map((m, i) => {
-      const done = !amb.megaOpen(state, m.id);
+      const locked = amb.megaLocked?.(state, m.id);
+      const done = !locked && !amb.megaOpen(state, m.id);
       const running = active.includes(m.id);
-      const tag = done
-        ? ` (${t("amb.doneShort")})`
-        : running
-          ? ` (${t("amb.running")})`
-          : stages[i] > 0
-            ? ` (${t("amb.stage").replace("{n}", String(stages[i] + 1))})`
-            : "";
+      const eraName = locked
+        ? data.i18n.pick(
+            data.config.ERAS?.find((e) => e.id === m.era)?.name ?? {
+              tr: "",
+              en: "",
+            },
+          )
+        : "";
+      const tag = locked
+        ? ` (${t("amb.eraLocked").replace("{e}", eraName)})`
+        : done
+          ? ` (${t("amb.doneShort")})`
+          : running
+            ? ` (${t("amb.running")})`
+            : stages[i] > 0
+              ? ` (${t("amb.stage").replace("{n}", String(stages[i] + 1))})`
+              : "";
       const label = `${m.icon} ${data.i18n.pick(m.name)} — ${costs[i]} · ${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}${tag}`;
       return `<option value="${m.id}"${blocked(m.id) ? " disabled" : ""}>${escapeHtml(label)}</option>`;
     }).join("");
@@ -2301,11 +2435,23 @@ function render() {
   renderTutorial();
   renderChronicle();
   renderAlerts();
+  renderCompare();
   renderTabBadges();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
+  // 0.29.0: çağ yatırımları çağa gelince görünür; başlıkta çağın adı.
+  const eraNow = globalThis.YeniUfuklarData.config.eraOf?.(state.day);
+  const eraEl = document.querySelector(".projects-panel .decision-count");
+  if (eraEl && eraNow) {
+    const text = globalThis.YeniUfuklarData.i18n.pick(eraNow.name);
+    if (eraEl.textContent !== text) eraEl.textContent = text;
+  }
   document.querySelectorAll(".project-card").forEach((button) => {
     const project = projects[button.dataset.project];
+    button.hidden = Boolean(
+      project?.era &&
+      !globalThis.YeniUfuklarData.config.eraReached?.(state.day, project.era),
+    );
     // Fiyat ülkenin kendi parasıyla (piyasa kuruyla) gösterilir.
     const costEl = button.querySelector(".project-cost");
     if (costEl) {

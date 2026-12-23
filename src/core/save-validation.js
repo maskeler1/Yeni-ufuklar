@@ -348,6 +348,13 @@
     "rivals",
     "regions",
     "selectedRegion",
+    // 0.29.0: geç oyun çağı ve hizip talepleri.
+    "era",
+    "factionDemand",
+    "factionDemandNext",
+    "factionLoyal",
+    // 0.29.0: yıllık ülke karşılaştırması.
+    "yearStats",
     "researched",
     "history",
     "achievements",

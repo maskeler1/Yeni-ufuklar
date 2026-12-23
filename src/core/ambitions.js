@@ -193,6 +193,43 @@
         state.tech = num(state.tech) + 8;
       },
     },
+    // 0.29.0 — çağ mega projeleri.
+    {
+      id: "fiber",
+      era: "dijital",
+      share: 0.8,
+      icon: "🌐",
+      cost: 30000,
+      days: 150,
+      name: { tr: "Ulusal fiber ağı", en: "National fibre network" },
+      effect: {
+        tr: "gelir kalıcı +%6, bilim kalıcı +%8, istikrar +3",
+        en: "income +6%, science +8% for good, stability +3",
+      },
+      apply(state) {
+        state.multipliers.money *= 1.06;
+        state.multipliers.science *= 1.08;
+        state.stability = Math.min(100, num(state.stability) + 3);
+      },
+    },
+    {
+      id: "moonbase",
+      era: "uzay",
+      share: 1.1,
+      icon: "🌕",
+      cost: 50000,
+      days: 240,
+      name: { tr: "Ay üssü", en: "Moon base" },
+      effect: {
+        tr: "bilim kalıcı +%20, teknoloji +10, istikrar +5",
+        en: "science +20% for good, tech +10, stability +5",
+      },
+      apply(state) {
+        state.multipliers.science *= 1.2;
+        state.tech = num(state.tech) + 10;
+        state.stability = Math.min(100, num(state.stability) + 5);
+      },
+    },
   ];
 
   function megaById(id) {
@@ -207,7 +244,14 @@
   }
 
   function megaOpen(state, id) {
+    const m = megaById(id);
+    if (m?.era && !data.config?.eraReached?.(state?.day, m.era)) return false;
     return stageOf(state, id) < MEGA_STAGES;
+  }
+
+  function megaLocked(state, id) {
+    const m = megaById(id);
+    return Boolean(m?.era && !data.config?.eraReached?.(state?.day, m.era));
   }
 
   function costFor(state, m) {
@@ -717,6 +761,7 @@
     MEGA_STAGES,
     stageOf,
     megaOpen,
+    megaLocked,
     anyMegaLeft,
     costFor,
     rewardFor,

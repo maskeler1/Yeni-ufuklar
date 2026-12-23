@@ -6,6 +6,20 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.29.0 — Yeni özellikler, 1. paket:**
+  - Açılışta "Devam et": kayıtlı ya da süren oyun varsa yeni oyun ekranının
+    başında ülke, gün ve yılıyla görünür; tek tıkla oyuna dönülür.
+  - Geç oyun çağları: 3. yılda Dijital çağ (veri merkezi yatırımı, ulusal
+    fiber ağı), 4. yılda Uzay çağı (uydu yatırımı, Ay üssü). Yeni çağ
+    duyurulur ve oyun durur; kilitli projeler "… ile açılır" diye görünür.
+  - Hizip talepleri: 60. günden sonra arada bir hizip bir şey ister (ör. 30
+    gün içinde 2 akıllı tarım). Yapılırsa hizip +12 ve 120 gün sadık kalır,
+    yapılmazsa −8. Talep Devlet sekmesinde sayaçla görünür.
+  - Yıl sonu özeti: yıl dönünce karne penceresi açılır, bu yılı geçen yılla
+    yan yana gösterir; oyun durur.
+  - Ülke karşılaştırması: Kayıtlar sekmesinde altı ülkenin GSYİH, ordu,
+    teknoloji ve istikrarı son üç yıl sonu ve bugünle tabloda.
+
 - **0.28.0 — Tam inceleme düzeltmeleri, 3. paket (kalan maddeler):**
   - Kronik 500 kayıt tutar; dolunca önce eski haber ve sistem satırları
     silinir. Aynı haber 30 gün içinde tekrar yazılmaz; petrol/hazine dolgu
