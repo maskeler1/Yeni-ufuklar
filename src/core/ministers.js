@@ -216,7 +216,9 @@
   // %15–35'i (taban `min`, tavan `cost[1]`). Böylece öneri çoğu zaman
   // alınabilir ve hazineyi tek tıkla boşaltmaz. Fayda değişmedi; öneri artık
   // alınabildiği için sıklığı düşürüldü (zorluk aynı kalsın).
-  const PROPOSAL_SHARE = [0.15, 0.35];
+  // 0.27.0: pay %10–20'ye indi (Japonya'da 30 günde öneriler vergi
+  // gelirinin çoğunu yutuyordu) ve her öneri ülkeye somut bir şey verir.
+  const PROPOSAL_SHARE = [0.1, 0.2];
   // Bu istikrarın üstünde +istikrar önerisi gelmez (fayda boşa gider).
   const STABILITY_FULL = 90;
   // Bakana yazılan faydalar (oyun durumuna değil).
@@ -229,7 +231,8 @@
       kind: "project",
       cost: [800, 2600],
       min: 200,
-      benefit: { stability: 4 },
+      // Örnek fayda; gerçeği bakanlığa göre benefitFor() verir.
+      benefit: { industry: 2, stability: 2 },
     },
     {
       kind: "policy",
@@ -239,15 +242,56 @@
       // olmayan `state.popularity` aranıyordu; para düşüp hiçbir şey olmuyordu.
       // Başarı (ability) bakanın günlük performansını, dolayısıyla
       // bakanlığın oyundaki etkisini yükseltir.
-      benefit: { popularity: 6, ability: 4 },
+      benefit: { incomePct: 2, popularity: 4, ability: 3 },
     },
     {
       kind: "reform",
       cost: [1600, 4200],
       min: 300,
-      benefit: { science: 18 },
+      benefit: { incomePct: 3, sciencePct: 3 },
     },
   ];
+
+  // 0.27.0 — önerinin ülkeye somut faydası bakanlığın alanına göre:
+  //  yatırım paketi o alanda 2 tesis kurar (+2 istikrar),
+  //  politika kalıcı gelir ya da bilim yüzdesi ya da istikrar getirir
+  //  (bakana +4 itibar, +3 başarı da yazılır),
+  //  reform kalıcı gelir ve bilim yüzdesini birlikte artırır.
+  // Eskiden birçok öneri yalnız "+6 bakan itibarı · +4 bakan başarısı"
+  // veriyor, ülkeye ne kazandırdığı belli olmuyordu.
+  const DOMAIN_BUILDING = {
+    industry: "industry",
+    energy: "industry",
+    labor: "industry",
+    transport: "industry",
+    treasury: "industry",
+    agriculture: "farms",
+    defense: "power",
+    order: "power",
+    education: "labs",
+    health: "labs",
+    justice: "labs",
+    diplomacy: "labs",
+  };
+  const SCIENCE_DOMAINS = ["education", "health", "justice", "diplomacy"];
+  const ORDER_DOMAINS = ["order", "defense"];
+  function benefitFor(spec, ministryId, stabilityFull = false) {
+    const domain = domainOf(ministryId);
+    if (spec.kind === "project")
+      return stabilityFull
+        ? { [DOMAIN_BUILDING[domain] ?? "industry"]: 2 }
+        : { [DOMAIN_BUILDING[domain] ?? "industry"]: 2, stability: 2 };
+    if (spec.kind === "policy") {
+      const country = SCIENCE_DOMAINS.includes(domain)
+        ? { sciencePct: 3 }
+        : ORDER_DOMAINS.includes(domain) && !stabilityFull
+          ? { stability: 5 }
+          : { incomePct: 2 };
+      return { ...country, popularity: 4, ability: 3 };
+    }
+    if (spec.kind === "reform") return { incomePct: 3, sciencePct: 3 };
+    return { ...spec.benefit };
+  }
 
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
@@ -1125,13 +1169,11 @@
 
       // Büyük proje / önemli politika → oyuncu onayına sunulur.
       if (rng() < PROPOSAL_CHANCE && pendingCount < PROPOSAL_MAX_PENDING) {
-        // 0.22.0: istikrar neredeyse doluyken +istikrar paketi önerilmez;
-        // onaylanınca hiçbir şey değiştirmiyordu.
-        const kinds =
-          (Number(state.stability) || 0) >= STABILITY_FULL
-            ? PROPOSAL_KINDS.filter((k) => !("stability" in k.benefit))
-            : PROPOSAL_KINDS;
-        const spec = kinds[Math.floor(rng() * kinds.length)];
+        // 0.22.0: istikrar neredeyse doluyken +istikrar faydası verilmez;
+        // onaylanınca hiçbir şey değiştirmiyordu (0.27.0: yerine başka fayda).
+        const full = (Number(state.stability) || 0) >= STABILITY_FULL;
+        const spec = PROPOSAL_KINDS[Math.floor(rng() * PROPOSAL_KINDS.length)];
+        const benefit = benefitFor(spec, ministry.id, full);
         const share =
           PROPOSAL_SHARE[0] + rng() * (PROPOSAL_SHARE[1] - PROPOSAL_SHARE[0]);
         const cost = Math.round(
@@ -1149,7 +1191,7 @@
           name: `${candidate.firstName} ${candidate.lastName}`,
           kind: spec.kind,
           cost,
-          benefit: { ...spec.benefit },
+          benefit,
           status: "pending",
         };
         state.cabinetProposals.unshift(proposal);
@@ -1293,6 +1335,7 @@
   }
 
   data.ministers = {
+    benefitFor,
     MINISTRIES,
     POOL_PER_MINISTRY,
     HISTORY_LIMIT,

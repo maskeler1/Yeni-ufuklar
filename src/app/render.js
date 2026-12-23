@@ -334,7 +334,20 @@ function renderRepeatables() {
           : missingMoney > 0
             ? i18n.t("sci.needMoney").replace("{n}", formatMoney(missingMoney))
             : "";
-      const levelText = i18n.t("sci.repeatLevel").replace("{n}", String(level));
+      const nextPct =
+        ((data.research.repeatFactor?.(item, level) ?? item.factor) - 1) * 100;
+      const nextText = i18n.t("sci.repeatNext").replace(
+        "{p}",
+        formatPercent(
+          nextPct.toLocaleString(
+            i18n.getLang?.() === "en" ? "en-US" : "tr-TR",
+            {
+              maximumFractionDigits: 1,
+            },
+          ),
+        ),
+      );
+      const levelText = `${i18n.t("sci.repeatLevel").replace("{n}", String(level))} · ${nextText}`;
       return `<div class="research-card research-repeat-card">
       <span class="research-icon" aria-hidden="true">${escapeHtml(item.icon)}</span>
       <span><strong>${escapeHtml(i18n.pick(item.name))} · ${escapeHtml(levelText)}</strong><small>${escapeHtml(i18n.pick(item.description))} · ${cost.science} ${escapeHtml(i18n.t("res.sciUnit"))} / ${escapeHtml(formatMoney(cost.money))}</small></span>
@@ -374,6 +387,46 @@ function dipGate(dip, countryId, action) {
 
 // Sabotaj düğmesinin açıklaması: bedel, süre, başarı ve yakalanma ihtimali;
 // bekleme süresi varsa onu söyler.
+function raidArmed(countryId) {
+  return Boolean(
+    pendingRaid &&
+    pendingRaid.countryId === countryId &&
+    Date.now() - pendingRaid.at < 6000,
+  );
+}
+
+function raidChancePct(war, countryId) {
+  const chance = war.raidChance?.(state, countryId);
+  return Number.isFinite(chance) ? Math.round(chance * 100) : null;
+}
+
+function raidLabel(war, relation, countryId) {
+  const wait = war.cooldownRemaining(relation, state.day);
+  if (wait > 0)
+    return escapeHtml(
+      globalThis.YeniUfuklarData.i18n.t("raid.wait").replace("{n}", wait),
+    );
+  if (raidArmed(countryId)) {
+    const pct = raidChancePct(war, countryId);
+    return escapeHtml(
+      globalThis.YeniUfuklarData.i18n
+        .t("raid.confirm")
+        .replace("{p}", pct === null ? "?" : formatPercent(pct)),
+    );
+  }
+  return `⚔ ${escapeHtml(globalThis.YeniUfuklarData.i18n.t("raid.button"))}`;
+}
+
+function raidTitle(war, relation, countryId) {
+  if (war.attackBlockedByTreaty?.(relation))
+    return globalThis.YeniUfuklarData.i18n.t("raid.treaty");
+  const pct = raidChancePct(war, countryId);
+  return globalThis.YeniUfuklarData.i18n
+    .t("raid.title")
+    .replace("{c}", formatMoney(war.ATTACK_COST.money))
+    .replace("{p}", pct === null ? "?" : formatPercent(pct));
+}
+
 function sabotageTitle(esp, countryId) {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const wait = esp.sabotageCooldown(state, countryId);
@@ -496,7 +549,7 @@ function renderDiplomacy() {
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.sanctionTitle"), dip, country.id, "sanction", 100))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sabotage" ${esp.canSabotage(state, country.id) ? "" : "disabled"} title="${escapeHtml(sabotageTitle(esp, country.id))}">🧨 ${escapeHtml(t("sab.send"))}</button>
-          <button type="button" class="attack-button" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="Savaş başlat (${escapeHtml(formatMoney(war.ATTACK_COST.money))})">${war.cooldownRemaining(relation, state.day) > 0 ? `Bekle ${war.cooldownRemaining(relation, state.day)}` : "⚔ Saldır"}</button>
+          <button type="button" class="attack-button${raidArmed(country.id) ? " is-armed" : ""}" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="${escapeHtml(raidTitle(war, relation, country.id))}">${raidLabel(war, relation, country.id)}</button>
           <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>
         </div></details>
       </div>
@@ -2294,9 +2347,26 @@ function renderWar() {
   const wars = warApi.activeWars(state);
   const recovery = warApi.recoveryRemaining(state);
 
+  // 0.27.0: süren ültimatom savaş panelinin başında geri sayımla görünür.
+  const ult = globalThis.YeniUfuklarData.army?.ultimatumOf?.(state);
+  const ultHtml = ult
+    ? `<p class="war-ultimatum">⚠ ${escapeHtml(
+        globalThis.YeniUfuklarData.i18n
+          .t("army.ultimatumNow")
+          .replace(
+            "{c}",
+            warApi.sideName(state, ult.rid, warApi.isoFor(ult.rid)),
+          )
+          .replace("{d}", String(Math.max(0, ult.deadline - state.day)))
+          .replace(
+            "{g}",
+            String(globalThis.YeniUfuklarData.army.ULTIMATUM?.goal ?? 25),
+          ),
+      )}</p>`
+    : "";
   if (!wars.length && !recovery) {
     panel.hidden = false;
-    list.innerHTML = `<p class="war-empty">${escapeHtml(
+    list.innerHTML = `${ultHtml}<p class="war-empty">${escapeHtml(
       globalThis.YeniUfuklarData.i18n.t("war.none"),
     )}</p>`;
     return;

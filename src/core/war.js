@@ -25,8 +25,15 @@
     return Math.min(0.85, Math.max(0.15, attack / total));
   }
 
+  // 0.27.0: pakt ya da ittifak kurulan ülkeye akın yapılamaz (eskiden
+  // akın paktı bozmadan geçiyordu).
+  function attackBlockedByTreaty(relation) {
+    return Boolean(relation && (relation.pact || relation.alliance));
+  }
+
   function canAttack(player, relation, currentDay) {
     if (!player || !relation || !Number.isFinite(currentDay)) return false;
+    if (attackBlockedByTreaty(relation)) return false;
     if (!Number.isFinite(player.money) || player.money < ATTACK_COST.money)
       return false;
     if (
@@ -53,9 +60,12 @@
     relation,
     currentDay,
     random = Math.random,
+    chanceOverride = null,
   ) {
     if (!canAttack(player, relation, currentDay)) return null;
-    const chance = attackChance(player, rival);
+    const chance = Number.isFinite(chanceOverride)
+      ? chanceOverride
+      : attackChance(player, rival);
     const success = random() < chance;
 
     player.money -= ATTACK_COST.money;
@@ -223,6 +233,20 @@
     );
   }
 
+  // 0.27.0: akın şansı savaş istihbaratıyla aynı kuvvet hesabından gelir
+  // (eskiden ayrı bir formül vardı: istihbarat %11 derken akın kazanıyordu).
+  // Akın kısa bir baskın olduğu için şans %10–%85 arasında tutulur.
+  function raidChance(state, countryId) {
+    const iso = isoFor(countryId);
+    const playerIso = isoFor(state?.countryId);
+    if (!iso || !playerIso) return null;
+    const mine = sidePower(forcesOf(state, playerIso, state.countryId)) * 1.05;
+    const theirs = sidePower(forcesOf(state, iso, countryId));
+    const total = mine + theirs;
+    if (!(total > 0)) return 0.5;
+    return clamp(mine / total, 0.1, 0.85);
+  }
+
   // ---- Savaş öncesi istihbarat ------------------------------------------
   // Açık kaynak tahmini: gerçek kuvvetler gürültüyle bulanlaştırılır.
   // Güven yüzkesi düşükse bant genişler. C5'te casus raporu bunu daraltır.
@@ -329,6 +353,68 @@
     );
   }
 
+  // Savaş kaydını kurar (oyuncu ya da rakip saldırgan olabilir).
+  function buildWar(state, attackerId, defenderId, day, rng) {
+    const attackerIso = isoFor(attackerId);
+    const defenderIso = isoFor(defenderId);
+
+    // Seferberlik: cepheye COMMIT_SHARE kadar kuvvet sürülür.
+    const commit = (f) => ({
+      ground: r0(f.ground * WAR_CFG.COMMIT_SHARE),
+      air: r0(f.air * WAR_CFG.COMMIT_SHARE),
+      navy: r0(f.navy * WAR_CFG.COMMIT_SHARE),
+      initial: r0(f.active * WAR_CFG.COMMIT_SHARE),
+      casualties: 0,
+      morale: clamp(
+        Number.isFinite(f.morale) ? f.morale : WAR_CFG.MORALE_START,
+        0,
+        100,
+      ),
+      logistics: WAR_CFG.LOGISTICS_START,
+      spent: 0,
+      tech: f.tech || 0,
+      // 4. aşama: alınan teçhizatın cepheye sürülen payı.
+      equip: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
+      equipStart: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
+      isPlayer: f.isPlayer,
+    });
+
+    const atkForces = forcesOf(state, attackerIso, attackerId);
+    const defForces = forcesOf(state, defenderIso, defenderId);
+
+    const war = {
+      id: `war-${day}-${Math.floor(rng() * 1e6)}`,
+      startDay: day,
+      lastDay: day,
+      phase: "active",
+      attacker: {
+        iso: attackerIso,
+        countryId: attackerId,
+        name: sideName(state, attackerId, attackerIso),
+      },
+      defender: {
+        iso: defenderIso,
+        countryId: defenderId,
+        name: sideName(state, defenderId, defenderIso),
+      },
+      sides: {
+        [attackerIso]: commit(atkForces),
+        [defenderIso]: commit(defForces),
+      },
+      front: 50, // 50 = denge; >50 saldırgan ilerliyor
+      pow: { [attackerIso]: 0, [defenderIso]: 0 }, // tutulan esirler
+      occupied: [], // işgal edilen topraklar (defender'a ait)
+      ceded: [],
+      reaction: 0, // birikmiş uluslararası tepki
+      log: [],
+      terms: null,
+      endedDay: null,
+      result: null,
+    };
+
+    return war;
+  }
+
   function declareWar(
     state,
     countryId,
@@ -359,60 +445,7 @@
 
     const rival = state.rivals?.find((r) => r.id === countryId) || null;
     const relation = state.diplomacy?.find((d) => d.countryId === countryId);
-
-    // Seferberlik: cepheye COMMIT_SHARE kadar kuvvet sürülür.
-    const commit = (f) => ({
-      ground: r0(f.ground * WAR_CFG.COMMIT_SHARE),
-      air: r0(f.air * WAR_CFG.COMMIT_SHARE),
-      navy: r0(f.navy * WAR_CFG.COMMIT_SHARE),
-      initial: r0(f.active * WAR_CFG.COMMIT_SHARE),
-      casualties: 0,
-      morale: clamp(
-        Number.isFinite(f.morale) ? f.morale : WAR_CFG.MORALE_START,
-        0,
-        100,
-      ),
-      logistics: WAR_CFG.LOGISTICS_START,
-      spent: 0,
-      tech: f.tech || 0,
-      // 4. aşama: alınan teçhizatın cepheye sürülen payı.
-      equip: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
-      equipStart: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
-      isPlayer: f.isPlayer,
-    });
-
-    const atkForces = forcesOf(state, attackerIso, state.countryId);
-    const defForces = forcesOf(state, defenderIso, countryId);
-
-    const war = {
-      id: `war-${day}-${Math.floor(rng() * 1e6)}`,
-      startDay: day,
-      lastDay: day,
-      phase: "active",
-      attacker: {
-        iso: attackerIso,
-        countryId: state.countryId,
-        name: sideName(state, state.countryId, attackerIso),
-      },
-      defender: {
-        iso: defenderIso,
-        countryId,
-        name: sideName(state, countryId, defenderIso),
-      },
-      sides: {
-        [attackerIso]: commit(atkForces),
-        [defenderIso]: commit(defForces),
-      },
-      front: 50, // 50 = denge; >50 saldırgan ilerliyor
-      pow: { [attackerIso]: 0, [defenderIso]: 0 }, // tutulan esirler
-      occupied: [], // işgal edilen topraklar (defender'a ait)
-      ceded: [],
-      reaction: 0, // birikmiş uluslararası tepki
-      log: [],
-      terms: null,
-      endedDay: null,
-      result: null,
-    };
+    const war = buildWar(state, state.countryId, countryId, day, rng);
 
     state.money -= cost.money;
 
@@ -445,6 +478,51 @@
     });
     data.goods?.shock?.(state, 0.05);
     return { ok: true, war, cost };
+  }
+
+  // 0.27.0 — Yapay zekâ savaş ilanı. Eskiden savaş yalnız oyuncunun
+  // ilanıyla başlıyordu. Ültimatom süresi dolduğunda (army.js) rakip
+  // oyuncuya savaş açar; oyuncu bedel ödemez, savunan taraftır.
+  function rivalDeclaresWar(
+    state,
+    rivalId,
+    rng = Math.random,
+    day = state?.day,
+  ) {
+    if (!state || !rivalId || state.ended) return { ok: false, error: "bad" };
+    if (rivalId === state.countryId) return { ok: false, error: "self" };
+    if (warWith(state, rivalId)) return { ok: false, error: "already-at-war" };
+    if (activeWars(state).length >= WAR_CFG.MAX_ACTIVE_WARS)
+      return { ok: false, error: "too-many-wars" };
+    const relation = state.diplomacy?.find((d) => d.countryId === rivalId);
+    if (relation && (relation.pact || relation.alliance))
+      return { ok: false, error: "treaty" };
+    if (!isoFor(rivalId) || !isoFor(state.countryId))
+      return { ok: false, error: "no-iso" };
+    const war = buildWar(state, rivalId, state.countryId, day, rng);
+    war.aiDeclared = true;
+    if (relation) {
+      relation.relation = Math.max(0, relation.relation - 20);
+      relation.lastAttackDay = day;
+      relation.trade = false;
+    }
+    if (!Array.isArray(state.wars)) state.wars = [];
+    state.wars.push(war);
+    war.log.push({
+      day,
+      type: "declare",
+      text: "Rakip savaş ilan etti; seferberlik tamamlandı.",
+    });
+    state.stability = Math.max(
+      0,
+      (Number.isFinite(state.stability) ? state.stability : 50) - 4,
+    );
+    syncMapWar(state);
+    data.markets?.shock?.(state, "war", {
+      countries: [war.attacker.iso, war.defender.iso],
+    });
+    data.goods?.shock?.(state, 0.05);
+    return { ok: true, war };
   }
 
   // ---- Harita vurgusu ----------------------------------------------------
@@ -929,6 +1007,9 @@
     militaryStrength,
     attackChance,
     canAttack,
+    attackBlockedByTreaty,
+    rivalDeclaresWar,
+    raidChance,
     cooldownRemaining,
     resolveAttack,
     // FAZ C4

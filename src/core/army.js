@@ -176,6 +176,18 @@
     attack: 0.004,
     cooldown: 10,
   };
+  // 0.27.0 — Ültimatom: çok kötü ilişkide (ham ilişki < 15) saldırgan ya da
+  // oyuncudan güçlü rakip ültimatom verir; 20 gün içinde ilişki 25'e
+  // çıkmazsa (ya da pakt imzalanmazsa) savaş ilan eder. İlk 240 gün ve son
+  // yapay zekâ savaşından sonraki 300 gün ültimatom gelmez.
+  const ULTIMATUM = {
+    chance: 0.004,
+    days: 20,
+    goal: 25,
+    trigger: 15,
+    minDay: 240,
+    gap: 300,
+  };
   // Saldırgan oyuncuya karşı dünyada savaş karşıtı gösteri (günlük).
   const WORLD_PROTEST = 0.03;
   // Rakiplerin silah alımı (günlük ihtimal).
@@ -309,6 +321,18 @@
     if (isRecord(a.stats))
       for (const k of Object.keys(out.stats))
         out.stats[k] = Math.max(0, num(a.stats[k]));
+    // 0.27.0: rakibin ültimatomu ve son yapay zekâ savaşı günü.
+    if (
+      isRecord(a.ultimatum) &&
+      typeof a.ultimatum.rid === "string" &&
+      Number.isFinite(a.ultimatum.deadline)
+    )
+      out.ultimatum = {
+        rid: a.ultimatum.rid,
+        day: num(a.ultimatum.day),
+        deadline: a.ultimatum.deadline,
+      };
+    if (Number.isFinite(a.lastAiWar)) out.lastAiWar = a.lastAiWar;
     state.army = out;
     return state;
   }
@@ -643,6 +667,20 @@
       tr: (c, p) => `${c} birlikleri ${p} sınırına saldırdı.`,
       en: (c, p) => `${c} troops attacked the ${p} border.`,
     },
+    ultimatum: {
+      tr: (c, p) => `${c}, ${p} yönetimine ültimatom verdi.`,
+      en: (c, p) => `${c} issued an ultimatum to ${p}.`,
+    },
+    ultimatumEnd: {
+      tr: (c, p) =>
+        `${c}, ${p} ile gerginliği yumuşattı; ültimatom geri çekildi.`,
+      en: (c, p) =>
+        `${c} eased tension with ${p}; the ultimatum was withdrawn.`,
+    },
+    declared: {
+      tr: (c, p) => `${c} savaş ilan etti; ${p} saldırı altında.`,
+      en: (c, p) => `${c} declared war on ${p}.`,
+    },
     rivalBuy: {
       tr: (c, p, n, m) => `${c}, ${n} adet ${m} satın aldı.`,
       en: (c, p, n, m) => `${c} bought ${n} ${m}.`,
@@ -685,6 +723,44 @@
     const day = num(state.day, 1);
     const me = playerName(state);
     const myPower = Math.max(0, num(state.power));
+    // Ültimatomun süresi doldu mu?
+    if (a.ultimatum && day >= a.ultimatum.deadline) {
+      const { rid } = a.ultimatum;
+      a.ultimatum = null;
+      const rel = relationOf(state, rid);
+      const name = countryName(state, rid);
+      const met =
+        !rel ||
+        num(rel.relation) >= ULTIMATUM.goal ||
+        rel.pact ||
+        rel.alliance ||
+        atWarWithRival(state, rid);
+      if (met) {
+        postNews(
+          state,
+          `u-${rid}`,
+          "siyaset",
+          "🕊",
+          rid,
+          newsText("ultimatumEnd", name, me),
+        );
+        out.events.push({ kind: "ultimatumEnd", rid, name });
+      } else {
+        const res = data.war?.rivalDeclaresWar?.(state, rid, rng, day);
+        if (res?.ok) {
+          a.lastAiWar = day;
+          postNews(
+            state,
+            `w-${rid}`,
+            "savas",
+            "⚔",
+            rid,
+            newsText("declared", name, me),
+          );
+          out.events.push({ kind: "declared", rid, name });
+        }
+      }
+    }
     for (const rival of state.rivals ?? []) {
       const rid = rival?.id;
       if (!rid || rid === state.countryId) continue;
@@ -719,6 +795,41 @@
         ((aggressive && relation < 12) || (weakness >= 0.5 && relation < 25))
           ? HOSTILE.attack * boldness
           : 0;
+      // Ültimatom adayı mı?
+      const rawRel = num(rel?.relation, 50);
+      if (
+        !war &&
+        !a.ultimatum &&
+        day >= ULTIMATUM.minDay &&
+        day - num(a.lastAiWar, -9999) >= ULTIMATUM.gap &&
+        playerWars(state).length === 0 &&
+        rel &&
+        !rel.pact &&
+        !rel.alliance &&
+        rawRel - (hostile ? 10 : 0) < ULTIMATUM.trigger &&
+        (aggressive || weakness >= 0.3) &&
+        rng() < ULTIMATUM.chance * boldness
+      ) {
+        a.ultimatum = { rid, day, deadline: day + ULTIMATUM.days };
+        a.lastHostile[rid] = day;
+        const name = countryName(state, rid);
+        postNews(
+          state,
+          `u-${rid}`,
+          "savas",
+          "⚠",
+          rid,
+          newsText("ultimatum", name, me),
+        );
+        out.events.push({
+          kind: "ultimatum",
+          rid,
+          name,
+          days: ULTIMATUM.days,
+          goal: ULTIMATUM.goal,
+        });
+        continue;
+      }
       if (roll < pAttack) kind = "attack";
       else if (roll < pAttack + pSabotage) kind = "sabotage";
       else if (roll < pAttack + pSabotage + pProtest) kind = "protest";
@@ -1154,7 +1265,14 @@
     };
   }
 
+  function ultimatumOf(state) {
+    const a = isRecord(state?.army) ? state.army : null;
+    return a && isRecord(a.ultimatum) ? a.ultimatum : null;
+  }
+
   data.army = {
+    ULTIMATUM,
+    ultimatumOf,
     ARMS,
     KIND_NAME,
     MERC_PACKS,

@@ -20,13 +20,13 @@ test("politika önerisinin faydası öneriyi getiren bakana yazılır", () => {
   assert.equal(sim.read("state.cabinet.pool[0].popularity"), 56);
   assert.equal(sim.read("state.cabinet.pool[0].ability"), 64);
   const kinds = json(sim, `${D}.ministers.PROPOSAL_KINDS`);
-  assert.deepEqual(kinds.find((k) => k.kind === "policy").benefit, {
-    popularity: 6,
-    ability: 4,
-  });
+  // 0.27.0: politika ülkeye de somut fayda verir (kalıcı gelir/bilim).
+  const policy = kinds.find((k) => k.kind === "policy").benefit;
+  assert.equal(policy.popularity, 4);
+  assert.equal(policy.ability, 3);
 });
 
-test("istikrar 90 ve üstündeyken +istikrar paketi önerilmez", () => {
+test("istikrar 90 ve üstündeyken öneri +istikrar vermez (0.27.0: başka fayda)", () => {
   const { sim } = createSimulation({ days: 1 });
   sim.run(
     `state.stability = 100; state.cabinetProposals = []; for (const m of ${D}.ministers.MINISTRIES) if (!state.cabinet.appointed[m.id]) { const c = state.cabinet.pool.find((x) => !Object.values(state.cabinet.appointed).includes(x.id)); state.cabinet.appointed[m.id] = c.id; }`,
@@ -38,7 +38,10 @@ test("istikrar 90 ve üstündeyken +istikrar paketi önerilmez", () => {
     );
     const ps = json(sim, "state.cabinetProposals");
     seen += ps.length;
-    for (const p of ps) assert.notEqual(p.kind, "project");
+    for (const p of ps) {
+      assert.equal(p.benefit.stability, undefined);
+      assert.ok(Object.keys(p.benefit).length > 0);
+    }
     if (seen > 20) break;
   }
   assert.ok(seen > 0, "öneri üretildi");

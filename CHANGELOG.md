@@ -6,6 +6,33 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.27.0 — Tam inceleme düzeltmeleri, 2. paket (oyun dengesi):**
+  - Hizipler artık kıpırdıyor: 50'ye dönüş günde 0,5 puan yerine uzaklığın
+    %1,5'i; kıtlık, %50 üstü enflasyon, kemer sıkma, kaybedilen savaş ve
+    laboratuvarsız ülke ilgili hizbi küstürür. Aynı gün art arda yatırımın
+    etkisi azalır, uçlara yaklaştıkça etki küçülür.
+  - "Saldır" düğmesi "Akın" oldu: iki tıkla onaylanır (ilk tık başarı
+    şansını gösterir), pakt ya da ittifak olan ülkeye kapalı, şans savaş
+    istihbaratıyla aynı kuvvet hesabından.
+  - Yapay zekâ savaş açabilir: ilişkisi çok kötü, saldırgan ya da senden
+    güçlü bir rakip önce ültimatom verir (oyun durur, Ordu sekmesinde geri
+    sayım); 20 gün içinde ilişki 25'e çıkmazsa ya da pakt imzalanmazsa
+    savaş ilan eder. Çöken rakip teslim olur, rakibin açtığı savaş 180
+    günde barışla biter; yorgunluk ve teslimiyet uyarısı savaş başına bir
+    kez, cephe haberi 5 günde bir.
+  - Diplomatik olaylar 70–130 günde bir, düşüşler küçük; müttefikle yalnız
+    ticaret anlaşmazlığı; geçen olaydan sonra ilişki yavaşça eski düzeyine
+    döner (2. yılda ilişkilerin hepsi 24–56'ya iniyordu).
+  - Bakan önerileri hazinenin %10–20'si (%15–35'ti) ve ülkeye somut fayda
+    verir: yatırım paketi bakanlığın alanında 2 tesis, politika kalıcı
+    gelir/bilim ya da istikrar, reform kalıcı gelir ve bilim.
+  - Geç oyunda yatırım en az birkaç günlük gelir tutar (180. günden sonra
+    yavaşça devreye girer); para yeniden anlam taşır.
+  - Zorluk iç karışıklığı da ölçekler: Kolayda isyan ve kriz olasılığı
+    %40 az, olaylar hafif; Zorda %30 fazla.
+  - Sürekli araştırmanın her seviyesi bir öncekinden az etki eder, yalnız
+    ilk 10 seviye teknoloji seviyesine sayılır; kartta sonraki seviyenin
+    etkisi yazar.
 - **0.26.0 — Tam inceleme düzeltmeleri, 1. paket (gerçek tarayıcıda denendi):**
   - Kayıt varsa oyun açılışta kendiliğinden yüklenir (eskiden boş harita
     kalıyor, oyun yalnız Menü → Yükle ile geliyordu).

@@ -361,6 +361,18 @@
         const cool = 0.15 + (before - TOP_BAND) * 0.01;
         delta = -(rel.alliance ? cool * 0.4 : cool);
       }
+      // 0.27.0: olay geçince ilişki yavaşça olay öncesi düzeyine döner
+      // (günde 0,15). Eskiden her olay kalıcı düşüş bırakıyor, 2. yılda
+      // beş ilişki de 24–56'ya iniyordu.
+      if (
+        Number.isFinite(rel.recoverTo) &&
+        !isTense(rel, today) &&
+        !isHostile(rel, today) &&
+        !atWar(state, rel.countryId)
+      ) {
+        if (before < rel.recoverTo) delta = Math.max(delta, RECOVER);
+        else delete rel.recoverTo;
+      }
       // Rastgele küçük diplomatik gürültü.
       delta += (rng() - 0.5) * 0.2;
       // 0.25.0: gergin dönemde ilişki kendiliğinden ısınmaz.
@@ -410,11 +422,15 @@
   // Eskiden 200. günden sonra beş ülke de 80'de kalıyor, diplomasi
   // ve ordu ikinci yılda hiçbir şey istemiyordu.
   const INCIDENT_START = 180;
+  // 0.27.0: düşüşler küçüldü, olaylar 70–130 günde bir (kodda 40–75'ti),
+  // müttefikle yalnız ticaret anlaşmazlığı çıkar ve sınır çatışmasına
+  // dönmez; geçen olaydan sonra ilişki yavaşça eski düzeyine döner.
   const INCIDENTS = [
-    { kind: "border", drop: 26, stability: -3 },
-    { kind: "trade", drop: 18, stability: 0 },
-    { kind: "spy", drop: 15, stability: -1 },
+    { kind: "border", drop: 18, stability: -3 },
+    { kind: "trade", drop: 12, stability: 0 },
+    { kind: "spy", drop: 10, stability: -1 },
   ];
+  const RECOVER = 0.15;
   // 0.25.0 — olaydan sonra ilişki 45 gün "gergin": büyükelçi yarı etkili,
   // kendiliğinden ısınma yok. Aynı ülkeyle 150 gün içinde ikinci olay sınır
   // çatışmasına döner ve o ülke 60 gün düşmanca davranır (sabotaj, gösteri,
@@ -423,7 +439,7 @@
   const TENSE_DAYS = 45;
   const ESCALATE_WINDOW = 150;
   const HOSTILE_DAYS = 60;
-  const CLASH = { drop: 12, stability: -3 };
+  const CLASH = { drop: 8, stability: -3 };
   function isTense(rel, day) {
     return Number.isFinite(rel?.tenseUntil) && day < rel.tenseUntil;
   }
@@ -441,16 +457,19 @@
       meta.nextDay =
         Math.max(INCIDENT_START, day) + 30 + Math.floor(rng() * 60);
     if (day < meta.nextDay) return null;
-    meta.nextDay = day + 40 + Math.floor(rng() * 35);
+    meta.nextDay = day + 70 + Math.floor(rng() * 60);
     const pool = state.diplomacy.filter(
       (rel) =>
         isRecord(rel) && rel.relation >= 55 && !atWar(state, rel.countryId),
     );
     if (!pool.length) return null;
     const rel = pool[Math.floor(rng() * pool.length)];
-    const pick = INCIDENTS[Math.floor(rng() * INCIDENTS.length)];
+    const rolled = INCIDENTS[Math.floor(rng() * INCIDENTS.length)];
+    // Müttefikle yalnız ticaret anlaşmazlığı çıkar, çatışmaya dönmez.
+    const pick = rel.alliance ? INCIDENTS[1] : rolled;
     // İttifak darbeyi yumuşatır ama yok etmez.
     const escalated =
+      !rel.alliance &&
       Number.isFinite(rel.lastIncidentDay) &&
       day - rel.lastIncidentDay <= ESCALATE_WINDOW;
     const baseDrop = pick.drop + (escalated ? CLASH.drop : 0);
@@ -458,6 +477,12 @@
     const stability = pick.stability + (escalated ? CLASH.stability : 0);
     const before = rel.relation;
     rel.relation = clamp(before - drop, 0, 100);
+    // Dönüş hedefi: ilk olaydan önceki düzey (üst üste olayda yükselmez).
+    rel.recoverTo = Math.max(
+      Number.isFinite(rel.recoverTo) ? rel.recoverTo : 0,
+      Math.min(80, before),
+    );
+    if (escalated) rel.recoverTo = Math.min(rel.recoverTo, before - 10);
     // Büyükelçiliğin ısısı söner; ilişkiyi yeniden kurmak emek ister.
     rel.embassyDay = -1e6;
     rel.tenseUntil = day + TENSE_DAYS;

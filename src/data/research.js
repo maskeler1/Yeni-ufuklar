@@ -208,8 +208,8 @@
       icon: "⟳",
       name: { tr: "Verimlilik programı", en: "Productivity programme" },
       description: {
-        tr: "Her seviye geliri kalıcı olarak %3 artırır.",
-        en: "Each level permanently raises income by 3%.",
+        tr: "Her seviye geliri kalıcı olarak artırır (ilk seviye %3, sonrakiler giderek daha az).",
+        en: "Each level permanently raises income (3% at first, less with every level).",
       },
       effect: "moneyMultiplier",
       factor: 1.03,
@@ -221,8 +221,8 @@
       icon: "❦",
       name: { tr: "Tarım verimi", en: "Crop yields" },
       description: {
-        tr: "Her seviye gıda üretimini kalıcı olarak %4 artırır.",
-        en: "Each level permanently raises food output by 4%.",
+        tr: "Her seviye gıda üretimini kalıcı olarak artırır (ilk seviye %4, sonrakiler giderek daha az).",
+        en: "Each level permanently raises food output (4% at first, less with every level).",
       },
       effect: "foodMultiplier",
       factor: 1.04,
@@ -234,8 +234,8 @@
       icon: "⌬",
       name: { tr: "Bilim altyapısı", en: "Science infrastructure" },
       description: {
-        tr: "Her seviye bilim üretimini kalıcı olarak %4 artırır.",
-        en: "Each level permanently raises science output by 4%.",
+        tr: "Her seviye bilim üretimini kalıcı olarak artırır (ilk seviye %4, sonrakiler giderek daha az).",
+        en: "Each level permanently raises science output (4% at first, less with every level).",
       },
       effect: "scienceMultiplier",
       factor: 1.04,
@@ -244,7 +244,19 @@
     },
   ];
   const REPEAT_STEP = 1.12;
+  // Bilim bedeli 190'da kalır (fazla bilim her gün teknolojiye çevrilir,
+  // stok bunun üstüne çıkamaz); para bedeli seviyeyle büyümeye devam eder.
+  // 0.27.0: Almanya 4 yılda "Verimlilik programı"nı 74. seviyeye taşıyor,
+  // her seviye +%3 bileşik gelir veriyordu; artık her seviyenin katkısı
+  // azalır ve yalnız ilk 10 seviye teknoloji seviyesine sayılır.
   const REPEAT_SCIENCE_CAP = 190;
+  // Her seviyenin katkısı azalır: seviye n'de etki = taban / (1 + n/10).
+  function repeatFactor(item, level) {
+    const n = Math.max(0, Math.floor(level) || 0);
+    return 1 + (item.factor - 1) / (1 + n / 10);
+  }
+  // Teknoloji seviyesine yalnız ilk 10 seviye sayılır.
+  const REPEAT_TECH_LEVELS = 10;
 
   function repeatCost(item, level) {
     const step = Math.pow(REPEAT_STEP, Math.max(0, Math.floor(level) || 0));
@@ -260,6 +272,8 @@
     branchPartner,
     branchLocked,
     repeatCost,
+    repeatFactor,
+    REPEAT_TECH_LEVELS,
     REPEAT_STEP,
     REPEAT_SCIENCE_CAP,
   };

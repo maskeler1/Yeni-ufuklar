@@ -196,6 +196,9 @@ function countryById(id) {
 
 // 0.26.0: yüzde Türkçede "%45", İngilizcede "45%" yazılır (oyunda iki biçim
 // karışıktı: istikrar "80%", enflasyon "%35").
+// 0.27.0: akın iki tıkla onaylanır; ilk tık burada bekler (6 saniye).
+let pendingRaid = null;
+
 function formatPercent(value) {
   const lang = globalThis.YeniUfuklarData?.i18n?.getLang?.() ?? "tr";
   return lang === "en" ? `${value}%` : `%${value}`;
@@ -287,19 +290,40 @@ function builtCount(game, projectId) {
   return total;
 }
 
+// 0.27.0 — geç oyunda yatırım ekonomiyle birlikte pahalanır: bedel en az
+// birkaç günlük gelir kadar (180. günden sonra 180 gün içinde yavaşça devreye
+// girer). Eskiden Türkiye 2. yıl sonunda ₺8,8 trilyon hazineyle ₺8–20
+// milyarlık (binde 2) yatırımlar yapıyor, para anlamını yitiriyordu.
+const incomeCostCache = new WeakMap();
+function dailyIncomeForCost(game) {
+  const hit = incomeCostCache.get(game);
+  if (hit && hit.day === game.day) return hit.value;
+  let value;
+  try {
+    value = Math.max(0, Number(ratesFor(game).money) || 0);
+  } catch {
+    value = 0;
+  }
+  incomeCostCache.set(game, { day: game.day, value });
+  return value;
+}
+
 function projectCost(game, projectId) {
   const project = globalThis.YeniUfuklarData.projects?.[projectId];
   if (!project) return Infinity;
+  const config = globalThis.YeniUfuklarData.config;
   const factor = game
     ? (globalThis.YeniUfuklarData.factions?.costFactor?.(game) ?? 1)
     : 1;
-  return Math.floor(
+  const base =
     project.money *
-      factor *
-      globalThis.YeniUfuklarData.config.projectCostMultiplier(
-        builtCount(game, projectId),
-      ),
-  );
+    factor *
+    config.projectCostMultiplier(builtCount(game, projectId));
+  const days = config.PROJECT_INCOME_DAYS?.[projectId] ?? 0;
+  const ramp = game ? (config.projectIncomeRamp?.(game.day) ?? 0) : 0;
+  const floor =
+    days > 0 && ramp > 0 ? days * ramp * dailyIncomeForCost(game) * factor : 0;
+  return Math.floor(Math.max(base, floor));
 }
 
 function ratesFor(game) {

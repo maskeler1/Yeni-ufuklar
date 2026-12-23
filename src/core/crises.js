@@ -104,7 +104,7 @@
     // lastDay0 = henüz kriz olmadı → yalnız ilk eşik (15) geçerli;
     // ilk krizden sonra30 gün bekleme uygulanır.
     if (lastDay > 0 && day - lastDay < COOLDOWN) return null;
-    if (rng() >= CHANCE) return null;
+    if (rng() >= CHANCE * (data.config?.crisisScale?.(state) ?? 1)) return null;
     const roll = rng();
     const type =
       CRISIS_TYPES[

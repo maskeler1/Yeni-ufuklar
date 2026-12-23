@@ -3681,3 +3681,18 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   box-shadow: 0 14px 32px rgba(28, 42, 34, .18);
 }
 :root[data-theme="light"] .toast.error { color: var(--red); }
+
+/* 0.27.0 — akın onayı ve ültimatom */
+.attack-button.is-armed {
+  background: var(--danger, #c0392b);
+  border-color: var(--danger, #c0392b);
+  color: #fff;
+}
+.war-ultimatum {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(214, 69, 65, 0.45);
+  border-radius: 10px;
+  background: rgba(214, 69, 65, 0.1);
+  font-weight: 600;
+}

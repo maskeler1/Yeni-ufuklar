@@ -57,7 +57,7 @@
   }
 
   const INVESTMENT_EFFECTS = {
-    industry: { sanayiciler: 6, ordu: 2, ciftciler: -2, aydinlar: -1 },
+    industry: { sanayiciler: 6, ordu: 1, ciftciler: -3, aydinlar: -2 },
     power: { sanayiciler: 4, ciftciler: 1, ordu: 1, aydinlar: -1 },
     farm: { ciftciler: 8, sanayiciler: -1 },
     lab: { aydinlar: 7, ordu: 2, sanayiciler: -1, ciftciler: -1 },
@@ -69,19 +69,41 @@
     ciftciler: -1,
   };
 
+  // 0.27.0: uçlara yaklaştıkça aynı yatırım daha az etki eder; böylece
+  // sürekli aynı yatırım hizbi 100'e kilitlemez, ama %70 bonusu
+  // bilinçli bir oyunla tutulabilir.
+  function scaledDelta(value, delta) {
+    if (delta > 0) return delta * Math.min(1, (MAX - value) / 40);
+    if (delta < 0) return delta * Math.min(1, (value - MIN) / 40);
+    return 0;
+  }
+
   function applyEffect(state, effect) {
     if (!isRecord(state)) return;
     normalizeState(state);
     for (const [id, delta] of Object.entries(effect)) {
       if (id in state.factions)
-        state.factions[id] = clamp(state.factions[id] + delta);
+        state.factions[id] = clamp(
+          state.factions[id] + scaledDelta(state.factions[id], delta),
+        );
     }
   }
 
+  // Aynı gün art arda yapılan yatırımlar hizbi giderek daha az etkiler
+  // (2. yatırım yarı, 3. üçte bir…): tek günde 16 sanayi bölgesi kurmak
+  // sanayicileri bir anda 100'e çıkarmaz.
   function applyInvestment(state, projectId) {
     const effect = INVESTMENT_EFFECTS[projectId];
     if (!effect) return false;
-    applyEffect(state, effect);
+    const day = Number(state?.day) || 0;
+    const mark = isRecord(state.factionInvestDay) ? state.factionInvestDay : {};
+    const count = mark.day === day ? Number(mark.count) || 0 : 0;
+    state.factionInvestDay = { day, count: count + 1 };
+    const factor = 1 / (count + 1);
+    const scaled = {};
+    for (const [id, delta] of Object.entries(effect))
+      scaled[id] = delta * factor;
+    applyEffect(state, scaled);
     return true;
   }
 
@@ -114,6 +136,42 @@
     ayaklanma: { stability: -12, money: -150 },
     darbe: { stability: -18, money: -250 },
   };
+
+  const DRIFT = 0.015;
+
+  // Her hizbin günlük kendiliğinden değişimi (oyunun gidişatına göre).
+  //  Çiftçiler: gıda azsa küser, ambar doluysa memnun.
+  //  Sanayiciler: %50 üstü enflasyon ve kemer sıkma küstürür, büyüme memnun eder.
+  //  Ordu: kaybedilen savaş küstürür, kazanılan memnun eder.
+  //  Aydınlar: kemer sıkma ve hiç laboratuvarı olmayan ülke küstürür.
+  function dailyPressure(state) {
+    const out = { sanayiciler: 0, ciftciler: 0, ordu: 0, aydinlar: 0 };
+    const food = Number(state.food);
+    if (Number.isFinite(food)) {
+      if (food <= 40) out.ciftciler -= 0.2;
+      else if (food >= 400) out.ciftciler += 0.04;
+    }
+    const inflation = Number(data.currency?.inflationOf?.(state));
+    if (Number.isFinite(inflation) && inflation >= 50) out.sanayiciler -= 0.1;
+    if (state.taxPolicy === "growth") out.sanayiciler += 0.05;
+    else if (state.taxPolicy === "austerity") {
+      out.sanayiciler -= 0.05;
+      out.aydinlar -= 0.03;
+    }
+    const wars = Array.isArray(state.wars)
+      ? state.wars.filter((w) => w && w.phase === "active")
+      : [];
+    for (const war of wars) {
+      const playerAttacks = war.attacker?.countryId === state.countryId;
+      const front = Number(war.front) || 50;
+      const ours = playerAttacks ? front : 100 - front;
+      if (ours < 40) out.ordu -= 0.3;
+      else if (ours > 60) out.ordu += 0.15;
+    }
+    if (Number(state.labs) === 0 && Number(state.day) > 60)
+      out.aydinlar -= 0.03;
+    return out;
+  }
 
   function advance(state, rng = Math.random) {
     if (!isRecord(state)) return [];
@@ -148,11 +206,15 @@
         },
       ];
     }
-    // Memnuniyet yavaşça50'ye kayar (kalıcı kilitlenmeyi önler).
+    // 0.27.0: memnuniyet eskiden her gün 0,5 puan 50'ye dönüyordu; uzun
+    // oyunlarda dört hizip hep %50–57'de kalıyor, %70 bonusu ve %30 grevi
+    // hiç görülmüyordu. Dönüş artık uzaklığın günde %1,5'i (yarı ömür ~46
+    // gün) ve her hizip ülkenin gidişatına göre kendiliğinden kıpırdar.
+    const pressure = dailyPressure(state);
     for (const { id } of FACTIONS) {
-      const value = state.factions[id];
-      if (value < DEFAULT) state.factions[id] = clamp(value + 0.5);
-      else if (value > DEFAULT) state.factions[id] = clamp(value - 0.5);
+      let value = state.factions[id] + (pressure[id] ?? 0);
+      value -= (value - DEFAULT) * DRIFT;
+      state.factions[id] = clamp(Math.round(value * 100) / 100);
     }
     return outcomes;
   }
@@ -187,6 +249,8 @@
     costFactor,
     defenseFactor,
     advance,
+    dailyPressure,
+    DRIFT,
     applyAppointment,
   };
 })(globalThis);

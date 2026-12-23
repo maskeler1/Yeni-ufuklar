@@ -286,7 +286,10 @@
     const weights = TYPES.map((x) => Math.max(0, x.weight(state)));
     const total = weights.reduce((a, b) => a + b, 0);
     if (total <= 0) return null;
-    const chance = Math.min(0.6, CHANCE_BASE * (1 + total));
+    const chance = Math.min(
+      0.6,
+      CHANCE_BASE * (1 + total) * (data.config?.crisisScale?.(state) ?? 1),
+    );
     if (rng() >= chance) return null;
 
     // Ağırlığa göre tür seçimi (ağırlıklı rastgele).

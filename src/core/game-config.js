@@ -91,6 +91,21 @@
     return 1 + PROJECT_COST_STEP * Math.max(0, Number(built) || 0);
   }
 
+  // 0.27.0 — yatırımın en düşük bedeli: bu kadar günlük gelir. 180. günden
+  // sonra 180 gün içinde yavaşça devreye girer (erken oyun aynı kalır).
+  const PROJECT_INCOME_DAYS = {
+    industry: 4,
+    power: 3,
+    farm: 2.5,
+    lab: 4,
+    tech: 4.5,
+    port: 4,
+  };
+  function projectIncomeRamp(day) {
+    const d = Number(day) || 0;
+    return Math.max(0, Math.min(1, (d - 180) / 180));
+  }
+
   // Rakiplerin büyüme/fren çarpanı: yavaşlayan tempo × oyuncu baskısı.
   function rivalGrowthFactor(state, day) {
     const pressure = rivalPressure(state);
@@ -129,11 +144,35 @@
     return ENDLESS_DAY_CAP;
   }
 
+  // 0.27.0: zorluk yalnız gelir ve rakip hızını değil, iç karışıklığı da
+  // ölçekler (isyan ve kriz olasılığı, olay şiddeti). Eskiden Kolay ABD,
+  // Normal Türkiye'den önce isyanla düşebiliyordu.
   const difficultySettings = {
-    easy: { label: "Kolay", playerIncome: 1.2, rivalGrowth: 0.72 },
-    normal: { label: "Normal", playerIncome: 1, rivalGrowth: 1 },
-    hard: { label: "Zor", playerIncome: 0.88, rivalGrowth: 1.35 },
+    easy: {
+      label: "Kolay",
+      playerIncome: 1.2,
+      rivalGrowth: 0.72,
+      crisisScale: 0.6,
+      eventSeverity: 0.8,
+    },
+    normal: {
+      label: "Normal",
+      playerIncome: 1,
+      rivalGrowth: 1,
+      crisisScale: 1,
+      eventSeverity: 1,
+    },
+    hard: {
+      label: "Zor",
+      playerIncome: 0.88,
+      rivalGrowth: 1.35,
+      crisisScale: 1.3,
+      eventSeverity: 1.15,
+    },
   };
+  function crisisScale(state) {
+    return difficultySettings[state?.difficulty]?.crisisScale ?? 1;
+  }
 
   data.config = {
     STARTING_TREASURY,
@@ -154,11 +193,14 @@
     SCIENCE_RESERVE,
     PROJECT_COST_STEP,
     projectCostMultiplier,
+    PROJECT_INCOME_DAYS,
+    projectIncomeRamp,
     rivalPressure,
     rivalGrowthFactor,
     TICK_DURATION,
     SAVE_KEY,
     difficultySettings,
+    crisisScale,
     MODES,
     DEFAULT_MODE,
     LEGACY_MODE,
