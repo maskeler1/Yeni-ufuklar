@@ -46,13 +46,6 @@ const { openGame, report } = require("./harness");
   // 2) Arayüz tüm kartları çiziyor mu
   const cards = await page.evaluate(() => {
     // 0.18.0: gizli gruplardaki uzun listeler grup açılınca çizilir.
-    const countIn = (group, selector) => {
-      const back = activeSideTab;
-      setSideTab(group);
-      const n = document.querySelectorAll(selector).length;
-      setSideTab(back);
-      return n;
-    };
     return {
       research: document.querySelectorAll(".research-card").length,
       // 0.28.0: kilitli başarımlar düğmeyle açılır.
