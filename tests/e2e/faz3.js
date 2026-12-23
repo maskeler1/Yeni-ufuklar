@@ -56,9 +56,14 @@ const { openGame, report } = require("./harness");
     return {
       research: document.querySelectorAll(".research-card").length,
       // 0.28.0: kilitli başarımlar düğmeyle açılır.
-      achievements:
-        ((achievementsShowLocked = true),
-        countIn("kayitlar", ".achievement-chip")),
+      achievements: (() => {
+        const back = activeSideTab;
+        setSideTab("kayitlar");
+        document.querySelector('[data-ach-locked="show"]')?.click();
+        const n = document.querySelectorAll(".achievement-chip").length;
+        setSideTab(back);
+        return n;
+      })(),
     };
   });
   add(

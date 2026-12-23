@@ -147,9 +147,14 @@ const { openGame, report } = require("./harness");
       laws: countIn("devlet", ".law-row"),
       history: document.querySelectorAll(".history-row").length,
       // 0.28.0: kilitli başarımlar düğmeyle açılır.
-      achievements:
-        ((achievementsShowLocked = true),
-        countIn("kayitlar", ".achievement-chip")),
+      achievements: (() => {
+        const back = activeSideTab;
+        setSideTab("kayitlar");
+        document.querySelector('[data-ach-locked="show"]')?.click();
+        const n = document.querySelectorAll(".achievement-chip").length;
+        setSideTab(back);
+        return n;
+      })(),
       advisor: document.querySelectorAll(".advisor-card").length,
       events: document.querySelectorAll(".event-item").length,
       money: document.querySelector("#money-value").textContent,
