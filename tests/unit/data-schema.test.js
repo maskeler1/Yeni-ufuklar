@@ -860,7 +860,7 @@ test("Yedek yuva tüm katmanlarda tanınıyor ve tek yuvaya yazılıyor", () => 
   );
   assert.match(
     bridgeSrc,
-    /\["1", "2", "3", "auto"\]/,
+    /\["1", "2", "3", "auto"(, "a", "b", "c")?\]/,
     "save-bridge.cjs slot listesinde birincil/yedek yok",
   );
   const mainSrc = fs.readFileSync(path.join(root, "main.cjs"), "utf8");

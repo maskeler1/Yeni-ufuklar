@@ -2526,6 +2526,139 @@ const BACKUP_SLOT = "auto";
 const SAVE_INPUT_LIMIT =
   globalThis.YeniUfuklarData.saveCode?.MAX_INPUT_LENGTH ?? 4_000_000;
 const LEGACY_SLOTS = ["2", "3", "auto"];
+// 0.32.0 — oyuncunun kendi kayıt yuvaları. Süren oyun yine tek yuvaya ("1")
+// her dakika yazılır; bu yuvalar ayrı oyunları saklar. Eski 2/3 yuvalarıyla
+// karışmasın diye harfle adlandırılır.
+const USER_SLOTS = ["a", "b", "c"];
+let slotConfirm = null;
+
+function slotMeta(raw) {
+  try {
+    const saved = raw ? JSON.parse(raw) : null;
+    const s = saved?.state;
+    if (!s?.countryId) return null;
+    return {
+      countryId: s.countryId,
+      day: Math.max(1, Number(s.day) || 1),
+      ended: Boolean(s.ended),
+      savedAt: String(saved.savedAt || ""),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function renderSlots() {
+  const list = document.getElementById("slots-list");
+  if (!list) return;
+  const rows = [];
+  for (const slot of USER_SLOTS) {
+    const meta = slotMeta(await readSave(slot));
+    const label = tl(
+      `Yuva ${slot.toUpperCase()}`,
+      `Slot ${slot.toUpperCase()}`,
+    );
+    let info = tl("Boş", "Empty");
+    if (meta) {
+      const c = countryById(meta.countryId);
+      const year = Math.floor((meta.day - 1) / 365) + 1;
+      const when = meta.savedAt
+        ? new Date(meta.savedAt).toLocaleString(
+            globalThis.YeniUfuklarData.i18n.getLang?.() === "en"
+              ? "en-GB"
+              : "tr-TR",
+            {
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            },
+          )
+        : "";
+      info = `${c?.flag ?? ""} ${c?.shortName ?? meta.countryId} · ${tl("Gün", "Day")} ${meta.day} · ${tl(`${year}. yıl`, `year ${year}`)}${when ? ` · ${when}` : ""}`;
+    }
+    const saveLabel =
+      slotConfirm === `save-${slot}`
+        ? tl("Üzerine yaz?", "Overwrite?")
+        : tl("Buraya kaydet", "Save here");
+    const loadLabel =
+      slotConfirm === `load-${slot}`
+        ? tl("Süren oyunun yerine geçsin mi?", "Replace the running game?")
+        : tl("Yükle", "Load");
+    rows.push(
+      `<div class="slot-row"><span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(info)}</small></span><span class="slot-actions">${state && !state.ended ? `<button type="button" class="small-action" data-slot-save="${slot}">${escapeHtml(saveLabel)}</button>` : ""}${meta ? `<button type="button" class="small-action" data-slot-load="${slot}">${escapeHtml(loadLabel)}</button>` : ""}</span></div>`,
+    );
+  }
+  list.innerHTML = rows.join("");
+}
+
+async function openSlots() {
+  slotConfirm = null;
+  const dialog = document.getElementById("slots-dialog");
+  if (!dialog) return;
+  await renderSlots();
+  if (!dialog.open) dialog.showModal();
+}
+
+async function saveToSlot(slot) {
+  if (!state || state.ended) return;
+  const filled = Boolean(slotMeta(await readSave(slot)));
+  if (filled && slotConfirm !== `save-${slot}`) {
+    slotConfirm = `save-${slot}`;
+    return renderSlots();
+  }
+  slotConfirm = null;
+  const payload = buildExportPayload(false);
+  if (!payload) return;
+  await writeSave(slot, payload);
+  showToast(
+    tl(
+      `Oyun Yuva ${slot.toUpperCase()}'ya kaydedildi.`,
+      `Game saved to slot ${slot.toUpperCase()}.`,
+    ),
+  );
+  await renderSlots();
+}
+
+async function loadFromSlot(slot) {
+  const raw = await readSave(slot);
+  if (!slotMeta(raw)) return;
+  if (state && !state.ended && slotConfirm !== `load-${slot}`) {
+    slotConfirm = `load-${slot}`;
+    return renderSlots();
+  }
+  slotConfirm = null;
+  const outcome = parseSave(raw);
+  if (outcome.error) {
+    showToast(globalThis.YeniUfuklarData.i18n.t("save.codeInvalid"), true);
+    return;
+  }
+  await writeSave(SINGLE_SLOT, raw);
+  document.getElementById("slots-dialog")?.close();
+  await loadGame();
+  showToast(
+    tl(
+      `Yuva ${slot.toUpperCase()} yüklendi.`,
+      `Slot ${slot.toUpperCase()} loaded.`,
+    ),
+  );
+}
+
+document.getElementById("slots-list")?.addEventListener("click", (event) => {
+  const save = event.target.closest("[data-slot-save]");
+  if (save) return void saveToSlot(save.dataset.slotSave);
+  const load = event.target.closest("[data-slot-load]");
+  if (load) return void loadFromSlot(load.dataset.slotLoad);
+});
+document.getElementById("slots-button")?.addEventListener("click", () => {
+  void openSlots();
+});
+document
+  .getElementById("setup-slots-button")
+  ?.addEventListener("click", () => void openSlots());
+document.getElementById("slots-close")?.addEventListener("click", () => {
+  document.getElementById("slots-dialog")?.close();
+});
 const AUTO_SAVE_MS = 60_000;
 
 function desktopSaveAvailable() {
