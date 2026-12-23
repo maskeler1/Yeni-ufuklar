@@ -115,3 +115,72 @@ test("0.27.0 · diplomatik olaydan sonra ilişki yavaşça eski düzeyine döner
   assert.ok(relOf() > low + 5, "gerginlik geçince ilişki toparlandı");
   assert.ok(relOf() <= 71);
 });
+
+test("0.29.0 · çağlar: 731. günde Dijital, 1096. günde Uzay çağı yeni yatırım ve mega açar", () => {
+  const { sim } = createSimulation({ days: 1 });
+  const C = `${D}.config`;
+  assert.equal(sim.read(`${C}.eraOf(1).id`), "sanayi");
+  assert.equal(sim.read(`${C}.eraOf(731).id`), "dijital");
+  assert.equal(sim.read(`${C}.eraOf(1096).id`), "uzay");
+  assert.equal(sim.read(`${C}.eraReached(500, "dijital")`), false);
+  // Çağı gelmeyen mega başlatılamaz.
+  sim.run("state.money = 999999; state.day = 400;");
+  assert.equal(
+    json(sim, `${D}.ambitions.startMega(state, "fiber")`).reason,
+    "done",
+  );
+  sim.run("state.day = 740;");
+  assert.equal(json(sim, `${D}.ambitions.startMega(state, "fiber")`).ok, true);
+  // Çağ değişimi bir kez duyurulur ve oyunu durdurur.
+  sim.run(
+    "state.day = 730; state.era = 'sanayi'; state.paused = false; advanceDay();",
+  );
+  assert.equal(sim.read("state.era"), "dijital");
+  assert.equal(sim.read("state.paused"), true);
+});
+
+test("0.29.0 · hizip talebi: karşılanınca +12 ve 120 gün kalıcı, dolunca −8", () => {
+  const { sim } = createSimulation({ days: 1 });
+  const F = `${D}.factions`;
+  sim.run(
+    "state.day = 100; state.factionDemandNext = 100; state.factions = { sanayiciler: 50, ciftciler: 20, ordu: 50, aydinlar: 50 };",
+  );
+  // rng 0.1 → en düşük hizip (çiftçiler), ilk seçenek (2 akıllı tarım).
+  const ev = json(sim, `${F}.tickDemand(state, () => 0.1)`);
+  assert.equal(ev.type, "new");
+  assert.equal(ev.demand.faction, "ciftciler");
+  assert.equal(ev.demand.kind, "invest");
+  sim.run(
+    `${F}.noteDemand(state, "invest", "farm"); ${F}.noteDemand(state, "invest", "industry"); ${F}.noteDemand(state, "invest", "farm");`,
+  );
+  const met = json(sim, `${F}.tickDemand(state, () => 0.1)`);
+  assert.equal(met.type, "met");
+  assert.equal(sim.read("state.factions.ciftciler"), 32);
+  assert.equal(sim.read(`${F}.isLoyal(state, "ciftciler")`), true);
+  // Kalıcı hizip 50'ye dönmez.
+  sim.run(`state.factions.ciftciler = 80; ${F}.advance(state, () => 0.99);`);
+  assert.ok(sim.read("state.factions.ciftciler") >= 79.9);
+  // Süresi dolan talep −8.
+  sim.run(
+    "state.factionDemand = { faction: 'ordu', kind: 'recruit', target: null, count: 2000, progress: 0, day: 100, until: 130 }; state.day = 130; state.factions.ordu = 50;",
+  );
+  assert.equal(json(sim, `${F}.tickDemand(state, () => 0.1)`).type, "failed");
+  assert.equal(sim.read("state.factions.ordu"), 42);
+});
+
+test("0.29.0 · yıl sonunda ülke değerleri kaydedilir ve özet penceresi açılır", () => {
+  const { sim } = createSimulation({ days: 1 });
+  sim.run("recordYearStats(1);");
+  const stats = json(sim, "state.yearStats");
+  assert.equal(stats.length, 1);
+  assert.equal(stats[0].year, 1);
+  assert.equal(Object.keys(stats[0].countries).length, 6);
+  for (const v of Object.values(stats[0].countries)) {
+    assert.ok(Number.isFinite(v.tech));
+    assert.ok(Number.isFinite(v.stability));
+  }
+  // Aynı yıl ikinci kez yazılmaz, en çok 10 yıl tutulur.
+  sim.run("for (let y = 1; y <= 14; y++) recordYearStats(y);");
+  assert.equal(sim.read("state.yearStats.length"), 10);
+  assert.equal(sim.read("state.yearStats[0].year"), 5);
+});

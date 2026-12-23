@@ -635,6 +635,16 @@
                 <span class="project-copy"><strong data-i18n="proj.port.name">İhracat limanı</strong><small data-i18n="proj.port.sub">Hazine ve istikrar kazandırır</small><span class="project-cost">¤ 260</span></span>
                 <span class="project-arrow" aria-hidden="true">＋</span>
               </button>
+              <button class="project-card" type="button" data-project="datacenter" hidden>
+                <span class="project-icon tech-icon">▦</span>
+                <span class="project-copy"><strong data-i18n="proj.datacenter.name">Veri merkezi</strong><small data-i18n="proj.datacenter.sub">Teknoloji ve bilim (Dijital çağ)</small><span class="project-cost">¤ 360</span></span>
+                <span class="project-arrow" aria-hidden="true">＋</span>
+              </button>
+              <button class="project-card" type="button" data-project="satellite" hidden>
+                <span class="project-icon power-icon">✦</span>
+                <span class="project-copy"><strong data-i18n="proj.satellite.name">Uydu üssü</strong><small data-i18n="proj.satellite.sub">Teknoloji ve askerî güç (Uzay çağı)</small><span class="project-cost">¤ 420</span></span>
+                <span class="project-arrow" aria-hidden="true">＋</span>
+              </button>
             </div>
             <div class="investment-note"><span>ⓘ</span> <span data-i18n="proj.note">Yatırımlar her gün kaynak üretir.</span></div>
           </section>
@@ -696,6 +706,7 @@
           </section>
           <section role="tabpanel" class="panel factions-panel" data-group="devlet" aria-labelledby="tab-devlet">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="fac.label">İÇ SİYASET</p><h2 data-i18n="fac.title">Hizipler</h2></div><span class="leader-icon" aria-hidden="true">⚖</span></div>
+            <p class="faction-demand" id="faction-demand" hidden aria-live="polite"></p>
             <div class="factions-list" id="factions-list"></div>
             <p class="panel-intro faction-help" data-i18n="fac.help">Hizipler halkın dört kesimidir. Memnuniyet 70 ve üstündeyse bonus verir: Sanayiciler gelir +%10 ve yatırım −%10, Çiftçiler gıda +%15, Aydınlar bilim +%15, Ordu kriz zararı −%20. 30'un altında grev, 10'un altında ayaklanma ve darbe riski başlar. Yatırımlar, araştırmalar ve bakan atamaları memnuniyeti değiştirir.</p>
           </section>
@@ -876,6 +887,17 @@
             <div class="alerts-empty" id="alerts-empty" data-i18n="alerts.empty">Henüz uyarı yok.</div>
             <button type="button" class="ghost-button" id="alerts-clear" data-i18n="alerts.clear">Geçmişi temizle</button>
           </section>
+          <section role="tabpanel" class="panel compare-panel" data-group="kayitlar" aria-labelledby="compare-title">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="cmp.label">KARŞILAŞTIRMA</p><h2 id="compare-title" data-i18n="cmp.title">Ülkeler yıllara göre</h2></div>
+              <select id="compare-metric" class="compare-metric" aria-label="Ölçü" data-i18n-attr="aria-label:cmp.metric">
+                <option value="gdp" data-i18n="cmp.gdp">GSYİH</option>
+                <option value="army" data-i18n="cmp.army">Ordu</option>
+                <option value="tech" data-i18n="cmp.tech">Teknoloji</option>
+                <option value="stability" data-i18n="cmp.stability">İstikrar</option>
+              </select>
+            </div>
+            <div class="compare-body" id="compare-body"></div>
+          </section>
           <section role="tabpanel" class="panel achievements-panel" data-group="kayitlar" aria-labelledby="tab-kayitlar">
             <div class="panel-heading compact-heading">
               <div><p class="eyebrow" data-i18n="ach.label">BAŞARIMLAR</p><h2 data-i18n="ach.title">Ulusal karnesi</h2></div>
@@ -919,7 +941,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.28.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.29.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -929,6 +951,13 @@
       <form method="dialog" class="setup-shell">
         <div class="setup-topline"><span class="setup-logo">N</span><span class="eyebrow"><span data-i18n="brand.name">NOVA</span> <i> / </i> <span data-i18n="setup.newGame">YENİ OYUN</span></span><button class="dialog-close" id="dialog-close" type="button" aria-label="Pencereyi kapat" data-i18n-attr="aria-label:a11y.closeWindow" hidden>×</button></div>
         <div class="setup-heading"><img class="setup-hero-logo" src="icons/nova-logo.png" width="320" height="320" alt="NOVA" decoding="async"><p class="eyebrow">01 <span class="heading-dot">·</span> <span data-i18n="setup.kicker">BAŞLANGIÇ NOKTANI BELİRLE</span></p><h2 id="setup-title" tabindex="-1" autofocus data-i18n-html="setup.title">Hangi ülkeyi<br><em>yöneteceksin?</em></h2><p data-i18n="setup.desc">Her ülke farklı kaynaklarla başlar. Kartta nüfus, istikrar ve ülkenin güçlü yanı yazar.</p></div>
+        <div class="setup-continue" id="setup-continue" hidden>
+          <button type="button" class="start-button setup-continue-button" id="continue-button">
+            <span class="setup-continue-label" data-i18n="setup.continue">Devam et</span>
+            <small id="continue-meta"></small>
+          </button>
+          <span class="setup-continue-or" data-i18n="setup.orNew">ya da yeni bir ülke seç</span>
+        </div>
         <div class="country-picker" id="country-picker" role="group" aria-label="Başlangıç ülkesi" data-i18n-attr="aria-label:a11y.countryPicker"></div>
         <label class="difficulty-picker"><span data-i18n="setup.difficulty">Zorluk</span>
           <select id="difficulty-select">
@@ -997,6 +1026,18 @@
         <div class="result-actions">
           <button class="start-button" id="result-new-game" type="button"><span data-i18n="action.newGame">Yeni oyun</span> <span aria-hidden="true">→</span></button>
           <button class="small-action" id="result-close" type="button" data-i18n="action.close">Kapat</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="result-dialog year-dialog" id="year-dialog" aria-labelledby="year-title">
+      <div class="result-shell">
+        <p class="eyebrow" data-i18n="yd.eyebrow">YIL SONU ÖZETİ</p>
+        <h2 id="year-title">—</h2>
+        <p id="year-summary"></p>
+        <div class="year-table-wrap" id="year-body"></div>
+        <div class="result-actions">
+          <button class="start-button" id="year-close" type="button"><span data-i18n="yd.continue">Yeni yıla devam</span> <span aria-hidden="true">→</span></button>
         </div>
       </div>
     </dialog>

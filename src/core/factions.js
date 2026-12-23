@@ -61,6 +61,8 @@
     power: { sanayiciler: 4, ciftciler: 1, ordu: 1, aydinlar: -1 },
     farm: { ciftciler: 8, sanayiciler: -1 },
     lab: { aydinlar: 7, ordu: 2, sanayiciler: -1, ciftciler: -1 },
+    datacenter: { aydinlar: 4, sanayiciler: 3, ciftciler: -1 },
+    satellite: { ordu: 4, aydinlar: 3, ciftciler: -1 },
   };
   const RESEARCH_EFFECT = {
     aydinlar: 5,
@@ -104,11 +106,13 @@
     for (const [id, delta] of Object.entries(effect))
       scaled[id] = delta * factor;
     applyEffect(state, scaled);
+    noteDemand(state, "invest", projectId);
     return true;
   }
 
   function applyResearch(state) {
     applyEffect(state, RESEARCH_EFFECT);
+    noteDemand(state, "research", null);
     return true;
   }
 
@@ -213,7 +217,8 @@
     const pressure = dailyPressure(state);
     for (const { id } of FACTIONS) {
       let value = state.factions[id] + (pressure[id] ?? 0);
-      value -= (value - DEFAULT) * DRIFT;
+      // Talebi karşılanan hizip 120 gün 50'ye dönmez.
+      if (!isLoyal(state, id)) value -= (value - DEFAULT) * DRIFT;
       state.factions[id] = clamp(Math.round(value * 100) / 100);
     }
     return outcomes;
@@ -232,7 +237,138 @@
     return factionId;
   }
 
+  // ------------------------------------------------------------ TALEPLER
+  // 0.29.0 — hizip talepleri: 60. günden sonra 45–75 günde bir bir hizip
+  // somut bir istekte bulunur (30 gün süre). Karşılanırsa hizip +12 ve
+  // 120 gün 50'ye dönmez (memnuniyet kalıcı olur); süre dolarsa −8.
+  const DEMAND_START = 60;
+  const DEMAND_DAYS = 30;
+  const DEMAND_GAP = [45, 75];
+  const DEMAND_REWARD = 12;
+  const DEMAND_PENALTY = 8;
+  const DEMAND_LOYAL_DAYS = 120;
+  const DEMANDS = {
+    ciftciler: [
+      { kind: "invest", target: "farm", count: 2 },
+      { kind: "food", count: 300 },
+    ],
+    sanayiciler: [
+      { kind: "invest", target: "industry", count: 2 },
+      { kind: "policy", target: "growth" },
+    ],
+    ordu: [
+      { kind: "invest", target: "power", count: 2 },
+      { kind: "recruit", count: 2000 },
+    ],
+    aydinlar: [
+      { kind: "invest", target: "lab", count: 1 },
+      { kind: "research", count: 1 },
+    ],
+  };
+
+  function demandOf(state) {
+    return isRecord(state?.factionDemand) ? state.factionDemand : null;
+  }
+
+  function noteDemand(state, kind, target, amount = 1) {
+    const d = demandOf(state);
+    if (!d || d.kind !== kind) return;
+    if (d.target && target && d.target !== target) return;
+    d.progress = (Number(d.progress) || 0) + amount;
+  }
+
+  function demandDone(state, d) {
+    if (d.kind === "food") return Number(state.food) >= d.count;
+    if (d.kind === "policy") return state.taxPolicy === d.target;
+    return (Number(d.progress) || 0) >= d.count;
+  }
+
+  function demandProgress(state, d) {
+    if (d.kind === "food")
+      return {
+        now: Math.min(d.count, Math.round(Number(state.food) || 0)),
+        of: d.count,
+      };
+    if (d.kind === "policy")
+      return { now: state.taxPolicy === d.target ? 1 : 0, of: 1 };
+    return { now: Math.min(d.count, Number(d.progress) || 0), of: d.count };
+  }
+
+  // Günlük: yeni talep, tamamlanma ya da süre dolumu. Dönen olay arayüz
+  // içindir ({type:"new"|"met"|"failed", demand}).
+  function tickDemand(state, rng = Math.random) {
+    if (!isRecord(state)) return null;
+    normalizeState(state);
+    const day = Number(state.day) || 0;
+    const d = demandOf(state);
+    if (d) {
+      if (demandDone(state, d)) {
+        state.factions[d.faction] = clamp(
+          state.factions[d.faction] + DEMAND_REWARD,
+        );
+        state.factionLoyal = {
+          ...(isRecord(state.factionLoyal) ? state.factionLoyal : {}),
+          [d.faction]: day + DEMAND_LOYAL_DAYS,
+        };
+        state.factionDemand = null;
+        state.factionDemandNext =
+          day +
+          DEMAND_GAP[0] +
+          Math.floor(rng() * (DEMAND_GAP[1] - DEMAND_GAP[0]));
+        return { type: "met", demand: d };
+      }
+      if (day >= d.until) {
+        state.factions[d.faction] = clamp(
+          state.factions[d.faction] - DEMAND_PENALTY,
+        );
+        state.factionDemand = null;
+        state.factionDemandNext =
+          day +
+          DEMAND_GAP[0] +
+          Math.floor(rng() * (DEMAND_GAP[1] - DEMAND_GAP[0]));
+        return { type: "failed", demand: d };
+      }
+      return null;
+    }
+    if (day < DEMAND_START) return null;
+    if (!Number.isFinite(state.factionDemandNext))
+      state.factionDemandNext = day + Math.floor(rng() * 20);
+    if (day < state.factionDemandNext) return null;
+    // En düşük memnuniyetli iki hizipten biri talepte bulunur.
+    const sorted = FACTIONS.map((f) => f.id).sort(
+      (a, b) => state.factions[a] - state.factions[b],
+    );
+    const faction = sorted[rng() < 0.7 ? 0 : 1];
+    const options = DEMANDS[faction];
+    const spec = options[Math.floor(rng() * options.length)];
+    if (spec.kind === "policy" && state.taxPolicy === spec.target) return null;
+    if (spec.kind === "food" && Number(state.food) >= spec.count) return null;
+    const demand = {
+      faction,
+      kind: spec.kind,
+      target: spec.target ?? null,
+      count: spec.count ?? 1,
+      progress: 0,
+      day,
+      until: day + DEMAND_DAYS,
+    };
+    state.factionDemand = demand;
+    return { type: "new", demand };
+  }
+
+  function isLoyal(state, factionId) {
+    const until = state?.factionLoyal?.[factionId];
+    return Number.isFinite(until) && (Number(state.day) || 0) < until;
+  }
+
   data.factions = {
+    DEMANDS,
+    DEMAND_DAYS,
+    tickDemand,
+    noteDemand,
+    demandOf,
+    demandProgress,
+    isLoyal,
     FACTIONS,
     DEFAULT,
     BONUS_THRESHOLD,

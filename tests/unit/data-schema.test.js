@@ -129,11 +129,13 @@ test("altı ülkenin kimlikleri benzersiz ve kaynakları sayısaldır", () => {
 
 test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
   assert.deepEqual(Object.keys(data.projects).sort(), [
+    "datacenter",
     "farm",
     "industry",
     "lab",
     "port",
     "power",
+    "satellite",
     "tech",
   ]);
 
@@ -144,7 +146,9 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
   }
 
   const state = { industry: 0, power: 0, farms: 0, labs: 0 };
-  for (const project of Object.values(data.projects)) project.apply(state);
+  // 0.29.0: çağ yatırımları ayrı sınanır.
+  for (const project of Object.values(data.projects))
+    if (!project.era) project.apply(state);
   assert.deepEqual(
     { ...state },
     {
