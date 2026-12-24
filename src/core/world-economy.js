@@ -119,6 +119,38 @@
     };
   }
 
+  // 0.38.0 — kayıtta saklanmayan, bütçeden türeyen alanlar (kayıt boyutu).
+  const DERIVED = [
+    "taxRevenue",
+    "kdvRevenue",
+    "dailyIncome",
+    "dailyExpense",
+    "monthlyIncome",
+    "monthlyExpense",
+    "yearlyIncome",
+  ];
+  function rederive(c) {
+    if (!c || !Number.isFinite(c.budgetRevenue)) return;
+    const exp = Number.isFinite(c.budgetExpense) ? c.budgetExpense : 0;
+    c.taxRevenue = c.budgetRevenue;
+    c.kdvRevenue = r0(c.budgetRevenue * 0.34);
+    c.dailyIncome = r0(c.budgetRevenue / 365);
+    c.dailyExpense = r0(exp / 365);
+    c.monthlyIncome = r0(c.budgetRevenue / 12);
+    c.monthlyExpense = r0(exp / 12);
+    c.yearlyIncome = c.budgetRevenue;
+  }
+  function compactForSave(world) {
+    if (!world || typeof world !== "object" || !world.countries) return world;
+    const countries = {};
+    for (const [iso, c] of Object.entries(world.countries)) {
+      const copy = { ...c };
+      for (const key of DERIVED) delete copy[key];
+      countries[iso] = copy;
+    }
+    return { ...world, countries };
+  }
+
   function ensure(state) {
     if (!state || !Array.isArray(data.world?.COUNTRIES)) return null;
     if (!state.worldEcon || typeof state.worldEcon !== "object") {
@@ -131,6 +163,8 @@
     const playerIso = data.worldMap?.playerIsoFor?.(state.countryId) ?? null;
     for (const c of data.world.COUNTRIES) {
       if (!w.countries[c.id]) w.countries[c.id] = initCountry(c);
+      else if (!Number.isFinite(w.countries[c.id].dailyIncome))
+        rederive(w.countries[c.id]);
       w.countries[c.id].isPlayer = c.id === playerIso;
     }
     return w;
@@ -460,6 +494,8 @@
   }
 
   data.worldEcon = {
+    DERIVED,
+    compactForSave,
     OIL_BASE,
     OIL_MIN,
     OIL_MAX,

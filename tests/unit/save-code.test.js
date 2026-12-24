@@ -240,7 +240,8 @@ test("madde-D · 30. günden sonraki otomatik kayıt yeniden yüklenebiliyor", a
   // Eski 256 bin sınırı ~20. günden sonra oyunun kendi kaydını reddediyordu.
   const sim = playedGame(30);
   const size = sim.read("buildSavePayload().length");
-  assert.ok(size > 256_000, `kayıt ${size} karakter`);
+  // 0.38.0: kayıt küçüldü (kronik bir kez, dünya verisi yuvarlanmış).
+  assert.ok(size > 100_000, `kayıt ${size} karakter`);
   const day = sim.read("state.day");
   await sim.run(
     "(async () => { const p = buildSavePayload(); await writeSave(SINGLE_SLOT, p); await writeSave(BACKUP_SLOT, p); state.day = 2; await loadGame(); })()",

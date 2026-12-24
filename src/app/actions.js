@@ -2811,13 +2811,44 @@ function hasSavedGame() {
   }
 }
 
+// 0.38.0 — kayıt boyutu (madde 33): kronik kayıtta iki kez yazılıyordu
+// (state.chronicle ve üst düzey chronicle; yüklerken üstteki kullanılır) ve
+// dünya ekonomisi ile ordusu 16 basamaklı ondalıklarla saklanıyordu. Kayıt
+// ~430 KB'tan yaklaşık yarısına iner.
+function compactNumbers(value) {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value) || Number.isInteger(value)) return value;
+    return Math.abs(value) >= 1000
+      ? Math.round(value)
+      : Math.round(value * 1e4) / 1e4;
+  }
+  if (Array.isArray(value)) return value.map(compactNumbers);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = compactNumbers(v);
+    return out;
+  }
+  return value;
+}
+const COMPACT_STATE_KEYS = ["worldEcon", "worldMil"];
+function stateForSave(game) {
+  const copy = { ...game };
+  delete copy.chronicle;
+  const world = globalThis.YeniUfuklarData.worldEcon;
+  if (copy.worldEcon && world?.compactForSave)
+    copy.worldEcon = world.compactForSave(copy.worldEcon);
+  for (const key of COMPACT_STATE_KEYS)
+    if (copy[key] !== undefined) copy[key] = compactNumbers(copy[key]);
+  return copy;
+}
+
 function buildSavePayload() {
   globalThis.YeniUfuklarData.sanitizeState(state);
   return JSON.stringify(
     globalThis.YeniUfuklarData.saveIntegrity.signPayload({
       version: 3,
       savedAt: new Date().toISOString(),
-      state,
+      state: stateForSave(state),
       events: globalThis.YeniUfuklarData.sanitizeEventList(events, state.day),
       chronicle: globalThis.YeniUfuklarData.chronicle.sanitize(
         state.chronicle,
@@ -3460,9 +3491,109 @@ function showResultScreen() {
       )}</strong></div>`,
     );
   }
+  renderPostmortem();
   elements.resultDialog.showModal();
   playSfx("error");
 }
+
+// 0.38.0 — oyun sonu çözümlemesi (madde 26) ve tekrar izleme (B15): neden
+// bittiği, son günlerin istikrar çizgisi, son ağır gelişmeler, yıl yıl
+// karne ve dönüm noktaları. Eskiden yalnız "İstikrar sıfıra düştü"
+// yazıyordu.
+function stabilitySparkline(series) {
+  if (!series.length) return "";
+  const w = 280;
+  const h = 56;
+  const first = series[0].day;
+  const last = series[series.length - 1].day;
+  const span = Math.max(1, last - first);
+  const points = series
+    .map(
+      (p) =>
+        `${Math.round(((p.day - first) / span) * w)},${Math.round(h - (p.value / 100) * h)}`,
+    )
+    .join(" ");
+  return `<svg class="result-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(
+    globalThis.YeniUfuklarData.i18n.t("result.stabilityLine"),
+  )}"><line x1="0" y1="${h * 0.65}" x2="${w}" y2="${h * 0.65}" class="spark-guide"/><polyline points="${points}" fill="none"/></svg>`;
+}
+
+function renderPostmortem() {
+  const pm = globalThis.YeniUfuklarData.postmortem;
+  const why = document.getElementById("result-why");
+  const replay = document.getElementById("result-replay");
+  const body = document.getElementById("result-replay-body");
+  if (!pm || !why || !replay || !body || !state) return;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const pick = (x) => i18n.pick(x);
+  const report = pm.build(state);
+  const causes = report.causes.length
+    ? `<ul>${report.causes
+        .slice(0, 4)
+        .map((c) => `<li>${escapeHtml(pick(c.text))}</li>`)
+        .join("")}</ul>`
+    : `<p>${escapeHtml(i18n.t("result.noCause"))}</p>`;
+  const recent = report.recent.length
+    ? `<h3>${escapeHtml(i18n.t("result.recent"))}</h3><ul>${report.recent
+        .map(
+          (e) =>
+            `<li><span class="result-day">${escapeHtml(i18n.t("result.statDay"))} ${e.day}</span> ${escapeHtml(e.title)}</li>`,
+        )
+        .join("")}</ul>`
+    : "";
+  why.innerHTML = `<h3>${escapeHtml(i18n.t("result.why"))}</h3>${causes}${
+    report.series.length > 1
+      ? `<p class="result-spark-label">${escapeHtml(i18n.t("result.stabilityLine"))}</p>${stabilitySparkline(report.series)}`
+      : ""
+  }${recent}`;
+  why.hidden = false;
+  const pct = (v) =>
+    Number.isFinite(v) ? `${v > 0 ? "+" : ""}${Math.round(v * 10) / 10}%` : "—";
+  const rows = report.years
+    .map(
+      (y) =>
+        `<tr><td>${y.year}</td><td>${escapeHtml(pct(y.growth))}</td><td>${
+          Number.isFinite(y.happiness) ? Math.round(y.happiness) : "—"
+        }</td><td>${Number.isFinite(y.overall) ? y.overall : "—"}</td></tr>`,
+    )
+    .join("");
+  const table = rows
+    ? `<h3>${escapeHtml(i18n.t("result.years"))}</h3><table class="result-years"><thead><tr><th>${escapeHtml(
+        i18n.t("result.colYear"),
+      )}</th><th>${escapeHtml(i18n.t("result.colGrowth"))}</th><th>${escapeHtml(
+        i18n.t("result.colHappy"),
+      )}</th><th>${escapeHtml(i18n.t("result.colGrade"))}</th></tr></thead><tbody>${rows}</tbody></table>`
+    : "";
+  const turning = report.turning.length
+    ? `<h3>${escapeHtml(i18n.t("result.turning"))}</h3><ul>${report.turning
+        .map(
+          (e) =>
+            `<li><span class="result-day">${escapeHtml(i18n.t("result.statDay"))} ${e.day}</span> ${escapeHtml(e.title)}</li>`,
+        )
+        .join("")}</ul>`
+    : "";
+  body.innerHTML = table + turning;
+  replay.hidden = !(table || turning);
+}
+
+// Oyun bittikten sonra pencere kapansa da ekranın üstünde bir şerit kalır:
+// sonucu yeniden açar ya da yeni oyun başlatır (eskiden ölü ekranda
+// kalınıyordu).
+function syncEndedBanner() {
+  const banner = document.getElementById("ended-banner");
+  if (!banner) return;
+  const show = Boolean(state?.ended) && !elements.resultDialog.open;
+  if (banner.hidden === show) banner.hidden = !show;
+}
+document.getElementById("ended-open")?.addEventListener("click", () => {
+  if (!state?.ended) return;
+  resultShown = false;
+  showResultScreen();
+  syncEndedBanner();
+});
+document.getElementById("ended-new")?.addEventListener("click", () => {
+  setDialog(true);
+});
 
 // FAZ19 — PWA: yeni sürüm indirildiğinde kullanıcıya bilgi ver.
 window.addEventListener("yeni-ufuklar:update-ready", () => {
@@ -4048,7 +4179,9 @@ elements.resultNewGame.addEventListener("click", () => {
 
 elements.resultClose.addEventListener("click", () => {
   if (elements.resultDialog.open) elements.resultDialog.close();
+  syncEndedBanner();
 });
+elements.resultDialog.addEventListener("close", () => syncEndedBanner());
 
 // ---- Ekran grupları (7 grup) --------------------------------------------
 // Grup anahtarları data-tab / data-group değerleriyle birebir aynıdır.

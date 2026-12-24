@@ -4064,3 +4064,59 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   .panel-collapse,
   .map-card-more { display: none; }
 }
+
+/* ——— 0.38.0 · Oyun sonu çözümlemesi ve sonuç şeridi ——— */
+.result-why,
+.result-replay {
+  margin-top: 14px;
+  text-align: left;
+  font-size: 13px;
+}
+.result-why h3,
+.result-replay h3 {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+  letter-spacing: .02em;
+}
+.result-why ul,
+.result-replay ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.result-day {
+  display: inline-block;
+  min-width: 64px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.result-spark-label { margin: 10px 0 4px; color: var(--muted); font-size: 12px; }
+.result-spark {
+  display: block;
+  width: 100%;
+  height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.result-spark polyline { stroke: var(--amber); stroke-width: 2; }
+.result-spark .spark-guide { stroke: var(--line-strong); stroke-dasharray: 4 4; }
+.result-replay summary { cursor: pointer; font-weight: 600; }
+.result-years { width: 100%; border-collapse: collapse; font-size: 12px; }
+.result-years th,
+.result-years td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.result-dialog .result-shell { max-height: min(86vh, 760px); overflow-y: auto; }
+.ended-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.ended-banner[hidden] { display: none; }
+.ended-banner span { flex: 1 1 160px; font-weight: 600; }

@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.38.0 — 0.32.2 incelemesi, 5. aşama (oyun sonu ve kayıt)
+
+- Oyun sonu penceresi neden kaybettiğini anlatıyor: son 60 günün istikrar düşüşü, küskün hizipler (adları ve memnuniyetleriyle), açlık, iflas, savaş, huzursuzluk ve şişen hazine; altında son günlerin istikrar çizgisi ve son ağır gelişmeler.
+- Tekrar izleme: pencerede "Oyunun yıl yıl özeti" açılıyor; her yılın büyümesi, ortalama istikrarı ve karnesi ile oyunun dönüm noktaları (savaşlar, krizler, isyanlar, afetler, çağlar).
+- "Kapat"a basınca ekranın üstünde bir şerit kalıyor: "Sonucu ve özeti aç" ya da "Yeni oyun". Eskiden ölü bir ekranda kalınıyordu.
+- Kayıtlar yaklaşık dörtte bir küçüldü: kronik kayda iki kez yazılıyordu, dünya ekonomisinin türeyen alanları ve uzun ondalıkları artık saklanmıyor (yüklerken yeniden hesaplanıyor). Eski kayıtlar aynen açılıyor.
+
 ## 0.37.0 — 0.32.2 incelemesi, 4. aşama (telefon ve dar ekran)
 
 - Telefonda 7 sekmenin hepsi görünüyor: sekme çubuğu 4 + 3 sütunlu iki satır oldu (eskiden 360 piksellik ekranda 4 sekme görünüyordu).

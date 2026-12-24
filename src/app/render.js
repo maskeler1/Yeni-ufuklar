@@ -2550,6 +2550,8 @@ function renderAttention() {
 
 function render() {
   const renderStartedAt = performance.now();
+  // 0.38.0 — oyun bittiyse üstte "Sonucu aç / Yeni oyun" şeridi.
+  if (typeof syncEndedBanner === "function") syncEndedBanner();
   if (!state) {
     renderRegions();
     renderResearch();
