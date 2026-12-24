@@ -277,20 +277,47 @@
     ciftciler: [
       { kind: "invest", target: "farm", count: 2 },
       { kind: "food", count: 300 },
+      { kind: "law" },
     ],
     sanayiciler: [
       { kind: "invest", target: "industry", count: 2 },
       { kind: "policy", target: "growth" },
+      { kind: "law" },
     ],
     ordu: [
       { kind: "invest", target: "power", count: 2 },
       { kind: "recruit", count: 2000 },
+      { kind: "law" },
     ],
     aydinlar: [
       { kind: "invest", target: "lab", count: 1 },
       { kind: "research", count: 1 },
+      { kind: "law" },
     ],
   };
+  // 0.39.0 — hizip yasa ister (B4): kendisine yarayan bir yasa seçeneği.
+  // 45 gün içinde geçmezse hizip −8 ve 120 gün meclisi tıkar (destek −10).
+  const LAW_DEMAND_DAYS = 45;
+  const OBSTRUCT_DAYS = 120;
+  const OBSTRUCT_SUPPORT = 10;
+  function lawWish(state, faction, rng) {
+    const laws = data.laws?.LAWS ?? [];
+    const wishes = [];
+    for (const law of laws)
+      for (const option of law.options)
+        if (
+          (option.factions?.[faction] ?? 0) >= 3 &&
+          state.laws?.[law.id] !== option.id
+        )
+          wishes.push({ law: law.id, option: option.id });
+    if (!wishes.length) return null;
+    return wishes[Math.floor(rng() * wishes.length)];
+  }
+  function obstructOf(state) {
+    const o = state?.factionObstruct;
+    if (!isRecord(o) || !Number.isFinite(o.until)) return null;
+    return (Number(state.day) || 0) < o.until ? o : null;
+  }
 
   function demandOf(state) {
     return isRecord(state?.factionDemand) ? state.factionDemand : null;
@@ -306,6 +333,7 @@
   function demandDone(state, d) {
     if (d.kind === "food") return Number(state.food) >= d.count;
     if (d.kind === "policy") return state.taxPolicy === d.target;
+    if (d.kind === "law") return state.laws?.[d.target] === d.option;
     return (Number(d.progress) || 0) >= d.count;
   }
 
@@ -317,6 +345,8 @@
       };
     if (d.kind === "policy")
       return { now: state.taxPolicy === d.target ? 1 : 0, of: 1 };
+    if (d.kind === "law")
+      return { now: state.laws?.[d.target] === d.option ? 1 : 0, of: 1 };
     return { now: Math.min(d.count, Number(d.progress) || 0), of: d.count };
   }
 
@@ -347,6 +377,11 @@
         state.factions[d.faction] = clamp(
           state.factions[d.faction] - DEMAND_PENALTY,
         );
+        if (d.kind === "law")
+          state.factionObstruct = {
+            faction: d.faction,
+            until: day + OBSTRUCT_DAYS,
+          };
         state.factionDemand = null;
         state.factionDemandNext =
           day +
@@ -369,15 +404,19 @@
     const spec = options[Math.floor(rng() * options.length)];
     if (spec.kind === "policy" && state.taxPolicy === spec.target) return null;
     if (spec.kind === "food" && Number(state.food) >= spec.count) return null;
+    const wish = spec.kind === "law" ? lawWish(state, faction, rng) : null;
+    if (spec.kind === "law" && !wish) return null;
     const demand = {
       faction,
       kind: spec.kind,
-      target: spec.target ?? null,
+      target: wish ? wish.law : (spec.target ?? null),
+      option: wish ? wish.option : undefined,
       count: spec.count ?? 1,
       progress: 0,
       day,
-      until: day + DEMAND_DAYS,
+      until: day + (wish ? LAW_DEMAND_DAYS : DEMAND_DAYS),
     };
+    if (!wish) delete demand.option;
     state.factionDemand = demand;
     return { type: "new", demand };
   }
@@ -389,6 +428,8 @@
 
   data.factions = {
     DEMANDS,
+    OBSTRUCT_SUPPORT,
+    obstructOf,
     DEMAND_DAYS,
     tickDemand,
     noteDemand,

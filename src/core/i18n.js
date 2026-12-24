@@ -708,6 +708,8 @@
       "world.close": "× Kapat",
       "world.moreStats": "Tüm bilgiler",
       "result.replay": "Oyunun yıl yıl özeti",
+      "pol.eyebrow": "MECLİS · SEÇİM",
+      "pol.title": "Seçim ve meclis",
       "result.why": "Neden bitti?",
       "result.recent": "Son ağır gelişmeler",
       "result.stabilityLine": "Son günlerde istikrar",
@@ -992,6 +994,9 @@
       "facd.policy": 'vergi politikasını "{t}" yap',
       "facd.recruit": "{n} asker al",
       "facd.research": "{n} araştırma tamamla",
+      "facd.law": 'yasayı değiştir: {l} → "{o}"',
+      "facd.failLaw":
+        "Süre doldu; hizip −8 ve 120 gün meclisi tıkıyor (destek −10).",
       "facd.newTitle": "{f} talepte bulundu",
       "facd.newDetail":
         "{w}. Süre {d} gün. Karşılanırsa hizip +12 ve memnuniyet 120 gün kalıcı; karşılanmazsa −8.",
@@ -1569,6 +1574,17 @@
       "laws.changedTitle": "Yasa değişti: {l}",
       "laws.changedToast": "{l}: {o} yürürlüğe girdi.",
       "laws.err.cooldown": "Bu yasa yakın zamanda değişti; biraz bekle.",
+      "laws.err.parliament":
+        "Meclis desteği %50'nin altında; yasa geçmez. Hizipleri ve istikrarı yükselt.",
+      "laws.err.opposition": "Muhalefetteyken yasa değiştiremezsin.",
+      "laws.support":
+        "Meclis desteği %{s} (yasa ve vergi değişikliği %50 ile geçer)",
+      "taxrate.errParliament":
+        "Meclis desteği %{s}; vergi değişikliği geçmedi (%50 gerekir).",
+      "taxrate.errOpposition": "Muhalefetteyken vergi değiştiremezsin.",
+      "defeat.election.title": "Seçimi kaybettin",
+      "defeat.election.summary":
+        "Muhalefette geçen yılın sonunda erken seçimi de kaybettin; ülke yönetimi başkasında.",
       "laws.err.money": "Hazine yetersiz: yasa değişikliği ¤120 tutar.",
       "laws.err.same": "Bu seçenek zaten yürürlükte.",
       "laws.err.ended": "Oyun bitti.",
@@ -2384,6 +2400,8 @@
       "world.close": "× Close",
       "world.moreStats": "All details",
       "result.replay": "Year-by-year summary",
+      "pol.eyebrow": "PARLIAMENT · ELECTION",
+      "pol.title": "Election and parliament",
       "result.why": "Why did it end?",
       "result.recent": "Last heavy blows",
       "result.stabilityLine": "Stability in the last days",
@@ -2667,6 +2685,9 @@
       "facd.policy": 'switch tax policy to "{t}"',
       "facd.recruit": "recruit {n} soldiers",
       "facd.research": "complete {n} research",
+      "facd.law": 'change the law: {l} → "{o}"',
+      "facd.failLaw":
+        "Time ran out; faction −8 and it blocks parliament for 120 days (support −10).",
       "facd.newTitle": "{f} made a demand",
       "facd.newDetail":
         "{w}. Time: {d} days. If met, the faction gains +12 and stays satisfied for 120 days; if not, −8.",
@@ -3246,6 +3267,17 @@
       "laws.changedTitle": "Law changed: {l}",
       "laws.changedToast": "{l}: {o} is now in force.",
       "laws.err.cooldown": "This law changed recently; wait a little.",
+      "laws.err.parliament":
+        "Parliament support is below 50%; the law will not pass. Raise faction approval and stability.",
+      "laws.err.opposition": "You cannot change laws while in opposition.",
+      "laws.support":
+        "Parliament support {s}% (law and tax changes pass at 50%)",
+      "taxrate.errParliament":
+        "Parliament support is {s}%; the tax change failed (50% needed).",
+      "taxrate.errOpposition": "You cannot change taxes while in opposition.",
+      "defeat.election.title": "You lost the election",
+      "defeat.election.summary":
+        "After a year in opposition you lost the early election too; someone else runs the country now.",
       "laws.err.money": "Not enough treasury: a law change costs ¤120.",
       "laws.err.same": "This option is already in force.",
       "laws.err.ended": "The game is over.",

@@ -280,6 +280,17 @@
     normalizeState(state);
     const result = preview(state, nextRates);
     if (!result.changed) return { ok: false, error: t("taxrate.errNoChange") };
+    // 0.39.0 — vergi değişikliği de meclisten geçer.
+    const vote = data.politics?.gate?.(state);
+    if (vote && !vote.ok)
+      return {
+        ok: false,
+        error: t(
+          vote.error === "opposition"
+            ? "taxrate.errOpposition"
+            : "taxrate.errParliament",
+        ).replace("{s}", String(vote.support ?? 0)),
+      };
     const changes = [];
     for (const tax of TAXES) {
       const from = state.taxRates[tax.id];

@@ -4120,3 +4120,14 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 }
 .ended-banner[hidden] { display: none; }
 .ended-banner span { flex: 1 1 160px; font-weight: 600; }
+
+/* ——— 0.39.0 · Seçim ve meclis ——— */
+.politics-body { display: grid; gap: 8px; margin-top: 10px; font-size: 13px; }
+.politics-body p { margin: 0; }
+.politics-parts { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; }
+.politics-parts li { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+.politics-parts .pos { color: var(--green); }
+.politics-parts .neg { color: var(--red, #e86a6a); }
+.politics-support, .politics-last { color: var(--muted); font-size: 12px; }
+.politics-campaign { color: var(--text); }
+.law-note.is-low { color: var(--amber); }

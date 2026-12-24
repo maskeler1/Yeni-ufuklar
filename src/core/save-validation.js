@@ -335,6 +335,8 @@
 
   // startGame state literal'ı + ülke spread'i (...country) + çalışma zamanı alanları
   const STATE_KEYS = new Set([
+    "factionObstruct",
+    "politics",
     "recentEvents",
     "techCurve",
     "warSpoils",
@@ -528,6 +530,11 @@
       state.coalition = null;
     if (state.warSpoils !== undefined)
       state.warSpoils = Math.round(clampNumber(state.warSpoils, -5, 5, 0));
+    if (
+      state.politics !== undefined &&
+      !(state.politics && typeof state.politics === "object")
+    )
+      delete state.politics;
     if (state.recentEvents !== undefined)
       state.recentEvents = Array.isArray(state.recentEvents)
         ? state.recentEvents

@@ -146,7 +146,7 @@ test("Electron pencere başlığı ve uygulama kimliği NOVA", () => {
   assert.equal(pkg.build.productName, "NOVA");
   assert.equal(pkg.build.appId, "com.nova.strategy");
   assert.equal(pkg.name, "nova");
-  assert.equal(pkg.version, "0.38.0");
+  assert.equal(pkg.version, "0.39.0");
 });
 
 // ── 4. NSIS kurulum ve kısayol yapılandırması ──────────────────────────────
