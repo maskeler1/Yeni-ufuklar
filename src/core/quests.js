@@ -148,10 +148,10 @@
           {
             type: "build",
             target: "datacenter",
-            need: 18,
+            need: 12,
             reward: { money: 3 },
           },
-          { type: "build", target: "tech", need: 22, reward: { science: 4 } },
+          { type: "build", target: "tech", need: 18, reward: { science: 4 } },
           {
             type: "friends",
             need: 3,
@@ -172,7 +172,7 @@
           {
             type: "build",
             target: "satellite",
-            need: 28,
+            need: 15,
             reward: { science: 5 },
           },
           { type: "tech", need: 330, reward: { money: 4 } },
@@ -190,11 +190,11 @@
           "Bring chip making home; grow data centres and labs.",
         ),
         steps: [
-          { type: "build", target: "lab", need: 20, reward: { science: 4 } },
+          { type: "build", target: "lab", need: 16, reward: { science: 4 } },
           {
             type: "build",
             target: "datacenter",
-            need: 18,
+            need: 12,
             reward: { money: 3 },
           },
           { type: "tech", need: 260, reward: { money: 3, stability: 3 } },
@@ -212,7 +212,7 @@
           {
             type: "build",
             target: "satellite",
-            need: 30,
+            need: 16,
             reward: { science: 5 },
           },
           { type: "friends", need: 3, relation: 75, reward: { money: 4 } },
@@ -230,8 +230,8 @@
           "Grow the ports, make farming smart and sell food to the world.",
         ),
         steps: [
-          { type: "build", target: "port", need: 20, reward: { money: 3 } },
-          { type: "build", target: "farm", need: 25, reward: { food: 5 } },
+          { type: "build", target: "port", need: 16, reward: { money: 3 } },
+          { type: "build", target: "farm", need: 20, reward: { food: 5 } },
           {
             type: "friends",
             need: 3,
@@ -252,7 +252,7 @@
           {
             type: "build",
             target: "satellite",
-            need: 25,
+            need: 14,
             reward: { science: 4 },
           },
           { type: "stability", need: 85, reward: { stability: 4 } },
@@ -270,11 +270,11 @@
           "Move factories online: grow industrial zones and data centres together.",
         ),
         steps: [
-          { type: "build", target: "industry", need: 22, reward: { money: 3 } },
+          { type: "build", target: "industry", need: 18, reward: { money: 3 } },
           {
             type: "build",
             target: "datacenter",
-            need: 18,
+            need: 12,
             reward: { science: 4 },
           },
           {
@@ -296,7 +296,7 @@
           {
             type: "build",
             target: "satellite",
-            need: 28,
+            need: 15,
             reward: { science: 5 },
           },
           { type: "friends", need: 4, relation: 70, reward: { money: 4 } },
@@ -317,10 +317,10 @@
           {
             type: "build",
             target: "datacenter",
-            need: 20,
+            need: 13,
             reward: { money: 3 },
           },
-          { type: "build", target: "lab", need: 22, reward: { science: 4 } },
+          { type: "build", target: "lab", need: 18, reward: { science: 4 } },
           { type: "stability", need: 80, reward: { money: 3, stability: 3 } },
         ],
       },
@@ -336,7 +336,7 @@
           {
             type: "build",
             target: "satellite",
-            need: 26,
+            need: 14,
             reward: { science: 5 },
           },
           { type: "tech", need: 320, reward: { money: 4 } },
@@ -354,11 +354,11 @@
           "Spread robots in care homes and factories.",
         ),
         steps: [
-          { type: "build", target: "tech", need: 22, reward: { money: 3 } },
+          { type: "build", target: "tech", need: 18, reward: { money: 3 } },
           {
             type: "build",
             target: "industry",
-            need: 20,
+            need: 16,
             reward: { science: 4 },
           },
           { type: "stability", need: 85, reward: { money: 3, stability: 3 } },
@@ -376,7 +376,7 @@
           {
             type: "build",
             target: "satellite",
-            need: 28,
+            need: 15,
             reward: { science: 5 },
           },
           { type: "tech", need: 350, reward: { money: 4 } },

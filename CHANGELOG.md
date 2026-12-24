@@ -6,6 +6,15 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.37.0 — 0.32.2 incelemesi, 4. aşama (telefon ve dar ekran)
+
+- Telefonda 7 sekmenin hepsi görünüyor: sekme çubuğu 4 + 3 sütunlu iki satır oldu (eskiden 360 piksellik ekranda 4 sekme görünüyordu).
+- Uzun sekmeler kısaldı: telefonda her kartın başlığında aç/kapat düğmesi var. Her grubun en çok kullanılan kartı (yatırımlar, ülke, ordu, diplomasi, araştırma, kronik) açık, ötekiler kapalı başlıyor; seçimin tarayıcıda saklanıyor. Ekonomi 5,9 ekrandan 2,5 ekrana indi.
+- Telefonda bütün düğmeler ve seçim kutuları en az 44 piksel yüksekliğinde.
+- Telefonda harita daha yüksek ve yalnız kendi ülkenle seçtiğin ülkenin adı yazıyor; ülke kartı önce 6 ana bilgiyi gösteriyor, "Tüm bilgiler" ile hepsi açılıyor.
+- 1024 piksellik ekranda üst çubuktaki hazine, gıda ve bilim kesilmeden okunuyor (değişim göstergesi değerin altına indi).
+- Görevlerin Dijital ve Uzay bölümlerindeki yatırım hedefleri gerçekçi hale geldi (ör. 18 yerine 12 veri merkezi, 28 yerine 15 uydu).
+
 ## 0.36.0 — 0.32.2 incelemesi, 3. aşama 2. bölüm (denge ve görevler)
 
 - Ülke görevleri artık 1. yılda bitmiyor: Dijital çağda (731. gün) ve Uzay çağında (1.096. gün) üçer adımlı yeni bölümler açılıyor, sonra her yıl bir "Yeni ufuk" bölümü geliyor. Görev başlığı "N. bölüm" diye yazıyor ve sonraki bölümün ne zaman açılacağını söylüyor.
