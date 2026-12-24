@@ -3987,3 +3987,80 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   gap: 6px;
   margin-top: 8px;
 }
+
+/* ——— 0.37.0 · Telefon ve dar masaüstü ——— */
+/* Dar masaüstü (1024 px): değişim göstergesi değerin altına iner, böylece
+   hazine, gıda ve bilim kesilmeden okunur. */
+@media (min-width: 701px) and (max-width: 1180px) {
+  .top-resource,
+  .top-resource.money-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 6px;
+    padding: 5px 8px;
+  }
+  .top-resource .resource-trend { grid-column: 2; }
+  .country-pill-copy small { display: none; }
+}
+@media (max-width: 700px) {
+  /* Yedi sekmenin hepsi görünür: 4 + 3 sütunlu iki satır. */
+  .side-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+    gap: 6px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .side-tab {
+    min-width: 0;
+    width: auto;
+    min-height: 44px;
+    padding: 6px 4px;
+  }
+  .side-tab-label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  /* Dokunma hedefleri en az 44 piksel. */
+  .stage button,
+  .stage select,
+  .news-column button,
+  .stage .region-card {
+    min-height: 44px;
+  }
+  /* Uzun sekmeler: kartlar başlığa dokununca açılıp kapanır. */
+  .panel-collapse {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    margin-left: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .collapse-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel.is-collapsed > :not(.collapse-head) { display: none !important; }
+  .panel.is-collapsed { padding-bottom: 10px; }
+  /* Harita: daha yüksek; yalnız seçili ve kendi ülkenin adı yazılır. */
+  .stage > .map-panel .map-canvas { min-height: 360px; }
+  .map-marker:not(.home):not(.selected) .marker-label { display: none; }
+  /* Ülke kartı: önce 6 ana bilgi, "Tüm bilgiler" ile hepsi. */
+  .map-country-card:not(.is-expanded) .map-card-grid > div:not(.key-stat) { display: none; }
+  .map-card-more { display: inline-flex; margin-top: 8px; }
+}
+@media (min-width: 701px) {
+  .panel-collapse,
+  .map-card-more { display: none; }
+}

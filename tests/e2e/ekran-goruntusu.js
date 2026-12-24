@@ -402,6 +402,28 @@ const OUT = path.join(__dirname, "../../screenshots");
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("telefon-01-ekonomi");
   await layoutChecks("Telefon");
+  // 0.37.0 — telefonda 7 sekmenin hepsi görünür, kartlar katlanır, düğmeler
+  // en az 44 piksel.
+  const phone = await page.evaluate(() => {
+    const tabs = [...document.querySelectorAll(".side-tab")].filter((t) => {
+      const r = t.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth + 1 && r.width > 20;
+    }).length;
+    const tax = document.getElementById("tax-panel");
+    const before = tax.classList.contains("is-collapsed");
+    tax.querySelector(".panel-collapse")?.click();
+    const after = tax.classList.contains("is-collapsed");
+    tax.querySelector(".panel-collapse")?.click();
+    const small = [...document.querySelectorAll(".stage button, .stage select")]
+      .filter((b) => b.offsetParent !== null)
+      .filter((b) => b.getBoundingClientRect().height < 40).length;
+    return { tabs, before, after, small };
+  });
+  add(
+    "Telefonda 7 sekme ekranda, kart katlanır, küçük düğme yok",
+    phone.tabs === 7 && phone.before !== phone.after && phone.small === 0,
+    JSON.stringify(phone),
+  );
   await openGroup("harita");
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("telefon-02-harita");

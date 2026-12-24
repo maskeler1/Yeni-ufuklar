@@ -5863,3 +5863,112 @@ document.addEventListener("click", (event) => {
   achievementsShowLocked = button.dataset.achLocked === "show";
   renderAchievements();
 });
+
+// 0.37.0 — telefon: uzun sekmelerde kartlar başlığından açılıp kapanır
+// (her grubun ilk kartı açık başlar; seçim tarayıcıda saklanır). Geniş
+// ekranda düğmeler gizli ve kapatma kuralı uygulanmaz.
+const PANEL_COLLAPSE_KEY = "nova-panel-collapse";
+// Her grubun en çok kullanılan kartı açık başlar.
+const PANEL_OPEN_BY_DEFAULT = [
+  "map-panel",
+  "projects-panel",
+  "nation-panel",
+  "military-panel",
+  "diplomacy-panel",
+  "research-panel",
+  "chronicle-panel",
+];
+function panelCollapseStore() {
+  try {
+    const raw = window.localStorage.getItem(PANEL_COLLAPSE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+function panelKey(panel) {
+  return (
+    panel.id ||
+    [...panel.classList].find((c) => c.endsWith("-panel")) ||
+    panel.dataset.group
+  );
+}
+function setupPanelCollapse() {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const store = panelCollapseStore();
+  const firstOfGroup = new Set();
+  document.querySelectorAll(".stage > .panel[data-group]").forEach((panel) => {
+    if (panel.id === "tutorial-panel" || panel.querySelector(".panel-collapse"))
+      return;
+    const head = panel.querySelector(
+      ":scope > .panel-heading, :scope > h2, :scope > header",
+    );
+    if (!head) return;
+    head.classList.add("collapse-head");
+    const key = panelKey(panel);
+    const group = panel.dataset.group;
+    const isFirst =
+      !firstOfGroup.has(group) &&
+      !PANEL_OPEN_BY_DEFAULT.some((c) =>
+        document.querySelector(`.stage > .${c}[data-group="${group}"]`),
+      );
+    firstOfGroup.add(group);
+    const openByDefault = PANEL_OPEN_BY_DEFAULT.some((c) =>
+      panel.classList.contains(c),
+    );
+    const collapsed =
+      key in store ? Boolean(store[key]) : !(openByDefault || isFirst);
+    panel.classList.toggle("is-collapsed", collapsed);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "panel-collapse";
+    const sync = () => {
+      const closed = panel.classList.contains("is-collapsed");
+      button.textContent = closed ? "▸" : "▾";
+      button.setAttribute("aria-expanded", String(!closed));
+      button.setAttribute(
+        "aria-label",
+        i18n.t(closed ? "panel.expand" : "panel.collapse"),
+      );
+    };
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      panel.classList.toggle("is-collapsed");
+      const next = panelCollapseStore();
+      next[key] = panel.classList.contains("is-collapsed");
+      try {
+        window.localStorage.setItem(PANEL_COLLAPSE_KEY, JSON.stringify(next));
+      } catch {
+        // Depolama kapalıysa yalnız bu oturumda geçerli.
+      }
+      sync();
+    });
+    sync();
+    head.appendChild(button);
+  });
+}
+setupPanelCollapse();
+
+// 0.37.0 — telefonda ülke kartı önce 6 ana bilgiyi gösterir.
+const MAP_KEY_STATS = [
+  "map-stat-pop",
+  "map-stat-capital",
+  "map-stat-leader",
+  "map-stat-gdp",
+  "map-stat-milpower",
+  "map-stat-relations",
+];
+for (const id of MAP_KEY_STATS)
+  document.getElementById(id)?.parentElement?.classList.add("key-stat");
+document.getElementById("map-card-more")?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const card = document.getElementById("map-country-card");
+  if (!card) return;
+  const open = card.classList.toggle("is-expanded");
+  const button = event.currentTarget;
+  button.setAttribute("aria-expanded", String(open));
+  button.textContent = globalThis.YeniUfuklarData.i18n.t(
+    open ? "world.lessStats" : "world.moreStats",
+  );
+});
