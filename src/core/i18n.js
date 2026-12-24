@@ -48,6 +48,7 @@
       "speed.label": "HIZ",
       "speed.aria": "Oyun hızı",
       "speed.set": "Hız ayarlandı:",
+      "kb.help": "tüm kısayollar",
       "save.codeGet": "Kayıt kodunu al",
       "save.share": "Paylaş",
       "save.shared":
@@ -280,7 +281,7 @@
         "İşsizlik olağan düzeyinin en az 1 puan üstünde.",
       "council.issue.yatirim": "Hazine bol: büyük yatırım",
       "council.issue.yatirimDetail":
-        "Hazinede 3.000 birimden fazla var; bakanlar büyük bir yatırım öneriyor.",
+        "Hazine bol; bakanlar büyük bir yatırım öneriyor.",
       "council.opt.seferberlik": "Seferberliği genişlet",
       "council.opt.arabulucu": "Ateşkes için arabulucu iste",
       "council.opt.bono": "Savaş bonosu çıkar",
@@ -1515,7 +1516,7 @@
       "result.statMoney": "Hazine",
       "setup.hint":
         "Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · Zafer yok, ülkeni ayakta tut",
-      "res.noteSelling": "Fazlanın %{p}'i satılıyor",
+      "res.noteSelling": "%{p}'i satılıyor",
       "res.noteFull": "Depo dolu",
       "fac.help":
         "Hizipler halkın dört kesimidir. Memnuniyet 70 ve üstündeyse bonus verir: Sanayiciler gelir +%10 ve yatırım −%10, Çiftçiler gıda +%15, Aydınlar bilim +%15, Ordu kriz zararı −%20. 30'un altında grev, 10'un altında ayaklanma ve darbe riski başlar. Yatırımlar, araştırmalar ve bakan atamaları memnuniyeti değiştirir; aynı gün art arda yapılan yatırımın etkisi azalır. Ülkenin gidişatı da etkiler: kıtlık çiftçileri, %50 üstü enflasyon ve kemer sıkma sanayicileri, kaybedilen savaş orduyu, laboratuvarsız ülke aydınları küstürür. Memnuniyet zamanla yavaşça 50'ye döner.",
@@ -1688,6 +1689,7 @@
       "speed.label": "SPEED",
       "speed.aria": "Game speed",
       "speed.set": "Speed set to:",
+      "kb.help": "all shortcuts",
       "save.codeGet": "Get save code",
       "save.share": "Share",
       "save.shared":
@@ -1921,7 +1923,7 @@
         "Unemployment is at least 1 point above its usual level.",
       "council.issue.yatirim": "Rich treasury: a big investment",
       "council.issue.yatirimDetail":
-        "The treasury holds over 3,000 units; ministers propose a big investment.",
+        "The treasury is full; ministers propose a big investment.",
       "council.opt.seferberlik": "Widen mobilisation",
       "council.opt.arabulucu": "Ask a mediator for a ceasefire",
       "council.opt.bono": "Issue war bonds",
@@ -3162,7 +3164,7 @@
       "result.statMoney": "Treasury",
       "setup.hint":
         "Real time · Single player · Endless game · No victory, keep your country standing",
-      "res.noteSelling": "{p}% of surplus sold",
+      "res.noteSelling": "{p}% sold",
       "res.noteFull": "Storage full",
       "fac.help":
         "Factions are the four groups of your people. At 70 or more satisfaction they give a bonus: Industrialists income +10% and investment −10%, Farmers food +15%, Intellectuals science +15%, Army crisis damage −20%. Below 30 strikes become possible, below 10 riots and coups. Investments, research and minister appointments change satisfaction; repeated investments on the same day count for less. The country's course matters too: famine upsets Farmers, inflation above 50% and austerity upset Industrialists, a losing war upsets the Army, a country with no labs upsets Intellectuals. Satisfaction slowly returns towards 50.",
@@ -3316,6 +3318,40 @@
 
   function t(key) {
     return localizeMoney(DICT[lang][key] ?? DICT.tr[key] ?? key);
+  }
+
+  // 0.33.0 — yer adları: veride Türkçe yazılmış eyalet ve sahalar
+  // İngilizce modda kendi İngilizce adlarıyla gösterilir.
+  const PLACE_EN = [
+    ["Aşağı Saksonya", "Lower Saxony"],
+    ["Saksonya-Anhalt", "Saxony-Anhalt"],
+    ["Saksonya", "Saxony"],
+    ["Kuzey Ren-Vestfalya", "North Rhine-Westphalia"],
+    ["Mecklenburg-Ön Pomeranya", "Mecklenburg-Vorpommern"],
+    ["Renanya-Palatina", "Rhineland-Palatinate"],
+    ["Bavyera", "Bavaria"],
+    ["Yukarı Ren", "Upper Rhine"],
+    ["Ren linyiti", "Rhenish lignite"],
+    ["Batı Bengal", "West Bengal"],
+    ["Jammu ve Keşmir", "Jammu and Kashmir"],
+    ["Andaman ve Nikobar", "Andaman and Nicobar"],
+    ["Pencap", "Punjab"],
+    ["Pensilvanya", "Pennsylvania"],
+    ["Teksas", "Texas"],
+    ["Kaliforniya", "California"],
+    ["Kuzey Karolina", "North Carolina"],
+    ["Güney Karolina", "South Carolina"],
+    ["Kuzey Dakota", "North Dakota"],
+    ["tuz altı", "pre-salt"],
+    ["Santos havzası", "Santos Basin"],
+    ["Zonguldak açıkları", "off Zonguldak"],
+    ["Sakarya sahası", "Sakarya field"],
+  ];
+  function placeName(text, forLang = lang) {
+    if (forLang !== "en" || typeof text !== "string") return text;
+    let out = text;
+    for (const [tr, en] of PLACE_EN) out = out.split(tr).join(en);
+    return out;
   }
 
   // FAZ18 — çift dilli içerik seçici: {tr,en} nesnesinden aktif dili verir;
@@ -3476,6 +3512,7 @@
     t,
     setMoneyFormatter,
     localizeMoney,
+    placeName,
     apply,
     setLang,
     init,

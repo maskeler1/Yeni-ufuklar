@@ -201,9 +201,13 @@
   function cityFor(state, countryId, typeId, rng = Math.random) {
     if (countryId === state.countryId) {
       // 2. aşama: gerçek il/eyalet (yoksa eski bölge adı).
-      const place =
+      const raw =
         data.seasons?.placeFor?.(state, countryId, typeId, rng) ??
         data.seasons?.anyPlaceFor?.(state, countryId, rng);
+      // 0.33.0 — İngilizce modda yer adı İngilizce yazılır.
+      const place = data.i18n?.placeName
+        ? data.i18n.placeName(raw, langOf(state))
+        : raw;
       if (place) return place;
       const regions = Array.isArray(data.regions) ? data.regions : [];
       const idx = Math.floor(Math.random() * Math.max(1, regions.length));
@@ -431,7 +435,10 @@
         amount: AID_COST,
         refund,
         stabilityGain: 5,
-        toast: "Yerel afet yardımı gönderildi: istikrar toparlandı.",
+        toast:
+          langOf(state) === "en"
+            ? "Local disaster aid sent: stability recovered."
+            : "Yerel afet yardımı gönderildi: istikrar toparlandı.",
       };
     }
     // Yabancı yardım: ilişki kazancı (diplomasi modülü varsa).

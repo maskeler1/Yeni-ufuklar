@@ -236,8 +236,9 @@ const { openGame, report } = require("./harness");
     `=${JSON.stringify(speedAfter2)}`,
   );
   add(
-    "Hız kısayolu 3 → hızı değiştirmez (kademe yalnız 1/2)",
-    speedAfter3 === "2",
+    // 0.33.0 — 1…8 tuşları sekiz hız kademesini seçer.
+    "Hız kısayolu 3 → 3× seçiyor",
+    speedAfter3 === "3",
     `=${JSON.stringify(speedAfter3)}`,
   );
   add(

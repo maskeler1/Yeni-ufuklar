@@ -122,7 +122,7 @@
       ),
       steps: [
         { type: "build", target: "lab", need: 4, reward: { science: 3 } },
-        { type: "research", need: 8, reward: { money: 3 } },
+        { type: "research", need: 6, reward: { money: 3 } },
         { type: "stability", need: 75, reward: { money: 4, stability: 3 } },
       ],
     },

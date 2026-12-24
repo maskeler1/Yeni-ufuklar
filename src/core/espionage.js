@@ -488,10 +488,12 @@
   }
 
   function damageText(damage) {
-    const base = t("sab.dmgMoney").replace(
+    // 0.33.0 — kayıp ülke parasıyla yazılır ("¤5000" yerine).
+    const raw = t("sab.dmgMoney").replace(
       "{m}",
       String(Math.round(damage.loss)),
     );
+    const base = data.i18n?.localizeMoney ? data.i18n.localizeMoney(raw) : raw;
     if (damage.hit === "mine")
       return `${base} ${t("sab.dmgMine")
         .replace("{p}", String(damage.place))

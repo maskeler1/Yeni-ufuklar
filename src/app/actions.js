@@ -281,7 +281,13 @@ function advanceDay() {
         pick(eraNow.unlocks ?? { tr: "", en: "" }),
         "sistem",
       );
-      showToast(`${title} · ${pick(eraNow.unlocks ?? { tr: "", en: "" })}`);
+      // 0.33.0 — çağ haberi yıl karnesiyle aynı güne düşerse karnenin
+      // içinde yazılır; ayrı bildirim karnenin üstüne binmez.
+      lastEraNews = {
+        day: state.day,
+        text: `${title} · ${pick(eraNow.unlocks ?? { tr: "", en: "" })}`,
+      };
+      if ((state.day - 1) % 365 !== 0) showToast(lastEraNews.text);
       state.paused = true;
       playSfx("achievement");
     }
@@ -310,12 +316,16 @@ function advanceDay() {
   // 200. günden sonra her50 günde bir tekrarlayan mini-dönüm (denge P2).
   const milestone =
     DAY_MILESTONES[state.day] ??
-    (state.day > 200 && state.day % 50 === 0
+    // 0.33.0 — 200. günden sonra her 100 günde bir küçük dönüm noktası.
+    // Eskiden her 50 günde sahte çağ haberi veriyordu (gerçek çağlarla
+    // karışıyordu) ve parası sabit 3.000 birimdi. Ödül artık üç günlük gelir.
+    (state.day > 200 && state.day % 100 === 0
       ? {
-          money: 3000,
+          money: Math.max(
+            3000,
+            Math.round(Math.max(0, ratesFor(state).money) * 3),
+          ),
           science: 25,
-          era: true,
-          message: tl("Çağ atladı", "New era"),
         }
       : null);
   if (milestone) {
@@ -327,7 +337,8 @@ function advanceDay() {
     if (typeof milestone.stability === "number")
       state.stability = clampStability(state.stability + milestone.stability);
     if (typeof milestone.science === "number")
-      state.science = Math.min(999, state.science + milestone.science);
+      // 0.33.0 — ödül bilimi hiçbir zaman azaltmaz (eskiden 999'a kırpıyordu).
+      state.science += milestone.science;
     // 0.24.0 — ödül metni oyun birimiyle değil, ülkenin parasıyla yazılır
     // ("+3000 hazine" yerine "Hazine +₺15,4 milyar").
     const milestoneText = milestoneMessage(milestone);
@@ -1163,8 +1174,7 @@ function milestoneMessage(milestone) {
     parts.push(`${tl("istikrar", "stability")} +${milestone.stability}`);
   if (typeof milestone.science === "number")
     parts.push(`${tl("bilim", "science")} +${milestone.science}`);
-  const text = parts.join(", ");
-  return milestone.era ? tl(`Çağ atladı: ${text}`, `New era: ${text}`) : text;
+  return parts.join(", ");
 }
 
 function describeEffect(effect) {
@@ -3586,12 +3596,22 @@ function applyShortcut(action) {
     render();
     return;
   }
+  if (action === "help") {
+    openShortcutHelp();
+    return;
+  }
   if (action.startsWith("speed-")) {
-    const nextSpeed = action.slice("speed-".length);
+    const steps = globalThis.YeniUfuklarData.shortcuts.SPEED_STEPS;
+    let nextSpeed = action.slice("speed-".length);
+    const at = Math.max(0, steps.indexOf(elements.speed.value));
+    if (nextSpeed === "up")
+      nextSpeed = steps[Math.min(steps.length - 1, at + 1)];
+    if (nextSpeed === "down") nextSpeed = steps[Math.max(0, at - 1)];
     // Yalnızca select'te var olan kademe yazılır (geçersiz değer
     // select.value'ı "" yapar ve ticker'ı durdururdu).
-    if (!["1", "2"].includes(nextSpeed)) return;
+    if (!steps.includes(nextSpeed)) return;
     elements.speed.value = nextSpeed;
+    elements.speed.dispatchEvent(new Event("change", { bubbles: true }));
     showToast(
       `${globalThis.YeniUfuklarData.i18n.t("speed.set")} ${elements.speed.value}×`,
     );
@@ -3604,6 +3624,52 @@ function applyShortcut(action) {
   if (action === "load") {
     loadGame();
   }
+}
+
+document
+  .getElementById("mega-select")
+  ?.addEventListener("change", () => syncMegaDetail());
+
+// 0.33.0 — "?" ile açılan kısayol yardımı.
+function openShortcutHelp() {
+  let dialog = document.getElementById("shortcut-help");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "shortcut-help";
+    dialog.className = "shortcut-help-dialog";
+    document.body.append(dialog);
+  }
+  const rows = [
+    [tl("Boşluk", "Space"), tl("Duraklat / sürdür", "Pause / resume")],
+    [
+      "1 … 8",
+      tl(
+        "Hız: 1×, 2×, 3×, 4×, 8×, 16×, 32×, 64×",
+        "Speed: 1×, 2×, 3×, 4×, 8×, 16×, 32×, 64×",
+      ),
+    ],
+    ["+ / −", tl("Bir hız kademesi artır / azalt", "One speed step up / down")],
+    [
+      "Shift + 1 … 7",
+      tl(
+        "Sekmeler: Harita, Ekonomi, Devlet, Ordu, Diplomasi, Araştırma, Kayıtlar",
+        "Tabs: Map, Economy, State, Army, Diplomacy, Research, Records",
+      ),
+    ],
+    ["S", tl("Kaydet", "Save")],
+    ["L", tl("Yükle", "Load")],
+    [
+      "Esc",
+      tl("Menüyü kapat, haritaya dön", "Close the menu, back to the map"),
+    ],
+    ["?", tl("Bu yardım", "This help")],
+  ];
+  dialog.innerHTML = `<form method="dialog" class="shortcut-help-shell">
+    <h2>${escapeHtml(tl("Klavye kısayolları", "Keyboard shortcuts"))}</h2>
+    <dl>${rows.map(([k, v]) => `<dt><kbd>${escapeHtml(k)}</kbd></dt><dd>${escapeHtml(v)}</dd>`).join("")}</dl>
+    <button type="submit" class="start-button">${escapeHtml(tl("Kapat", "Close"))}</button>
+  </form>`;
+  if (!dialog.open) dialog.showModal();
 }
 
 // Kısayollar form alanlarında (input/textarea/select/button) ve
@@ -3809,6 +3875,11 @@ function setSideTab(tab, options = {}) {
   if (state && typeof renderArmy === "function") renderArmy();
   if (state && typeof renderSociety === "function") renderSociety();
   if (state && typeof renderAdvisor === "function") renderAdvisor();
+  // 0.33.0 — karşılaştırma tablosu, ülke görevi ve zirve satırı da çizilir;
+  // eskiden duraklatılmışken sekmeye geçince boş ya da eski kalıyorlardı.
+  if (state && typeof renderCompare === "function") renderCompare();
+  if (state && typeof renderQuest === "function") renderQuest();
+  if (state && typeof renderSummitLine === "function") renderSummitLine();
   // Yıl sonu karnesi Ulusal karnesi panelinde, yalnız Kayıtlar açıkken.
   if (state && typeof renderAchievements === "function") renderAchievements();
 
@@ -4916,9 +4987,36 @@ function recordYearStats(year) {
   ].slice(-10);
 }
 
+// 0.33.0 — başka bir pencere açıkken yeni pencere onun üstüne açılmaz;
+// açık olan kapanınca sırası gelir.
+function whenNoDialogOpen(open) {
+  const busy = [...document.querySelectorAll("dialog[open]")];
+  if (!busy.length) {
+    open();
+    return;
+  }
+  busy[0].addEventListener(
+    "close",
+    () => setTimeout(() => whenNoDialogOpen(open), 0),
+    {
+      once: true,
+    },
+  );
+}
+
+let lastEraNews = null;
+
 function showYearDialog(report) {
   const dialog = document.getElementById("year-dialog");
   if (!dialog || typeof dialog.showModal !== "function") return;
+  const others = [...document.querySelectorAll("dialog[open]")].filter(
+    (d) => d !== dialog,
+  );
+  if (others.length) {
+    state.paused = true;
+    whenNoDialogOpen(() => showYearDialog(report));
+    return;
+  }
   const data = globalThis.YeniUfuklarData;
   const t = data.i18n.t;
   const reports = data.yearbook.snapshot(state)?.reports ?? [];
@@ -4952,9 +5050,12 @@ function showYearDialog(report) {
     "{y}",
     String(report.year),
   );
-  document.getElementById("year-summary").textContent = t(
-    prev ? "yd.summaryCompare" : "yd.summaryFirst",
-  );
+  const eraLine =
+    lastEraNews && Math.abs(lastEraNews.day - state.day) <= 1
+      ? `${lastEraNews.text}. `
+      : "";
+  document.getElementById("year-summary").textContent =
+    eraLine + t(prev ? "yd.summaryCompare" : "yd.summaryFirst");
   document.getElementById("year-body").innerHTML =
     `<table class="year-table">${head}${body}</table>`;
   state.paused = true;

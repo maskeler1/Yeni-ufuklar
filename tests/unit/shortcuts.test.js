@@ -46,6 +46,16 @@ test("kısayol haritası beklenen tuşları tanımlar", () => {
       " :toggle-pause",
       "1:speed-1",
       "2:speed-2",
+      "3:speed-3",
+      "4:speed-4",
+      "5:speed-8",
+      "6:speed-16",
+      "7:speed-32",
+      "8:speed-64",
+      "+:speed-up",
+      "=:speed-up",
+      "-:speed-down",
+      "?:help",
       "S:save",
       "Spacebar:toggle-pause",
       "L:load",
@@ -63,10 +73,11 @@ test("çözümleyici temel tuşları doğru eylemlere bağlar", () => {
   );
   assert.equal(data.shortcuts.resolveShortcut({ key: "1" }), "speed-1");
   assert.equal(data.shortcuts.resolveShortcut({ key: "2" }), "speed-2");
-  assert.ok(
-    !data.shortcuts.resolveShortcut({ key: "3" }),
-    "3 artık hız kısayolu değil",
-  );
+  // 0.33.0 — 1…8 sekiz hız kademesi.
+  assert.equal(data.shortcuts.resolveShortcut({ key: "3" }), "speed-3");
+  assert.equal(data.shortcuts.resolveShortcut({ key: "8" }), "speed-64");
+  assert.ok(!data.shortcuts.resolveShortcut({ key: "9" }));
+  assert.equal(data.shortcuts.resolveShortcut({ key: "?" }), "help");
   assert.equal(data.shortcuts.resolveShortcut({ key: "s" }), "save");
   assert.equal(data.shortcuts.resolveShortcut({ key: "S" }), "save");
   assert.equal(data.shortcuts.resolveShortcut({ key: "l" }), "load");
@@ -145,7 +156,17 @@ test("kısayol modülü sayfada game.js'den önce yüklenir", () => {
 
 test("hız kademesi yalnızca geçerli seçeneklerle atanır", () => {
   const game = readGameBundle();
-  assert.match(game, /if \(!\["1", "2"\]\.includes\(nextSpeed\)\) return;/);
+  assert.match(game, /if \(!steps\.includes\(nextSpeed\)\) return;/);
+  assert.deepEqual(JSON.parse(JSON.stringify(data.shortcuts.SPEED_STEPS)), [
+    "1",
+    "2",
+    "3",
+    "4",
+    "8",
+    "16",
+    "32",
+    "64",
+  ]);
   // Ticker geçersiz/boş değerde donmaz, en az1 adım atar
   assert.match(
     game,
