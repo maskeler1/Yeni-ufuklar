@@ -1,0 +1,292 @@
+"use strict";
+
+// 0.35.0 — Yapay zekâ ülkeleri kendi aralarında da savaşır (Dummynation ve
+// NOVA Harita'dan). Eskiden savaşı yalnız oyuncu açabiliyordu, ya da bir
+// rakip oyuncuya; dünya 10 yıl boyunca hiç değişmiyordu.
+//
+// Model bilerek yalın: iki rakip, tek bir cephe (0–100, 50 denge; yüksek
+// değer saldıranın lehine). Güç rakibin puanından gelir. Cephe 10'un altına
+// ya da 90'ın üstüne çıkınca savaş biter; 150 günde barış kendiliğinden
+// imzalanır. Kazanan kaybedenin hazinesinin bir kısmını alır, kaybedenin
+// istikrarı düşer. Oyuncu arabulucu olabilir ya da bir tarafı destekler.
+
+(function (global) {
+  const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+
+  const CFG = {
+    MIN_DAY: 300, // ilk yıl savaş yok
+    CHANCE: 0.003, // her gün, uygun her çift için (yılda ~1 savaş)
+    COOLDOWN: 240, // bir savaş bittikten sonra bu kadar gün yeni savaş yok
+    MAX_ACTIVE: 1,
+    MAX_DAYS: 150,
+    STEP: 8, // günlük cephe kayması katsayısı
+    LOOT: 0.12, // kazanan, kaybedenin hazinesinin bu kadarını alır
+    LOSER_STABILITY: -12,
+    MEDIATE_DAYS: 2, // arabuluculuk bedeli: günlük gelir × bu
+    SUPPORT_DAYS: 3, // bir tarafı destekleme bedeli: günlük gelir × bu
+    SUPPORT_PUSH: 12, // destek cepheyi bu kadar iter
+  };
+
+  const isRecord = (v) =>
+    v !== null && typeof v === "object" && !Array.isArray(v);
+  const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const en = () => data.i18n?.getLang?.() === "en";
+  const tl = (tr, e) => (en() ? e : tr);
+
+  function ensure(state) {
+    if (!isRecord(state)) return null;
+    if (!isRecord(state.rivalWars))
+      state.rivalWars = { wars: [], lastEnd: -9999 };
+    const rw = state.rivalWars;
+    if (!Array.isArray(rw.wars)) rw.wars = [];
+    rw.wars = rw.wars.filter(
+      (w) =>
+        isRecord(w) &&
+        typeof w.a === "string" &&
+        typeof w.b === "string" &&
+        w.a !== w.b &&
+        Number.isFinite(w.start),
+    );
+    if (rw.wars.length > 8) rw.wars = rw.wars.slice(-8);
+    for (const w of rw.wars) {
+      w.front = clamp(num(w.front, 50), 0, 100);
+      if (w.phase !== "ended") w.phase = "active";
+    }
+    rw.lastEnd = num(rw.lastEnd, -9999);
+    return rw;
+  }
+
+  function rivalById(state, id) {
+    return (state.rivals ?? []).find((r) => r?.id === id) ?? null;
+  }
+
+  function nameOf(state, id) {
+    const c = (data.countries ?? []).find((x) => x.id === id);
+    return c?.shortName ?? rivalById(state, id)?.name ?? id;
+  }
+
+  function strength(rival) {
+    // Puan sanayi, enerji, teknoloji ve hazineyi birlikte tartar.
+    return (
+      Math.max(1, num(rival?.score, 1)) *
+      (0.6 + num(rival?.stability, 50) / 125)
+    );
+  }
+
+  function active(state) {
+    const rw = ensure(state);
+    return rw ? rw.wars.filter((w) => w.phase === "active") : [];
+  }
+
+  function involving(state, id) {
+    return active(state).find((w) => w.a === id || w.b === id) ?? null;
+  }
+
+  // Oyuncu bir rakiple savaşta mı? (Oyuncunun savaşındaki rakip başka
+  // savaşa girmez.)
+  function playerAtWarWith(state, id) {
+    return (state.wars ?? []).some(
+      (w) =>
+        w?.phase === "active" &&
+        (w.attacker?.countryId === id || w.defender?.countryId === id),
+    );
+  }
+
+  function relationBetween(a, b) {
+    // Rakipler arası ilişki: kişilik ve güç farkı. Saldırgan bir lider
+    // kendinden belirgin güçlü olmayan komşuyu hedef alır; saldırgan iki
+    // lider de birbirine düşman olabilir.
+    const aggressive = a.personality === "aggressive";
+    const notMuchStronger = strength(b) < strength(a) * 1.1;
+    return { hostile: aggressive && notMuchStronger };
+  }
+
+  function maybeStart(state, rng) {
+    const rw = ensure(state);
+    const day = num(state.day, 1);
+    if (day < CFG.MIN_DAY) return null;
+    if (active(state).length >= CFG.MAX_ACTIVE) return null;
+    if (day - rw.lastEnd < CFG.COOLDOWN) return null;
+    const rivals = (state.rivals ?? []).filter(
+      (r) => r?.id && r.id !== state.countryId && !playerAtWarWith(state, r.id),
+    );
+    for (const a of rivals) {
+      for (const b of rivals) {
+        if (a === b) continue;
+        if (!relationBetween(a, b).hostile) continue;
+        if (rng() >= CFG.CHANCE) continue;
+        const war = {
+          id: `rw-${day}-${a.id}-${b.id}`,
+          a: a.id,
+          b: b.id,
+          start: day,
+          front: 50,
+          phase: "active",
+          support: null,
+        };
+        rw.wars.push(war);
+        return {
+          kind: "start",
+          war,
+          title: tl(
+            `${nameOf(state, a.id)}, ${nameOf(state, b.id)}'ya savaş açtı`,
+            `${nameOf(state, a.id)} declared war on ${nameOf(state, b.id)}`,
+          ),
+          detail: tl(
+            "Arabulucu olabilir ya da bir tarafı destekleyebilirsin (Diplomasi).",
+            "You can mediate or back one side (Diplomacy).",
+          ),
+        };
+      }
+    }
+    return null;
+  }
+
+  function finish(state, war, outcome, day) {
+    const rw = ensure(state);
+    war.phase = "ended";
+    war.end = day;
+    war.outcome = outcome;
+    rw.lastEnd = day;
+    if (outcome === "a" || outcome === "b") {
+      const winner = rivalById(state, outcome === "a" ? war.a : war.b);
+      const loser = rivalById(state, outcome === "a" ? war.b : war.a);
+      if (winner && loser) {
+        const loot = Math.round(num(loser.money) * CFG.LOOT);
+        loser.money = Math.max(0, num(loser.money) - loot);
+        winner.money = num(winner.money) + loot;
+        loser.stability = clamp(
+          num(loser.stability, 50) + CFG.LOSER_STABILITY,
+          0,
+          100,
+        );
+        winner.stability = clamp(num(winner.stability, 50) + 4, 0, 100);
+      }
+    }
+    // Desteklediğin taraf kazandıysa ilişkin ısınır.
+    if (war.support && (outcome === "a" || outcome === "b")) {
+      const backed = war.support === (outcome === "a" ? war.a : war.b);
+      const rel = (state.diplomacy ?? []).find(
+        (d) => d.countryId === war.support,
+      );
+      if (rel)
+        rel.relation = clamp(num(rel.relation) + (backed ? 8 : -4), 0, 100);
+    }
+    const winnerName =
+      outcome === "a"
+        ? nameOf(state, war.a)
+        : outcome === "b"
+          ? nameOf(state, war.b)
+          : null;
+    return {
+      kind: "end",
+      war,
+      title: winnerName
+        ? tl(`${winnerName} savaşı kazandı`, `${winnerName} won the war`)
+        : tl(
+            `${nameOf(state, war.a)} ile ${nameOf(state, war.b)} barış imzaladı`,
+            `${nameOf(state, war.a)} and ${nameOf(state, war.b)} signed peace`,
+          ),
+      detail: winnerName
+        ? tl(
+            "Kaybeden hazinesinin bir kısmını kazanana ödedi, istikrarı düştü.",
+            "The loser paid part of its treasury to the winner; its stability fell.",
+          )
+        : tl(
+            "Savaş kazananı olmadan bitti.",
+            "The war ended without a winner.",
+          ),
+    };
+  }
+
+  function tick(state, rng = Math.random) {
+    const out = [];
+    if (!isRecord(state) || state.ended) return out;
+    ensure(state);
+    const day = num(state.day, 1);
+    for (const war of active(state)) {
+      const a = rivalById(state, war.a);
+      const b = rivalById(state, war.b);
+      if (!a || !b) {
+        out.push(finish(state, war, "peace", day));
+        continue;
+      }
+      const sa = strength(a);
+      const sb = strength(b);
+      const balance = (sa - sb) / (sa + sb);
+      war.front = clamp(war.front + balance * CFG.STEP * (0.5 + rng()), 0, 100);
+      // Savaş iki tarafı da yorar.
+      a.stability = clamp(num(a.stability, 50) - 0.05, 0, 100);
+      b.stability = clamp(num(b.stability, 50) - 0.05, 0, 100);
+      if (war.front >= 90) out.push(finish(state, war, "a", day));
+      else if (war.front <= 10) out.push(finish(state, war, "b", day));
+      else if (day - war.start >= CFG.MAX_DAYS)
+        out.push(finish(state, war, "peace", day));
+    }
+    const started = maybeStart(state, rng);
+    if (started) out.push(started);
+    return out;
+  }
+
+  function dailyIncome(state) {
+    return Math.max(1, num(globalThis.ratesFor?.(state)?.money, 60));
+  }
+
+  function mediateCost(state) {
+    return Math.round(dailyIncome(state) * CFG.MEDIATE_DAYS);
+  }
+  function supportCost(state) {
+    return Math.round(dailyIncome(state) * CFG.SUPPORT_DAYS);
+  }
+
+  function mediate(state, warId) {
+    const war = active(state).find((w) => w.id === warId);
+    if (!war) return { ok: false, error: "no-war" };
+    const cost = mediateCost(state);
+    if (num(state.money) < cost) return { ok: false, error: "money", cost };
+    state.money -= cost;
+    for (const id of [war.a, war.b]) {
+      const rel = (state.diplomacy ?? []).find((d) => d.countryId === id);
+      if (rel) rel.relation = clamp(num(rel.relation) + 6, 0, 100);
+    }
+    const res = finish(state, war, "peace", num(state.day, 1));
+    return { ok: true, cost, ...res };
+  }
+
+  function support(state, warId, sideId) {
+    const war = active(state).find((w) => w.id === warId);
+    if (!war) return { ok: false, error: "no-war" };
+    if (sideId !== war.a && sideId !== war.b)
+      return { ok: false, error: "side" };
+    if (war.support) return { ok: false, error: "already" };
+    const cost = supportCost(state);
+    if (num(state.money) < cost) return { ok: false, error: "money", cost };
+    state.money -= cost;
+    war.support = sideId;
+    war.front = clamp(
+      war.front + (sideId === war.a ? 1 : -1) * CFG.SUPPORT_PUSH,
+      0,
+      100,
+    );
+    const other = sideId === war.a ? war.b : war.a;
+    const relS = (state.diplomacy ?? []).find((d) => d.countryId === sideId);
+    const relO = (state.diplomacy ?? []).find((d) => d.countryId === other);
+    if (relS) relS.relation = clamp(num(relS.relation) + 10, 0, 100);
+    if (relO) relO.relation = clamp(num(relO.relation) - 12, 0, 100);
+    return { ok: true, cost };
+  }
+
+  data.rivalWars = {
+    CFG,
+    ensure,
+    active,
+    involving,
+    tick,
+    mediate,
+    support,
+    mediateCost,
+    supportCost,
+    nameOf,
+  };
+})(globalThis);

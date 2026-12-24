@@ -266,6 +266,8 @@ const FOREIGN_SEQ = [0.05, 0.4, 0.9, 0.5, 0.5, 0.5, 0.5];
       stability: state.stability,
       left: state.disaster.active?.left,
       aidTotal: state.disaster.aidTotal ?? 0,
+      // 0.35.0 — yardım bedeli gelirle büyür.
+      cost: globalThis.YeniUfuklarData.config.price(state, 150),
     };
     document.getElementById("disaster-aid")?.click();
     return {
@@ -282,7 +284,7 @@ const FOREIGN_SEQ = [0.05, 0.4, 0.9, 0.5, 0.5, 0.5, 0.5];
   });
   add(
     "Onaylı yerel yardım: hazine −, istikrar +, yeniden yapılanma hızlanır",
-    aid.after.money === aid.before.money - 150 &&
+    aid.after.money === aid.before.money - aid.before.cost &&
       aid.after.stability > aid.before.stability &&
       aid.after.left < aid.before.left &&
       aid.after.aidTotal > aid.before.aidTotal &&

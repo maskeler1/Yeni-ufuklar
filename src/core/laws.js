@@ -19,6 +19,12 @@
   const LAW_COOLDOWN = 20; // gün
   const STABILITY_EVERY = 10; // istikrar etkisi kaç günde bir uygulanır
   const CHANGE_COST = 120; // yasa değiştirme bedeli (oyun birimi)
+  // 0.35.0 — bedel gelirle büyür.
+  function costOf(state) {
+    return data.config?.price
+      ? data.config.price(state, CHANGE_COST)
+      : CHANGE_COST;
+  }
 
   // effects: money (günlük birim), food/science (günlük),
   // stability (10 günde bir), factions (değişiklik anında bir kez),
@@ -224,7 +230,8 @@
     if (state.laws?.[lawId] === optionId) return { ok: false, error: "same" };
     if (daysUntilChange(state, lawId) > 0)
       return { ok: false, error: "cooldown" };
-    if ((state.money ?? 0) < CHANGE_COST) return { ok: false, error: "money" };
+    if ((state.money ?? 0) < costOf(state))
+      return { ok: false, error: "money" };
     return { ok: true };
   }
 
@@ -236,7 +243,8 @@
     const law = lawById(lawId);
     const before = optionOf(law, state.laws[lawId]);
     const after = optionOf(law, optionId);
-    state.money -= CHANGE_COST;
+    const cost = costOf(state);
+    state.money -= cost;
     // Önceki seçeneğin hizip etkisi geri alınır, yenisininki uygulanır.
     const factionDelta = {};
     for (const [id, value] of Object.entries(before.factions))
@@ -254,7 +262,7 @@
     }
     state.laws[lawId] = optionId;
     state.lawChangedDay[lawId] = Number.isInteger(state.day) ? state.day : 0;
-    return { ok: true, law, before, after, factionDelta, cost: CHANGE_COST };
+    return { ok: true, law, before, after, factionDelta, cost };
   }
 
   // Kimlik eğilim puanları: yasalar + ekonomi politikası + yatırımlar.
@@ -303,6 +311,7 @@
     LAW_COOLDOWN,
     STABILITY_EVERY,
     CHANGE_COST,
+    costOf,
     IDENTITIES,
     IDENTITY_MIN,
     defaults,

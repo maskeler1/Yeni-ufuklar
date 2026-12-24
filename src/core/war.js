@@ -5,6 +5,15 @@
 
   // Enerji kaynağı kalktı; eski 40 enerjilik bedel paraya eklendi.
   const ATTACK_COST = { money: 175 };
+  // 0.35.0 — bedeller gelirle büyür (bkz. config.price).
+  const price = (state, base) =>
+    data.config?.price ? data.config.price(state, base) : base;
+  function attackCost(state) {
+    return price(state, ATTACK_COST.money);
+  }
+  function declareCost(state) {
+    return price(state, WAR_CFG.DECLARE_COST.money);
+  }
   const COOLDOWN_DAYS = 5;
   const GAIN_RATIO = 0.25;
   const MAX_GAIN = 300;
@@ -34,7 +43,7 @@
   function canAttack(player, relation, currentDay) {
     if (!player || !relation || !Number.isFinite(currentDay)) return false;
     if (attackBlockedByTreaty(relation)) return false;
-    if (!Number.isFinite(player.money) || player.money < ATTACK_COST.money)
+    if (!Number.isFinite(player.money) || player.money < attackCost(player))
       return false;
     if (
       Number.isFinite(relation.lastAttackDay) &&
@@ -68,7 +77,7 @@
       : attackChance(player, rival);
     const success = random() < chance;
 
-    player.money -= ATTACK_COST.money;
+    player.money -= attackCost(player);
     relation.lastAttackDay = currentDay;
     data.markets?.shock?.(player, "attack", {
       countries: [player.countryId, rival?.id],
@@ -319,7 +328,7 @@
       source: spyIntel ? "spy" : "open",
       hasSpyIntel: Boolean(spyIntel),
       realForces: real, // yalnız test/ iç amaç; UI asla göstermez
-      cost: { ...WAR_CFG.DECLARE_COST },
+      cost: { money: declareCost(state) },
     };
   }
 
@@ -437,7 +446,7 @@
     if (activeWars(state).length >= WAR_CFG.MAX_ACTIVE_WARS)
       return { ok: false, error: "too-many-wars" };
 
-    const cost = WAR_CFG.DECLARE_COST;
+    const cost = { money: declareCost(state) };
     if (!Number.isFinite(state.money) || state.money < cost.money)
       return { ok: false, error: "no-money" };
 
@@ -572,8 +581,9 @@
       for (const s of sides) {
         const forces = s.side.ground + s.side.air + s.side.navy;
         const cost =
-          WAR_CFG.DAILY_COST_BASE +
-          (forces / 10000) * WAR_CFG.DAILY_COST_PER_10K;
+          (WAR_CFG.DAILY_COST_BASE +
+            (forces / 10000) * WAR_CFG.DAILY_COST_PER_10K) *
+          (s.side.isPlayer ? (data.config?.costScale?.(state) ?? 1) : 1);
         let paid = false;
         if (s.side.isPlayer) {
           if (state.money >= cost) {
@@ -661,11 +671,17 @@
 
       // Cephe ilerledikçe toprak işgal edilir (167 ülkenin sınırı yok —
       // burada soyut "cephe" ilerlemesi var; işgal yalnız barışta tescil edilir).
-      const advance = Math.floor((war.front - 50) / 10);
+      // 0.35.0 — önde olan taraf karşı tarafın toprağını işgal eder;
+      // eskiden yalnız saldıran ilerleyince işgal oluyordu.
+      const attackerAhead = war.front >= 50;
+      const loserIso = attackerAhead ? dIso : aIso;
+      const advance = Math.floor(Math.abs(war.front - 50) / 10);
       const maxOcc = clamp(advance, 0, 4);
+      if (war.occupied.some((t) => !String(t).startsWith(`${loserIso}-`)))
+        war.occupied = [];
       while (war.occupied.length > maxOcc) war.occupied.pop();
       while (war.occupied.length < maxOcc) {
-        const cand = `${dIso}-${war.occupied.length + 1}`;
+        const cand = `${loserIso}-${war.occupied.length + 1}`;
         if (war.occupied.includes(cand)) break;
         war.occupied.push(cand);
       }
@@ -880,9 +896,21 @@
 
     // --- Toprak ---------------------------------------------------------
     // İşgal edilen bölgeler tescil edilir; ASKER DEVRALMA YOK.
-    const ceded = [...(terms.territory || [])];
+    // 0.35.0 — yalnız kaybedenin işgal edilen toprağı devredilir ve
+    // oyuncunun gelirini her bölge için %2 değiştirir (en çok ±%10).
+    const ceded = [...(terms.territory || [])].filter((t) =>
+      String(t).startsWith(`${loserIso}-`),
+    );
     war.occupied = war.occupied.filter((t) => !ceded.includes(t));
     for (const t of ceded) if (!war.ceded.includes(t)) war.ceded.push(t);
+    if (ceded.length && (winnerIso === playerIso || loserIso === playerIso)) {
+      const sign = winnerIso === playerIso ? 1 : -1;
+      state.warSpoils = clamp(
+        (Number(state.warSpoils) || 0) + sign * ceded.length,
+        -SPOILS_MAX,
+        SPOILS_MAX,
+      );
+    }
 
     // --- Esir -----------------------------------------------------------
     // Esirler serbest bırakılır / değiş tokuş edilir. Asker kuvveti
@@ -963,6 +991,13 @@
     };
   }
 
+  const SPOILS_MAX = 5;
+  const SPOILS_STEP = 0.02;
+  function spoilsFactor(state) {
+    const n = clamp(Number(state?.warSpoils) || 0, -SPOILS_MAX, SPOILS_MAX);
+    return 1 + n * SPOILS_STEP;
+  }
+
   // Oyuncunun toparlanma durumu (barış sonrası savaş yorgunluğu).
   // Kayıt uyumu: eski v1/v2/v3 kayıtlarında savaş alanı yok.
   function normalizeState(state) {
@@ -1001,6 +1036,9 @@
 
   data.war = {
     ATTACK_COST,
+    spoilsFactor,
+    attackCost,
+    declareCost,
     COOLDOWN_DAYS,
     GAIN_RATIO,
     MAX_GAIN,

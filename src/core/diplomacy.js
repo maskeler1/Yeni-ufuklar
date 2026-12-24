@@ -100,6 +100,7 @@
   };
 
   // İşlem mümkün mü? Değilse neden (i18n anahtarı).
+  const NORMALIZE_COOLDOWN = 60;
   function canOperate(state, countryId, action) {
     if (!state || state.ended) return { ok: false, error: "ended" };
     const op = OPS[action];
@@ -127,6 +128,13 @@
     // Normalizasyon yalnız gerçekten bozuk ilişkide anlamlı.
     if (action === "normalize" && idx >= 4 && !war)
       return { ok: false, error: "already-good" };
+    // 0.35.0 — normalizasyon aynı ülkeyle 60 günde bir.
+    if (
+      action === "normalize" &&
+      Number.isFinite(rel.normalizeDay) &&
+      Number(state.day) - rel.normalizeDay < NORMALIZE_COOLDOWN
+    )
+      return { ok: false, error: "cooldown" };
 
     if (idx < op.min) return { ok: false, error: "level" };
     return { ok: true };
@@ -302,10 +310,10 @@
     const gain = 25;
     if (rel) {
       rel.relation = clamp(rel.relation + gain, 0, 100);
-      rel.trade = false;
-      rel.pact = false;
-      rel.alliance = false;
+      // 0.35.0 — anlaşmalar korunur; eskiden normalizasyon hiçbir uyarı
+      // vermeden ticareti, paktı ve ittifakı iptal ediyordu.
       rel.lastAttackDay = undefined;
+      rel.normalizeDay = state.day;
     }
 
     return {
@@ -315,6 +323,61 @@
       gain,
       toast: t("dip.normalizeDone"),
     };
+  }
+
+  // ---- 0.35.0 — Güçlenene karşı koalisyon -------------------------------
+  // Oyuncu ötekilerden çok güçlenince (puanı en güçlü rakibin 1,5 katı) ya
+  // da son bir yılda savaş açtıysa, ittifakı olmayan ülkeler birleşir:
+  // ilişkileri soğur, ültimatom ihtimali artar (army.js). Güç farkı
+  // kapanınca koalisyon dağılır. NOVA Harita ve Civilization VI'dan.
+  const COALITION = {
+    minDay: 365,
+    dominance: 1.5,
+    release: 1.3,
+    warWindow: 365,
+  };
+  function inCoalition(state, countryId) {
+    return Boolean(
+      state?.coalition &&
+      Array.isArray(state.coalition.members) &&
+      state.coalition.members.includes(countryId),
+    );
+  }
+  function balanceTick(state, playerScore) {
+    if (!state || state.ended || !Array.isArray(state.rivals)) return null;
+    const day = Number(state.day) || 0;
+    if (day < COALITION.minDay) return null;
+    const rivals = state.rivals.filter((r) => r?.id);
+    const best = Math.max(1, ...rivals.map((r) => Number(r.score) || 0));
+    const ratio = (Number(playerScore) || 0) / best;
+    const warMonger = (state.wars ?? []).some(
+      (w) =>
+        w?.attacker?.countryId === state.countryId &&
+        day - (Number(w.startDay) || -9999) <= COALITION.warWindow,
+    );
+    const current = state.coalition;
+    const wanted =
+      warMonger || ratio >= (current ? COALITION.release : COALITION.dominance);
+    if (wanted && !current) {
+      const members = rivals
+        .filter((r) => {
+          const rel = relationOf(state, r.id);
+          return rel && !rel.alliance && rel.relation < 80;
+        })
+        .map((r) => r.id);
+      if (members.length < 2) return null;
+      state.coalition = {
+        since: day,
+        members,
+        reason: warMonger ? "war" : "power",
+      };
+      return { kind: "formed", members, reason: state.coalition.reason };
+    }
+    if (!wanted && current) {
+      state.coalition = null;
+      return { kind: "dissolved" };
+    }
+    return null;
   }
 
   // ---- Günlük ilişki sürüklemesi -----------------------------------------
@@ -373,6 +436,18 @@
         if (before < rel.recoverTo) delta = Math.max(delta, RECOVER);
         else delete rel.recoverTo;
       }
+      // 0.35.0 — liderin tavrı: saldırgan lider kendiliğinden soğur,
+      // diplomat lider yavaşça ısınır. Eskiden diplomasiye hiç dokunmayan
+      // oyuncunun bile ilişkileri 50–75'e çıkıyordu.
+      const persona = (state.rivals ?? []).find(
+        (r) => r?.id === rel.countryId,
+      )?.personality;
+      if (persona === "aggressive" && before > 35 && !rel.alliance)
+        delta -= 0.04;
+      else if (persona === "diplomatic" && before < 60) delta += 0.02;
+      // 0.35.0 — güç dengesi: koalisyondaki ülkeler soğur.
+      if (inCoalition(state, rel.countryId))
+        delta -= rel.alliance ? 0.02 : 0.06;
       // Rastgele küçük diplomatik gürültü.
       delta += (rng() - 0.5) * 0.2;
       // 0.25.0: gergin dönemde ilişki kendiliğinden ısınmaz.
@@ -542,6 +617,9 @@
     sanction,
     ambassador,
     ambassadorGain,
+    balanceTick,
+    inCoalition,
+    COALITION,
     normalize,
     driftDaily,
     incidentTick,

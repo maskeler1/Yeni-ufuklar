@@ -180,13 +180,17 @@
   // oyuncudan güçlü rakip ültimatom verir; 20 gün içinde ilişki 25'e
   // çıkmazsa (ya da pakt imzalanmazsa) savaş ilan eder. İlk 240 gün ve son
   // yapay zekâ savaşından sonraki 300 gün ültimatom gelmez.
+  // 0.35.0 — 88 oyunda yalnız bir savaş çıkmıştı: eşik 15'ten 30'a
+  // (saldırgan lider 40), pakt artık engel değil (yalnız ittifak), ilk
+  // 200 gün ve son savaştan sonra 240 gün bekler; koalisyon üyesi iki kat.
   const ULTIMATUM = {
-    chance: 0.004,
+    chance: 0.006,
     days: 20,
-    goal: 25,
-    trigger: 15,
-    minDay: 240,
-    gap: 300,
+    goal: 35,
+    trigger: 30,
+    triggerAggressive: 40,
+    minDay: 200,
+    gap: 240,
   };
   // Saldırgan oyuncuya karşı dünyada savaş karşıtı gösteri (günlük).
   const WORLD_PROTEST = 0.03;
@@ -331,6 +335,7 @@
         rid: a.ultimatum.rid,
         day: num(a.ultimatum.day),
         deadline: a.ultimatum.deadline,
+        hadPact: a.ultimatum.hadPact === true,
       };
     if (Number.isFinite(a.lastAiWar)) out.lastAiWar = a.lastAiWar;
     state.army = out;
@@ -725,15 +730,16 @@
     const myPower = Math.max(0, num(state.power));
     // Ültimatomun süresi doldu mu?
     if (a.ultimatum && day >= a.ultimatum.deadline) {
-      const { rid } = a.ultimatum;
+      const { rid, hadPact } = a.ultimatum;
       a.ultimatum = null;
       const rel = relationOf(state, rid);
       const name = countryName(state, rid);
       const met =
         !rel ||
         num(rel.relation) >= ULTIMATUM.goal ||
-        rel.pact ||
         rel.alliance ||
+        // Ültimatomdan sonra imzalanan pakt yeter (önceden olan pakt yetmez).
+        (rel.pact && !hadPact) ||
         atWarWithRival(state, rid);
       if (met) {
         postNews(
@@ -804,17 +810,26 @@
         day - num(a.lastAiWar, -9999) >= ULTIMATUM.gap &&
         playerWars(state).length === 0 &&
         rel &&
-        !rel.pact &&
         !rel.alliance &&
-        rawRel - (hostile ? 10 : 0) < ULTIMATUM.trigger &&
-        (aggressive || weakness >= 0.3) &&
+        rawRel - (hostile ? 10 : 0) <
+          (aggressive ? ULTIMATUM.triggerAggressive : ULTIMATUM.trigger) +
+            (data.diplomacy?.inCoalition?.(state, rid) ? 10 : 0) &&
+        (aggressive ||
+          weakness >= 0.3 ||
+          data.diplomacy?.inCoalition?.(state, rid)) &&
         rng() <
           ULTIMATUM.chance *
             boldness *
+            (data.diplomacy?.inCoalition?.(state, rid) ? 2 : 1) *
             // 0.30.0: ittifak bloğu ültimatom ihtimalini yarıya indirir.
             (data.summits?.threatFactor?.(state) ?? 1)
       ) {
-        a.ultimatum = { rid, day, deadline: day + ULTIMATUM.days };
+        a.ultimatum = {
+          rid,
+          day,
+          deadline: day + ULTIMATUM.days,
+          hadPact: Boolean(rel.pact),
+        };
         a.lastHostile[rid] = day;
         const name = countryName(state, rid);
         postNews(

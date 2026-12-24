@@ -199,7 +199,7 @@ test("advance en düşük hizip kriz eşiğinde olay üretir", () => {
   assert.equal(out.length, 1);
   assert.equal(out[0].kind, "darbe");
   assert.equal(out[0].faction, "ciftciler");
-  assert.equal(out[0].stabilityDelta, -18); // savunma yok
+  assert.equal(out[0].stabilityDelta, -12); // savunma yok (0.35.0: −12)
   assert.equal(out[0].moneyDelta, -250);
   // Ordu ≥ 70 ise savunma faktörü (×0.8) darbe hasarını azaltır
   const defended = freshState({
@@ -210,7 +210,7 @@ test("advance en düşük hizip kriz eşiğinde olay üretir", () => {
   assert.equal(out2.length, 1);
   assert.equal(out2[0].kind, "darbe");
   assert.equal(out2[0].faction, "ciftciler");
-  assert.equal(out2[0].stabilityDelta, -14); // round(-18 × 0.8)
+  assert.equal(out2[0].stabilityDelta, -10); // round(-12 × 0.8)
 });
 
 test("advance grev eşiğinde grev üretir", () => {

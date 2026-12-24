@@ -780,10 +780,11 @@
     return Math.min(MAX_CHANCE, streakPart + tier.bonus);
   }
 
-  function costOf(_state, tierId) {
+  function costOf(state, tierId) {
     // Oyun birimi (1 birim = 1.000 $); ekranda ülke parasıyla gösterilir.
+    // 0.35.0 — bedel gelirle büyür (3. yılda sondaj bedava sayılıyordu).
     const tier = TIERS.find((t) => t.id === tierId) ?? TIERS[0];
-    return tier.cost;
+    return data.config?.price ? data.config.price(state, tier.cost) : tier.cost;
   }
 
   function canDrill(state, siteId, tierId) {

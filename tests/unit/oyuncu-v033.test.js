@@ -59,7 +59,10 @@ test("0.33.0 · sabotaj ve hasar metninde ham '¤' kalmaz", () => {
   );
   if (text) assert.doesNotMatch(text, /¤/);
   const render = read("src/app/render.js");
-  assert.match(render, /\.replace\("¤\{c\}", formatMoney\(esp\.SAB_COST\)\)/);
+  assert.match(
+    render,
+    /\.replace\("¤\{c\}", formatMoney\(price\(esp\.SAB_COST\)\)\)/,
+  );
   const i18n = read("src/core/i18n.js");
   assert.doesNotMatch(i18n, /3\.000 birimden fazla/);
 });

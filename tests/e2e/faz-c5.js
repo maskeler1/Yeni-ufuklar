@@ -371,6 +371,8 @@ const { openGame, report } = require("./harness");
     const esp = globalThis.YeniUfuklarData.espionage;
     state.ended = false;
     state.money = 5000;
+    // 0.35.0 — bedel gelirle büyür.
+    const sabCost = globalThis.YeniUfuklarData.config.price(state, 250);
     state.stability = 70;
     state.sabotage = { ops: [], last: {}, stats: {} };
     render();
@@ -417,13 +419,14 @@ const { openGame, report } = require("./harness");
       lostMoney: captured[0]?.damage?.loss > 0,
       left: state.sabotage.ops.length,
       inFeed: /Sabotaj başarılı/.test(feed),
+      sabCost,
     };
   });
   add(
     "Sabotaj UI ile başlıyor (bedel, bekleyen kayıt, düğme kilitlenir)",
     sab.visible &&
       /başarı %\d+/.test(sab.title) &&
-      sab.money === 5000 - 250 &&
+      sab.money === 5000 - sab.sabCost &&
       sab.ops === 1 &&
       /Sabotaj:/.test(sab.pending) &&
       sab.disabledAfter === true,

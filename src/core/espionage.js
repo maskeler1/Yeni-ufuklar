@@ -30,6 +30,9 @@
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
   const t = (key) => (data.i18n ? data.i18n.t(key) : key);
+  // 0.35.0 — sabit bedeller ülkenin gelirine göre büyür (bkz. config.price).
+  const price = (state, base) =>
+    data.config?.price ? data.config.price(state, base) : base;
 
   function countryName(id) {
     return data.countries?.find((entry) => entry.id === id)?.shortName ?? id;
@@ -168,7 +171,7 @@
     if (!state.rivals.some((rival) => rival.id === targetId)) return false;
     if (hasPending(state, targetId)) return false;
     if ((state.spyOps?.length ?? 0) >= MAX_OPS) return false;
-    return state.money >= SPY_COST;
+    return state.money >= price(state, SPY_COST);
   }
 
   function send(state, targetId) {
@@ -183,7 +186,7 @@
         return { ok: false, error: t("spy.errPending") };
       return { ok: false, error: t("spy.errMoney") };
     }
-    state.money -= SPY_COST;
+    state.money -= price(state, SPY_COST);
     const op = {
       targetId,
       sendDay: state.day,
@@ -204,9 +207,9 @@
     if (!state || state.ended) return { ok: false, error: t("spy.errEnded") };
     if ((state.counterIntel ?? 0) >= COUNTER_MAX)
       return { ok: false, error: t("spy.errCounterMax") };
-    if (state.money < COUNTER_COST)
+    if (state.money < price(state, COUNTER_COST))
       return { ok: false, error: t("spy.errMoney") };
-    state.money -= COUNTER_COST;
+    state.money -= price(state, COUNTER_COST);
     state.counterIntel = (state.counterIntel ?? 0) + 1;
     return {
       ok: true,
@@ -418,7 +421,7 @@
     const ops = isRecord(state.sabotage) ? state.sabotage.ops : null;
     if (Array.isArray(ops) && ops.length >= SAB_MAX_OPS) return "sab.errMax";
     if (sabotageCooldown(state, targetId) > 0) return "sab.errCooldown";
-    if (num(state.money) < SAB_COST) return "sab.errMoney";
+    if (num(state.money) < price(state, SAB_COST)) return "sab.errMoney";
     return null;
   }
 
@@ -436,8 +439,9 @@
       return { ok: false, error: text };
     }
     const s = sabState(state);
-    state.money = r2(num(state.money) - SAB_COST);
-    data.centralBank?.record?.(state, "ordu", -SAB_COST);
+    const sabCost = price(state, SAB_COST);
+    state.money = r2(num(state.money) - sabCost);
+    data.centralBank?.record?.(state, "ordu", -sabCost);
     const op = {
       targetId,
       sendDay: num(state.day, 1),

@@ -135,10 +135,12 @@
     return factions && factions.ordu >= BONUS_THRESHOLD ? 0.8 : 1;
   }
 
+  // 0.35.0 — tek günde en çok 12 puan: darbe eskiden bir günde 18 puan
+  // düşürüyordu. Para kaybı gelirle büyür (config.price).
   const CRISIS_EFFECTS = {
     grev: { stability: -6, money: -80 },
-    ayaklanma: { stability: -12, money: -150 },
-    darbe: { stability: -18, money: -250 },
+    ayaklanma: { stability: -10, money: -150 },
+    darbe: { stability: -12, money: -250 },
   };
 
   const DRIFT = 0.015;
@@ -206,7 +208,11 @@
           detail: t(`fac.crisis.${kind}.detail`).replace("{n}", name),
           toast: t(`fac.crisis.${kind}.toast`),
           stabilityDelta: Math.round(effect.stability * factor),
-          moneyDelta: Math.round(effect.money * factor),
+          moneyDelta: Math.round(
+            (data.config?.price
+              ? data.config.price(state, effect.money)
+              : effect.money) * factor,
+          ),
         },
       ];
     }

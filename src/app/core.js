@@ -224,6 +224,17 @@ function formatNumber(value) {
 globalThis.YeniUfuklarData.i18n?.setMoneyFormatter?.((value) =>
   formatMoney(value),
 );
+// 0.35.0 — sabit bedeller gelirle büyür; sözlükteki "¤150" yazıları da.
+globalThis.YeniUfuklarData.config.setIncomeProvider?.((game) =>
+  Math.max(0, ratesFor(game).money),
+);
+globalThis.YeniUfuklarData.i18n?.setPriceScale?.(
+  () => globalThis.YeniUfuklarData.config.costScale?.(state) ?? 1,
+);
+function price(base) {
+  return globalThis.YeniUfuklarData.config.price?.(state, base) ?? base;
+}
+
 function formatMoney(value, options = {}) {
   const currency = globalThis.YeniUfuklarData.currency;
   if (!currency) return formatNumber(value);
@@ -396,7 +407,9 @@ function ratesFor(game) {
         // gelirinin gerçek değeri erir (basılmadıkça 1.0).
         (globalThis.YeniUfuklarData.centralBank?.incomeFactor?.(game) ?? 1) *
         // 0.28.0: üç bölgede de en az 10 yatırım → gelir +%5.
-        (globalThis.YeniUfuklarData.regionRules?.balanceFactor?.(game) ?? 1),
+        (globalThis.YeniUfuklarData.regionRules?.balanceFactor?.(game) ?? 1) *
+        // 0.35.0: savaşta kazanılan/kaybedilen toprak (±%2, en çok ±%10).
+        (globalThis.YeniUfuklarData.war?.spoilsFactor?.(game) ?? 1),
     ),
     // Sanayileşme şehir nüfusunu, şehir nüfusu da gıda talebini büyütür:
     // tüketim sanayinin kareköküyle artar (fabrika çoğaldıkça tarım da gerekir).

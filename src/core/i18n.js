@@ -428,7 +428,8 @@
       "army.dismiss": "Sözleşmeyi bitir",
       "army.note":
         "Gerçek fiyatlar dolarla, oyun fiyatı ülkenin parasıyla. Paralı asker hemen gelir ama günlük ücreti yüksektir; ücret ödenmezse ya da moral düşerse kaçar.",
-      "army.powerTitle": "Teçhizat gücü: {p} asker eşdeğeri",
+      "army.powerTitle":
+        "Satın alınan teçhizat: +{p} asker eşdeğeri (envanterdeki tank, uçak ve gemiler ordunun gücüne zaten dahil)",
       "army.col.model": "Model",
       "army.col.real": "Gerçek fiyat",
       "army.col.price": "Oyun fiyatı",
@@ -479,14 +480,14 @@
         "Şüpheler {c} üzerinde; maden {d} gün çalışmayacak.",
       "army.ev.ultimatumTitle": "{c} ültimatom verdi",
       "army.ev.ultimatumDetail":
-        "{c} ilişkiyi {d} gün içinde {g}'e çıkarmanı ya da saldırmazlık paktı imzalamanı istiyor; yoksa savaş ilan edecek. Büyükelçi, normalleşme ya da yardım ilişkiyi yükseltir.",
+        "{c} ilişkiyi {d} gün içinde {g}'e çıkarmanı ya da saldırmazlık paktı imzalamanı (pakt zaten varsa ittifak kurmanı) istiyor; yoksa savaş ilan edecek. Büyükelçi, normalleşme ya da yardım ilişkiyi yükseltir.",
       "army.ev.ultimatumEndTitle": "{c} ültimatomu geri çekti",
       "army.ev.ultimatumEndDetail": "İlişki düzeldi; savaş tehlikesi geçti.",
       "army.ev.declaredTitle": "{c} savaş ilan etti",
       "army.ev.declaredDetail":
         "Ültimatomun süresi doldu. Savunan tarafsın: Ordu sekmesinden cepheyi izle, barış iste ya da ordunu güçlendir.",
       "army.ultimatumNow":
-        "{c} ültimatom verdi: {d} gün içinde ilişkiyi {g}'e çıkar ya da pakt imzala, yoksa savaş ilan edecek.",
+        "{c} ültimatom verdi: {d} gün içinde ilişkiyi {g}'e çıkar ya da pakt imzala (pakt varsa ittifak kur), yoksa savaş ilan edecek.",
       "army.ev.attackTitle": "{c} sınıra saldırdı",
       "army.ev.attackDetail":
         "{n} asker kaybı; istikrar −2, ilişkiler −10. Altın yükseldi.",
@@ -679,6 +680,7 @@
       "war.winner": "Kazanan",
       "war.logTitle": "Savaş günlüğü",
       "war.weariness": "Savaş yorgunluğu",
+      "war.peaceIn": "{n} gün sonra barış kendiliğinden imzalanır",
       "war.noTerms": "Bu savaş için barış şartı yok.",
       "war.powHeld": "Tuttuğun esir",
       "war.powAgainst": "Rakibin tuttuğu esir",
@@ -742,6 +744,13 @@
       "war.wearyDetail": "Savaş uzadı; kamuoyu barış istiyor.",
       "war.wearyToast": "Savaş yorgunluğu: barış görüşmelerini düşün.",
       "war.foeSurrender": "{n} teslim oldu · tazminat {m}",
+      "war.meSurrender":
+        "Ordun çöktü; {n} ile teslimiyet imzalandı · tazminat {m}",
+      "war.meSurrenderDetail":
+        "Ordun 10 gün toparlanamadı. Toprak kaybı ülkenin gelirini düşürür.",
+      "war.longPeace": "{n} ile 180 günlük savaş barışla bitti",
+      "war.spoils": "Kazanılan topraklar gelirini %{p} artırıyor.",
+      "war.spoilsLost": "Kaybedilen topraklar gelirini %{p} düşürüyor.",
       "war.breakTitle": "Ordun teslimiyet sınırında",
       "war.breakDetail":
         "Cephedeki kuvvetin ya da moralin çöktü. Barış iste ya da teslim ol; ordunu güçlendirmek de cepheyi tutar.",
@@ -1316,7 +1325,8 @@
       "dip.sanctionDone": "Ambargo uygulandı.",
       "dip.ambTitle": "Büyükelçi ata (¤200 · +12 ilişki)",
       "dip.ambassadorDone": "Büyükelçi atandı; ilişki 90 gün boyunca ısınacak.",
-      "dip.normTitle": "İlişkileri onar (¤150 · +25 ilişki)",
+      "dip.normTitle":
+        "İlişkileri onar (¤150 · +25 ilişki · anlaşmalar korunur · 60 günde bir)",
       "dip.normalizeDone": "İlişkiler onarıldı.",
       "dip.errEnded": "Dönem bitti.",
       "dip.errNoRelation": "Bu ülkeyle ilişki kaydı yok.",
@@ -1325,6 +1335,7 @@
       "dip.errNeedRelation": "İttifak için ilişki55+ olmalı (Dost seviyesi).",
       "dip.errTooClose": "Müttefike ambargo uygulanamaz.",
       "dip.errAlreadyGood": "İlişkiler zaten iyi durumda.",
+      "dip.errCooldown": "Bu ülkeyle ilişkileri 60 günde bir onarabilirsin.",
       "dip.errLevel": "Bu işlem için ilişki seviyen yetersiz.",
       "dip.errLevelNeed":
         "en az {l} ilişki gerekli; önce Normalleştir ile ilişkiyi onar",
@@ -2072,7 +2083,8 @@
       "army.dismiss": "End contract",
       "army.note":
         "Real prices are in dollars; game prices are in your currency. Mercenaries arrive at once but cost a lot each day; they leave if unpaid or if morale drops.",
-      "army.powerTitle": "Equipment strength: {p} soldier equivalents",
+      "army.powerTitle":
+        "Bought equipment: +{p} soldier equivalents (the tanks, aircraft and ships in the inventory already count in army strength)",
       "army.col.model": "Model",
       "army.col.real": "Real price",
       "army.col.price": "Game price",
@@ -2123,7 +2135,7 @@
         "{c} is suspected; the mine is down for {d} days.",
       "army.ev.ultimatumTitle": "{c} issued an ultimatum",
       "army.ev.ultimatumDetail":
-        "{c} wants relations raised to {g} or a non-aggression pact within {d} days, or it will declare war. Ambassadors, normalization or aid raise relations.",
+        "{c} wants relations raised to {g} or a non-aggression pact (an alliance if a pact already exists) within {d} days, or it will declare war. Ambassadors, normalization or aid raise relations.",
       "army.ev.ultimatumEndTitle": "{c} withdrew its ultimatum",
       "army.ev.ultimatumEndDetail":
         "Relations improved; the danger of war has passed.",
@@ -2131,7 +2143,7 @@
       "army.ev.declaredDetail":
         "The ultimatum ran out. You are the defender: watch the front in the Army tab, sue for peace or strengthen your army.",
       "army.ultimatumNow":
-        "{c} issued an ultimatum: raise relations to {g} or sign a pact within {d} days, or it will declare war.",
+        "{c} issued an ultimatum: raise relations to {g} or sign a pact (an alliance if you have one) within {d} days, or it will declare war.",
       "army.ev.attackTitle": "{c} attacked the border",
       "army.ev.attackDetail":
         "{n} troops lost; stability −2, relations −10. Gold rose.",
@@ -2326,6 +2338,7 @@
       "war.winner": "Winner",
       "war.logTitle": "War log",
       "war.weariness": "War weariness",
+      "war.peaceIn": "peace is signed by itself in {n} days",
       "war.noTerms": "No peace terms for this war.",
       "war.powHeld": "POWs you hold",
       "war.powAgainst": "POWs held against you",
@@ -2389,6 +2402,13 @@
       "war.wearyDetail": "The war has dragged on; the public wants peace.",
       "war.wearyToast": "War weariness: consider peace talks.",
       "war.foeSurrender": "{n} surrendered · reparations {m}",
+      "war.meSurrender":
+        "Your army collapsed; surrender signed with {n} · reparations {m}",
+      "war.meSurrenderDetail":
+        "Your army did not recover for 10 days. Lost land lowers the country's income.",
+      "war.longPeace": "The 180-day war with {n} ended in peace",
+      "war.spoils": "Land won raises your income by {p}%.",
+      "war.spoilsLost": "Land lost lowers your income by {p}%.",
       "war.breakTitle": "Your army is at its breaking point",
       "war.breakDetail":
         "Your forces or morale at the front have collapsed. Sue for peace or surrender; strengthening your army also holds the front.",
@@ -2963,7 +2983,8 @@
       "dip.ambTitle": "Appoint ambassador (¤200 · +12 relation)",
       "dip.ambassadorDone":
         "Ambassador appointed; relations will warm for 90 days.",
-      "dip.normTitle": "Repair relations (¤150 · +25 relation)",
+      "dip.normTitle":
+        "Repair relations (¤150 · +25 relation · treaties kept · once per 60 days)",
       "dip.normalizeDone": "Relations repaired.",
       "dip.errEnded": "The term has ended.",
       "dip.errNoRelation": "No relation record with this country.",
@@ -2972,6 +2993,8 @@
       "dip.errNeedRelation": "Alliance needs relation55+ (Friendly level).",
       "dip.errTooClose": "You cannot sanction an ally.",
       "dip.errAlreadyGood": "Relations are already good.",
+      "dip.errCooldown":
+        "You can repair relations with this country once every 60 days.",
       "dip.errLevel": "Your relation level is too low for this operation.",
       "dip.errLevelNeed":
         "needs at least {l}; repair relations with Normalise first",
@@ -3306,13 +3329,23 @@
   function setMoneyFormatter(fn) {
     moneyFormatter = typeof fn === "function" ? fn : null;
   }
+  // 0.35.0 — sözlükteki sabit bedeller ("¤150") oyunun fiyat ölçeğiyle
+  // yazılır; oyun aynı ölçekle tahsil eder.
+  let priceScale = null;
+  function setPriceScale(fn) {
+    priceScale = typeof fn === "function" ? fn : null;
+  }
+  function scaled(n) {
+    const k = priceScale ? Number(priceScale()) || 1 : 1;
+    return Math.round(n * k);
+  }
   // Sözlükteki sabit tutarlar ("¤100", "150₺", "₺150") yerel paraya çevrilir.
   const MONEY_PATTERN = /¤\s?(\d+)|₺(\d+)|(\d+)₺/g;
   function localizeMoney(text) {
     if (!moneyFormatter || typeof text !== "string" || !/[¤₺]/.test(text))
       return text;
     return text.replace(MONEY_PATTERN, (match, a, b, c) =>
-      moneyFormatter(Number(a ?? b ?? c)),
+      moneyFormatter(scaled(Number(a ?? b ?? c))),
     );
   }
 
@@ -3511,6 +3544,7 @@
     fixSuffixes,
     t,
     setMoneyFormatter,
+    setPriceScale,
     localizeMoney,
     placeName,
     apply,

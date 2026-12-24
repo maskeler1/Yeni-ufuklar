@@ -269,7 +269,8 @@ const { openGame, report } = require("./harness");
       money: state.money,
       rel: rel.relation,
       cost: normBefore - state.money,
-      flagsCleared: rel.trade === false && rel.pact === false,
+      // 0.35.0 — normalizasyon anlaşmaları korur.
+      flagsKept: rel.trade === true && rel.pact === true,
     };
     return { sanction, ambassador, normalize };
   });
@@ -286,10 +287,10 @@ const { openGame, report } = require("./harness");
     JSON.stringify(ops.ambassador),
   );
   add(
-    "Normalizasyon ilişkiyi onarıyor ve bayrakları temizliyor",
+    "Normalizasyon ilişkiyi onarıyor ve anlaşmaları koruyor",
     ops.normalize.rel === 45 &&
       ops.normalize.cost === 150 &&
-      ops.normalize.flagsCleared,
+      ops.normalize.flagsKept,
     JSON.stringify(ops.normalize),
   );
 

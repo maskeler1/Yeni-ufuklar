@@ -91,6 +91,37 @@
     return 1 + PROJECT_COST_STEP * Math.max(0, Number(built) || 0);
   }
 
+  // 0.35.0 — sabit bedellerin (diplomasi, casusluk, sabotaj, akın, savaş
+  // ilanı, yasa, sondaj, yardım, olay parası) ölçeği. Bedeller oyunun
+  // başındaki günlük gelire (~60 birim) göre yazılmıştı; gelir büyüyünce
+  // aynı oranda büyür. Eskiden 3. yılda normalizasyon hazinenin binde biri
+  // bile değildi.
+  const PRICE_BASE_INCOME = 60;
+  let incomeProvider = null;
+  let priceCache = { state: null, day: null, value: 1 };
+  function setIncomeProvider(fn) {
+    incomeProvider = typeof fn === "function" ? fn : null;
+    priceCache = { state: null, day: null, value: 1 };
+  }
+  function costScale(state) {
+    if (!state || !incomeProvider) return 1;
+    if (priceCache.state === state && priceCache.day === state.day)
+      return priceCache.value;
+    let income;
+    try {
+      income = Number(incomeProvider(state)) || 0;
+    } catch {
+      income = 0;
+    }
+    const value = Math.max(1, income / PRICE_BASE_INCOME);
+    priceCache = { state, day: state.day, value };
+    return value;
+  }
+  function price(state, base) {
+    const n = Number(base) || 0;
+    return Math.round(n * costScale(state));
+  }
+
   // 0.27.0 — yatırımın en düşük bedeli: bu kadar günlük gelir. 180. günden
   // sonra 180 gün içinde yavaşça devreye girer (erken oyun aynı kalır).
   const PROJECT_INCOME_DAYS = {
@@ -238,6 +269,10 @@
     PROJECT_COST_STEP,
     projectCostMultiplier,
     PROJECT_INCOME_DAYS,
+    PRICE_BASE_INCOME,
+    setIncomeProvider,
+    costScale,
+    price,
     ERAS,
     eraOf,
     eraReached,
