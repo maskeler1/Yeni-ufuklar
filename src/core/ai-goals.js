@@ -31,28 +31,42 @@
       id: "ekonomik",
       label: { tr: "Ekonomik büyüme", en: "Economic growth" },
       icon: "📈",
-      base: () => 2500, // MUTLAK eşik (göreceli olsaydı asla ulaşılamazdı)
+      // 0.36.0 — hedef bugünkü değerden türer: eskiden sabit eşikler
+      // (2.500 birim, 300 güç) ilk gün tutuluyor, yerine gelen yeni hedef
+      // panelde yıllarca "%0" görünüyordu.
+      base: (c) => Math.max(2500, Math.round((c.money ?? 0) * 1.5)),
       measure: (c) => c.money ?? 0,
     },
     {
       id: "siyasi",
       label: { tr: "Siyasi istikrar", en: "Political stability" },
       icon: "🏛",
-      base: () => 75,
+      base: (c) =>
+        Math.min(95, Math.max(75, Math.round((c.stability ?? 50) + 8))),
       measure: (c) => c.stability ?? 50,
     },
     {
       id: "diplomatik",
       label: { tr: "Diplomatik nüfuz", en: "Diplomatic influence" },
       icon: "🤝",
-      base: () => 55,
+      base: (c) =>
+        Math.min(90, Math.max(55, Math.round((c.__avgRelation ?? 30) + 10))),
       measure: (c) => c.__avgRelation ?? 30,
     },
     {
       id: "savunma",
       label: { tr: "Savunma gücü", en: "Defence strength" },
       icon: "🛡",
-      base: () => 300,
+      base: (c) =>
+        Math.max(
+          300,
+          Math.round(
+            ((c.power ?? 1) * 40 +
+              (c.industry ?? 0) * 25 +
+              (c.tech ?? 1) * 30) *
+              1.2,
+          ),
+        ),
       measure: (c) =>
         Math.round(
           (c.power ?? 1) * 40 + (c.industry ?? 0) * 25 + (c.tech ?? 1) * 30,
@@ -65,14 +79,21 @@
         en: "Domestic peace (satisfaction)",
       },
       icon: "☺",
-      base: () => 70,
+      base: (c) =>
+        Math.min(
+          95,
+          Math.max(
+            70,
+            Math.round((c.__satisfaction ?? SATISFACTION_START) + 8),
+          ),
+        ),
       measure: (c) => c.__satisfaction ?? SATISFACTION_START,
     },
     {
       id: "ticaret",
       label: { tr: "Ticaret ağı", en: "Trade network" },
       icon: "📦",
-      base: () => 3,
+      base: (c) => Math.min(8, Math.max(3, (c.__tradeCount ?? 0) + 1)),
       measure: (c) => c.__tradeCount ?? 0,
     },
   ];
@@ -209,15 +230,17 @@
         !entry.goals.some((g) => g.domain === d.id) &&
         // Rakipler arası ticaret oyunda izlenmez; rakibe ticaret hedefi verilmez.
         (isPlayer || d.id !== "ticaret"),
-    ).map((d) => {
-      const target = d.base(ctx);
-      const current = d.measure(ctx);
-      let priority = 50;
-      if (bias.includes(d.id)) priority += 25;
-      // Eksik olan alanlar önceliklidir (gerçekçi hedef).
-      if (target > 0 && current < target) priority += 30;
-      return { domain: d.id, target, priority };
-    });
+    )
+      .map((d) => {
+        const target = d.base(ctx);
+        const current = d.measure(ctx);
+        let priority = 50;
+        if (bias.includes(d.id)) priority += 25;
+        // Eksik olan alanlar önceliklidir (gerçekçi hedef).
+        if (target > 0 && current < target) priority += 30;
+        return { domain: d.id, target, current, priority };
+      })
+      .filter((c) => c.current < c.target);
     if (!candidates.length) return entry.goals;
     candidates.sort((a, b) => b.priority - a.priority);
 
@@ -230,7 +253,7 @@
       entry.goals.push({
         domain: pick.domain,
         target: pick.target,
-        current: 0,
+        current: pick.current,
         done: false,
         day: state.day ?? 1,
       });
@@ -241,7 +264,7 @@
       entry.goals.push({
         domain: pick.domain,
         target: pick.target,
-        current: 0,
+        current: pick.current,
         done: false,
         day: state.day ?? 1,
       });

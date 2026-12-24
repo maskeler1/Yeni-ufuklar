@@ -335,6 +335,7 @@
 
   // startGame state literal'ı + ülke spread'i (...country) + çalışma zamanı alanları
   const STATE_KEYS = new Set([
+    "recentEvents",
     "techCurve",
     "warSpoils",
     "rivalWars",
@@ -527,6 +528,12 @@
       state.coalition = null;
     if (state.warSpoils !== undefined)
       state.warSpoils = Math.round(clampNumber(state.warSpoils, -5, 5, 0));
+    if (state.recentEvents !== undefined)
+      state.recentEvents = Array.isArray(state.recentEvents)
+        ? state.recentEvents
+            .filter((t) => typeof t === "string" && t.length <= 120)
+            .slice(0, 40)
+        : [];
     state.stability = clampNumber(state.stability, 0, 100, 50);
     state.day = Math.round(clampNumber(state.day, 1, dayLimit, 1));
     for (const key of ["industry", "power", "farms", "labs", "tech"]) {

@@ -180,7 +180,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Başarımlar render edildi",
-    panels.achievements === 32,
+    panels.achievements === 33,
     `=${panels.achievements}`,
   );
   add(

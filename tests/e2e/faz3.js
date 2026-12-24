@@ -1,7 +1,7 @@
 "use strict";
 
 // FAZ 3 — İçerik doğrulaması:
-// 48 olay, 12 araştırma, 32 başarım doğru yükleniyor mu; araştırma akışı,
+// 48 olay, 12 araştırma, 33 başarım doğru yükleniyor mu; araştırma akışı,
 // kilit/ön koşul, çarpan etkisi ve başarım açılışı çalışıyor mu?
 
 const { openGame, report } = require("./harness");
@@ -37,8 +37,8 @@ const { openGame, report } = require("./harness");
     `=${content.research}`,
   );
   add(
-    "32 başarım yüklendi",
-    content.achievements === 32,
+    "33 başarım yüklendi",
+    content.achievements === 33,
     `=${content.achievements}`,
   );
   add("Olay başlıkları benzersiz", content.uniqueEventTitles === 48);
@@ -65,8 +65,8 @@ const { openGame, report } = require("./harness");
     `=${cards.research}`,
   );
   add(
-    "32 başarım kartı çizildi",
-    cards.achievements === 32,
+    "33 başarım kartı çizildi",
+    cards.achievements === 33,
     `=${cards.achievements}`,
   );
 
@@ -178,7 +178,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Başarım sayacı güncelleniyor",
-    achievement.counter === `${achievement.unlockedAfter}/32`,
+    achievement.counter === `${achievement.unlockedAfter}/33`,
     achievement.counter,
   );
 

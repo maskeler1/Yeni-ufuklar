@@ -104,7 +104,7 @@ test("olay akışı duraklatmayı korur ve sıradaki olayı planlar", () => {
   );
   assert.match(trigger, /state\.eventWasPaused = state\.paused/);
   assert.match(trigger, /state\.paused = true/);
-  assert.match(trigger, /state\.nextEventDay = state\.day \+ 6/);
+  assert.match(trigger, /state\.nextEventDay = state\.day \+ 10/); // 0.36.0
   const resolve = game.slice(
     game.indexOf("function resolveEvent("),
     game.indexOf("function getRanking("),

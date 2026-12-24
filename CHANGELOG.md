@@ -6,6 +6,19 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.36.0 — 0.32.2 incelemesi, 3. aşama 2. bölüm (denge ve görevler)
+
+- Ülke görevleri artık 1. yılda bitmiyor: Dijital çağda (731. gün) ve Uzay çağında (1.096. gün) üçer adımlı yeni bölümler açılıyor, sonra her yıl bir "Yeni ufuk" bölümü geliyor. Görev başlığı "N. bölüm" diye yazıyor ve sonraki bölümün ne zaman açılacağını söylüyor.
+- Bildirim süzgeci: araç çubuğundaki yeni düğmeyle küçük bildirimler (üretime başlayan tesis, onaylanan öneri, verimlilik seviyesi) susturuluyor. Varsayılan "Önemli olanlar".
+- Olaylar daha seyrek ve tekrarsız: ilk olay 15–19. günde, sonrakiler 10–15 günde bir çıkıyor. Son çıkan olaylar kayıtta tutuluyor ve havuzun %70'i dolmadan aynı olay gelmiyor (eskiden 3 yılda 50 olay 3–7 kez çıkıyordu).
+- "Ulusal istikrar yükseldi" haberi 12 günde bir çıkmıyor; istikrar sessizce artıyor. Huzursuzluk 30. günden önce başlamıyor.
+- İnanç paneli canlandı: dinî uyum istikrara, gıdaya ve huzursuzluğa, hoşgörü Aydınlar hizbine, laboratuvarlara ve savaşa bağlı. Görevli gönderme bedeli gelirle büyüyor.
+- Başlangıç senaryoları 3 yıl sürüyor: "Krizde ülke" gelir ve istikrara, "Zengin ama istikrarsız" istikrara 3 yılda sönen bir baskı yapıyor; hizipler de bu sürede aşağı çekiliyor.
+- Bölgeler: bir bölgede ülkenin yatırımlarının yarısından fazlası varsa orada yatırım pahalanıyor (hepsi oradaysa %60). Dengeli kalkınma 25'er yatırımda gelire +%8 veriyor.
+- Hazine: bir yıllık gelirden fazlası hazinede yatarsa "sıcak para" enflasyonu çıkıyor (en çok +25 puan), gelirin gerçek değerini eritiyor ve 10 puanın üstünde halkı huzursuz ediyor. Danışman yatırım ya da merkez bankası rezervi öneriyor. Para basma ve rezerv tutarları gelirle büyüyor.
+- Hizipler her ülkede kendi başlangıç değerine dönüyor (ülkeye göre farklı). Yapay zekâ ülkelerin hedefleri kendi durumlarına göre konuyor, ulaşılmış hedef verilmiyor.
+- Başarımlar: Ajan Ustası gizli değil, Ulusal Uzlaşma 65 puanda, yeni gizli başarım "Arabulucu" (iki rakip arasındaki savaşı arabuluculukla bitir).
+
 - **0.35.0 — 0.32.2 incelemesi, 3. aşama 1. bölüm (savaş ve diplomasi):**
   - Sabit bedeller ülkenin gelirine göre büyür: pakt, ittifak, ambargo,
     büyükelçi, normalizasyon, casus, sabotaj, karşı istihbarat, akın,

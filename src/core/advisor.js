@@ -44,6 +44,21 @@
       },
     },
     {
+      id: "sisen-hazine",
+      match: (state) => Number(data.centralBank?.hoardInflation?.(state)) >= 5,
+      tip: {
+        icon: "₺",
+        title: {
+          tr: "Hazine fazla şişti",
+          en: "The treasury is overflowing",
+        },
+        detail: {
+          tr: "Bir yıllık gelirden fazlası hazinede yatıyor ve fiyatları yükseltiyor. Yatırım yap ya da merkez bankasından rezerv al.",
+          en: "More than a year's income sits idle and pushes prices up. Invest or buy reserves at the central bank.",
+        },
+      },
+    },
+    {
       id: "rookie-1",
       match: (state) => Number.isInteger(state.day) && state.day === 1,
       tip: {

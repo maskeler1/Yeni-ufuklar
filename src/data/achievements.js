@@ -276,15 +276,31 @@
       icon: "🕵️",
       title: { tr: "Ajan Ustası", en: "Spy Master" },
       description: {
-        tr: "İki ülkenin istihbaratını topla.",
-        en: "Gather intel on two countries.",
+        tr: "Diplomasi'den iki ülkeye casus gönder ve istihbaratını topla.",
+        en: "Send spies to two countries from Diplomacy and gather their intel.",
       },
-      category: "gizli",
-      hidden: true,
+      // 0.36.0 — artık gizli değil: hiçbir şey bu başarıma yönlendirmiyordu.
+      category: "genel",
       check: (state) =>
         state.intel && typeof state.intel === "object"
           ? Object.keys(state.intel).length >= 2
           : false,
+    },
+    {
+      // 0.36.0 — rakipler arası savaşı arabuluculukla bitir.
+      id: "arabulucu",
+      icon: "☮",
+      title: { tr: "Arabulucu", en: "Peacemaker" },
+      description: {
+        tr: "İki rakip ülke arasındaki savaşı arabuluculukla bitir.",
+        en: "End a war between two rival countries by mediation.",
+      },
+      category: "gizli",
+      hidden: true,
+      check: (state) =>
+        (state.rivalWars?.wars ?? []).some(
+          (w) => w?.outcome === "peace" && w?.mediated === true,
+        ),
     },
     {
       id: "rota-ustasi",
@@ -403,14 +419,16 @@
       icon: "🤝",
       title: { tr: "Ulusal Uzlaşma", en: "National Consensus" },
       description: {
-        tr: "Dört hizbin dördünü de aynı anda 70 ve üstünde tut.",
-        en: "Have all four factions at 70 or more at once.",
+        tr: "Dört hizbin dördünü de aynı anda 65 ve üstünde tut.",
+        en: "Have all four factions at 65 or more at once.",
       },
       category: "genel",
+      // 0.36.0 — eşik 70'ten 65'e: hizipler her gün ülkenin olağan
+      // değerine çekildiği için 88 oyunda bir kez bile olmamıştı.
       check: (state) =>
         state.factions &&
         ["sanayiciler", "ciftciler", "ordu", "aydinlar"].every(
-          (id) => Number(state.factions[id]) >= 70,
+          (id) => Number(state.factions[id]) >= 65,
         ),
     },
     {

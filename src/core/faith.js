@@ -15,6 +15,9 @@
 
   const POOL_SIZE = 5;
   const SEND_COST = 120;
+  // 0.36.0 — görevli bedeli gelirle büyür (config.price).
+  const priced = (state, base) =>
+    data.config?.price ? data.config.price(state, base) : base;
   const COOLDOWN_DAYS = 30;
   const MIN_SUITABILITY = 35; // uygunluk şartı: eşik
   const TOLERANCE_START = 50;
@@ -241,7 +244,7 @@
       return { ok: false, error: "unsuitable", score: s.score };
 
     const envoy = faith.pool.find((e) => e.id === envoyId);
-    if (state.money < (envoy?.cost ?? SEND_COST))
+    if (state.money < priced(state, envoy?.cost ?? SEND_COST))
       return { ok: false, error: "insufficient" };
 
     const last = Number(faith.sentLog[countryId]) || 0;
@@ -268,7 +271,7 @@
 
     const faith = ensure(state);
     const envoy = faith.pool.find((e) => e.id === envoyId);
-    const cost = envoy?.cost ?? SEND_COST;
+    const cost = priced(state, envoy?.cost ?? SEND_COST);
     state.money -= cost;
 
     const score = gate.score;
@@ -304,22 +307,53 @@
   // ---- Günlük tik -----------------------------------------------------------
 
   // Hoşgörü/uyum yavaşça ortalamaya döner; eşik aşımında kültür bonusu.
+  function targetsOf(state) {
+    const n = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+    const stability = n(state.stability, 50);
+    const food = n(state.food, 100);
+    const fac = state.factions ?? {};
+    const atWar = (state.wars ?? []).some((w) => w?.phase === "active");
+    const unrest = Boolean(state.unrest?.active);
+    const labs = n(state.labs, 0);
+    const harmony =
+      HARMONY_START +
+      (stability - 50) * 0.35 +
+      (food <= 40 ? -8 : 0) +
+      (unrest ? -10 : 0) +
+      (atWar ? -4 : 0);
+    const tolerance =
+      HARMONY_START +
+      (n(fac.aydinlar, 50) - 50) * 0.45 +
+      Math.min(8, labs * 0.4) +
+      (atWar ? -10 : 0) +
+      (unrest ? -5 : 0);
+    return {
+      harmony: clamp(harmony, 10, 95),
+      tolerance: clamp(tolerance, 10, 95),
+    };
+  }
+
   function tickDaily(state, rng = Math.random) {
     if (!state || state.ended) return null;
     const faith = ensure(state);
     if (!faith) return null;
 
     const before = { harmony: faith.harmony, tolerance: faith.tolerance };
+    // 0.36.0 — uyum ve hoşgörü ülkenin gidişatına bağlı: eskiden ikisi de
+    // 50'ye dönüyor ve 3 yılda hiç kıpırdamıyordu. Uyum istikrarla, gıdayla
+    // ve huzursuzlukla; hoşgörü Aydınlar hizbiyle, laboratuvarlarla ve
+    // savaşla değişir.
+    const targets = targetsOf(state);
     faith.harmony = clamp(
       faith.harmony +
-        (HARMONY_START - faith.harmony) * HARMONY_REGRESS +
+        (targets.harmony - faith.harmony) * HARMONY_REGRESS +
         (rng() - 0.5) * 0.3,
       0,
       100,
     );
     faith.tolerance = clamp(
       faith.tolerance +
-        (HARMONY_START - faith.tolerance) * TOLERANCE_STEP +
+        (targets.tolerance - faith.tolerance) * TOLERANCE_STEP +
         (rng() - 0.5) * 0.2,
       0,
       100,

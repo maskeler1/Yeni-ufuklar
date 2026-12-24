@@ -128,6 +128,356 @@
     },
   };
 
+  // 0.36.0 — görev ağacı: her ülkenin üç bölümü var (Hearts of Iron IV'ün
+  // ulusal odak ağacından). 1. bölüm baştan açık; 2. bölüm Dijital çağda
+  // (731. gün), 3. bölüm Uzay çağında (1096. gün) açılır. Üçü de bitince her
+  // yıl ülkenin o günkü durumuna göre yeni bir "Yeni ufuk" bölümü gelir.
+  // Eskiden görev ilk yılda bitiyor ve kutu yıllarca "Görev tamamlandı"
+  // yazıyordu.
+  const LATER = {
+    turkiye: [
+      {
+        era: "dijital",
+        icon: "🛰",
+        name: L("Teknoloji üssü", "Technology hub"),
+        intro: L(
+          "Genç mühendisleri ülkede tut: veri merkezleri ve teknoloji parklarıyla bölgenin teknoloji üssü ol.",
+          "Keep young engineers at home: become the region's tech hub with data centres and tech parks.",
+        ),
+        steps: [
+          {
+            type: "build",
+            target: "datacenter",
+            need: 18,
+            reward: { money: 3 },
+          },
+          { type: "build", target: "tech", need: 22, reward: { science: 4 } },
+          {
+            type: "friends",
+            need: 3,
+            relation: 70,
+            reward: { money: 3, stability: 3 },
+          },
+        ],
+      },
+      {
+        era: "uzay",
+        icon: "🚀",
+        name: L("Uzay programı", "Space programme"),
+        intro: L(
+          "Kendi uydularını fırlat ve gökyüzündeki payını al.",
+          "Launch your own satellites and take your share of the sky.",
+        ),
+        steps: [
+          {
+            type: "build",
+            target: "satellite",
+            need: 28,
+            reward: { science: 5 },
+          },
+          { type: "tech", need: 330, reward: { money: 4 } },
+          { type: "stability", need: 85, reward: { money: 4, stability: 4 } },
+        ],
+      },
+    ],
+    abd: [
+      {
+        era: "dijital",
+        icon: "💾",
+        name: L("Çip egemenliği", "Chip sovereignty"),
+        intro: L(
+          "Yonga üretimini ülkeye taşı; veri merkezlerini ve laboratuvarları büyüt.",
+          "Bring chip making home; grow data centres and labs.",
+        ),
+        steps: [
+          { type: "build", target: "lab", need: 20, reward: { science: 4 } },
+          {
+            type: "build",
+            target: "datacenter",
+            need: 18,
+            reward: { money: 3 },
+          },
+          { type: "tech", need: 260, reward: { money: 3, stability: 3 } },
+        ],
+      },
+      {
+        era: "uzay",
+        icon: "🌙",
+        name: L("Ay'a dönüş", "Back to the Moon"),
+        intro: L(
+          "Uydu ağını kur ve müttefiklerinle birlikte Ay'a dön.",
+          "Build a satellite network and return to the Moon with your allies.",
+        ),
+        steps: [
+          {
+            type: "build",
+            target: "satellite",
+            need: 30,
+            reward: { science: 5 },
+          },
+          { type: "friends", need: 3, relation: 75, reward: { money: 4 } },
+          { type: "tech", need: 340, reward: { money: 4, stability: 4 } },
+        ],
+      },
+    ],
+    brezilya: [
+      {
+        era: "dijital",
+        icon: "🚢",
+        name: L("Dünyanın sofrası", "The world's table"),
+        intro: L(
+          "Limanları büyüt, tarımı akıllı hâle getir ve dünyaya gıda sat.",
+          "Grow the ports, make farming smart and sell food to the world.",
+        ),
+        steps: [
+          { type: "build", target: "port", need: 20, reward: { money: 3 } },
+          { type: "build", target: "farm", need: 25, reward: { food: 5 } },
+          {
+            type: "friends",
+            need: 3,
+            relation: 70,
+            reward: { money: 3, stability: 3 },
+          },
+        ],
+      },
+      {
+        era: "uzay",
+        icon: "🌳",
+        name: L("Amazon gözlemi", "Watching the Amazon"),
+        intro: L(
+          "Uydularla ormanı izle, yangını ve kaçak kesimi erken yakala.",
+          "Watch the forest from orbit and catch fires and illegal logging early.",
+        ),
+        steps: [
+          {
+            type: "build",
+            target: "satellite",
+            need: 25,
+            reward: { science: 4 },
+          },
+          { type: "stability", need: 85, reward: { stability: 4 } },
+          { type: "tech", need: 320, reward: { money: 4, food: 3 } },
+        ],
+      },
+    ],
+    almanya: [
+      {
+        era: "dijital",
+        icon: "⚙",
+        name: L("Sanayi 4.0", "Industry 4.0"),
+        intro: L(
+          "Fabrikaları dijitale taşı: sanayi bölgeleri ve veri merkezleri birlikte büyüsün.",
+          "Move factories online: grow industrial zones and data centres together.",
+        ),
+        steps: [
+          { type: "build", target: "industry", need: 22, reward: { money: 3 } },
+          {
+            type: "build",
+            target: "datacenter",
+            need: 18,
+            reward: { science: 4 },
+          },
+          {
+            type: "inflationBelow",
+            need: 6,
+            reward: { money: 3, stability: 3 },
+          },
+        ],
+      },
+      {
+        era: "uzay",
+        icon: "🛰",
+        name: L("Avrupa uzay ortaklığı", "European space partnership"),
+        intro: L(
+          "Komşularınla birlikte uydu ağı kur.",
+          "Build a satellite network together with your neighbours.",
+        ),
+        steps: [
+          {
+            type: "build",
+            target: "satellite",
+            need: 28,
+            reward: { science: 5 },
+          },
+          { type: "friends", need: 4, relation: 70, reward: { money: 4 } },
+          { type: "tech", need: 340, reward: { money: 4, stability: 4 } },
+        ],
+      },
+    ],
+    hindistan: [
+      {
+        era: "dijital",
+        icon: "📱",
+        name: L("Dünyanın yazılım ofisi", "The world's software office"),
+        intro: L(
+          "Veri merkezleri ve laboratuvarlarla yazılım ihracatını büyüt.",
+          "Grow software exports with data centres and labs.",
+        ),
+        steps: [
+          {
+            type: "build",
+            target: "datacenter",
+            need: 20,
+            reward: { money: 3 },
+          },
+          { type: "build", target: "lab", need: 22, reward: { science: 4 } },
+          { type: "stability", need: 80, reward: { money: 3, stability: 3 } },
+        ],
+      },
+      {
+        era: "uzay",
+        icon: "🚀",
+        name: L("Mars'a ucuz yol", "A cheap road to Mars"),
+        intro: L(
+          "Düşük bütçeli uzay görevleriyle dünyaya örnek ol.",
+          "Set an example with low-budget space missions.",
+        ),
+        steps: [
+          {
+            type: "build",
+            target: "satellite",
+            need: 26,
+            reward: { science: 5 },
+          },
+          { type: "tech", need: 320, reward: { money: 4 } },
+          { type: "food", need: 500, reward: { money: 3, stability: 4 } },
+        ],
+      },
+    ],
+    japonya: [
+      {
+        era: "dijital",
+        icon: "🦾",
+        name: L("Robot toplumu", "Robot society"),
+        intro: L(
+          "Bakım ve fabrikada robotları yaygınlaştır.",
+          "Spread robots in care homes and factories.",
+        ),
+        steps: [
+          { type: "build", target: "tech", need: 22, reward: { money: 3 } },
+          {
+            type: "build",
+            target: "industry",
+            need: 20,
+            reward: { science: 4 },
+          },
+          { type: "stability", need: 85, reward: { money: 3, stability: 3 } },
+        ],
+      },
+      {
+        era: "uzay",
+        icon: "🛰",
+        name: L("Asteroit madenciliği", "Asteroid mining"),
+        intro: L(
+          "Uydular ve ileri teknolojiyle uzaydaki madenlere uzan.",
+          "Reach the mines of space with satellites and advanced technology.",
+        ),
+        steps: [
+          {
+            type: "build",
+            target: "satellite",
+            need: 28,
+            reward: { science: 5 },
+          },
+          { type: "tech", need: 350, reward: { money: 4 } },
+          {
+            type: "friends",
+            need: 3,
+            relation: 75,
+            reward: { money: 4, stability: 4 },
+          },
+        ],
+      },
+    ],
+  };
+  const ERA_DAY = { sanayi: 1, dijital: 731, uzay: 1096 };
+  const BUILD_TYPES = [
+    "power",
+    "industry",
+    "farm",
+    "lab",
+    "tech",
+    "port",
+    "datacenter",
+    "satellite",
+  ];
+
+  // Üç bölüm bitince her yıl yeni bir bölüm: ülkenin en zayıf yatırım türü,
+  // teknoloji ve istikrar hedefi bugünkü değerlerden türetilir.
+  function makeHorizon(state, n) {
+    const counts = BUILD_TYPES.map((t) => [
+      t,
+      MEASURES.build(state, { target: t }),
+    ]);
+    counts.sort((a, b) => a[1] - b[1]);
+    const [weak, have] = counts[0];
+    const tech = Math.floor(num(state.tech));
+    return {
+      era: null,
+      icon: "✦",
+      name: L(`Yeni ufuk ${n}`, `New horizon ${n}`),
+      intro: L(
+        "Ülkenin bugünkü durumuna göre bu yılın hedefleri.",
+        "This year's targets, set from where the country stands today.",
+      ),
+      steps: [
+        { type: "build", target: weak, need: have + 6, reward: { money: 2 } },
+        { type: "tech", need: tech + 12, reward: { science: 3 } },
+        { type: "stability", need: 80, reward: { money: 2, stability: 3 } },
+      ],
+    };
+  }
+
+  function chapterOf(state) {
+    const chain = chainFor(state?.countryId);
+    if (!chain) return null;
+    const q = state.quest ?? {};
+    const ch = Math.max(0, Math.floor(num(q.chapter)));
+    if (ch === 0) return { ...chain, era: "sanayi", index: 0 };
+    const later = LATER[state.countryId] ?? [];
+    if (ch <= later.length) return { ...later[ch - 1], index: ch };
+    if (q.horizon && Array.isArray(q.horizon.steps))
+      return { ...q.horizon, index: ch };
+    return null;
+  }
+
+  // Bölüm bittiyse ve sonraki açılabiliyorsa sonrakine geçer.
+  function advanceChapter(state) {
+    const chain = chainFor(state?.countryId);
+    if (!chain) return null;
+    const q = state.quest;
+    const current = chapterOf(state);
+    if (!current || q.step < current.steps.length) return null;
+    const later = LATER[state.countryId] ?? [];
+    const next = Math.floor(num(q.chapter)) + 1;
+    const day = num(state.day);
+    if (next <= later.length) {
+      if (day < (ERA_DAY[later[next - 1].era] ?? 0)) return null;
+      q.chapter = next;
+      q.step = 0;
+      q.chapterDays = [...(q.chapterDays ?? []), Math.floor(day)];
+      return chapterOf(state);
+    }
+    // "Yeni ufuk": önceki bölüm bittikten en az 365 gün sonra.
+    const lastDone = num(q.doneDays?.[q.doneDays.length - 1], day);
+    if (day - lastDone < 365) return null;
+    q.chapter = next;
+    q.step = 0;
+    q.horizon = makeHorizon(state, next - later.length);
+    q.chapterDays = [...(q.chapterDays ?? []), Math.floor(day)];
+    return chapterOf(state);
+  }
+
+  function nextUnlock(state) {
+    const q = state?.quest ?? {};
+    const later = LATER[state?.countryId] ?? [];
+    const next = num(q.chapter) + 1;
+    if (next <= later.length)
+      return { era: later[next - 1].era, day: ERA_DAY[later[next - 1].era] };
+    const lastDone = num(q.doneDays?.[q.doneDays.length - 1], num(state?.day));
+    return { era: null, day: lastDone + 365 };
+  }
+
   // Adımın ekranda okunan adı.
   const TARGET = {
     power: L("enerji santrali", "power plants"),
@@ -136,9 +486,17 @@
     lab: L("araştırma laboratuvarı", "research labs"),
     tech: L("teknoloji parkı", "tech parks"),
     port: L("liman", "ports"),
+    datacenter: L("veri merkezi", "data centres"),
+    satellite: L("uydu üssü", "satellite bases"),
   };
 
   function stepText(step, lang = "tr") {
+    // 0.36.0 — Türkçe ekler sayıya uyar ("14'ye" yerine "14'e").
+    const text = rawStepText(step, lang);
+    return lang === "en" ? text : (data.i18n?.fixSuffixes?.(text) ?? text);
+  }
+
+  function rawStepText(step, lang = "tr") {
     const en = lang === "en";
     switch (step.type) {
       case "build":
@@ -198,14 +556,27 @@
     if (!state) return;
     const q = state.quest;
     if (!q || typeof q !== "object" || Array.isArray(q)) {
-      state.quest = { step: 0, doneDays: [] };
+      state.quest = { step: 0, doneDays: [], chapter: 0, chapterDays: [] };
       return;
     }
-    const chain = chainFor(state.countryId);
-    const max = chain ? chain.steps.length : 0;
+    q.chapter = Math.max(0, Math.min(200, Math.floor(num(q.chapter))));
+    if (
+      q.horizon &&
+      !(typeof q.horizon === "object" && Array.isArray(q.horizon.steps))
+    )
+      delete q.horizon;
+    const chapter = chapterOf(state);
+    if (!chapter) {
+      q.chapter = 0;
+      delete q.horizon;
+    }
+    const max = (chapterOf(state)?.steps ?? []).length;
     q.step = Math.max(0, Math.min(max, Math.floor(num(q.step))));
     q.doneDays = Array.isArray(q.doneDays)
-      ? q.doneDays.map((d) => Math.floor(num(d))).slice(0, max)
+      ? q.doneDays.map((d) => Math.floor(num(d))).slice(-60)
+      : [];
+    q.chapterDays = Array.isArray(q.chapterDays)
+      ? q.chapterDays.map((d) => Math.floor(num(d))).slice(-60)
       : [];
   }
 
@@ -229,11 +600,22 @@
   // döndürür (ekran duyurusu için); yoksa null.
   function tick(state) {
     if (!state || num(state.day) < START_DAY) return null;
-    const chain = chainFor(state.countryId);
-    if (!chain) return null;
+    if (!chainFor(state.countryId)) return null;
     if (!state.quest) normalizeState(state);
     const q = state.quest;
-    if (q.step >= chain.steps.length) return null;
+    const chain = chapterOf(state);
+    if (!chain) return null;
+    if (q.step >= chain.steps.length) {
+      const opened = advanceChapter(state);
+      if (!opened) return null;
+      return {
+        chain: opened,
+        step: null,
+        index: -1,
+        finished: false,
+        opened: true,
+      };
+    }
     const step = chain.steps[q.step];
     if (!progressOf(state, step).met) return null;
     applyReward(state, step.reward);
@@ -248,17 +630,20 @@
   }
 
   function view(state, lang = "tr") {
-    const chain = chainFor(state?.countryId);
-    if (!chain) return null;
+    if (!chainFor(state?.countryId)) return null;
+    const chain = chapterOf(state) ?? chainFor(state.countryId);
     const q = state.quest ?? { step: 0, doneDays: [] };
     const pick = (o) => (lang === "en" ? o.en : o.tr);
+    const finished = q.step >= chain.steps.length;
     return {
       icon: chain.icon,
       name: pick(chain.name),
+      chapter: num(q.chapter) + 1,
+      next: finished ? nextUnlock(state) : null,
       intro: pick(chain.intro),
       total: chain.steps.length,
       current: q.step,
-      finished: q.step >= chain.steps.length,
+      finished,
       steps: chain.steps.map((step, i) => ({
         text: stepText(step, lang),
         reward: rewardText(step.reward, lang),
@@ -274,6 +659,10 @@
     START_DAY,
     CHAINS,
     chainFor,
+    chapterOf,
+    advanceChapter,
+    LATER,
+    ERA_DAY,
     normalizeState,
     progressOf,
     stepText,

@@ -250,6 +250,7 @@
       const rel = (state.diplomacy ?? []).find((d) => d.countryId === id);
       if (rel) rel.relation = clamp(num(rel.relation) + 6, 0, 100);
     }
+    war.mediated = true;
     const res = finish(state, war, "peace", num(state.day, 1));
     return { ok: true, cost, ...res };
   }
