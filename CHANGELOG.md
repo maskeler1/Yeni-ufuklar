@@ -6,6 +6,15 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.39.0 — 0.32.2 incelemesi, 6. aşama 1. bölüm (seçim, meclis, muhalefet)
+
+- Seçimler (B3): 4 yılda bir (1.460. gün, 2.920. gün…) seçim var. Seçimden 90 gün önce kampanya başlıyor ve bir vaat seçiyorsun: yatırım hamlesi (10 yeni yatırım), istikrar sözü (seçim günü en az 70) ya da en küskün hizbe söz (60'a çıkar). Tutulan vaat +6, tutulmayan −4 puan.
+- Oy oranı istikrardan, hizip memnuniyetinden, enflasyondan, savaştan ve iktidar yorgunluğundan çıkıyor; Devlet sekmesindeki yeni "Seçim ve meclis" kartı tahmini oyu parça parça gösteriyor.
+- Meclis (B11): yasa ve vergi değişikliği meclisten geçmeli. Destek hizipler ve istikrardan hesaplanıyor, seçimi yeni kazanmak bir yıl +6 veriyor; %50'nin altında değişiklik reddediliyor. Yasalar kartının başında meclis desteği yazıyor.
+- Muhalefet (B17): seçimi kaybedersen oyun bitmiyor. 365 gün muhalefettesin: gelir %20 düşük, yasa ve vergi değiştiremezsin; miting yaparak (en çok 5), istikrarı ve hizipleri yüksek tutarak oy topluyorsun. Erken seçimi kazanırsan iktidara dönüyorsun, kaybedersen oyun bitiyor.
+- Hiziplerin yasa istemesi (B4): hizipler artık kendilerine yarayan bir yasa da istiyor (45 gün). Karşılanmazsa hizip −8 ve 120 gün meclisi tıkıyor (destek −10). Memnuniyeti 25'in altına düşen hizip kendi partisini kuruyor ve oyunu 4 puan düşürüyor.
+- Oyun sonu penceresi seçim yenilgisini de açıklıyor.
+
 ## 0.38.0 — 0.32.2 incelemesi, 5. aşama (oyun sonu ve kayıt)
 
 - Oyun sonu penceresi neden kaybettiğini anlatıyor: son 60 günün istikrar düşüşü, küskün hizipler (adları ve memnuniyetleriyle), açlık, iflas, savaş, huzursuzluk ve şişen hazine; altında son günlerin istikrar çizgisi ve son ağır gelişmeler.

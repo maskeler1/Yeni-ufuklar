@@ -108,6 +108,17 @@
           "Unrest grew without being resolved.",
         ),
       });
+    if (state.endReason === "election") {
+      const last = state.politics?.history?.slice(-1)[0];
+      out.push({
+        kind: "election",
+        weight: 50,
+        text: L(
+          `Erken seçimde oyların %${last ? Math.round(last.share) : "?"} kadarını aldın; iktidara dönmek için %50 gerekiyordu.`,
+          `You won about ${last ? Math.round(last.share) : "?"}% in the early election; returning to power needed 50%.`,
+        ),
+      });
+    }
     const hoard = num(data.centralBank?.hoardInflation?.(state));
     if (hoard >= 10)
       out.push({

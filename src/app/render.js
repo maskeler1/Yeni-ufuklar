@@ -2571,6 +2571,7 @@ function render() {
     renderNews();
     renderRoutes();
     renderLaws();
+    renderPolitics();
     renderIdentity();
     renderDecisions();
     renderTutorial();
@@ -2698,6 +2699,7 @@ function render() {
   renderGoods();
   renderMarkets();
   renderLaws();
+  renderPolitics();
   renderIdentity();
   renderDecisions();
   renderTutorial();
@@ -3223,7 +3225,8 @@ function renderLaws() {
     clearEconomyNode(list);
     return;
   }
-  const signature = `${state.day}|${state.money >= data.laws.costOf(state)}|${JSON.stringify(state.laws)}|${state.ended}|${t("laws.title")}|${formatMoney(1)}`;
+  const support = data.politics?.parliamentSupport?.(state) ?? 100;
+  const signature = `${state.day}|${state.money >= data.laws.costOf(state)}|${JSON.stringify(state.laws)}|${state.ended}|${t("laws.title")}|${formatMoney(1)}|${support}`;
   if (list.dataset.signature === signature) return;
   list.dataset.signature = signature;
   // 0.25.0 — sadeleştirme: "hazine yetmiyor" beş kartta ayrı ayrı yazmak
@@ -3233,7 +3236,12 @@ function renderLaws() {
     state.money < data.laws.costOf(state)
       ? `<small class="law-note law-note-all">${escapeHtml(t("laws.noMoney"))}</small>`
       : "";
+  // 0.39.0 — meclis desteği listenin başında.
+  const supportNote = data.politics?.inOpposition?.(state)
+    ? `<small class="law-note law-note-all">${escapeHtml(t("laws.err.opposition"))}</small>`
+    : `<small class="law-note law-note-all${support < 50 ? " is-low" : ""}">${escapeHtml(t("laws.support").replace("{s}", String(support)))}</small>`;
   list.innerHTML =
+    supportNote +
     moneyNote +
     data.laws.LAWS.map((law) => {
       const current = state.laws[law.id];
@@ -3256,6 +3264,68 @@ function renderLaws() {
       ${note ? `<small class="law-note">${escapeHtml(note)}</small>` : ""}
     </div>`;
     }).join("");
+}
+
+// 0.39.0 — seçim ve meclis kartı.
+const POL_PART = {
+  stability: ["İstikrar", "Stability"],
+  factions: ["Hizipler", "Factions"],
+  inflation: ["Enflasyon", "Inflation"],
+  war: ["Savaş", "War"],
+  promise: ["Vaat", "Pledge"],
+  fatigue: ["İktidar yorgunluğu", "Incumbency fatigue"],
+  parties: ["Hizip partileri", "Faction parties"],
+  rallies: ["Mitingler", "Rallies"],
+};
+function renderPolitics() {
+  const box = document.getElementById("politics-body");
+  const P = globalThis.YeniUfuklarData.politics;
+  if (!box || !P) return;
+  if (!state) {
+    if (box.innerHTML) box.innerHTML = "";
+    return;
+  }
+  const v = P.view(state);
+  const pick = globalThis.YeniUfuklarData.i18n.pick;
+  const en = globalThis.YeniUfuklarData.i18n.getLang?.() === "en";
+  const pct = (x) => (en ? `${x}%` : `%${String(x).replace(".", ",")}`);
+  const parts = v.vote.parts
+    .map(
+      (p) =>
+        `<li><span>${escapeHtml(POL_PART[p.key]?.[en ? 1 : 0] ?? p.key)}</span><strong class="${p.value >= 0 ? "pos" : "neg"}">${p.value > 0 ? "+" : ""}${String(p.value).replace(".", en ? "." : ",")}</strong></li>`,
+    )
+    .join("");
+  const head = v.opposition
+    ? tl(
+        `Muhalefettesin · erken seçime ${v.daysLeft} gün`,
+        `In opposition · early election in ${v.daysLeft} days`,
+      )
+    : tl(`Seçime ${v.daysLeft} gün var`, `Election in ${v.daysLeft} days`);
+  const campaign = v.campaign
+    ? `<p class="politics-campaign">${escapeHtml(`${v.campaign.promise.icon} ${pick(v.campaign.promise.name)}: ${v.campaign.status.progress}/${v.campaign.status.need}${v.campaign.status.kept ? " ✓" : ""}`)}</p>`
+    : "";
+  const rally = v.opposition
+    ? `<button type="button" class="small-action" data-politics="rally" ${v.rally?.ok ? "" : "disabled"}>${escapeHtml(tl(`📣 Miting yap (${v.rallies}/5) · ${formatMoney(v.rallyCost)}`, `📣 Hold a rally (${v.rallies}/5) · ${formatMoney(v.rallyCost)}`))}</button>`
+    : "";
+  const support = v.opposition
+    ? tl(
+        "Muhalefetteyken yasa ve vergi değiştiremezsin; gelir %20 düşük.",
+        "In opposition you cannot change laws or taxes; income is 20% lower.",
+      )
+    : tl(
+        `Meclis desteği ${pct(v.support)}: yasa ve vergi değişikliği %50 ile geçer.`,
+        `Parliament support ${pct(v.support)}: law and tax changes pass at 50%.`,
+      );
+  const last = v.history[v.history.length - 1];
+  const lastText = last
+    ? `<small class="politics-last">${escapeHtml(tl(`Son seçim: ${pct(last.share)} · ${last.won ? "kazanıldı" : "kaybedildi"}`, `Last election: ${pct(last.share)} · ${last.won ? "won" : "lost"}`))}</small>`
+    : "";
+  const html = `<p class="politics-head"><strong>${escapeHtml(head)}</strong> · ${escapeHtml(tl("tahmini oy", "estimated vote"))} <strong>${escapeHtml(pct(v.vote.share))}</strong></p>
+    ${campaign}
+    ${parts ? `<ul class="politics-parts">${parts}</ul>` : ""}
+    <p class="politics-support">${escapeHtml(support)}</p>
+    ${rally}${lastText}`;
+  if (box.innerHTML !== html) box.innerHTML = html;
 }
 
 // ---- Ülke kimliği --------------------------------------------------------

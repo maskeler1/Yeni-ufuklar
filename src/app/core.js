@@ -411,7 +411,9 @@ function ratesFor(game) {
         // 0.35.0: savaşta kazanılan/kaybedilen toprak (±%2, en çok ±%10).
         (globalThis.YeniUfuklarData.war?.spoilsFactor?.(game) ?? 1) *
         // 0.36.0: senaryonun 3 yılda sönen gelir etkisi.
-        (globalThis.YeniUfuklarData.scenarios?.incomeFactor?.(game) ?? 1),
+        (globalThis.YeniUfuklarData.scenarios?.incomeFactor?.(game) ?? 1) *
+        // 0.39.0: muhalefetteyken gelir %20 düşer.
+        (globalThis.YeniUfuklarData.politics?.incomeFactor?.(game) ?? 1),
     ),
     // Sanayileşme şehir nüfusunu, şehir nüfusu da gıda talebini büyütür:
     // tüketim sanayinin kareköküyle artar (fabrika çoğaldıkça tarım da gerekir).

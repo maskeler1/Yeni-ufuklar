@@ -43,6 +43,7 @@
     <script src="src/core/council.js" defer></script>
     <script src="src/core/yearbook.js" defer></script>
     <script src="src/core/postmortem.js" defer></script>
+    <script src="src/core/politics.js" defer></script>
     <script src="src/core/ambitions.js" defer></script>
     <script src="src/core/quests.js" defer></script>
     <script src="src/core/summits.js" defer></script>
@@ -730,6 +731,15 @@
             <p class="panel-intro faction-help" data-i18n="fac.help">Hizipler halkın dört kesimidir. Memnuniyet 70 ve üstündeyse bonus verir: Sanayiciler gelir +%10 ve yatırım −%10, Çiftçiler gıda +%15, Aydınlar bilim +%15, Ordu kriz zararı −%20. 30'un altında grev, 10'un altında ayaklanma ve darbe riski başlar. Yatırımlar, araştırmalar ve bakan atamaları memnuniyeti değiştirir.</p>
           </section>
           <section role="tabpanel" class="panel society-panel" data-group="devlet" id="society-panel" aria-labelledby="society-title"><h2 id="society-title" class="society-title" data-i18n="soc.title">Toplum ve nüfus</h2><div id="society-body" aria-live="polite"></div></section>
+          <section role="tabpanel" class="panel politics-panel" data-group="devlet" id="politics-panel" aria-labelledby="politics-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow" data-i18n="pol.eyebrow">MECLİS · SEÇİM</p>
+                <h2 id="politics-title" data-i18n="pol.title">Seçim ve meclis</h2>
+              </div>
+            </div>
+            <div class="politics-body" id="politics-body"></div>
+          </section>
           <section role="tabpanel" class="panel laws-panel" data-group="devlet" id="laws-panel" aria-labelledby="laws-title">
             <div class="panel-heading compact-heading">
               <div><p class="eyebrow" data-i18n="laws.label">KALICI KARARLAR</p><h2 id="laws-title" data-i18n="laws.title">Yasalar</h2></div>
@@ -962,7 +972,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.38.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.39.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
