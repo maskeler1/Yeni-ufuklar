@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.40.0 — 0.32.2 incelemesi, 6. aşama 2. bölüm (hikâye zincirleri)
+
+- Uzun hikâyeli karar zincirleri (B6): 120. günden sonra, süren hikâye yoksa yaklaşık 160–240 günde bir yeni bir hikâye başlıyor. Dört hikâye var: Yolsuzluk skandalı, Maden grevi, Göç dalgası ve Yerli teknoloji girişimi.
+- Her hikâye 3 adım. İlk iki adımda iki seçenek var; seçtiğin yol ikinci adımın metnini ve seçeneklerini değiştiriyor, sonuç 2–6 ay sonra son adımda geri dönüyor (ör. soruşturup bakanı görevden alırsan güven artıyor, gazeteyi kapatırsan dünya ile ilişkiler soğuyor).
+- Her seçenek etkisini ve devamının kaç gün sonra geleceğini söylüyor; hikâyedeki para etkileri gelirle ölçekleniyor. Dört hikâye oynanmadan aynısı tekrar gelmiyor.
+
 ## 0.39.0 — 0.32.2 incelemesi, 6. aşama 1. bölüm (seçim, meclis, muhalefet)
 
 - Seçimler (B3): 4 yılda bir (1.460. gün, 2.920. gün…) seçim var. Seçimden 90 gün önce kampanya başlıyor ve bir vaat seçiyorsun: yatırım hamlesi (10 yeni yatırım), istikrar sözü (seçim günü en az 70) ya da en küskün hizbe söz (60'a çıkar). Tutulan vaat +6, tutulmayan −4 puan.

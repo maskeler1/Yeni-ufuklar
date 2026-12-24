@@ -29,6 +29,8 @@ function startGame() {
     politics: null,
     // 0.39.0 — yasa talebi karşılanmayan hizip meclisi tıkar.
     factionObstruct: null,
+    // 0.40.0 — uzun hikâyeli karar zincirleri.
+    stories: null,
     // 0.35.0 — savaşta kazanılan (+) ya da kaybedilen (−) toprak sayısı.
     warSpoils: 0,
     // 0.35.0 — rakipler arası savaşlar ve sana karşı koalisyon.
@@ -233,6 +235,7 @@ function startGame() {
   globalThis.YeniUfuklarData.aiGoals?.normalizeState(state);
   globalThis.YeniUfuklarData.news?.normalizeState(state);
   globalThis.YeniUfuklarData.politics?.normalizeState(state);
+  globalThis.YeniUfuklarData.stories?.normalizeState(state);
   setDialog(false);
   render();
   persistGame(false);
@@ -892,6 +895,9 @@ function advanceDay() {
   }
   // 0.39.0 — seçimler ve muhalefet.
   if (!state.ended) handlePolitics();
+  // 0.40.0 — hikâye zincirleri (seçim kampanyası ve öteki pencereler
+  // açıkken bekler).
+  if (!state.ended && !currentEvent && !anyDialogOpen()) handleStory();
   // 0.30.0 — ülke görevi ve zirveler.
   if (!state.ended) {
     const questDone = globalThis.YeniUfuklarData.quests?.tick(state);
@@ -3033,6 +3039,7 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.aiGoals?.normalizeState(state);
   globalThis.YeniUfuklarData.news?.normalizeState(state);
   globalThis.YeniUfuklarData.politics?.normalizeState(state);
+  globalThis.YeniUfuklarData.stories?.normalizeState(state);
   // Günlük/haftalık meydan okumalar kaldırıldı; eski kayıttaki alan atılır.
   delete state.challenge;
   if (
@@ -6019,6 +6026,84 @@ function offerCampaign() {
     .join("");
   elements.eventDialog.showModal();
   playSfx("event");
+}
+
+// 0.40.0 — hikâye zinciri adımı: seçimli pencere ya da son sonucu.
+function handleStory() {
+  const S = globalThis.YeniUfuklarData.stories;
+  if (!S) return;
+  const due = S.due(state);
+  if (!due) return;
+  if (due.start) S.begin(state, Math.random);
+  const cur = S.current(state);
+  if (!cur) return;
+  const pick = globalThis.YeniUfuklarData.i18n.pick;
+  const stepNo = cur.index + 1;
+  const title = {
+    tr: `${cur.story.icon} ${cur.story.name.tr} · ${stepNo}/3`,
+    en: `${cur.story.icon} ${cur.story.name.en} · ${stepNo}/3`,
+  };
+  if (cur.final) {
+    currentEvent = { title, description: cur.text };
+    currentChoices = [
+      {
+        title: { tr: "Sonucu gör", en: "See the outcome" },
+        effect: {},
+        detail: storyEffectText(cur.effect),
+        apply: (st) => S.choose(st),
+      },
+    ];
+  } else {
+    currentEvent = { title, description: cur.text };
+    currentChoices = cur.choices.map((choice) => ({
+      title: choice.title,
+      effect: {},
+      detail: `${pick(choice.detail)} ${tl(`Devamı yaklaşık ${choice.wait} gün sonra.`, `It continues in about ${choice.wait} days.`)}`,
+      apply: (st) => S.choose(st, choice.id),
+    }));
+  }
+  state.eventWasPaused = state.paused;
+  state.paused = true;
+  elements.eventTitle.textContent = pick(title);
+  elements.eventDescription.textContent = pick(cur.text);
+  elements.eventChoices.innerHTML = currentChoices
+    .map(
+      (choice, index) => `
+    <button class="event-choice" type="button" data-choice="${index}">
+      <strong>${escapeHtml(pick(choice.title))}</strong><small>${escapeHtml(choice.detail)}</small>
+    </button>
+  `,
+    )
+    .join("");
+  elements.eventDialog.showModal();
+  playSfx("event");
+}
+
+function storyEffectText(effect) {
+  if (!effect) return "";
+  const parts = [];
+  const price = (v) => globalThis.YeniUfuklarData.config.price(state, v);
+  if (effect.money)
+    parts.push(
+      `${tl("Hazine", "Treasury")} ${formatMoney(price(effect.money), { signed: true })}`,
+    );
+  if (effect.stability)
+    parts.push(
+      `${tl("İstikrar", "Stability")} ${effect.stability > 0 ? "+" : ""}${effect.stability}`,
+    );
+  if (effect.science)
+    parts.push(
+      `${tl("Bilim", "Science")} ${effect.science > 0 ? "+" : ""}${effect.science}`,
+    );
+  if (effect.relations)
+    parts.push(
+      `${tl("İlişkiler", "Relations")} ${effect.relations > 0 ? "+" : ""}${effect.relations}`,
+    );
+  for (const [id, v] of Object.entries(effect.factions ?? {}))
+    parts.push(
+      `${globalThis.YeniUfuklarData.i18n.t(`fac.${id}`)} ${v > 0 ? "+" : ""}${v}`,
+    );
+  return parts.join(" · ");
 }
 
 function handlePolitics() {
