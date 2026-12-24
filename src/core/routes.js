@@ -115,9 +115,11 @@
     if (!route) return { ok: false, error: t("route.errNoTrade") };
     if (!atWar(state, countryId))
       return { ok: false, error: t("route.errNoWar") };
-    if (state.money < PROTECT_COST)
-      return { ok: false, error: t("route.errMoney") };
-    state.money -= PROTECT_COST;
+    const cost = data.config?.price
+      ? data.config.price(state, PROTECT_COST)
+      : PROTECT_COST;
+    if (state.money < cost) return { ok: false, error: t("route.errMoney") };
+    state.money -= cost;
     route.active = true;
     route.protected = true;
     return { ok: true, toast: t("route.protectedToast") };

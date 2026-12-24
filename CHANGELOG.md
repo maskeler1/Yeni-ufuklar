@@ -6,6 +6,38 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.35.0 — 0.32.2 incelemesi, 3. aşama 1. bölüm (savaş ve diplomasi):**
+  - Sabit bedeller ülkenin gelirine göre büyür: pakt, ittifak, ambargo,
+    büyükelçi, normalizasyon, casus, sabotaj, karşı istihbarat, akın,
+    savaş ilanı ve savaş gideri, ticaret yolu koruması, yasa değişikliği,
+    maden sondajı ve afet yardımı. Oyunun başında bedeller aynı; gelir
+    büyüdükçe aynı oranda büyür. Düğme yazıları da yeni bedeli gösterir.
+  - Olayların parası da gelirle büyür; "hazinenin on binde biri için 28
+    istikrar ver" gibi tek taraflı seçimler kalktı. Tek bir olay ya da
+    darbe bir günde en çok 12 istikrar düşürür (eskiden 16–19).
+  - Normalizasyon artık ticareti, paktı ve ittifakı iptal etmiyor; aynı
+    ülkeyle 60 günde bir yapılabilir.
+  - Savaşın sonu: oyuncunun ordusu 10 gün çökük kalırsa teslimiyet
+    imzalanır; oyuncunun açtığı savaş da 180 günde barışla biter. Panel
+    "Savaş yorgunluğu 105" yerine barışa kalan günü yazar.
+  - Savunan taraf da işgal eder. Barışta kaybedenin işgal edilen her
+    bölgesi kazananın gelirine %2 ekler, kaybedeninkinden düşer (en çok
+    ±%10). Zafer istikrarı +8, Ordu hizbini +6 toparlar.
+  - Ültimatom daha sık: ilişki 30'un altında (saldırgan lider 40), pakt
+    artık engel değil, ilk 200 gün ve son savaştan 240 gün sonra. Pakt
+    zaten varsa ültimatomu ittifak ya da ilişki yükseltmek karşılar.
+  - Lider tavrı ilişkiyi etkiler: saldırgan lider kendiliğinden soğur,
+    diplomat lider yavaşça ısınır.
+  - Güçlenene karşı koalisyon: puanın en güçlü rakibin 1,5 katına çıkarsa
+    ya da son bir yılda savaş açtıysan ittifakı olmayan ülkeler birleşir;
+    ilişkiler soğur, ültimatom iki kat olası. Güç farkı kapanınca dağılır.
+  - Rakipler kendi aralarında savaşır: saldırgan lider komşusuna savaş
+    açar, kazanan kaybedenin hazinesinden pay alır. Diplomasi'de savaşı
+    görür, arabulucu olabilir ya da bir tarafı destekleyebilirsin.
+  - Ordu: "Teçhizat gücü: 0" yazısı artık satın alınan teçhizatı anlatır;
+    envanterdeki tank, uçak ve gemilerin zaten ordu gücüne dahil olduğunu
+    söyler.
+
 - **0.34.0 — 0.32.2 incelemesi, 2. aşama (oyun hızı ve geç oyun):**
   - Oyun hızı: 1× hızda bir gün 10 saniye (eskiden 60 saniye; bir yıl 6
     saat sürüyordu). 64× hızda saniyede yaklaşık 6 gün geçer.

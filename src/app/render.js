@@ -531,7 +531,7 @@ function raidTitle(war, relation, countryId) {
   const pct = raidChancePct(war, countryId);
   return globalThis.YeniUfuklarData.i18n
     .t("raid.title")
-    .replace("{c}", formatMoney(war.ATTACK_COST.money))
+    .replace("{c}", formatMoney(war.attackCost(state)))
     .replace("{p}", pct === null ? "?" : formatPercent(pct));
 }
 
@@ -541,11 +541,50 @@ function sabotageTitle(esp, countryId) {
   if (wait > 0) return t("sab.errCooldown").replace("{d}", String(wait));
   const c = esp.sabotageChances(state, countryId);
   return t("sab.costTitle")
-    .replace("¤{c}", formatMoney(esp.SAB_COST))
-    .replace("{c}", formatMoney(esp.SAB_COST))
+    .replace("¤{c}", formatMoney(price(esp.SAB_COST)))
+    .replace("{c}", formatMoney(price(esp.SAB_COST)))
     .replace("{d}", String(esp.SAB_DURATION))
     .replace("{s}", String(Math.round(c.success * 100)))
     .replace("{k}", String(Math.round(c.caught * 100)));
+}
+
+// 0.35.0 — rakipler arası savaşlar ve sana karşı koalisyon.
+function renderWorldConflicts() {
+  const data = globalThis.YeniUfuklarData;
+  const rw = data.rivalWars;
+  const parts = [];
+  if (state?.coalition?.members?.length) {
+    const names = state.coalition.members
+      .map((id) => rw?.nameOf?.(state, id) ?? id)
+      .join(", ");
+    parts.push(
+      `<p class="world-conflict coalition-line">⚖ ${escapeHtml(tl(`Sana karşı koalisyon: ${names}. İlişkileri soğuyor; güç farkı kapanınca ya da bir yıl savaş açmazsan dağılır.`, `Coalition against you: ${names}. Relations are cooling; it breaks up when the power gap closes, or after a year without your wars.`))}</p>`,
+    );
+  }
+  for (const war of rw?.active?.(state) ?? []) {
+    const a = rw.nameOf(state, war.a);
+    const b = rw.nameOf(state, war.b);
+    const lead =
+      war.front >= 55 ? a : war.front <= 45 ? b : tl("kimse", "no one");
+    const days = (Number(state.day) || 0) - war.start;
+    const mediate = formatMoney(rw.mediateCost(state));
+    const support = formatMoney(rw.supportCost(state));
+    const backed = war.support
+      ? tl(
+          `Desteklediğin: ${rw.nameOf(state, war.support)}`,
+          `You back: ${rw.nameOf(state, war.support)}`,
+        )
+      : "";
+    parts.push(`<div class="world-conflict" data-rival-war="${escapeHtml(war.id)}">
+      <p>⚔ ${escapeHtml(tl(`${a} ile ${b} savaşta · ${days}. gün · önde: ${lead}`, `${a} and ${b} at war · day ${days} · ahead: ${lead}`))}${backed ? ` · ${escapeHtml(backed)}` : ""}</p>
+      <div class="world-conflict-actions">
+        <button type="button" data-rw-action="mediate" data-rw-war="${escapeHtml(war.id)}" ${state.ended || state.money < rw.mediateCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`Savaşı bitir: ${mediate}, iki ülkeyle de +6 ilişki`, `End the war: ${mediate}, +6 relations with both`))}">☮ ${escapeHtml(tl("Arabulucu ol", "Mediate"))}</button>
+        <button type="button" data-rw-action="support" data-rw-war="${escapeHtml(war.id)}" data-rw-side="${escapeHtml(war.a)}" ${state.ended || war.support || state.money < rw.supportCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`${a}'yı destekle: ${support}, ${a} +10, ${b} −12 ilişki`, `Back ${a}: ${support}, ${a} +10, ${b} −12 relations`))}">${escapeHtml(tl(`${a}'yı destekle`, `Back ${a}`))}</button>
+        <button type="button" data-rw-action="support" data-rw-war="${escapeHtml(war.id)}" data-rw-side="${escapeHtml(war.b)}" ${state.ended || war.support || state.money < rw.supportCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`${b}'yı destekle: ${support}, ${b} +10, ${a} −12 ilişki`, `Back ${b}: ${support}, ${b} +10, ${a} −12 relations`))}">${escapeHtml(tl(`${b}'yı destekle`, `Back ${b}`))}</button>
+      </div>
+    </div>`);
+  }
+  return parts.join("");
 }
 
 function renderDiplomacy() {
@@ -588,73 +627,76 @@ function renderDiplomacy() {
     renderSpyStrip();
     return;
   }
-  elements.diplomacyList.innerHTML = state.diplomacy
-    .map((relation) => {
-      const country = countryById(relation.countryId);
-      // FAZ C6 —6 ilişki seviyesi + bayraklar (eski4 durumun yerini alır).
-      const dip = globalThis.YeniUfuklarData.diplomacy;
-      const lvl = dip ? dip.levelOf(state, country.id) : null;
-      const flags = [
-        relation.alliance ? t("dip.flagAlliance") : null,
-        relation.pact ? t("dip.flagPact") : null,
-        relation.trade ? t("dip.flagTrade") : null,
-        relation.embassy ? t("dip.flagEmbassy") : null,
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      const status = lvl
-        ? `<span class="dip-level lvl-${escapeHtml(lvl.id)}">${escapeHtml(
-            t(lvl.key),
-          )}</span>${flags ? ` <small class="dip-flags">${escapeHtml(flags)}</small>` : ""}`
-        : escapeHtml(t("dip.lvlNeutral"));
-      const intel = state.intel?.[country.id];
-      // FAZ C5 — detaylı casus raporu: doğruluk, yanlış bilgi riski,
-      // güvenilirlik, tarih ve askerî derinlik (C3).
-      const intelLine = intel
-        ? (() => {
-            const pct = (v) =>
-              formatPercent(Math.round((Number(v) || 0) * 100));
-            const relKey =
-              {
-                high: "spy.relHigh",
-                medium: "spy.relMedium",
-                low: "spy.relLow",
-              }[intel.reliabilityLabel] || "spy.relMedium";
-            const f = intel.forces;
-            const forcesLine = f
-              ? `<br>⚔ ${escapeHtml(t("spy.forces"))}: ${Number(f.ground).toLocaleString("tr-TR")} · ${Number(f.air).toLocaleString("tr-TR")} · ${Number(f.navy).toLocaleString("tr-TR")} · 🔧${f.techLevel}`
-              : "";
-            return `<small class="diplomacy-intel" title="${escapeHtml(
-              `${t("spy.reportTitle")} · ${t("spy.acc")} ${pct(intel.accuracy)} · ${t("spy.disinfo")} ${pct(intel.disinfo)}`,
-            )}">${escapeHtml(
-              t("spy.intelDay").replace("{n}", String(intel.day)),
-            )} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⛨${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
-          })()
-        : "";
-      // Rakip kişiliği (eski liderlik tablosundaki rozet): ülkenin nasıl
-      // davrandığını kartta küçük bir simgeyle gösterir.
-      const rivalAI = globalThis.YeniUfuklarData.rivalAI;
-      const rival = state.rivals?.find((r) => r.id === country.id);
-      const personality = rival?.personality ?? null;
-      const persLabel = personality
-        ? rivalAI.personalityLabels[personality]
-        : "";
-      const persBadge = personality
-        ? ` <span class="leader-personality" title="${escapeHtml(tl("Lider tavrı", "Leader style"))}: ${escapeHtml(persLabel)}">${rivalAI.personalityIcons[personality]} ${escapeHtml(persLabel)}</span>`
-        : "";
-      return `<article class="diplomacy-card">
+  const worldLine = renderWorldConflicts();
+  elements.diplomacyList.innerHTML =
+    worldLine +
+    state.diplomacy
+      .map((relation) => {
+        const country = countryById(relation.countryId);
+        // FAZ C6 —6 ilişki seviyesi + bayraklar (eski4 durumun yerini alır).
+        const dip = globalThis.YeniUfuklarData.diplomacy;
+        const lvl = dip ? dip.levelOf(state, country.id) : null;
+        const flags = [
+          relation.alliance ? t("dip.flagAlliance") : null,
+          relation.pact ? t("dip.flagPact") : null,
+          relation.trade ? t("dip.flagTrade") : null,
+          relation.embassy ? t("dip.flagEmbassy") : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        const status = lvl
+          ? `<span class="dip-level lvl-${escapeHtml(lvl.id)}">${escapeHtml(
+              t(lvl.key),
+            )}</span>${flags ? ` <small class="dip-flags">${escapeHtml(flags)}</small>` : ""}`
+          : escapeHtml(t("dip.lvlNeutral"));
+        const intel = state.intel?.[country.id];
+        // FAZ C5 — detaylı casus raporu: doğruluk, yanlış bilgi riski,
+        // güvenilirlik, tarih ve askerî derinlik (C3).
+        const intelLine = intel
+          ? (() => {
+              const pct = (v) =>
+                formatPercent(Math.round((Number(v) || 0) * 100));
+              const relKey =
+                {
+                  high: "spy.relHigh",
+                  medium: "spy.relMedium",
+                  low: "spy.relLow",
+                }[intel.reliabilityLabel] || "spy.relMedium";
+              const f = intel.forces;
+              const forcesLine = f
+                ? `<br>⚔ ${escapeHtml(t("spy.forces"))}: ${Number(f.ground).toLocaleString("tr-TR")} · ${Number(f.air).toLocaleString("tr-TR")} · ${Number(f.navy).toLocaleString("tr-TR")} · 🔧${f.techLevel}`
+                : "";
+              return `<small class="diplomacy-intel" title="${escapeHtml(
+                `${t("spy.reportTitle")} · ${t("spy.acc")} ${pct(intel.accuracy)} · ${t("spy.disinfo")} ${pct(intel.disinfo)}`,
+              )}">${escapeHtml(
+                t("spy.intelDay").replace("{n}", String(intel.day)),
+              )} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⛨${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
+            })()
+          : "";
+        // Rakip kişiliği (eski liderlik tablosundaki rozet): ülkenin nasıl
+        // davrandığını kartta küçük bir simgeyle gösterir.
+        const rivalAI = globalThis.YeniUfuklarData.rivalAI;
+        const rival = state.rivals?.find((r) => r.id === country.id);
+        const personality = rival?.personality ?? null;
+        const persLabel = personality
+          ? rivalAI.personalityLabels[personality]
+          : "";
+        const persBadge = personality
+          ? ` <span class="leader-personality" title="${escapeHtml(tl("Lider tavrı", "Leader style"))}: ${escapeHtml(persLabel)}">${rivalAI.personalityIcons[personality]} ${escapeHtml(persLabel)}</span>`
+          : "";
+        return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span><strong>${escapeHtml(country.shortName)}${persBadge} <small>· ${Math.round(relation.relation)}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(t("dip.tradeTitle"), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(t("dip.pactTitle"), dip, country.id, "pact", 100))}" ${relation.pact || state.money < 100 || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(t("dip.allianceTitle"), dip, country.id, "alliance", 180))}" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(t("dip.pactTitle"), dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(t("dip.allianceTitle"), dip, country.id, "alliance", price(180)))}" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < price(180) || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidNote"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < 200 || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", 200))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < 150 || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.normTitle"), dip, country.id, "normalize", 150))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < price(200) || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", price(200)))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < price(150) || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.normTitle"), dip, country.id, "normalize", price(150)))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
         <details class="diplomacy-more" data-dip-more="${escapeHtml(country.id)}"${dipMoreOpen.has(country.id) ? " open" : ""}><summary>${escapeHtml(t("dip.more"))}</summary><div class="diplomacy-more-body">
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="envoy" ${state.ended ? "disabled" : ""} title="${escapeHtml(t("faith.envoyNote"))}">🕊 ${escapeHtml(t("faith.envoyBtn"))}</button>
-          <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < 100 || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.sanctionTitle"), dip, country.id, "sanction", 100))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
+          <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < price(100) || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.sanctionTitle"), dip, country.id, "sanction", price(100)))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sabotage" ${esp.canSabotage(state, country.id) ? "" : "disabled"} title="${escapeHtml(sabotageTitle(esp, country.id))}">🧨 ${escapeHtml(t("sab.send"))}</button>
           <button type="button" class="attack-button${raidArmed(country.id) ? " is-armed" : ""}" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="${escapeHtml(raidTitle(war, relation, country.id))}">${raidLabel(war, relation, country.id)}</button>
@@ -662,8 +704,8 @@ function renderDiplomacy() {
         </div></details>
       </div>
     </article>`;
-    })
-    .join("");
+      })
+      .join("");
   renderSpyStrip();
   renderRoutes();
 }
@@ -2809,7 +2851,7 @@ function renderWar() {
       return `<article class="war-card" data-war-id="${escapeHtml(w.id)}">
         <header class="war-card-head">
           <strong>${escapeHtml(aName)} <span aria-hidden="true">vs</span> ${escapeHtml(dName)}</strong>
-          <small>${days} ${escapeHtml(t("war.day"))} · ${escapeHtml(t("war.weariness"))}: ${Math.max(0, 120 - days)}</small>
+          <small>${days} ${escapeHtml(t("war.day"))} · ${escapeHtml(t("war.peaceIn").replace("{n}", String(Math.max(0, 180 - days))))}</small>
         </header>
         <div class="war-front" role="img" aria-label="${escapeHtml(t("war.front"))} ${frontPct}">
           <span class="war-front-fill" data-value="${frontPct}"></span>
@@ -3147,14 +3189,14 @@ function renderLaws() {
     clearEconomyNode(list);
     return;
   }
-  const signature = `${state.day}|${state.money >= data.laws.CHANGE_COST}|${JSON.stringify(state.laws)}|${state.ended}|${t("laws.title")}|${formatMoney(1)}`;
+  const signature = `${state.day}|${state.money >= data.laws.costOf(state)}|${JSON.stringify(state.laws)}|${state.ended}|${t("laws.title")}|${formatMoney(1)}`;
   if (list.dataset.signature === signature) return;
   list.dataset.signature = signature;
   // 0.25.0 — sadeleştirme: "hazine yetmiyor" beş kartta ayrı ayrı yazmak
   // yerine listenin başında bir kez; etkisi olmayan seçenekte etki satırı yok.
   const noneText = t("laws.fx.none");
   const moneyNote =
-    state.money < data.laws.CHANGE_COST
+    state.money < data.laws.costOf(state)
       ? `<small class="law-note law-note-all">${escapeHtml(t("laws.noMoney"))}</small>`
       : "";
   list.innerHTML =

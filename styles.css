@@ -3964,3 +3964,26 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .top-resource .resource-note.is-info {
   color: var(--muted);
 }
+
+/* 0.35.0 — rakipler arası savaş ve koalisyon */
+.world-conflict {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  font-size: 12px;
+}
+.world-conflict p {
+  margin: 0;
+}
+.coalition-line {
+  border-left-color: var(--amber);
+}
+.world-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}

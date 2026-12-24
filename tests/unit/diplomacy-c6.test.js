@@ -369,7 +369,7 @@ test("büyükelçi maliyetle ilişki ve kalıcı bayrak bırakır", () => {
   assert.equal(st.diplomacy[0].embassyDay, st.day);
 });
 
-test("normalizasyon ilişkiyi onarır ve bayrakları temizler", () => {
+test("normalizasyon ilişkiyi onarır, anlaşmaları korur, 60 gün bekler", () => {
   const st = freshState(15);
   st.diplomacy[0].trade = true;
   st.diplomacy[0].pact = true;
@@ -379,10 +379,12 @@ test("normalizasyon ilişkiyi onarır ve bayrakları temizler", () => {
   assert.equal(res.ok, true, JSON.stringify(res));
   assert.equal(st.money, before - 150);
   assert.equal(st.diplomacy[0].relation, 40, "15 +25");
-  assert.equal(st.diplomacy[0].trade, false);
-  assert.equal(st.diplomacy[0].pact, false);
-  assert.equal(st.diplomacy[0].alliance, false);
+  // 0.35.0 — anlaşmalar korunur (eskiden sessizce iptal ediliyordu).
+  assert.equal(st.diplomacy[0].trade, true);
+  assert.equal(st.diplomacy[0].pact, true);
   assert.equal(st.diplomacy[0].lastAttackDay, undefined);
+  st.diplomacy[0].relation = 15;
+  assert.equal(D.normalize(st, "abd", { cost: 150 }).error, "cooldown");
 });
 
 // ---- Günlük ilişki sürüklemesi --------------------------------------------

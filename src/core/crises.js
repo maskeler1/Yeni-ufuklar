@@ -79,7 +79,8 @@
           : "Ekonomik kriz: hazine ve sanayi eridi!";
       },
       effects: {
-        stability: -15,
+        // 0.35.0 — tek günde en çok 12 puan (eskiden 15).
+        stability: -12,
         moneyPct: 0.15,
         buildings: { industry: -1 },
       },

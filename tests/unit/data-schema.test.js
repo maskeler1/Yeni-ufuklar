@@ -43,6 +43,7 @@ const dataFiles = [
   "src/core/ambitions.js",
   "src/core/quests.js",
   "src/core/summits.js",
+  "src/core/rival-wars.js",
   "src/core/ai-goals.js",
   "src/core/news.js",
   "src/core/chronicle.js",
@@ -1081,7 +1082,10 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   assert.match(game, /config\.playerTempo\(/);
   assert.match(game, /rivalGrowthFactor\(\s*state,\s*state\.day,?\s*\)/);
   assert.match(game, /1 \+ state\.day \/ EVENT_SEVERITY_DAY_FACTOR/);
-  assert.match(game, /function scaleEventEffect\(effect, severity\)/);
+  assert.match(
+    game,
+    /function scaleEventEffect\(effect, severity, moneyScale = 1\)/,
+  );
   assert.match(game, /function describeEffect\(effect\)/);
   assert.match(
     game,
@@ -1539,12 +1543,12 @@ test("FAZ4 — Hizipler: yatırım etkileri, bonuslar, krizler, bakan atama", ()
   crisisState.factions.ciftciler = 5;
   const [crisis] = fac.advance(crisisState, seq([0.1]));
   assert.equal(crisis.kind, "darbe");
-  assert.equal(crisis.stabilityDelta, -18);
+  assert.equal(crisis.stabilityDelta, -12); // 0.35.0
   const guardedCrisis = makeState();
   guardedCrisis.factions.ciftciler = 5;
   guardedCrisis.factions.ordu = 70;
   const [guardedOutcome] = fac.advance(guardedCrisis, seq([0.1]));
-  assert.equal(guardedOutcome.stabilityDelta, -14, "ordu bonusu %20 indirim");
+  assert.equal(guardedOutcome.stabilityDelta, -10, "ordu bonusu %20 indirim");
 
   // Grev eşiği30 (drift sonrası da eşik altında kalmalı)
   const strikeState = makeState();
@@ -1808,7 +1812,7 @@ test("FAZ7 — büyük krizler: tetik, bekleme, etkiler, sözleşme", () => {
   const econOutcome2 = crises.advance(econ2, seqRng([0.01, 0.99]));
   assert.equal(econOutcome2.kind, "kriz");
   assert.equal(econ2.money, 850, "1000-150");
-  assert.equal(econ2.stability, 35);
+  assert.equal(econ2.stability, 38); // 0.35.0: ekonomik kriz −12
   assert.ok(econOutcome, "ilk çağırım da çalışır");
 
   // Salgın: bilim/gıda + laboratuvar

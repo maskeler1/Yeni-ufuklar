@@ -349,7 +349,7 @@ const OUT = path.join(__dirname, "../../screenshots");
       /Savaşın/.test(arms.status) &&
       /Paralı asker/.test(arms.status) &&
       /Yaptırım/.test(arms.status) &&
-      /Teçhizat gücü: [1-9]/.test(arms.status),
+      /Satın alınan teçhizat: \+[1-9]/.test(arms.status),
     JSON.stringify(arms),
   );
 

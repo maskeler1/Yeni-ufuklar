@@ -23,6 +23,11 @@ function startGame() {
     science: country.science,
     // 0.34.0 — teknoloji fiyatı katlanarak artan eğride (yeni oyun).
     techCurve: 2,
+    // 0.35.0 — savaşta kazanılan (+) ya da kaybedilen (−) toprak sayısı.
+    warSpoils: 0,
+    // 0.35.0 — rakipler arası savaşlar ve sana karşı koalisyon.
+    rivalWars: { wars: [], lastEnd: -9999 },
+    coalition: null,
     difficulty: elements.difficulty.value,
     // Tek mod: sonsuz (mod seçimi yok).
     mode: DEFAULT_MODE,
@@ -507,9 +512,39 @@ function advanceDay() {
             .t("war.foeSurrender")
             .replace("{n}", foe.name)
             .replace("{m}", formatMoney(res.terms.reparations));
-          addEvent("🏳", text, i18nWar.t("war.noTroop"), "savas");
+          addEvent("🏳", text, warSpoilsLine(i18nWar), "savas");
           showToast(text);
+          // 0.35.0 — zafer ülkeyi toparlar (eskiden kazanılan savaş bile
+          // istikrarı 91'den 48'e indirip öyle bırakıyordu).
+          state.stability = Math.min(100, state.stability + 8);
+          if (state.factions)
+            state.factions.ordu = Math.min(
+              100,
+              (Number(state.factions.ordu) || 50) + 6,
+            );
           playSfx("achievement");
+          continue;
+        }
+      }
+      // 0.35.0 — oyuncunun ordusu 10 gün çökük kalırsa teslimiyet imzalanır;
+      // eskiden kaybedilen savaşın bir sonu yoktu.
+      if (!meBroke) war.brokenSince = null;
+      else if (!Number.isFinite(war.brokenSince)) war.brokenSince = state.day;
+      if (meBroke && state.day - war.brokenSince >= 10) {
+        const res = warApi.surrender(state, war.id, state.countryId);
+        if (res?.ok) {
+          const text = i18nWar
+            .t("war.meSurrender")
+            .replace("{n}", foe.name)
+            .replace("{m}", formatMoney(res.reparations));
+          addEvent(
+            "🏳",
+            text,
+            `${i18nWar.t("war.meSurrenderDetail")} ${warSpoilsLine(i18nWar)}`,
+            "savas",
+          );
+          showToast(text, true);
+          state.stability = Math.max(0, state.stability - 8);
           continue;
         }
       }
@@ -523,15 +558,18 @@ function advanceDay() {
         );
         showToast(i18nWar.t("war.breakTitle"), true);
       }
-      // Rakibin açtığı savaş 180 günü geçerse rakip barışı kabul eder.
-      if (war.aiDeclared && state.day - war.startDay >= 180) {
+      // 180 günü geçen savaş barışla biter. 0.35.0: oyuncunun açtığı savaş
+      // da (eskiden yalnız rakibin açtığı savaş bitiyordu).
+      if (state.day - war.startDay >= 180) {
         const res = warApi.makePeace(state, war.id, {});
         if (res?.ok) {
-          const text = i18nWar
-            .t("war.aiPeace")
-            .replace("{n}", foe.name)
-            .replace("{m}", formatMoney(res.reparations));
-          addEvent("☮", text, i18nWar.t("war.noTroop"), "savas");
+          const text = war.aiDeclared
+            ? i18nWar
+                .t("war.aiPeace")
+                .replace("{n}", foe.name)
+                .replace("{m}", formatMoney(res.reparations))
+            : i18nWar.t("war.longPeace").replace("{n}", foe.name);
+          addEvent("☮", text, warSpoilsLine(i18nWar), "savas");
           showToast(text);
         }
       }
@@ -540,6 +578,19 @@ function advanceDay() {
 
   // FAZ C6 —6 seviyeli günlük ilişki sürüklemesi (seviye ↔ ilişki döngüsü).
   globalThis.YeniUfuklarData.diplomacy?.driftDaily?.(state, Math.random);
+  // 0.35.0 — güç dengesi (koalisyon) ve rakipler arası savaşlar.
+  const balance = globalThis.YeniUfuklarData.diplomacy?.balanceTick?.(
+    state,
+    scoreFor(state),
+  );
+  if (balance) announceCoalition(balance);
+  for (const ev of globalThis.YeniUfuklarData.rivalWars?.tick?.(
+    state,
+    Math.random,
+  ) ?? []) {
+    addEvent(ev.kind === "start" ? "⚔" : "☮", ev.title, ev.detail, "savas");
+    if (ev.kind === "start") showToast(ev.title);
+  }
   // 0.24.0 — ara sıra diplomatik sorun (sınır, ticaret, casusluk).
   const incident = globalThis.YeniUfuklarData.diplomacy?.incidentTick?.(
     state,
@@ -1143,14 +1194,19 @@ const EVENT_EFFECT_LABELS = {
 
 // Olay etkisini gün şiddetiyle ölçekler; sayılar değişirse detay metnini de
 // etki değerinden yeniden üretir (metin ile sayı asla çelişmesin).
-function scaleEventEffect(effect, severity) {
+const EVENT_STABILITY_FLOOR = -12;
+function scaleEventEffect(effect, severity, moneyScale = 1) {
   if (!effect || typeof effect !== "object") return effect;
   const scaled = { ...effect };
   for (const key of Object.keys(scaled)) {
     const value = scaled[key];
     if (typeof value === "number" && Number.isFinite(value))
-      scaled[key] = Math.round(value * severity);
+      scaled[key] = Math.round(
+        value * severity * (key === "money" ? moneyScale : 1),
+      );
   }
+  if (typeof scaled.stability === "number")
+    scaled.stability = Math.max(EVENT_STABILITY_FLOOR, scaled.stability);
   return scaled;
 }
 
@@ -1249,13 +1305,22 @@ function triggerRandomEvent() {
   const severity =
     (1 + state.day / EVENT_SEVERITY_DAY_FACTOR) *
     (difficultySettings[state.difficulty]?.eventSeverity ?? 1);
+  // 0.35.0 — olay parası gelirle büyür (config.price ölçeği); eskiden 3.
+  // yılda "₺9,5 milyar harca, 26 bilim kazan" hazinenin on binde üçüydü ve
+  // her seçimin doğru cevabı belliydi. Tek olayın istikrar kaybı en çok
+  // EVENT_STABILITY_FLOOR (bir günde 16–19 puanlık düşüşler vardı).
+  const moneyScale = globalThis.YeniUfuklarData.config.costScale?.(state) ?? 1;
   const event =
-    severity === 1
+    severity === 1 && moneyScale === 1
       ? picked
       : {
           ...picked,
           choices: picked.choices.map((choice) => {
-            const scaledEffect = scaleEventEffect(choice.effect, severity);
+            const scaledEffect = scaleEventEffect(
+              choice.effect,
+              severity,
+              moneyScale,
+            );
             const changed =
               JSON.stringify(scaledEffect) !== JSON.stringify(choice.effect);
             return changed
@@ -1622,7 +1687,7 @@ function conductDiplomacy(countryId, action) {
         ),
         true,
       );
-    state.money -= 100;
+    state.money -= price(100);
     relation.pact = true;
     relation.relation = Math.min(100, relation.relation + 15);
     state.stability = Math.min(100, state.stability + 2);
@@ -1636,15 +1701,15 @@ function conductDiplomacy(countryId, action) {
         ),
         true,
       );
-    if (state.money < 180 || state.science < 20)
+    if (state.money < price(180) || state.science < 20)
       return showToast(
         tl(
-          `İttifak için ${formatMoney(180)} ve 20 bilim gerekli.`,
-          `An alliance needs ${formatMoney(180)} and 20 science.`,
+          `İttifak için ${formatMoney(price(180))} ve 20 bilim gerekli.`,
+          `An alliance needs ${formatMoney(price(180))} and 20 science.`,
         ),
         true,
       );
-    state.money -= 180;
+    state.money -= price(180);
     state.science -= 20;
     relation.alliance = true;
     relation.relation = Math.min(100, relation.relation + 20);
@@ -1662,7 +1727,7 @@ function conductDiplomacy(countryId, action) {
     return;
   } else if (action === "sanction") {
     const dip = globalThis.YeniUfuklarData.diplomacy;
-    const res = dip.sanction(state, countryId, { cost: 100 });
+    const res = dip.sanction(state, countryId, { cost: price(100) });
     if (!res.ok) return showToast(dipError(res.error), true);
     addEvent(
       "⛨",
@@ -1681,7 +1746,7 @@ function conductDiplomacy(countryId, action) {
     return;
   } else if (action === "ambassador") {
     const dip = globalThis.YeniUfuklarData.diplomacy;
-    const res = dip.ambassador(state, countryId, { cost: 200 });
+    const res = dip.ambassador(state, countryId, { cost: price(200) });
     if (!res.ok) return showToast(dipError(res.error), true);
     addEvent(
       "🏛",
@@ -1705,7 +1770,7 @@ function conductDiplomacy(countryId, action) {
     return;
   } else if (action === "normalize") {
     const dip = globalThis.YeniUfuklarData.diplomacy;
-    const res = dip.normalize(state, countryId, { cost: 150 });
+    const res = dip.normalize(state, countryId, { cost: price(150) });
     if (!res.ok) return showToast(dipError(res.error), true);
     addEvent(
       "☮",
@@ -1734,7 +1799,7 @@ function conductDiplomacy(countryId, action) {
         return showToast(i18nRaid.t("raid.treaty"), true);
       const remaining = war.cooldownRemaining(relation, state.day);
       return showToast(
-        state.money < war.ATTACK_COST.money
+        state.money < war.attackCost(state)
           ? i18nRaid.t("raid.noMoney")
           : i18nRaid.t("raid.wait").replace("{n}", remaining),
         true,
@@ -1755,7 +1820,7 @@ function conductDiplomacy(countryId, action) {
           .t("raid.armed")
           .replace("{n}", country.shortName)
           .replace("{p}", pct === null ? "?" : formatPercent(pct))
-          .replace("{c}", formatMoney(war.ATTACK_COST.money)),
+          .replace("{c}", formatMoney(war.attackCost(state))),
       );
     }
     pendingRaid = null;
@@ -2355,7 +2420,7 @@ function openDisaster() {
   const sent = state.disaster.aidSent?.[report.countryId];
   const day = state.day ?? 1;
   const cooling = sent && day - sent < D.AID_COOLDOWN;
-  const afford = (state.money ?? 0) >= D.AID_COST;
+  const afford = (state.money ?? 0) >= price(D.AID_COST);
   if (aidBtn) {
     aidBtn.disabled = Boolean(cooling || !afford || !report);
     const label = aidBtn.querySelector("span");
@@ -2450,6 +2515,7 @@ function dipError(errorKey) {
     "need-relation": "dip.errNeedRelation",
     "too-close": "dip.errTooClose",
     "already-good": "dip.errAlreadyGood",
+    cooldown: "dip.errCooldown",
     level: "dip.errLevel",
     insufficient: "dip.errInsufficient",
     "not-approved": "dip.errNotApproved",
@@ -3636,6 +3702,102 @@ function applyShortcut(action) {
 document
   .getElementById("mega-select")
   ?.addEventListener("change", () => syncMegaDetail());
+
+// 0.35.0 — rakipler arası savaşta arabuluculuk ve destek.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-rw-action]");
+  if (!button || !state || state.ended) return;
+  const rw = globalThis.YeniUfuklarData.rivalWars;
+  const warId = button.dataset.rwWar;
+  const res =
+    button.dataset.rwAction === "mediate"
+      ? rw.mediate(state, warId)
+      : rw.support(state, warId, button.dataset.rwSide);
+  if (!res.ok) {
+    showToast(
+      res.error === "money"
+        ? tl(
+            `Hazine yetmiyor (${formatMoney(res.cost)}).`,
+            `Not enough treasury (${formatMoney(res.cost)}).`,
+          )
+        : tl("Bu adım şimdi yapılamıyor.", "This step is not possible now."),
+      true,
+    );
+    return;
+  }
+  if (button.dataset.rwAction === "mediate") {
+    addEvent(
+      "☮",
+      res.title,
+      tl(
+        "Arabuluculuğunla savaş bitti; iki ülkeyle de ilişkin ısındı.",
+        "Your mediation ended the war; relations with both warmed.",
+      ),
+      "diplomasi",
+    );
+    showToast(res.title);
+  } else {
+    const name = rw.nameOf(state, button.dataset.rwSide);
+    addEvent(
+      "🤝",
+      tl(`${name} destekleniyor`, `Backing ${name}`),
+      tl(
+        "Desteğin cepheyi itti; öteki tarafla ilişkin soğudu.",
+        "Your support pushed the front; relations with the other side cooled.",
+      ),
+      "diplomasi",
+    );
+    showToast(tl(`${name} destekleniyor`, `Backing ${name}`));
+  }
+  render();
+  persistGame(false);
+});
+
+function announceCoalition(balance) {
+  const rw = globalThis.YeniUfuklarData.rivalWars;
+  if (balance.kind === "formed") {
+    const names = balance.members.map((id) => rw?.nameOf?.(state, id) ?? id);
+    const title = tl(
+      "Sana karşı koalisyon kuruldu",
+      "A coalition formed against you",
+    );
+    const detail =
+      balance.reason === "war"
+        ? tl(
+            `Savaş açman komşuları birleştirdi: ${names.join(", ")}. İlişkiler soğuyor, ültimatom ihtimali arttı.`,
+            `Your war united your neighbours: ${names.join(", ")}. Relations are cooling and an ultimatum is more likely.`,
+          )
+        : tl(
+            `Çok güçlendin; ${names.join(", ")} birlikte hareket ediyor. İlişkiler soğuyor, ültimatom ihtimali arttı.`,
+            `You grew very strong; ${names.join(", ")} now act together. Relations are cooling and an ultimatum is more likely.`,
+          );
+    addEvent("⚖", title, detail, "diplomasi");
+    showToast(title, true);
+  } else if (balance.kind === "dissolved") {
+    const title = tl(
+      "Sana karşı koalisyon dağıldı",
+      "The coalition against you broke up",
+    );
+    addEvent(
+      "⚖",
+      title,
+      tl("Güç dengesi yeniden kuruldu.", "The balance of power is back."),
+      "diplomasi",
+    );
+    showToast(title);
+  }
+}
+
+// 0.35.0 — savaşta kazanılan/kaybedilen toprağın gelire etkisi.
+function warSpoilsLine(i18nWar) {
+  const pct = Math.round(
+    (globalThis.YeniUfuklarData.war.spoilsFactor?.(state) - 1) * 100,
+  );
+  if (!Number.isFinite(pct) || pct === 0) return i18nWar.t("war.noTroop");
+  return pct > 0
+    ? i18nWar.t("war.spoils").replace("{p}", String(pct))
+    : i18nWar.t("war.spoilsLost").replace("{p}", String(-pct));
+}
 
 // 0.33.0 — "?" ile açılan kısayol yardımı.
 function openShortcutHelp() {

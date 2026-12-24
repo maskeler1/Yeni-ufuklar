@@ -399,7 +399,10 @@
     if (state.ended) return { ok: false, error: "ended" };
     const report = state.disaster.lastReport ?? latestReport(state);
     if (!report) return { ok: false, error: "no-disaster" };
-    if ((state.money ?? 0) < AID_COST)
+    const aidCost = data.config?.price
+      ? data.config.price(state, AID_COST)
+      : AID_COST;
+    if ((state.money ?? 0) < aidCost)
       return { ok: false, error: "insufficient" };
     const day = Number.isFinite(state.day) ? state.day : 1;
     const sent = state.disaster.aidSent ?? (state.disaster.aidSent = {});
@@ -411,12 +414,12 @@
         remaining: AID_COOLDOWN - (day - lastSent),
       };
     }
-    state.money = Math.max(0, (state.money ?? 0) - AID_COST);
+    state.money = Math.max(0, (state.money ?? 0) - aidCost);
     sent[report.countryId] = day;
 
     if (report.domestic) {
       // Yerel yardım: hasarı kısmen telafi eder, istikrar toparlanır.
-      const refund = Math.round(AID_COST * 0.5);
+      const refund = Math.round(aidCost * 0.5);
       state.stability = clamp(
         (Number.isFinite(state.stability) ? state.stability : 50) + 5,
         0,
@@ -428,11 +431,11 @@
           (state.disaster.active.left ?? 0) - 3,
         );
       }
-      state.disaster.aidTotal = (state.disaster.aidTotal ?? 0) + AID_COST;
+      state.disaster.aidTotal = (state.disaster.aidTotal ?? 0) + aidCost;
       return {
         ok: true,
         domestic: true,
-        amount: AID_COST,
+        amount: aidCost,
         refund,
         stabilityGain: 5,
         toast:
@@ -452,15 +455,15 @@
         gain = rel.relation - before;
       }
     }
-    state.disaster.aidTotal = (state.disaster.aidTotal ?? 0) + AID_COST;
+    state.disaster.aidTotal = (state.disaster.aidTotal ?? 0) + aidCost;
     return {
       ok: true,
       domestic: false,
-      amount: AID_COST,
+      amount: aidCost,
       gain,
       countryId: report.countryId,
       countryName: report.countryName,
-      toast: `${report.countryName} afetine ${data.currency?.format(state, AID_COST) ?? AID_COST} yardım gönderildi; +${gain} ilişki.`,
+      toast: `${report.countryName} afetine ${data.currency?.format(state, aidCost) ?? aidCost} yardım gönderildi; +${gain} ilişki.`,
     };
   }
 

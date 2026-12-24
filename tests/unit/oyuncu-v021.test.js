@@ -62,7 +62,8 @@ test("büyükelçilik ısısı 90 gün sürer; 85 üstü ilişki soğur", () => 
   const before = json(sim, "state.diplomacy.map((r) => r.relation)");
   sim.run(`${D}.diplomacy.driftDaily(state, () => 0.5);`);
   const after = json(sim, "state.diplomacy.map((r) => r.relation)");
-  assert.equal(after[0], before[0], "süresi dolan büyükelçilik ısıtmaz");
+  // 0.35.0 — ABD saldırgan liderli; kendiliğinden biraz soğuyabilir.
+  assert.ok(after[0] <= before[0], "süresi dolan büyükelçilik ısıtmaz");
   assert.ok(after[1] < before[1], "tavana yakın ilişki soğur");
 });
 
