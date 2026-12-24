@@ -72,6 +72,7 @@ const elements = {
   taxList: document.querySelector("#tax-list"),
   taxSummary: document.querySelector("#tax-summary"),
   taxEffects: document.querySelector("#tax-effects"),
+  taxChain: document.querySelector("#tax-chain"),
   taxApply: document.querySelector("#tax-apply"),
   taxReset: document.querySelector("#tax-reset"),
   taxNote: document.querySelector("#tax-note"),
@@ -373,9 +374,14 @@ function projectCost(game, projectId) {
 
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
-  const incomeMultiplier = game.multipliers?.money ?? 1;
-  const foodMultiplier = game.multipliers?.food ?? 1;
-  const scienceMultiplier = game.multipliers?.science ?? 1;
+  // 0.41.0 — dünya kongresi kararları da çarpana katılır.
+  const congress = globalThis.YeniUfuklarData.congress;
+  const incomeMultiplier =
+    (game.multipliers?.money ?? 1) * (congress?.moneyFactor?.(game) ?? 1);
+  const foodMultiplier =
+    (game.multipliers?.food ?? 1) * (congress?.foodFactor?.(game) ?? 1);
+  const scienceMultiplier =
+    (game.multipliers?.science ?? 1) * (congress?.scienceFactor?.(game) ?? 1);
   // Denge (sonsuz mod): oyuncu geliri ve bilimi de rakiplerle aynı gün
   // hızlanmasıyla büyür (1 + gün/300); yoksa ileri oyunda liderlik
   // hiçbir stratejiyle ulaşılamaz (simülasyonla doğrulandı).

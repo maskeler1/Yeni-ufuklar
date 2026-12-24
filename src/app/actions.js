@@ -31,6 +31,9 @@ function startGame() {
     factionObstruct: null,
     // 0.40.0 — uzun hikâyeli karar zincirleri.
     stories: null,
+    // 0.41.0 — dünya kongresi kararları ve kişisel zafer hedefi.
+    congress: null,
+    goal: null,
     // 0.35.0 — savaşta kazanılan (+) ya da kaybedilen (−) toprak sayısı.
     warSpoils: 0,
     // 0.35.0 — rakipler arası savaşlar ve sana karşı koalisyon.
@@ -236,6 +239,8 @@ function startGame() {
   globalThis.YeniUfuklarData.news?.normalizeState(state);
   globalThis.YeniUfuklarData.politics?.normalizeState(state);
   globalThis.YeniUfuklarData.stories?.normalizeState(state);
+  globalThis.YeniUfuklarData.congress?.normalizeState(state);
+  globalThis.YeniUfuklarData.goals?.normalizeState(state);
   setDialog(false);
   render();
   persistGame(false);
@@ -895,6 +900,12 @@ function advanceDay() {
   }
   // 0.39.0 — seçimler ve muhalefet.
   if (!state.ended) handlePolitics();
+  // 0.41.0 — zirvede kongre oylaması, kongre kararlarının etkisi ve
+  // kişisel hedef.
+  if (!state.ended && pendingCongress && !currentEvent && !anyDialogOpen())
+    offerCongress();
+  if (!state.ended) globalThis.YeniUfuklarData.congress?.tickDaily(state);
+  if (!state.ended) handleGoal();
   // 0.40.0 — hikâye zincirleri (seçim kampanyası ve öteki pencereler
   // açıkken bekler).
   if (!state.ended && !currentEvent && !anyDialogOpen()) handleStory();
@@ -2029,6 +2040,7 @@ function confirmDeclareWar() {
   const result = warApi.declareWar(state, target, Math.random, state.day, {
     approved: true,
   });
+  if (result?.ok) globalThis.YeniUfuklarData.goals?.noteWar(state);
   if (!result.ok) {
     const msgKey = {
       "already-at-war": "war.already",
@@ -3040,6 +3052,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.news?.normalizeState(state);
   globalThis.YeniUfuklarData.politics?.normalizeState(state);
   globalThis.YeniUfuklarData.stories?.normalizeState(state);
+  globalThis.YeniUfuklarData.congress?.normalizeState(state);
+  globalThis.YeniUfuklarData.goals?.normalizeState(state);
   // Günlük/haftalık meydan okumalar kaldırıldı; eski kayıttaki alan atılır.
   delete state.challenge;
   if (
@@ -5944,7 +5958,11 @@ function offerSummit(offer) {
         .replace("{c}", formatMoney(offer.cost))
         .replace("{g}", String(s.gain))
         .replace("{e}", pick(s.effectText)),
-      apply: (st) => data.summits.join(st, offer),
+      apply: (st) => {
+        data.summits.join(st, offer);
+        // 0.41.0 — katılınca dünya kongresi iki kararı oylar.
+        pendingCongress = { guests: offer.guests.slice() };
+      },
     },
     {
       title: { tr: "Katılma", en: "Stay away" },
@@ -6027,6 +6045,123 @@ function offerCampaign() {
   elements.eventDialog.showModal();
   playSfx("event");
 }
+
+// 0.41.0 — dünya kongresi (B10).
+let pendingCongress = null;
+function offerCongress() {
+  const C = globalThis.YeniUfuklarData.congress;
+  if (!C || !pendingCongress) return;
+  const pick = globalThis.YeniUfuklarData.i18n.pick;
+  const guests = pendingCongress.guests;
+  pendingCongress = null;
+  const [a, b] = C.propose(state, Math.random);
+  currentEvent = {
+    title: { tr: "🏛 Dünya kongresi oylaması", en: "🏛 World congress vote" },
+    description: {
+      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. Katılımcıların ilişkisi ortalama %${C.PASS_RELATION} ve üstüyse desteklediğin karar geçer, değilse öteki. Karar ${C.DURATION} gün geçerli.`,
+      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. If attendees average ${C.PASS_RELATION}+ relations, your pick passes; otherwise the other one does. It lasts ${C.DURATION} days.`,
+    },
+  };
+  currentChoices = [a, b].map((r, i) => {
+    const other = i === 0 ? b : a;
+    return {
+      title: { tr: `${r.icon} ${r.name.tr}`, en: `${r.icon} ${r.name.en}` },
+      effect: {},
+      detail: pick(r.text),
+      apply: (st) => {
+        const res = C.vote(st, r.id, other.id, guests);
+        if (res.ok)
+          addEvent(
+            "🏛",
+            tl(
+              `Kongre kararı: ${res.passed.name.tr}`,
+              `Congress resolution: ${res.passed.name.en}`,
+            ),
+            `${pick(res.passed.text)} ${res.won ? tl("Desteklediğin karar geçti.", "Your pick passed.") : tl("Desteklediğin karar geçmedi.", "Your pick failed.")}`,
+            "diplomasi",
+          );
+      },
+    };
+  });
+  state.eventWasPaused = state.paused;
+  state.paused = true;
+  elements.eventTitle.textContent = pick(currentEvent.title);
+  elements.eventDescription.textContent = pick(currentEvent.description);
+  elements.eventChoices.innerHTML = currentChoices
+    .map(
+      (choice, index) => `
+    <button class="event-choice" type="button" data-choice="${index}">
+      <strong>${escapeHtml(pick(choice.title))}</strong><small>${escapeHtml(choice.detail)}</small>
+    </button>
+  `,
+    )
+    .join("");
+  elements.eventDialog.showModal();
+  playSfx("event");
+}
+
+// 0.41.0 — kişisel zafer hedefi (B13).
+function handleGoal() {
+  const G = globalThis.YeniUfuklarData.goals;
+  if (!G) return;
+  const ev = G.tickDaily(state);
+  if (!ev) return;
+  const pick = globalThis.YeniUfuklarData.i18n.pick;
+  if (ev.type === "won") {
+    const title = {
+      tr: `🏆 Hedefine ulaştın: ${ev.goal.name.tr}`,
+      en: `🏆 Goal reached: ${ev.goal.name.en}`,
+    };
+    const text = {
+      tr: `${ev.goal.text.tr} Bunu ${state.day}. günde başardın. Oyun sürüyor; Kayıtlar sekmesinden yeni bir hedef seçebilirsin.`,
+      en: `${ev.goal.text.en} You did it on day ${state.day}. The game goes on; pick a new goal in the Records tab.`,
+    };
+    addEvent("🏆", pick(title), pick(text), "sistem");
+    if (!currentEvent && !anyDialogOpen())
+      openInfoDialog(title, text, { tr: "Devam et", en: "Carry on" });
+    playSfx("success");
+  } else {
+    const title = tl(
+      `Hedefe ulaşılamadı: ${ev.goal.name.tr}`,
+      `Goal missed: ${ev.goal.name.en}`,
+    );
+    addEvent(
+      "⌛",
+      title,
+      tl(
+        "Kayıtlar sekmesinden yeni bir hedef seçebilirsin.",
+        "You can pick a new goal in the Records tab.",
+      ),
+      "sistem",
+    );
+    showToast(title, true);
+  }
+  render();
+}
+
+document.getElementById("goal-body")?.addEventListener("click", (event) => {
+  const G = globalThis.YeniUfuklarData.goals;
+  if (!G || !state) return;
+  const chooseBtn = event.target.closest("[data-goal-choose]");
+  if (chooseBtn) {
+    const select = document.getElementById("goal-select");
+    const res = G.choose(state, select?.value);
+    if (res.ok) {
+      addEvent(
+        res.goal.icon,
+        tl(`Yeni hedef: ${res.goal.name.tr}`, `New goal: ${res.goal.name.en}`),
+        globalThis.YeniUfuklarData.i18n.pick(res.goal.text),
+        "sistem",
+      );
+      render();
+    }
+    return;
+  }
+  if (event.target.closest("[data-goal-drop]")) {
+    G.drop(state);
+    render();
+  }
+});
 
 // 0.40.0 — hikâye zinciri adımı: seçimli pencere ya da son sonucu.
 function handleStory() {

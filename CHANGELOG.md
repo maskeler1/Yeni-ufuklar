@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.41.0 — 0.32.2 incelemesi, 6. aşama 3. bölüm (kongre, neden-sonuç, kişisel hedef)
+
+- Dünya kongresi (B10): zirveye katılınca iki karar oylanıyor (serbest ticaret, ortak bilim fonu, gıda güvencesi, karbon vergisi, silah ambargosu, kalkınma yardımı). Birini destekliyorsun; destek diplomatik itibar ister (katılımcılarla ilişki −2). Katılımcıların ortalama ilişkisi 50 ve üstüyse desteklediğin karar, değilse öteki geçiyor. Karar 180 gün bütün ülkeler için geçerli; Kayıtlar sekmesinde süren karar yazıyor.
+- Neden-sonuç görünümü (B12): vergi panelinde taslak oranların zinciri görünüyor: oranlar → vergi geliri, oranlar → göstergeler, göstergeler → ek gelir ve aylık istikrar, meclis → destek ve geçer mi.
+- Kişisel zafer hedefi (B13): Kayıtlar sekmesinden isteğe bağlı 10 yıllık bir hedef seçiliyor: Teknoloji öncüsü (teknoloji 420), Barış ve dostluk (savaş açmadan 4 ittifak) ya da Huzurlu ülke (730 gün üst üste istikrar 85'in üstünde). Ulaşınca zafer penceresi açılıyor ve oyun sürüyor. Sıralama tablosu yok.
+
 ## 0.40.0 — 0.32.2 incelemesi, 6. aşama 2. bölüm (hikâye zincirleri)
 
 - Uzun hikâyeli karar zincirleri (B6): 120. günden sonra, süren hikâye yoksa yaklaşık 160–240 günde bir yeni bir hikâye başlıyor. Dört hikâye var: Yolsuzluk skandalı, Maden grevi, Göç dalgası ve Yerli teknoloji girişimi.

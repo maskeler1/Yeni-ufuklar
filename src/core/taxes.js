@@ -326,7 +326,37 @@
     return { money, stability };
   }
 
+  // 0.41.0 — neden-sonuç görünümü (B12): taslak oranların zincirleme
+  // etkisi. Oran → gelir; oran → göstergeler → günlük ek gelir/gider ve
+  // istikrar; meclis desteği geçer mi.
+  function causeEffect(state, nextRates) {
+    if (!isRecord(state)) return null;
+    normalizeState(state);
+    const p = preview(state, nextRates);
+    const now = indicators(state.taxRates);
+    const next = indicators(p.rates);
+    const impact = (ind) => ({
+      money: ind.growth * 0.4 - ind.inflation * 0.25,
+      stability:
+        -ind.unemployment * 0.08 - ind.inflation * 0.04 + ind.growth * 0.04,
+    });
+    const a = impact(now);
+    const b = impact(next);
+    const vote = data.politics?.gate?.(state) ?? { ok: true };
+    return {
+      changed: p.changed,
+      dailyDelta: p.dailyDelta,
+      deltas: p.deltas,
+      impactMoney: Math.round(b.money - a.money),
+      impactStability: round1((b.stability - a.stability) * 30),
+      passes: vote.ok,
+      support: data.politics?.parliamentSupport?.(state) ?? null,
+      opposition: vote.error === "opposition",
+    };
+  }
+
   data.taxes = {
+    causeEffect,
     TAXES,
     INDICATORS,
     DEFAULT_RATES,

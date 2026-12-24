@@ -8,11 +8,15 @@
   // 0.35.0 — bedeller gelirle büyür (bkz. config.price).
   const price = (state, base) =>
     data.config?.price ? data.config.price(state, base) : base;
+  // 0.41.0 — kongrenin silah ambargosu kararı savaşı %30 pahalılaştırır.
+  const embargo = (state) => data.congress?.warFactor?.(state) ?? 1;
   function attackCost(state) {
-    return price(state, ATTACK_COST.money);
+    return Math.round(price(state, ATTACK_COST.money) * embargo(state));
   }
   function declareCost(state) {
-    return price(state, WAR_CFG.DECLARE_COST.money);
+    return Math.round(
+      price(state, WAR_CFG.DECLARE_COST.money) * embargo(state),
+    );
   }
   const COOLDOWN_DAYS = 5;
   const GAIN_RATIO = 0.25;

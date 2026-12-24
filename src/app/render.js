@@ -1442,6 +1442,50 @@ function syncTaxPanel() {
     }
   }
 
+  // 0.41.0 — neden-sonuç zinciri.
+  if (elements.taxChain && taxes.causeEffect) {
+    const ce = taxes.causeEffect(state, taxDraft ?? state.taxRates);
+    let lines = [];
+    if (ce?.changed) {
+      const sign = (n) => `${n > 0 ? "+" : ""}${String(n).replace(".", ",")}`;
+      const moved = taxes.INDICATORS.filter((k) => ce.deltas[k]).map(
+        (k) => `${i18n.t(`taxrate.ind.${k}`)} ${sign(ce.deltas[k])}`,
+      );
+      lines = [
+        tl(
+          `Oranlar → vergi geliri günde ${formatMoney(ce.dailyDelta, { signed: true })}`,
+          `Rates → tax revenue ${formatMoney(ce.dailyDelta, { signed: true })} a day`,
+        ),
+        moved.length
+          ? tl(
+              `Oranlar → göstergeler: ${moved.join(", ")}`,
+              `Rates → indicators: ${moved.join(", ")}`,
+            )
+          : null,
+        moved.length
+          ? tl(
+              `Göstergeler → ek gelir günde ${formatMoney(ce.impactMoney, { signed: true })}, istikrar ayda ${sign(ce.impactStability)}`,
+              `Indicators → extra income ${formatMoney(ce.impactMoney, { signed: true })} a day, stability ${sign(ce.impactStability)} a month`,
+            )
+          : null,
+        ce.opposition
+          ? tl(
+              "Meclis → muhalefetteyken vergi değiştiremezsin",
+              "Parliament → you cannot change taxes in opposition",
+            )
+          : tl(
+              `Meclis → destek %${ce.support}: ${ce.passes ? "geçer" : "geçmez (%50 gerekir)"}`,
+              `Parliament → support ${ce.support}%: ${ce.passes ? "passes" : "fails (50% needed)"}`,
+            ),
+      ].filter(Boolean);
+    }
+    const html = lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
+    if (elements.taxChain.dataset.html !== html) {
+      elements.taxChain.dataset.html = html;
+      elements.taxChain.innerHTML = html;
+    }
+  }
+
   if (elements.taxApply) elements.taxApply.disabled = !preview.changed;
 }
 
@@ -2572,6 +2616,7 @@ function render() {
     renderRoutes();
     renderLaws();
     renderPolitics();
+    renderGoal();
     renderIdentity();
     renderDecisions();
     renderTutorial();
@@ -2700,6 +2745,7 @@ function render() {
   renderMarkets();
   renderLaws();
   renderPolitics();
+  renderGoal();
   renderIdentity();
   renderDecisions();
   renderTutorial();
@@ -3264,6 +3310,57 @@ function renderLaws() {
       ${note ? `<small class="law-note">${escapeHtml(note)}</small>` : ""}
     </div>`;
     }).join("");
+}
+
+// 0.41.0 — kişisel zafer hedefi kartı ve süren kongre kararı.
+function renderGoal() {
+  const box = document.getElementById("goal-body");
+  const G = globalThis.YeniUfuklarData.goals;
+  if (!box || !G) return;
+  if (!state) {
+    if (box.innerHTML) box.innerHTML = "";
+    return;
+  }
+  const pick = globalThis.YeniUfuklarData.i18n.pick;
+  const v = G.view(state);
+  let html;
+  if (v && !v.done && !v.failed) {
+    html = `<p><strong>${escapeHtml(`${v.goal.icon} ${pick(v.goal.name)}`)}</strong></p>
+      <p class="goal-text">${escapeHtml(pick(v.goal.text))}</p>
+      <p class="goal-progress">${escapeHtml(tl(`İlerleme: ${v.progress.now}/${v.progress.of} · ${v.daysLeft} gün kaldı`, `Progress: ${v.progress.now}/${v.progress.of} · ${v.daysLeft} days left`))}</p>
+      <button type="button" class="small-action" data-goal-drop>${escapeHtml(tl("Hedeften vazgeç", "Drop the goal"))}</button>`;
+  } else {
+    const done = v?.done
+      ? `<p class="goal-done">${escapeHtml(tl(`🏆 Son hedefin tamam: ${pick(v.goal.name)}`, `🏆 Last goal reached: ${pick(v.goal.name)}`))}</p>`
+      : v?.failed
+        ? `<p class="goal-text">${escapeHtml(tl(`Son hedefe ulaşılamadı: ${pick(v.goal.name)}`, `Last goal missed: ${pick(v.goal.name)}`))}</p>`
+        : `<p class="goal-text">${escapeHtml(tl("Oyun sonsuz. İstersen kendine 10 yıllık bir hedef koy; ulaşınca zafer penceresi açılır ve oyun sürer.", "The game is endless. Set yourself a 10-year goal if you like; reaching it opens a victory window and the game goes on."))}</p>`;
+    const options = G.GOALS.map(
+      (g) =>
+        `<option value="${escapeHtml(g.id)}">${escapeHtml(`${g.icon} ${pick(g.name)} — ${pick(g.text)}`)}</option>`,
+    ).join("");
+    html = `${done}<select id="goal-select" aria-label="${escapeHtml(tl("Hedef", "Goal"))}">${options}</select>
+      <button type="button" class="small-action" data-goal-choose>${escapeHtml(tl("Hedefi seç", "Set the goal"))}</button>`;
+  }
+  if (!box.querySelector("[data-part=goal]"))
+    box.innerHTML =
+      '<div data-part="goal"></div><p class="goal-congress" data-part="congress" hidden></p>';
+  const goalBox = box.querySelector("[data-part=goal]");
+  if (goalBox.dataset.html !== html) {
+    goalBox.dataset.html = html;
+    goalBox.innerHTML = html;
+  }
+  const C = globalThis.YeniUfuklarData.congress;
+  const res = C?.active?.(state);
+  const line = box.querySelector("[data-part=congress]");
+  const text = res
+    ? tl(
+        `🏛 Süren kongre kararı: ${res.name.tr} (${res.text.tr}) · ${state.congress.active.until - state.day} gün`,
+        `🏛 Congress resolution in force: ${res.name.en} (${res.text.en}) · ${state.congress.active.until - state.day} days`,
+      )
+    : "";
+  if (line.textContent !== text) line.textContent = text;
+  line.hidden = !res;
 }
 
 // 0.39.0 — seçim ve meclis kartı.
