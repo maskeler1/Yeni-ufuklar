@@ -139,6 +139,23 @@ const { openGame, report } = require("./harness");
     JSON.stringify(closed),
   );
 
+  // 0.38.0 — kapatınca "Sonucu aç / Yeni oyun" şeridi kalır; pencerede
+  // "Neden bitti?" bölümü var.
+  const banner = await page.evaluate(() => {
+    const b = document.getElementById("ended-banner");
+    const shown = !b.hidden && b.offsetParent !== null;
+    document.getElementById("ended-open").click();
+    const reopened = document.querySelector("#result-dialog").open;
+    const why = document.getElementById("result-why").textContent;
+    document.querySelector("#result-close").click();
+    return { shown, reopened, why: why.slice(0, 60) };
+  });
+  add(
+    "Oyun bitince şerit kalır, sonuç yeniden açılır ve nedeni yazar",
+    banner.shown && banner.reopened && /Neden bitti/.test(banner.why),
+    JSON.stringify(banner),
+  );
+
   // 7) Sonuç ekranı → Yeni oyun
   const restart = await page.evaluate(() => {
     document.querySelector("#new-game-button").click();
