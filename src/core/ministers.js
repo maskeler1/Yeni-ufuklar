@@ -209,6 +209,26 @@
     "Erdem",
     "Güneş",
     "Toprak",
+    "Aksoy",
+    "Bayram",
+    "Coşkun",
+    "Durmaz",
+    "Erdoğdu",
+    "Gök",
+    "Işık",
+    "Karaca",
+    "Keskin",
+    "Oral",
+    "Önal",
+    "Sezer",
+    "Soylu",
+    "Tunç",
+    "Turan",
+    "Uysal",
+    "Yavuz",
+    "Yücel",
+    "Akın",
+    "Balcı",
   ];
 
   // Büyük proje / önemli politika türleri: oyuncu onayı gerekir.
@@ -419,6 +439,26 @@
         "Parker",
         "Evans",
         "Collins",
+        "Edwards",
+        "Stewart",
+        "Morris",
+        "Murphy",
+        "Cook",
+        "Rogers",
+        "Morgan",
+        "Peterson",
+        "Cooper",
+        "Reed",
+        "Bailey",
+        "Bell",
+        "Gomez",
+        "Kelly",
+        "Howard",
+        "Ward",
+        "Cox",
+        "Diaz",
+        "Richardson",
+        "Wood",
       ],
     },
     brezilya: {
@@ -515,6 +555,26 @@
         "Moura",
         "Cavalcanti",
         "Batista",
+        "Barros",
+        "Campos",
+        "Castro",
+        "Cunha",
+        "Farias",
+        "Fonseca",
+        "Leite",
+        "Macedo",
+        "Medeiros",
+        "Miranda",
+        "Morais",
+        "Neves",
+        "Pacheco",
+        "Queiroz",
+        "Rezende",
+        "Sampaio",
+        "Siqueira",
+        "Tavares",
+        "Valente",
+        "Xavier",
       ],
     },
     almanya: {
@@ -611,6 +671,26 @@
         "Mayer",
         "Huber",
         "Kaiser",
+        "Fuchs",
+        "Peters",
+        "Lang",
+        "Scholz",
+        "Möller",
+        "Weiß",
+        "Jung",
+        "Hahn",
+        "Schubert",
+        "Vogel",
+        "Friedrich",
+        "Keller",
+        "Günther",
+        "Frank",
+        "Berger",
+        "Winkler",
+        "Roth",
+        "Beck",
+        "Lorenz",
+        "Baumann",
       ],
     },
     hindistan: {
@@ -707,6 +787,26 @@
         "Sandhu",
         "Krishnan",
         "Subramanian",
+        "Ghosh",
+        "Sen",
+        "Dutta",
+        "Roy",
+        "Basu",
+        "Kulkarni",
+        "Deshpande",
+        "Jain",
+        "Arora",
+        "Bhatia",
+        "Sethi",
+        "Ahuja",
+        "Sinha",
+        "Tiwari",
+        "Dubey",
+        "Rathore",
+        "Rajput",
+        "Hegde",
+        "Shetty",
+        "Varma",
       ],
     },
     japonya: {
@@ -803,6 +903,26 @@
         "Fujii",
         "Nishimura",
         "Fukuda",
+        "Ota",
+        "Miura",
+        "Fujiwara",
+        "Okamoto",
+        "Matsuda",
+        "Nakagawa",
+        "Nakano",
+        "Harada",
+        "Ono",
+        "Tamura",
+        "Takeuchi",
+        "Kaneko",
+        "Wada",
+        "Nakayama",
+        "Ishida",
+        "Ueda",
+        "Morita",
+        "Hara",
+        "Shibata",
+        "Sakai",
       ],
     },
   };
@@ -836,14 +956,23 @@
     let lastName = lastPool[Math.floor(rng() * lastPool.length)];
 
     // İsim çakışmasını soyadı değiştirerek gider (havuz tekil kalır).
+    // 0.33.0 — aynı kadroda iki kişi aynı soyadını taşımaz ve "Robert
+    // Roberts" gibi adını soyadında tekrarlayan bir ad çıkmaz.
+    const clash = () =>
+      usedNames.has(`${firstName} ${lastName}`) ||
+      usedNames.has(`soyad:${lastName}`) ||
+      lastName
+        .toLocaleLowerCase("tr")
+        .startsWith(firstName.toLocaleLowerCase("tr"));
     let guard = 0;
-    while (usedNames.has(`${firstName} ${lastName}`) && guard < 40) {
+    while (clash() && guard < 60) {
       lastName = lastPool[Math.floor(rng() * lastPool.length)];
       if (guard % 4 === 3)
         firstName = firstPool[Math.floor(rng() * firstPool.length)];
       guard += 1;
     }
     usedNames.add(`${firstName} ${lastName}`);
+    usedNames.add(`soyad:${lastName}`);
 
     const age = Math.round(
       clamp(AGE_MIN + rng() * (AGE_MAX - AGE_MIN), AGE_MIN, AGE_MAX),

@@ -541,7 +541,8 @@ function sabotageTitle(esp, countryId) {
   if (wait > 0) return t("sab.errCooldown").replace("{d}", String(wait));
   const c = esp.sabotageChances(state, countryId);
   return t("sab.costTitle")
-    .replace("{c}", String(esp.SAB_COST))
+    .replace("¤{c}", formatMoney(esp.SAB_COST))
+    .replace("{c}", formatMoney(esp.SAB_COST))
     .replace("{d}", String(esp.SAB_DURATION))
     .replace("{s}", String(Math.round(c.success * 100)))
     .replace("{k}", String(Math.round(c.caught * 100)));
@@ -639,7 +640,7 @@ function renderDiplomacy() {
         ? rivalAI.personalityLabels[personality]
         : "";
       const persBadge = personality
-        ? ` <span class="leader-personality" title="${escapeHtml(persLabel)}" aria-label="${escapeHtml(persLabel)}">${rivalAI.personalityIcons[personality]}</span>`
+        ? ` <span class="leader-personality" title="${escapeHtml(tl("Lider tavrı", "Leader style"))}: ${escapeHtml(persLabel)}">${rivalAI.personalityIcons[personality]} ${escapeHtml(persLabel)}</span>`
         : "";
       return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
@@ -2231,13 +2232,32 @@ function renderTabBadges() {
   }
 }
 
+function syncMegaDetail() {
+  const select = document.getElementById("mega-select");
+  const out = document.getElementById("mega-detail");
+  if (!select || !out) return;
+  const text = select.selectedOptions?.[0]?.dataset.detail ?? "";
+  if (out.textContent !== text) out.textContent = text;
+  out.hidden = !text;
+}
+
 function setResource(id, value, rate) {
   flashResource(id, value);
   const isMoney = id === "money";
+  // 0.33.0 — 10.000'i geçen bilim/gıda sayıları kısaltılır ("42,6 bin");
+  // yoksa kutu "4…." diye kesiliyordu.
+  const compact = (n) => {
+    if (Math.abs(n) < 10000) return formatNumber(n);
+    const en = globalThis.YeniUfuklarData.i18n.getLang?.() === "en";
+    return new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(n);
+  };
   const fmt = (n, signed) =>
     isMoney
       ? formatMoney(n, { signed })
-      : `${signed && n > 0 ? "+" : ""}${formatNumber(n)}`;
+      : `${signed && n > 0 ? "+" : ""}${compact(n)}`;
   const valueElement = elements[id];
   valueElement.textContent = fmt(value, false);
   // Uzun tutar ("₺63,9 trilyon") kutudan taşmasın: yazı biraz küçülür.
@@ -2263,6 +2283,12 @@ function setResource(id, value, rate) {
   }
   note.hidden = !text;
   if (note.textContent !== text) note.textContent = text;
+  note.title = text
+    ? tl(
+        "Depo dolunca fazlanın bu kadarı satılır",
+        "When storage is full, this share of the surplus is sold",
+      )
+    : "";
   valueElement
     .closest(".top-resource")
     ?.classList.toggle("is-capped", Boolean(text));
@@ -2354,8 +2380,10 @@ function renderAmbitions() {
             : stages[i] > 0
               ? ` (${t("amb.stage").replace("{n}", String(stages[i] + 1))})`
               : "";
-      const label = `${m.icon} ${data.i18n.pick(m.name)} — ${costs[i]} · ${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}${tag}`;
-      return `<option value="${m.id}"${blocked(m.id) ? " disabled" : ""}>${escapeHtml(label)}</option>`;
+      // 0.33.0 — seçenek kısa kalır; süre ve etki alttaki satırda yazar.
+      const label = `${m.icon} ${data.i18n.pick(m.name)} — ${costs[i]}${tag}`;
+      const detail = `${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}`;
+      return `<option value="${m.id}" data-detail="${escapeHtml(detail)}"${blocked(m.id) ? " disabled" : ""}>${escapeHtml(label)}</option>`;
     }).join("");
     const firstOpen = amb.MEGA.find((m) => !blocked(m.id));
     select.value =
@@ -2363,6 +2391,7 @@ function renderAmbitions() {
         ? previous
         : (firstOpen?.id ?? amb.MEGA[0].id);
   }
+  syncMegaDetail();
   const full = a.megas.length >= amb.MEGA_SLOTS;
   const allDone = amb.MEGA.every((m) => !amb.megaOpen(state, m.id));
   const noneLeft = !amb.anyMegaLeft(state);
@@ -4003,7 +4032,7 @@ function renderMines() {
             : s.status === "depleted"
               ? ' class="mine-depleted"'
               : "";
-        return `<tr${cls}><th scope="row">${escapeHtml(s.place)}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td>${escapeHtml(mines.formatTonnes(s.reserve, lang))}</td><td>${escapeHtml(statusText(s))}</td></tr>`;
+        return `<tr${cls}><th scope="row">${escapeHtml(i18n.placeName(s.place))}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td>${escapeHtml(mines.formatTonnes(s.reserve, lang))}</td><td>${escapeHtml(statusText(s))}</td></tr>`;
       })
       .join("") + moreRow;
   // Sondaj seçimi: yalnız keşfedilmemiş yataklar.
@@ -4012,7 +4041,7 @@ function renderMines() {
   siteSel.innerHTML = options
     .map(
       (s) =>
-        `<option value="${escapeHtml(s.id)}">${escapeHtml(s.place)} · ${escapeHtml(i18n.pick(mines.MINERALS[s.mineral].name))}</option>`,
+        `<option value="${escapeHtml(s.id)}">${escapeHtml(i18n.placeName(s.place))} · ${escapeHtml(i18n.pick(mines.MINERALS[s.mineral].name))}</option>`,
     )
     .join("");
   if (options.some((s) => s.id === prevSite)) siteSel.value = prevSite;

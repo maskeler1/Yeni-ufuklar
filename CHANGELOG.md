@@ -6,6 +6,31 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.33.0 — 0.32.2 incelemesi, 1. aşama (hızlı düzeltmeler):**
+  - Kayıtlar'daki ülke karşılaştırması, ülke görevi ve zirve satırı sekmeye
+    geçince hemen çizilir; duraklatılmışken boş ya da eski kalmıyordu.
+  - Japonya'nın görevi 8 yerine 6 araştırma ister; "Sera teknolojileri"ni
+    seçen de görevi bitirebilir.
+  - Açılış ekranında kayıt yokken "Devam et" görünmez.
+  - Her 50 günde çıkan sahte "Çağ atladı" kalktı. 200. günden sonra her
+    100 günde bir küçük dönüm noktası var; parası üç günlük gelir kadar ve
+    bilimi artık 999'a indirmiyor.
+  - Yeni çağ yıl karnesiyle aynı güne düşerse karnede yazılır; karne bir
+    olay penceresinin üstüne açılmaz, o kapanınca açılır.
+  - Sabotaj ve hasar yazıları ülkenin parasıyla ("¤250" yerine); bakan
+    uyarısında "3.000 birim" yazmıyor.
+  - Klavye: 1–8 tuşları sekiz hız kademesini seçer, + ve − bir kademe
+    değiştirir, ? bütün kısayolları gösterir.
+  - İngilizce modda Almanya, ABD, Hindistan ve Brezilya'nın eyalet ve maden
+    sahası adları İngilizce; yerel afet yardımı bildirimi de İngilizce.
+  - Diplomasi'de lider tavrı simgesinin yanında yazısı var (⚔ Saldırgan,
+    ⇄ Diplomat, ⌬ Teknoloji odaklı).
+  - Açılış ekranındaki ülke kartlarında anlamsız nokta kalktı; seçili
+    ülkede onay işareti çıkar.
+  - Kronik kutusu kaydırma kutusu değil; son kayıt yarım görünmüyor.
+  - Bakan adlarında aynı kabinede tekrarlanan soyadı ve "Robert Roberts"
+    gibi adlar çıkmaz (her ülkeye 20 soyadı daha).
+
 - **0.32.2 — Pencereler:** yeni oyun ve profil pencerelerinin sol üstündeki
   küçük "N" kaldırıldı; başlık yazısı köşeye kaydı.
 

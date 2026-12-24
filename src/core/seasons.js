@@ -1582,7 +1582,10 @@
     const s = ensure(state);
     const type = TYPES[typeId];
     const countryId = state.countryId;
-    const place = placeFor(state, countryId, typeId, rng) ?? "";
+    const rawPlace = placeFor(state, countryId, typeId, rng) ?? "";
+    const place = data.i18n?.placeName
+      ? data.i18n.placeName(rawPlace, langOf(state))
+      : rawPlace;
     // Koşullar ağırsa (uzun kuraklık, sert rüzgar) büyük olay ihtimali artar.
     const harsh = p > type.chance * 2;
     const r = rng();
@@ -1623,7 +1626,7 @@
     }
     s.lastDay = state.day;
     s.lastByType[typeId] = state.day;
-    if (place) s.lastByPlace[place] = state.day;
+    if (rawPlace) s.lastByPlace[rawPlace] = state.day;
     // Eski il kayıtlarını temizle.
     for (const [k, v] of Object.entries(s.lastByPlace))
       if (state.day - v > PLACE_COOLDOWN * 2) delete s.lastByPlace[k];

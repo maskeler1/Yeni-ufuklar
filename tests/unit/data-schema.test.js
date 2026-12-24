@@ -1159,7 +1159,9 @@ test("performans: tarihçe çizim throttling ve ölçüm sayaçları", () => {
     game,
     /daySpeed = globalThis\.YeniUfuklarData\.config\.playerTempo\(/,
   );
-  assert.match(game, /state\.day > 200 && state\.day % 50 === 0/);
+  // 0.33.0 — mini dönüm noktası her 100 günde ve "Çağ atladı" yazmaz.
+  assert.match(game, /state\.day > 200 && state\.day % 100 === 0/);
+  assert.doesNotMatch(game, /Çağ atladı/);
   // Denge: oyuncu bilim→teknoloji dönüşümü toplu (rakip while ile simetrik)
   assert.match(
     game,

@@ -1075,7 +1075,7 @@
     const name = mineral.name[lang] ?? mineral.name.tr;
     const text =
       lang === "en"
-        ? `${ev.rival.name ?? ev.rival.id} opened a new ${name.toLowerCase()} mine in ${ev.site.place}.`
+        ? `${ev.rival.name ?? ev.rival.id} opened a new ${name.toLowerCase()} mine in ${data.i18n?.placeName?.(ev.site.place, "en") ?? ev.site.place}.`
         : `${ev.rival.name ?? ev.rival.id}, ${ev.site.place} bölgesinde yeni bir ${name.toLocaleLowerCase("tr")} madeni açtı.`;
     const day = num(state.day, 1);
     state.news.unshift({

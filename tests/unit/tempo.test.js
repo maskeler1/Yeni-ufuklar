@@ -46,14 +46,11 @@ test("madde5 · kayıt doğrulaması3×/4× hızı kabul eder", () => {
   );
 });
 
-test("madde5 · hız kısayolları1/2 olarak korunur (çakışma yok)", () => {
+test("0.33.0 · 1…8 tuşları sekiz hız kademesini seçer", () => {
   assert.match(shortcuts, /1: "speed-1"/);
   assert.match(shortcuts, /2: "speed-2"/);
-  assert.equal(
-    /\b3:\s*"speed-/.test(shortcuts),
-    false,
-    "3 kısayolu hız değildir",
-  );
+  assert.match(shortcuts, /3: "speed-3"/);
+  assert.match(shortcuts, /8: "speed-64"/);
 });
 
 test("madde5 · hız i18n anahtarları TR ve EN'de var, atla metinleri kalktı", () => {
