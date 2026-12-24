@@ -48,7 +48,7 @@ const { openGame, report } = require("./harness");
     const U = globalThis.YeniUfuklarData.unrest;
     // Yalnız ordu memnuniyeti düşük → "guvenlik" türü zorunlu seçilir.
     // Diğer tüm sebep ağırlıklarını0'a çek (rng=0 ilk sıfır-olmayanı seçer).
-    state.day = 20;
+    state.day = 40; // 0.36.0: huzursuzluk 30. günden sonra
     state.stability = 95;
     state.science = 200;
     state.labs = 5;
@@ -195,7 +195,7 @@ const { openGame, report } = require("./harness");
   // ---- 6 Günlük kötüleşme ----
   const escalate = await page.evaluate(() => {
     const U = globalThis.YeniUfuklarData.unrest;
-    state.day = 30;
+    state.day = 50;
     state.stability = 95;
     state.science = 200;
     state.labs = 5;

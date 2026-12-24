@@ -68,5 +68,45 @@
     return outcome;
   }
 
-  data.scenarios = { SCENARIOS, findScenario, apply };
+  // 0.36.0 — senaryonun etkisi 3 yıl boyunca yavaşça söner. Eskiden yalnız
+  // başlangıç değerlerini değiştiriyordu; "Krizde Ülke" Japonya 210. günde
+  // istikrar %100'deydi.
+  const LASTING_DAYS = 1095;
+  const LASTING = {
+    kriz: { income: -0.15, stability: -0.1, factions: -8 },
+    zengin: { income: 0.1, stability: -0.14, factions: -6 },
+  };
+  function weight(state) {
+    const day = Number(state?.day) || 1;
+    return Math.max(0, 1 - day / LASTING_DAYS);
+  }
+  function lasting(state) {
+    const fx = LASTING[state?.scenario];
+    if (!fx) return null;
+    const w = weight(state);
+    return w > 0 ? { ...fx, w } : null;
+  }
+  function incomeFactor(state) {
+    const fx = lasting(state);
+    return fx ? 1 + fx.income * fx.w : 1;
+  }
+  function stabilityPressure(state) {
+    const fx = lasting(state);
+    return fx ? fx.stability * fx.w : 0;
+  }
+  function factionShift(state) {
+    const fx = lasting(state);
+    return fx ? fx.factions * fx.w : 0;
+  }
+
+  data.scenarios = {
+    SCENARIOS,
+    findScenario,
+    apply,
+    LASTING,
+    LASTING_DAYS,
+    incomeFactor,
+    stabilityPressure,
+    factionShift,
+  };
 })(globalThis);

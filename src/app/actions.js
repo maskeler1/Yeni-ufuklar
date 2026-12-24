@@ -23,6 +23,8 @@ function startGame() {
     science: country.science,
     // 0.34.0 — teknoloji fiyatı katlanarak artan eğride (yeni oyun).
     techCurve: 2,
+    // 0.36.0 — son çıkan olaylar (kayıtta kalır; aynı olay az tekrar eder).
+    recentEvents: [],
     // 0.35.0 — savaşta kazanılan (+) ya da kaybedilen (−) toprak sayısı.
     warSpoils: 0,
     // 0.35.0 — rakipler arası savaşlar ve sana karşı koalisyon.
@@ -119,7 +121,7 @@ function startGame() {
     factionDemandNext: null,
     factionLoyal: {},
     yearStats: [],
-    quest: { step: 0, doneDays: [] },
+    quest: { step: 0, doneDays: [], chapter: 0, chapterDays: [] },
     summits: { next: 200, held: 0, joined: 0, last: null },
     researched: [],
     history: [],
@@ -129,11 +131,24 @@ function startGame() {
     intel: {},
     counterIntel: 0,
     sabotage: { ops: [], last: {}, stats: {} },
+    // 0.36.0 — hizipler ülkenin kendi siyasi yapısıyla başlar.
     factions: {
-      sanayiciler: 50,
-      ciftciler: 50,
-      ordu: 50,
-      aydinlar: 50,
+      sanayiciler: globalThis.YeniUfuklarData.factions.homeOf(
+        { countryId: country.id },
+        "sanayiciler",
+      ),
+      ciftciler: globalThis.YeniUfuklarData.factions.homeOf(
+        { countryId: country.id },
+        "ciftciler",
+      ),
+      ordu: globalThis.YeniUfuklarData.factions.homeOf(
+        { countryId: country.id },
+        "ordu",
+      ),
+      aydinlar: globalThis.YeniUfuklarData.factions.homeOf(
+        { countryId: country.id },
+        "aydinlar",
+      ),
     },
     routes: [],
     crisisLastDay: 0,
@@ -142,7 +157,8 @@ function startGame() {
     tutorialSkipped: false,
     scenario: "none",
     multipliers: { money: 1, food: 1, science: 1 },
-    nextEventDay: 6 + Math.floor(Math.random() * 4),
+    // 0.36.0 — ilk olay 15. günden önce gelmez (ilk ay çok yoğundu).
+    nextEventDay: 15 + Math.floor(Math.random() * 5),
     paused: false,
     ended: false,
     endReason: null,
@@ -811,16 +827,15 @@ function advanceDay() {
       ),
     );
   } else if (state.day % 12 === 0) {
+    // 0.36.0 — sessiz: "Ulusal istikrar yükseldi" haberi 12 günde bir, çöküş
+    // günlerinde bile çıkıyordu.
     state.stability = Math.min(100, state.stability + 1);
-    addEvent(
-      "✦",
-      tl("Ulusal istikrar yükseldi", "National stability rose"),
-      tl(
-        "Düzenli kaynak akışı halkın güvenini artırıyor.",
-        "A steady flow of resources is building public trust.",
-      ),
-    );
   }
+  // 0.36.0 — senaryo ilk 3 yıl istikrara günlük baskı yapar.
+  const scenarioPressure =
+    globalThis.YeniUfuklarData.scenarios?.stabilityPressure?.(state) ?? 0;
+  if (scenarioPressure)
+    state.stability = clampStability(state.stability + scenarioPressure);
 
   // Oyun düz ve sonsuzdur: zafer puanı, sıralama ya da gün sınırıyla biten
   // dönem yoktur. Yalnız yenilgi koşulları (iflas, çöküş, isyan) oyunu bitirir.
@@ -1271,7 +1286,10 @@ function describeEffect(effect) {
 }
 
 // Madde6 — aynı olay kısa aralıkta tekrar etmesin: son RECENT_EVENT_MEMORY
-// olay havuzdan çıkarılır (yalnız çalışma zamanı; kayıt şemasına dokunmaz).
+// olay havuzdan çıkarılır. 0.36.0: hafıza 12'den havuzun %70'ine çıktı ve
+// kayıtta kalıyor (state.recentEvents); eskiden 3 yılda 50 farklı olay
+// 3–7 kez çıkıyordu, kayıt yükleyince hafıza da siliniyordu.
+const RECENT_EVENT_SHARE = 0.7;
 const RECENT_EVENT_MEMORY = 12;
 const EVENT_RESOURCE_CAP = 9999; // olay kararı gıda/bilimi bu tavanın üstüne çıkaramaz
 let recentEventTitles = [];
@@ -1287,6 +1305,8 @@ function triggerRandomEvent() {
     globalThis.YeniUfuklarData.seasons?.calendar?.(state)?.season?.id;
   const inSeason = (entry) =>
     !Array.isArray(entry.seasons) || !season || entry.seasons.includes(season);
+  if (Array.isArray(state.recentEvents) && state.recentEvents.length)
+    recentEventTitles = state.recentEvents.slice();
   const pool = randomEvents.filter(
     (entry) => !recentEventTitles.includes(entry.title.tr),
   );
@@ -1298,10 +1318,12 @@ function triggerRandomEvent() {
         ? pool
         : randomEvents.filter(inSeason);
   const picked = source[Math.floor(Math.random() * source.length)];
-  recentEventTitles = [picked.title.tr, ...recentEventTitles].slice(
-    0,
+  const memory = Math.max(
     RECENT_EVENT_MEMORY,
+    Math.min(40, Math.floor(randomEvents.length * RECENT_EVENT_SHARE)),
   );
+  recentEventTitles = [picked.title.tr, ...recentEventTitles].slice(0, memory);
+  state.recentEvents = recentEventTitles.slice();
   const severity =
     (1 + state.day / EVENT_SEVERITY_DAY_FACTOR) *
     (difficultySettings[state.difficulty]?.eventSeverity ?? 1);
@@ -1335,7 +1357,9 @@ function triggerRandomEvent() {
   currentEvent = event;
   state.eventWasPaused = state.paused;
   state.paused = true;
-  state.nextEventDay = state.day + 6 + Math.floor(Math.random() * 4);
+  // 0.36.0 — olay penceresi 10–15 günde bir (eskiden 6–9; 64× hızda bile
+  // oyun birkaç günde bir duruyordu).
+  state.nextEventDay = state.day + 10 + Math.floor(Math.random() * 6);
   const pick = globalThis.YeniUfuklarData.i18n.pick;
   elements.eventTitle.textContent = pick(event.title);
   elements.eventDescription.textContent = pick(event.description);
@@ -3445,7 +3469,70 @@ window.addEventListener("yeni-ufuklar:update-ready", () => {
   showToast(globalThis.YeniUfuklarData.i18n.t("pwa.updateReady"));
 });
 
+// 0.36.0 — bildirim süzgeci (B16): "Yalnız önemli" seçiliyken sık ve
+// önemsiz bildirimler (yatırım üretime başladı, öneri onaylandı, verimlilik
+// seviyesi, karar uygulandı…) ekrana çıkmaz; kronikte yine yazar. 3 yılda
+// ~980 bildirim çıkıyordu ve önemli uyarılar aralarında kayboluyordu.
+const TOAST_FILTER_KEY = "nova-toast-filter";
+const MINOR_TOAST = [
+  /üretime başladı|started production|came online/i,
+  /^Öneri onaylandı|^Proposal approved/i,
+  /Verimlilik programı seviye|Efficiency programme (reached )?level/i,
+  /· karar uygulandı$|· decision applied$/i,
+  /^Bakan atandı|^Minister appointed/i,
+  /^Büyükelçi atandı|^Ambassador appointed/i,
+  /teknolojisi araştırıldı\.?$|research(ed)? complete/i,
+  /^Kabine (toplandı|kararı)|^Cabinet (met|decision)/i,
+  /ile diplomatik adım tamamlandı|diplomatic step with .* complete/i,
+];
+function toastFilter() {
+  try {
+    return window.localStorage.getItem(TOAST_FILTER_KEY) === "all"
+      ? "all"
+      : "important";
+  } catch {
+    return "important";
+  }
+}
+function isMinorToast(message) {
+  return MINOR_TOAST.some((re) => re.test(String(message ?? "")));
+}
+function syncToastFilterButton() {
+  const button = document.getElementById("toast-filter-button");
+  if (!button) return;
+  const all = toastFilter() === "all";
+  button.textContent = all
+    ? tl("Bildirimler: hepsi", "Notifications: all")
+    : tl("Bildirimler: önemli", "Notifications: important");
+  button.setAttribute("aria-pressed", String(!all));
+  button.title = all
+    ? tl(
+        "Her bildirim ekranda görünür. Basınca yalnız önemliler görünür.",
+        "Every notification shows. Press to show only important ones.",
+      )
+    : tl(
+        "Yatırım, öneri ve karar gibi sık bildirimler yalnız kronikte. Basınca hepsi görünür.",
+        "Frequent notices (investments, proposals, decisions) stay in the chronicle. Press to show all.",
+      );
+}
+document
+  .getElementById("toast-filter-button")
+  ?.addEventListener("click", () => {
+    try {
+      window.localStorage.setItem(
+        TOAST_FILTER_KEY,
+        toastFilter() === "all" ? "important" : "all",
+      );
+    } catch {
+      /* özel mod: ayar kalıcı olmaz */
+    }
+    syncToastFilterButton();
+  });
+syncToastFilterButton();
+
 function showToast(message, isError = false) {
+  if (!isError && toastFilter() === "important" && isMinorToast(message))
+    return;
   if (isError) playSfx("error");
   elements.toast.textContent = message;
   elements.toast.classList.toggle("error", isError);
@@ -4685,14 +4772,14 @@ document.getElementById("bank-print-button")?.addEventListener("click", () => {
   const i18n = globalThis.YeniUfuklarData.i18n;
   addEvent(
     "⌂",
-    i18n.t("bank.printedTitle").replace("{m}", formatMoney(amount)),
+    i18n.t("bank.printedTitle").replace("{m}", formatMoney(result.units)),
     i18n
       .t("bank.printedDetail")
       .replace("{i}", `%${result.inflationRise.toFixed(1)}`)
       .replace("{d}", `%${(result.depreciation * 100).toFixed(1)}`),
     "ekonomi",
   );
-  economyToast("bank.printedToast", { m: formatMoney(amount) });
+  economyToast("bank.printedToast", { m: formatMoney(result.units) });
   playSfx("click");
   render();
   persistGame(false);
@@ -4704,7 +4791,7 @@ function changeReserve(direction) {
   const asset = document.getElementById("bank-reserve-asset").value;
   // Para basma ve rezerv işlemleri aynı tutar seçicisini kullanır.
   const amount = Number(document.getElementById("bank-print-amount").value);
-  const result = bank.tradeReserve(state, asset, direction * amount);
+  const result = bank.tradeReserve(state, asset, direction * price(amount));
   const name = globalThis.YeniUfuklarData.i18n.t(`bank.${asset}`);
   if (!result.ok)
     return economyToast(
@@ -5654,6 +5741,21 @@ function announceQuest(done) {
   const en = data.i18n.getLang?.() === "en";
   const lang = en ? "en" : "tr";
   const name = en ? done.chain.name.en : done.chain.name.tr;
+  // 0.36.0 — yeni görev bölümü açıldı.
+  if (done.opened) {
+    const title = tl(
+      `Yeni görev bölümü: ${name}`,
+      `New quest chapter: ${name}`,
+    );
+    addEvent(
+      done.chain.icon,
+      title,
+      en ? done.chain.intro.en : done.chain.intro.tr,
+      "sistem",
+    );
+    showToast(title);
+    return;
+  }
   const title = (done.finished ? t("quest.finishTitle") : t("quest.stepTitle"))
     .replace("{q}", name)
     .replace("{n}", String(done.index + 1));

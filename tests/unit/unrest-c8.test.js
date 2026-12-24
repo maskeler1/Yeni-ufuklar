@@ -45,7 +45,7 @@ function seeded(seed = 777) {
 // Rahat bir devlet: hiçbir sebep tetiklenmesin.
 function calmState(over = {}) {
   const base = {
-    day: 20,
+    day: 40, // 0.36.0: tetik günü 30
     money: 10000,
     food: 100,
     science: 100,
@@ -224,10 +224,10 @@ test("advance: tetik günü ve bekleme süresi", () => {
   assert.equal(
     U.advance(early, () => 0),
     null,
-    "gün8'den önce yok",
+    "gün 30dan önce yok",
   );
 
-  const st = calmState({ day: 20, factions: { ordu: 5 } });
+  const st = calmState({ day: 40, factions: { ordu: 5 } });
   const first = U.advance(st, () => 0);
   assert.ok(first, "ilk tetik");
   U.resolve(st, "negotiate", () => 0.9);
@@ -266,7 +266,7 @@ test("çözüm uygulanır: istikrar, hizip memnuniyeti ve hazine değişir", () 
   const st = calmState({
     stability: 50,
     money: 1000,
-    day: 20,
+    day: 40,
     factions: { ordu: 5 },
   });
   U.advance(st, () => 0);
@@ -294,7 +294,7 @@ test("çözüm riski tutarsa farklı sonuç verir", () => {
   const st = calmState({
     stability: 50,
     money: 1000,
-    day: 20,
+    day: 40,
     factions: { ordu: 5 },
   });
   U.advance(st, () => 0);
@@ -320,7 +320,7 @@ test("çözüm: bilinmeyen çözüm veya aktif isyan yoksa reddedilir", () => {
 // ------------------------------------------------------------ GÜNLÜK BASKI
 
 test("tickDaily: çözülmeyen isyan istikrarı ve hizipleri düşürür", () => {
-  const st = calmState({ stability: 60, day: 20, factions: { ordu: 5 } });
+  const st = calmState({ stability: 60, day: 40, factions: { ordu: 5 } });
   U.advance(st, () => 0);
   const before = {
     stability: st.stability,
@@ -338,7 +338,7 @@ test("tickDaily: çözülmeyen isyan istikrarı ve hizipleri düşürür", () =>
 });
 
 test("tickDaily:7. gün zorunlu sert sonuç uygulanır", () => {
-  const st = calmState({ stability: 60, day: 20, factions: { ordu: 5 } });
+  const st = calmState({ stability: 60, day: 40, factions: { ordu: 5 } });
   U.advance(st, () => 0);
   let last = null;
   for (let i = 0; i < U.ESCALATION_DAYS; i++) {

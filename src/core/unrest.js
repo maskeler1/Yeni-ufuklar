@@ -11,7 +11,9 @@
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
-  const TRIGGER_DAY = 8;
+  // 0.36.0 — ilk 30 gün huzursuzluk çıkmaz (ilk ay öğretici, olaylar ve
+  // grevlerle çok yoğundu).
+  const TRIGGER_DAY = 30;
   const CHANCE_BASE = 0.05;
   const COOLDOWN = 12;
   const ESCALATION_DAYS = 7;

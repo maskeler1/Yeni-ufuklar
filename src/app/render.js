@@ -194,20 +194,36 @@ function renderRegions() {
     (region) => region.id === state.selectedRegion,
   );
   const selDef = regions.find((entry) => entry.id === selected?.id);
-  const balanced =
-    (globalThis.YeniUfuklarData.regionRules?.balanceFactor?.(state) ?? 1) > 1;
+  const balanceFactor =
+    globalThis.YeniUfuklarData.regionRules?.balanceFactor?.(state) ?? 1;
+  const balanced = balanceFactor > 1;
+  // 0.36.0 — kalabalık bölgede yatırım pahalanır; ekranda söylenir.
+  const crowd =
+    globalThis.YeniUfuklarData.regionRules?.crowdFactor?.(state) ?? 1;
+  const crowdText =
+    crowd > 1
+      ? ` · ${tl(
+          `Bu bölge kalabalık: yatırım %${Math.round((crowd - 1) * 100)} pahalı, öteki bölgeler değil`,
+          `This region is crowded: projects cost ${Math.round((crowd - 1) * 100)}% more here, not elsewhere`,
+        )}`
+      : "";
   elements.regionSelection.innerHTML = `${tl("Seçili bölge", "Selected region")}: <strong>${escapeHtml(
     selDef?.label
       ? globalThis.YeniUfuklarData.i18n.pick(selDef.label)
       : (selected?.name ?? tl("Başkent bölgesi", "Capital region")),
   )}</strong> · ${escapeHtml(
     balanced
-      ? tl("Dengeli kalkınma: gelir +%5", "Balanced development: income +5%")
+      ? balanceFactor >= 1.08
+        ? tl("Dengeli kalkınma: gelir +%8", "Balanced development: income +8%")
+        : tl(
+            "Dengeli kalkınma: gelir +%5 (25'er yatırımda +%8)",
+            "Balanced development: income +5% (+8% at 25 each)",
+          )
       : tl(
           "Üç bölgede de 10 yatırım olunca gelir +%5",
           "10 projects in all three regions gives income +5%",
         ),
-  )}`;
+  )}${escapeHtml(crowdText)}`;
 }
 
 // 0.31.0 — bölge haritası: üç bölge ülke biçiminde yan yana; renk
@@ -1119,11 +1135,27 @@ function renderQuest() {
   const v = data.quests?.view(state, lang);
   panel.hidden = !v;
   if (!v) return;
-  const title = `${v.name} · ${Math.min(v.current, v.total)}/${v.total}`;
+  const title = `${tl(`${v.chapter}. bölüm`, `Chapter ${v.chapter}`)} · ${v.name} · ${Math.min(v.current, v.total)}/${v.total}`;
   const titleEl = document.getElementById("quest-title");
   if (titleEl.textContent !== title) titleEl.textContent = title;
   document.getElementById("quest-icon").textContent = v.icon;
-  const intro = v.finished ? t("quest.done") : v.intro;
+  const nextText = v.next
+    ? v.next.era === "dijital"
+      ? tl(
+          "Sonraki bölüm Dijital çağda (731. gün) açılır.",
+          "The next chapter opens in the Digital era (day 731).",
+        )
+      : v.next.era === "uzay"
+        ? tl(
+            "Sonraki bölüm Uzay çağında (1096. gün) açılır.",
+            "The next chapter opens in the Space era (day 1096).",
+          )
+        : tl(
+            `Yeni hedefler ${v.next.day}. günde gelir.`,
+            `New targets arrive on day ${v.next.day}.`,
+          )
+    : "";
+  const intro = v.finished ? `${t("quest.done")} ${nextText}`.trim() : v.intro;
   const introEl = document.getElementById("quest-intro");
   if (introEl.textContent !== intro) introEl.textContent = intro;
   const pct = (x) => (lang === "en" ? `${x}%` : `%${x}`);
@@ -3747,7 +3779,7 @@ function renderCentralBank() {
   const select = document.getElementById("bank-print-amount");
   if (select) {
     for (const option of select.options) {
-      const label = formatMoney(Number(option.value));
+      const label = formatMoney(price(Number(option.value)));
       if (option.textContent !== label) option.textContent = label;
     }
     const preview = bank.previewPrint(state, Number(select.value));

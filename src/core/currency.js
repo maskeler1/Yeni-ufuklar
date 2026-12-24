@@ -106,7 +106,10 @@
     const live = data.worldEcon?.countryOf?.(state, info.iso)?.inflation;
     const base = Number.isFinite(live) ? live : info.inflation;
     // Merkez bankasının bastığı para enflasyona eklenir (1. aşama).
-    const printed = Number(data.centralBank?.printBoost?.(state));
+    const printed =
+      Number(data.centralBank?.printBoost?.(state)) +
+      // 0.36.0: hazinede yatan fazla para ("sıcak para").
+      (Number(data.centralBank?.hoardInflation?.(state)) || 0);
     // Savaş ve yaptırım enflasyonu yükseltir (4. aşama).
     const war =
       Number(data.army?.warInflation?.(state)) +

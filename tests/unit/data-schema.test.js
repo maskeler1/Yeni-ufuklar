@@ -2262,7 +2262,12 @@ test("FAZ16 — v1/v2 kayıtları sorunsuz v3'e göç eder ve tüm sistemler aya
   // Tüm yeni sistemler ayağa kalktı mı?
   assert.ok(Array.isArray(state.chronicle) && state.chronicle.length >= 1);
   for (const id of data.factions.FACTIONS.map((f) => f.id))
-    assert.equal(state.factions[id], 50, `hizip ${id} varsayılan`);
+    // 0.36.0 — varsayılan, ülkenin kendi başlangıç memnuniyeti.
+    assert.equal(
+      state.factions[id],
+      data.factions.homeOf(state, id),
+      `hizip ${id} varsayılan`,
+    );
   assert.equal(Array.isArray(state.routes), true);
   assert.equal(state.counterIntel, data.espionage.COUNTER_MIN ?? 0);
   assert.ok(state.intel && typeof state.intel === "object");

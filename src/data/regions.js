@@ -81,7 +81,25 @@
     BALANCE_BONUS: 1.05,
     specialtyFactor(state, projectId) {
       const region = regions.find((r) => r.id === state?.selectedRegion);
-      return region?.specialty?.includes(projectId) ? 0.85 : 1;
+      const special = region?.specialty?.includes(projectId) ? 0.85 : 1;
+      return special * data.regionRules.crowdFactor(state);
+    },
+    // 0.36.0 — kalabalık bölge: seçili bölgede ülkenin yatırımlarının
+    // yarısından fazlası varsa yatırım pahalanır (hepsi oradaysa %60).
+    // Türkiye'de 5. yılda İç Anadolu 260 yatırıma, öteki iki bölge 1'e
+    // kalıyordu.
+    crowdFactor(state) {
+      const list = Array.isArray(state?.regions) ? state.regions : [];
+      const count = (r) =>
+        Object.values(r?.buildings ?? {}).reduce(
+          (t, n) => t + (Number(n) || 0),
+          0,
+        );
+      const total = list.reduce((t, r) => t + count(r), 0);
+      if (total < 15) return 1;
+      const here = list.find((r) => r?.id === state?.selectedRegion);
+      const share = here ? count(here) / total : 0;
+      return share > 0.5 ? 1 + (share - 0.5) * 1.2 : 1;
     },
     balanceFactor(state) {
       const list = Array.isArray(state?.regions) ? state.regions : [];
@@ -92,7 +110,10 @@
           0,
         ),
       );
-      return Math.min(...counts) >= 10 ? 1.05 : 1;
+      // 0.36.0 — dengeli kalkınma kademeli: 10'ar yatırımda %5, 25'er
+      // yatırımda %8.
+      const least = Math.min(...counts);
+      return least >= 25 ? 1.08 : least >= 10 ? 1.05 : 1;
     },
   };
 })(globalThis);

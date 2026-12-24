@@ -14,6 +14,26 @@
     { id: "aydinlar", icon: "🎓" },
   ];
   const DEFAULT = 50;
+  // 0.36.0 — ülkenin kendi siyasi yapısı: hiziplerin başlangıç memnuniyeti
+  // ve kendiliğinden döndükleri değer ülkeye göre değişir. Eskiden aynı
+  // hamlelerle Türkiye ve ABD'de hizipler virgülüne kadar aynıydı.
+  const HOME = {
+    turkiye: { sanayiciler: 54, ciftciler: 58, ordu: 62, aydinlar: 44 },
+    abd: { sanayiciler: 62, ciftciler: 50, ordu: 60, aydinlar: 54 },
+    brezilya: { sanayiciler: 48, ciftciler: 64, ordu: 52, aydinlar: 46 },
+    almanya: { sanayiciler: 63, ciftciler: 46, ordu: 44, aydinlar: 62 },
+    hindistan: { sanayiciler: 52, ciftciler: 62, ordu: 56, aydinlar: 50 },
+    japonya: { sanayiciler: 62, ciftciler: 46, ordu: 42, aydinlar: 60 },
+  };
+  function homeOf(state, id) {
+    // Senaryo (Krizde Ülke, Zengin İstikrarsız) ilk 3 yıl hizipleri aşağı
+    // çeker; Zengin İstikrarsız'da Sanayiciler hariç.
+    const shift =
+      state?.scenario === "zengin" && id === "sanayiciler"
+        ? 0
+        : (data.scenarios?.factionShift?.(state) ?? 0);
+    return (HOME[state?.countryId]?.[id] ?? DEFAULT) + shift;
+  }
   const MIN = 0;
   const MAX = 100;
   const BONUS_THRESHOLD = 70;
@@ -48,7 +68,7 @@
     const next = {};
     for (const { id } of FACTIONS) {
       const value = source[id];
-      next[id] = Number.isFinite(value) ? clamp(value) : DEFAULT;
+      next[id] = Number.isFinite(value) ? clamp(value) : homeOf(state, id);
     }
     state.factions = next;
     // Eski ayrı "hizibe bakan atama" sistemi kaldırıldı.
@@ -224,7 +244,7 @@
     for (const { id } of FACTIONS) {
       let value = state.factions[id] + (pressure[id] ?? 0);
       // Talebi karşılanan hizip 120 gün 50'ye dönmez.
-      if (!isLoyal(state, id)) value -= (value - DEFAULT) * DRIFT;
+      if (!isLoyal(state, id)) value -= (value - homeOf(state, id)) * DRIFT;
       state.factions[id] = clamp(Math.round(value * 100) / 100);
     }
     return outcomes;
@@ -377,6 +397,8 @@
     isLoyal,
     FACTIONS,
     DEFAULT,
+    HOME,
+    homeOf,
     BONUS_THRESHOLD,
     STRIKE_THRESHOLD,
     CRISIS_THRESHOLD,

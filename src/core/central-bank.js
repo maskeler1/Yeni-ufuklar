@@ -30,6 +30,18 @@
   const UNREST_THRESHOLD = 15; // bu puanın üstündeki basım enflasyonu huzursuzluk yaratır
   const UNREST_DIVISOR = 300;
   const RESERVE_SHIELD_MAX = 0.5; // rezerv kur kaybını en çok yarıya indirir
+  // 0.36.0 — para basma tutarları gelirle büyür (config.price); eskiden
+  // 3. yılda 500 birim hazinenin milyonda biriydi.
+  const scaled = (state, step) =>
+    data.config?.price ? data.config.price(state, step) : step;
+  // 0.36.0 — şişen hazine: bir yıllık gelirden fazla para hazinede yatarsa
+  // "sıcak para" enflasyonu çıkar (en çok +25 puan). Yatırım yapmak, rezerv
+  // almak ya da vergiyi indirmek hazineyi eritir. Eskiden trilyonlar
+  // hazinede hiçbir şey yapmadan bekliyordu.
+  const HOARD_DAYS = 365;
+  const HOARD_STEP = 5; // her fazladan yıl için +5 puan
+  const HOARD_CAP = 25;
+  const HOARD_UNREST = 10; // bu puanın üstü halkı huzursuz eder
 
   // Gelir kalemleri (sıra arayüzdeki sıradır)
   const INCOME = [
@@ -349,7 +361,7 @@
 
   // Basmadan önce etkisini tahmin eder (arayüz önizlemesi).
   function previewPrint(state, amount) {
-    const units = Math.max(0, num(Number(amount)));
+    const units = Math.max(0, num(scaled(state, Number(amount))));
     const base = moneyBase(state);
     const ratio = units / base;
     const boost = Math.min(
@@ -368,8 +380,9 @@
 
   function print(state, amount) {
     if (!isRecord(state) || state.ended) return { ok: false, error: "ended" };
-    const units = Number(amount);
-    if (!PRINT_STEPS.includes(units)) return { ok: false, error: "amount" };
+    const step = Number(amount);
+    if (!PRINT_STEPS.includes(step)) return { ok: false, error: "amount" };
+    const units = scaled(state, step);
     const cb = ensure(state);
     const effect = previewPrint(state, units);
     const cap = data.SANITIZE?.MONEY_CAP ?? 1e15;
@@ -391,7 +404,22 @@
     }
     if (effect.stabilityHit && Number.isFinite(state.stability))
       state.stability = Math.max(0, state.stability - effect.stabilityHit);
-    return { ok: true, ...effect };
+    return { ok: true, ...effect, units };
+  }
+
+  // Hazinenin kaç günlük gelire denk geldiği (gelir config.costScale ile
+  // tahmin edilir: 60 birim/gün tabanı).
+  function hoardDays(state) {
+    const scale = Number(data.config?.costScale?.(state)) || 1;
+    const income = Math.max(60, scale * 60);
+    return num(state?.money) / income;
+  }
+
+  function hoardInflation(state) {
+    if (!isRecord(state) || (Number(state.day) || 1) < 180) return 0;
+    const extra = hoardDays(state) / HOARD_DAYS - 1;
+    if (extra <= 0) return 0;
+    return round2(Math.min(HOARD_CAP, extra * HOARD_STEP));
   }
 
   // Basım enflasyonu sönerken halkı huzursuz eder; günlük çağrılır.
@@ -399,7 +427,9 @@
     const cb = ensure(state);
     if (!cb) return { stability: 0 };
     let stability = 0;
-    const excess = Math.max(0, cb.printBoost - UNREST_THRESHOLD);
+    const excess =
+      Math.max(0, cb.printBoost - UNREST_THRESHOLD) +
+      Math.max(0, hoardInflation(state) - HOARD_UNREST) * 2;
     if (excess > 0) {
       cb.unrestCarry -= excess / UNREST_DIVISOR;
       while (cb.unrestCarry <= -1) {
@@ -418,7 +448,7 @@
 
   // Vergi gelirinin gerçek değeri basım enflasyonuyla erir.
   function incomeFactor(state) {
-    return 1 / (1 + printBoost(state) / 200);
+    return 1 / (1 + (printBoost(state) + hoardInflation(state)) / 200);
   }
 
   // Değer kaybeden para ithalatı pahalılaştırır.
@@ -550,6 +580,10 @@
   }
 
   data.centralBank = {
+    hoardDays,
+    hoardInflation,
+    HOARD_DAYS,
+    HOARD_CAP,
     recurringDaily,
     LEDGER_DAYS,
     PRINT_STEPS,
