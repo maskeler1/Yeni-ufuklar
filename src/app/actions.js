@@ -21,6 +21,8 @@ function startGame() {
     money: STARTING_TREASURY,
     food: country.food,
     science: country.science,
+    // 0.34.0 — teknoloji fiyatı katlanarak artan eğride (yeni oyun).
+    techCurve: 2,
     difficulty: elements.difficulty.value,
     // Tek mod: sonsuz (mod seçimi yok).
     mode: DEFAULT_MODE,
@@ -1355,8 +1357,13 @@ function resolveEvent(choiceIndex) {
 }
 
 // Bir sonraki teknoloji seviyesinin bilim bedeli (oyuncu ve rakip aynı).
+// 0.34.0 — her seviye bir öncekinden %2,5 pahalı. Eskiden fiyat 100 +
+// seviye idi; bilim geliri büyüdükçe teknoloji 3. yılda 1.500'e, 7. yılda
+// 10.000 tavanına çıkıyordu. Şimdi 10 yılda birkaç yüzde kalır.
+const TECH_COST_GROWTH = 1.025;
 function techLevelCost(tech) {
-  return 100 + Math.max(0, Math.floor(Number(tech) || 0));
+  const t = Math.max(0, Math.floor(Number(tech) || 0));
+  return Math.round(100 * TECH_COST_GROWTH ** t);
 }
 
 // Açılabilecek araştırma kaldı mı? Dal seçimiyle kilitlenenler ve ön koşulu

@@ -447,6 +447,7 @@ function createRivals(playerId, difficulty) {
         farms: country.farms,
         labs: country.labs,
         tech: country.tech,
+        techCurve: 2,
         stability: country.stability,
         growth:
           (0.85 + (index % 3) * 0.13) *

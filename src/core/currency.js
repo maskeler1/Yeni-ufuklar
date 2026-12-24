@@ -150,6 +150,8 @@
   }
 
   const SCALES = [
+    { value: 1e18, tr: "kentilyon", en: "quintillion" },
+    { value: 1e15, tr: "katrilyon", en: "quadrillion" },
     { value: 1e12, tr: "trilyon", en: "trillion" },
     { value: 1e9, tr: "milyar", en: "billion" },
     { value: 1e6, tr: "milyon", en: "million" },

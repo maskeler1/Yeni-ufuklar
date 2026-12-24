@@ -390,7 +390,8 @@ const { openGame, report } = require("./harness");
 
   // ---- 12/16 Hile önlemi (imkânsız değer yaptırımı) ----
   const sanitize = await page.evaluate(() => {
-    state.money = 999999999;
+    // 0.34.0 — tavan 10^15 birim; testte tavanın üstü verilir.
+    state.money = 1e17;
     state.stability = 400;
     state.rivals[0].money = -5000;
     advanceDay(); // sanitizeState gün başında çalışır
@@ -405,7 +406,7 @@ const { openGame, report } = require("./harness");
     "Konsoldan şişirilen hazine kapağa zorlanıyor",
     sanitize.money >= sanitize.cap &&
       sanitize.money < sanitize.cap + 5000 &&
-      sanitize.money < 999999999,
+      sanitize.money < 1e17,
     JSON.stringify(sanitize),
   );
   add(
@@ -417,7 +418,7 @@ const { openGame, report } = require("./harness");
   );
 
   const persistSanitized = await page.evaluate(async () => {
-    state.money = 123456789;
+    state.money = 1e17;
     await persistGame(false);
     const saved = JSON.parse(
       localStorage.getItem("yeni-ufuklar-save-v1-slot-1"),

@@ -5,7 +5,10 @@
   const numeric = (value) => Number.isFinite(value);
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
-  const boundedNumber = (value, min = 0, max = 1_000_000_000) =>
+  // 0.34.0 — üst sınır 1 milyardan 10^18'e çıktı: hazine artık 10 milyon
+  // birimde durmuyor (tavan 10^15), skor ve geçmiş de büyüyebilir.
+  const VALUE_LIMIT = 1e18;
+  const boundedNumber = (value, min = 0, max = VALUE_LIMIT) =>
     numeric(value) && value >= min && value <= max;
   const shortText = (value, maxLength = 500) =>
     typeof value === "string" && value.length <= maxLength;
@@ -232,7 +235,7 @@
             entry.day < 1 ||
             entry.day > dayLimit ||
             !historyKeys.every((key) =>
-              boundedNumber(entry[key], 0, 1_000_000_000),
+              boundedNumber(entry[key], 0, VALUE_LIMIT),
             ) ||
             entry.stability > 100,
         )
@@ -275,7 +278,7 @@
     for (const key of ["recordScore", "treasuryZeroDays", "unrestDays"]) {
       if (
         state[key] !== undefined &&
-        !boundedNumber(state[key], 0, 1_000_000_000)
+        !boundedNumber(state[key], 0, VALUE_LIMIT)
       )
         return false;
     }
@@ -308,13 +311,31 @@
 
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
-  const MONEY_CAP = 10_000_000;
+  // 0.34.0 — hazine tavanı 10 milyon birimden 1 katrilyon birime çıktı.
+  // Eski tavan 5. yıl civarında doluyordu; gelir sessizce kayboluyor,
+  // gelire bağlı yatırım fiyatları tavanı aşıyor ve ülke 6–8. yılda
+  // çöküyordu.
+  const MONEY_CAP = 1e15;
+  // Bilim stoğu da her gün 999'a kırpılıyordu; teknoloji fiyatı artık
+  // seviyeyle katlanarak büyüdüğü için stok bu fiyatı karşılayabilmeli.
+  const SCIENCE_CAP = 1e12;
   const BUILDING_CAP = 10_000;
+  // 0.34.0 — teknoloji eğrisi: eski kayıtlarda binlere çıkmış seviye, yeni
+  // fiyat eğrisinde karşılığı olan seviyeye bir kez indirilir.
+  const TECH_CURVE = 2;
+  function rescaleTech(entity) {
+    if (!isRecord(entity) || entity.techCurve === TECH_CURVE) return;
+    const tech = Number(entity.tech);
+    if (Number.isFinite(tech) && tech > 200)
+      entity.tech = Math.round(200 + 40 * Math.log(tech / 200));
+    entity.techCurve = TECH_CURVE;
+  }
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
 
   // startGame state literal'ı + ülke spread'i (...country) + çalışma zamanı alanları
   const STATE_KEYS = new Set([
+    "techCurve",
     "id",
     "name",
     "shortName",
@@ -439,6 +460,7 @@
     "score",
     "growth",
     "nextDecisionDay",
+    "techCurve",
   ]);
 
   // Enerji araştırmalarının yeni (sanayi geliri) çarpanları.
@@ -488,7 +510,8 @@
     migrateEnergy(state);
     state.money = clampNumber(state.money, 0, MONEY_CAP);
     state.food = clampNumber(state.food, 0, 999);
-    state.science = clampNumber(state.science, 0, 999);
+    state.science = clampNumber(state.science, 0, SCIENCE_CAP);
+    rescaleTech(state);
     state.stability = clampNumber(state.stability, 0, 100, 50);
     state.day = Math.round(clampNumber(state.day, 1, dayLimit, 1));
     for (const key of ["industry", "power", "farms", "labs", "tech"]) {
@@ -500,7 +523,8 @@
         if (!rival || typeof rival !== "object") continue;
         rival.money = clampNumber(rival.money, 0, MONEY_CAP);
         rival.food = clampNumber(rival.food, 0, 999);
-        rival.science = clampNumber(rival.science, 0, 999);
+        rival.science = clampNumber(rival.science, 0, SCIENCE_CAP);
+        rescaleTech(rival);
         rival.stability = clampNumber(rival.stability, 0, 100, 50);
         rival.score = clampNumber(rival.score, 0, MONEY_CAP);
         for (const key of ["industry", "power", "farms", "labs", "tech"]) {
@@ -516,7 +540,7 @@
       "unrestDays",
     ]) {
       if (state[key] !== undefined)
-        state[key] = Math.round(clampNumber(state[key], 0, 1_000_000_000));
+        state[key] = Math.round(clampNumber(state[key], 0, 1e18));
     }
 
     if (Array.isArray(state.regions)) {
@@ -602,5 +626,5 @@
   }
 
   data.sanitizeState = sanitizeState;
-  data.SANITIZE = { MONEY_CAP, BUILDING_CAP };
+  data.SANITIZE = { MONEY_CAP, SCIENCE_CAP, BUILDING_CAP, TECH_CURVE };
 })(globalThis);
