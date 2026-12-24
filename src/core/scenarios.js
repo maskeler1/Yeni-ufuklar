@@ -54,12 +54,117 @@
     },
   ];
 
+  // 0.42.0 — senaryo düzenleyici (B14): başlangıç değerlerini, kriz
+  // sıklığını ve rakiplerin gücünü oyuncu ayarlar; ayarlar kısa bir kodla
+  // paylaşılır ("NOVA-SENARYO:" + base64).
+  const CUSTOM_DEFAULTS = {
+    treasury: 1,
+    stability: 70,
+    food: 150,
+    factions: 50,
+    rivals: 1,
+    crisis: 1,
+  };
+  const CUSTOM_LIMITS = {
+    treasury: [0.25, 4],
+    stability: [10, 100],
+    food: [0, 600],
+    factions: [20, 80],
+    rivals: [0.6, 1.6],
+    crisis: [0, 2],
+  };
+  const CODE_PREFIX = "NOVA-SENARYO:";
+  function cleanCustom(input) {
+    const out = { ...CUSTOM_DEFAULTS };
+    if (!input || typeof input !== "object") return out;
+    for (const [key, [lo, hi]] of Object.entries(CUSTOM_LIMITS)) {
+      const v = Number(input[key]);
+      if (Number.isFinite(v))
+        out[key] = Math.round(clamp(v, lo, hi) * 100) / 100;
+    }
+    return out;
+  }
+  // Kodda yalnız ASCII (rakam ve JSON işaretleri) var; tarayıcı dışında da
+  // çalışan küçük bir base64.
+  const B64 =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  function toB64(text) {
+    let out = "";
+    for (let i = 0; i < text.length; i += 3) {
+      const a = text.charCodeAt(i);
+      const b = text.charCodeAt(i + 1);
+      const c = text.charCodeAt(i + 2);
+      const n = (a << 16) | ((b || 0) << 8) | (c || 0);
+      out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63];
+      out += Number.isNaN(b) ? "=" : B64[(n >> 6) & 63];
+      out += Number.isNaN(c) ? "=" : B64[n & 63];
+    }
+    return out;
+  }
+  function fromB64(code) {
+    const clean = code.replace(/=+$/, "");
+    if (/[^A-Za-z0-9+/]/.test(clean)) throw new Error("b64");
+    let out = "";
+    let bits = 0;
+    let value = 0;
+    for (const ch of clean) {
+      value = (value << 6) | B64.indexOf(ch);
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        out += String.fromCharCode((value >> bits) & 255);
+      }
+    }
+    return out;
+  }
+  function encode(params) {
+    return CODE_PREFIX + toB64(JSON.stringify(cleanCustom(params)));
+  }
+  function decode(code) {
+    const text = String(code ?? "").trim();
+    if (!text.startsWith(CODE_PREFIX) || text.length > 400) return null;
+    try {
+      return cleanCustom(JSON.parse(fromB64(text.slice(CODE_PREFIX.length))));
+    } catch {
+      return null;
+    }
+  }
+  function applyCustom(state, input) {
+    const p = cleanCustom(input);
+    state.money = Math.max(0, Math.round(state.money * p.treasury));
+    state.stability = clamp(p.stability, 0, 100);
+    state.food = clamp(p.food, 0, 999);
+    if (state.factions && typeof state.factions === "object")
+      for (const key of Object.keys(state.factions))
+        state.factions[key] = clamp(p.factions, 0, 100);
+    if (Array.isArray(state.rivals))
+      for (const r of state.rivals)
+        for (const key of ["money", "industry", "power", "labs", "tech"])
+          if (Number.isFinite(r[key]))
+            r[key] = Math.max(1, Math.round(r[key] * p.rivals));
+    state.customScenario = p;
+    return {
+      id: "ozel",
+      detail: `Hazine ×${p.treasury}, istikrar ${p.stability}, gıda ${p.food}, hizipler ${p.factions}, rakip gücü ×${p.rivals}, kriz sıklığı ×${p.crisis}.`,
+    };
+  }
+  // Kriz sıklığı çarpanı (config.crisisScale bunu da katar).
+  function crisisFactor(state) {
+    const v = Number(state?.customScenario?.crisis);
+    return state?.scenario === "ozel" && Number.isFinite(v) ? v : 1;
+  }
+
   function findScenario(id) {
     return SCENARIOS.find((scenario) => scenario.id === id) ?? null;
   }
 
-  function apply(state, id) {
+  function apply(state, id, params) {
     if (!state || typeof state !== "object") return null;
+    if (id === "ozel") {
+      const outcome = applyCustom(state, params);
+      state.scenario = "ozel";
+      return outcome;
+    }
     const scenario = findScenario(id);
     if (!scenario) return null;
     const outcome = scenario.apply(state);
@@ -105,6 +210,13 @@
     apply,
     LASTING,
     LASTING_DAYS,
+    CUSTOM_DEFAULTS,
+    CUSTOM_LIMITS,
+    CODE_PREFIX,
+    cleanCustom,
+    encode,
+    decode,
+    crisisFactor,
     incomeFactor,
     stabilityPressure,
     factionShift,

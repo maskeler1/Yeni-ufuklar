@@ -34,6 +34,8 @@ function startGame() {
     // 0.41.0 — dünya kongresi kararları ve kişisel zafer hedefi.
     congress: null,
     goal: null,
+    // 0.42.0 — özel senaryo ayarları (yalnız "Özel" seçilirse dolar).
+    customScenario: null,
     // 0.35.0 — savaşta kazanılan (+) ya da kaybedilen (−) toprak sayısı.
     warSpoils: 0,
     // 0.35.0 — rakipler arası savaşlar ve sana karşı koalisyon.
@@ -217,12 +219,17 @@ function startGame() {
   const scenarioOutcome = globalThis.YeniUfuklarData.scenarios.apply(
     state,
     selectedScenarioId,
+    selectedScenarioId === "ozel" ? readCustomScenario() : undefined,
   );
   if (scenarioOutcome) {
     addEvent(
       "🎬",
       globalThis.YeniUfuklarData.i18n.t(
-        selectedScenarioId === "zengin" ? "scen.zenginEvent" : "scen.krizEvent",
+        selectedScenarioId === "zengin"
+          ? "scen.zenginEvent"
+          : selectedScenarioId === "ozel"
+            ? "scen.ozelEvent"
+            : "scen.krizEvent",
       ),
       scenarioOutcome.detail,
       "sistem",
@@ -252,7 +259,11 @@ function startGame() {
           .replace(
             "{n}",
             globalThis.YeniUfuklarData.i18n.t(
-              selectedScenarioId === "zengin" ? "scen.zengin" : "scen.kriz",
+              selectedScenarioId === "zengin"
+                ? "scen.zengin"
+                : selectedScenarioId === "ozel"
+                  ? "scen.ozel"
+                  : "scen.kriz",
             ),
           )
       : tl(
@@ -4452,6 +4463,58 @@ elements.scenarioPicker.addEventListener("click", (event) => {
     chip.classList.toggle("active", active);
     chip.setAttribute("aria-pressed", String(active));
   });
+  const editor = document.getElementById("scenario-editor");
+  if (editor) editor.hidden = selectedScenarioId !== "ozel";
+});
+
+// 0.42.0 — senaryo düzenleyici: alanlar, kod üret / kodu uygula.
+const CUSTOM_FIELDS = [
+  "treasury",
+  "stability",
+  "food",
+  "factions",
+  "rivals",
+  "crisis",
+];
+function readCustomScenario() {
+  const out = {};
+  for (const key of CUSTOM_FIELDS) {
+    const input = document.getElementById(`scen-${key}`);
+    if (input) out[key] = Number(input.value);
+  }
+  return globalThis.YeniUfuklarData.scenarios.cleanCustom(out);
+}
+function writeCustomScenario(params) {
+  for (const key of CUSTOM_FIELDS) {
+    const input = document.getElementById(`scen-${key}`);
+    if (input) input.value = String(params[key]);
+    const out = document.getElementById(`scen-${key}-out`);
+    if (out) out.textContent = String(params[key]).replace(".", ",");
+  }
+}
+document
+  .getElementById("scenario-editor")
+  ?.addEventListener("input", (event) => {
+    const key = event.target?.id?.replace(/^scen-/, "");
+    const out = document.getElementById(`scen-${key}-out`);
+    if (out) out.textContent = String(event.target.value).replace(".", ",");
+  });
+document.getElementById("scen-code-make")?.addEventListener("click", () => {
+  const box = document.getElementById("scen-code");
+  if (box)
+    box.value =
+      globalThis.YeniUfuklarData.scenarios.encode(readCustomScenario());
+});
+document.getElementById("scen-code-use")?.addEventListener("click", () => {
+  const box = document.getElementById("scen-code");
+  const params = globalThis.YeniUfuklarData.scenarios.decode(box?.value);
+  if (!params)
+    return showToast(
+      tl("Senaryo kodu okunamadı.", "The scenario code could not be read."),
+      true,
+    );
+  writeCustomScenario(params);
+  showToast(tl("Senaryo kodu uygulandı.", "Scenario code applied."));
 });
 
 function openProfile() {

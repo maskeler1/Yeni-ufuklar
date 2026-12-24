@@ -246,7 +246,10 @@
     },
   };
   function crisisScale(state) {
-    return difficultySettings[state?.difficulty]?.crisisScale ?? 1;
+    // 0.42.0: özel senaryonun kriz sıklığı da çarpılır.
+    const custom =
+      global.YeniUfuklarData?.scenarios?.crisisFactor?.(state) ?? 1;
+    return (difficultySettings[state?.difficulty]?.crisisScale ?? 1) * custom;
   }
 
   data.config = {

@@ -985,7 +985,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.41.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.42.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1017,6 +1017,20 @@
             <button type="button" class="scenario-chip active" data-scenario="none" aria-pressed="true" data-i18n="scen.none">Yok</button>
             <button type="button" class="scenario-chip" data-scenario="kriz" aria-pressed="false" data-i18n="scen.kriz">Krizde Ülke</button>
             <button type="button" class="scenario-chip" data-scenario="zengin" aria-pressed="false" data-i18n="scen.zengin">Zengin İstikrarsız</button>
+            <button type="button" class="scenario-chip" data-scenario="ozel" aria-pressed="false" data-i18n="scen.ozel">Özel</button>
+          </div>
+          <div class="scenario-editor" id="scenario-editor" hidden>
+            <label><span data-i18n="scen.f.treasury">Başlangıç hazinesi (çarpan)</span> <output id="scen-treasury-out">1</output><input type="range" id="scen-treasury" min="0.25" max="4" step="0.25" value="1"></label>
+            <label><span data-i18n="scen.f.stability">İstikrar</span> <output id="scen-stability-out">70</output><input type="range" id="scen-stability" min="10" max="100" step="5" value="70"></label>
+            <label><span data-i18n="scen.f.food">Gıda</span> <output id="scen-food-out">150</output><input type="range" id="scen-food" min="0" max="600" step="25" value="150"></label>
+            <label><span data-i18n="scen.f.factions">Hizip memnuniyeti</span> <output id="scen-factions-out">50</output><input type="range" id="scen-factions" min="20" max="80" step="5" value="50"></label>
+            <label><span data-i18n="scen.f.rivals">Rakip gücü (çarpan)</span> <output id="scen-rivals-out">1</output><input type="range" id="scen-rivals" min="0.6" max="1.6" step="0.1" value="1"></label>
+            <label><span data-i18n="scen.f.crisis">Kriz sıklığı (çarpan)</span> <output id="scen-crisis-out">1</output><input type="range" id="scen-crisis" min="0" max="2" step="0.25" value="1"></label>
+            <div class="scenario-code">
+              <input type="text" id="scen-code" placeholder="NOVA-SENARYO:…" aria-label="Senaryo kodu" data-i18n-attr="aria-label:scen.codeAria">
+              <button type="button" class="small-action" id="scen-code-make" data-i18n="scen.codeMake">Kod üret</button>
+              <button type="button" class="small-action" id="scen-code-use" data-i18n="scen.codeUse">Kodu uygula</button>
+            </div>
           </div>
         </div>
         <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint">Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · Zafer yok, ülkeni ayakta tut</span></span><button class="start-button" id="start-button" type="button" aria-describedby="setup-hint-text" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
