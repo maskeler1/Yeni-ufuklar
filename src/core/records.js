@@ -47,8 +47,7 @@
     const records = emptyRecords();
     for (const key of COUNTER_KEYS)
       records[key] = clampInt(source[key], 0, 1_000_000);
-    for (const key of BEST_KEYS)
-      records[key] = clampInt(source[key], 0, 1_000_000_000);
+    for (const key of BEST_KEYS) records[key] = clampInt(source[key], 0, 1e18);
     return records;
   }
 

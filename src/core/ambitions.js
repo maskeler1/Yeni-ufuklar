@@ -412,7 +412,9 @@
         const tech = num(state.tech);
         return {
           kind: "tech",
-          target: Math.round(tech + Math.max(15, tech * 0.5)),
+          // 0.34.0 — teknoloji fiyatı katlanarak arttığı için hedef de
+          // ölçülü: en az 8, en fazla bugünkü seviyenin %12'si kadar.
+          target: Math.round(tech + Math.max(8, tech * 0.12)),
         };
       },
       done: (state, g) => num(state.tech) >= g.target,

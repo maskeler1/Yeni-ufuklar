@@ -153,7 +153,9 @@
     const pressure = rivalPressure(state);
     return rivalTempo(day) / (1 + pressure);
   }
-  const TICK_DURATION = 60_000;
+  // 0.34.0 — 1× hızda bir gün 10 saniye (eskiden 60 sn; bir yıl 6 saatti).
+  // 64× hızda saniyede yaklaşık 6 gün geçer.
+  const TICK_DURATION = 10_000;
   const SAVE_KEY = "yeni-ufuklar-save-v1";
 
   // Tek mod: endless — gün sonsuza akar, zafer yok, yenilgi var

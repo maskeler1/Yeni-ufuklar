@@ -6,6 +6,26 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- **0.34.0 — 0.32.2 incelemesi, 2. aşama (oyun hızı ve geç oyun):**
+  - Oyun hızı: 1× hızda bir gün 10 saniye (eskiden 60 saniye; bir yıl 6
+    saat sürüyordu). 64× hızda saniyede yaklaşık 6 gün geçer.
+  - Hazine tavanı 10 milyon birimden 1 katrilyon birime çıktı. Eski tavan
+    5. yıl civarında doluyor, gelir sessizce kayboluyor, gelire bağlı
+    yatırım fiyatları tavanı aşıyordu; 9 yıl hedefli oyunların çoğu 6–8.
+    yılda çöküyordu. 3.000 günlük (8 yıl) ABD ve Almanya oyunları artık
+    çökmeden bitiyor; sekiz yatırım türü dengeli büyüyor.
+  - Para yazısında katrilyon ve kentilyon birimleri var.
+  - Kayıt doğrulaması büyük tutarları kabul eder (eskiden 1 milyarın
+    üstündeki her değer kaydı bozuk sayıyordu).
+  - Teknoloji: her seviye bir öncekinden %2,5 pahalı. Teknoloji 3. yılda
+    1.500'e, 7. yılda 10.000 tavanına çıkıyordu; şimdi 8 yılda 500
+    civarında kalır. Eski kayıtlardaki büyük seviyeler bir kez yeni
+    eğriye indirilir (ör. 5.505 → 333). Teknoloji hedefleri de buna göre.
+  - Bilim stoğu her gün 999'a kırpılmıyor.
+  - Üst çubukta bilim kartı teknoloji seviyesini ve sıradaki seviyeye
+    ne kadar kaldığını yazar; üzerine gelince bilimin kendiliğinden
+    teknolojiye dönüştüğünü anlatır.
+
 - **0.33.0 — 0.32.2 incelemesi, 1. aşama (hızlı düzeltmeler):**
   - Kayıtlar'daki ülke karşılaştırması, ülke görevi ve zirve satırı sekmeye
     geçince hemen çizilir; duraklatılmışken boş ya da eski kalmıyordu.

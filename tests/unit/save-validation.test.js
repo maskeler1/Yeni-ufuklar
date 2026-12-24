@@ -239,7 +239,7 @@ test("sanitizeState bilinmeyen anahtarları siler", () => {
 });
 
 test("SANITIZE limitleri tanımlı ve uygulanır", () => {
-  assert.equal(data.SANITIZE.MONEY_CAP, 10_000_000);
+  assert.equal(data.SANITIZE.MONEY_CAP, 1e15);
   assert.equal(data.SANITIZE.BUILDING_CAP, 10_000);
   // Bina sınırı sanitizeState tarafından gerçekten uygulanır
   const out = data.sanitizeState(
@@ -247,14 +247,14 @@ test("SANITIZE limitleri tanımlı ve uygulanır", () => {
   );
   assert.equal(out.industry, data.SANITIZE.BUILDING_CAP);
   assert.equal(out.farms, 0);
-  // validateSave sayısal alanları 0..1_000_000_000 aralığında ister
+  // validateSave sayısal alanları 0..10^18 aralığında ister (0.34.0)
   // (sanitizeState'in BUILDING_CAP tavanı daha sıkıdır).
   const ok = validSave({
     state: minimalState({ industry: data.SANITIZE.BUILDING_CAP }),
   });
   assert.equal(data.validateSave(ok), true);
   const bad = validSave({
-    state: minimalState({ industry: 1_000_000_001 }),
+    state: minimalState({ industry: 1e19 }),
   });
   assert.equal(data.validateSave(bad), false);
   const negative = validSave({ state: minimalState({ farms: -1 }) });
@@ -306,7 +306,7 @@ test("sanitizeState C7-C14 modül anahtarlarını korur", () => {
 
 test("sanitizeState para/bina sınırlarını uygular", () => {
   const out = data.sanitizeState(
-    freshState({ money: 10 ** 12, energy: 5000, food: -50, science: -3 }),
+    freshState({ money: 10 ** 16, energy: 5000, food: -50, science: -3 }),
   );
   assert.equal(out.money, data.SANITIZE.MONEY_CAP);
   assert.equal(out.energy, undefined); // enerji kaynağı kalktı
@@ -344,7 +344,7 @@ test("sanitizeState rakip kayıtlarını RIVAL_KEYS ile temizler", () => {
   // Sınırlar uygulanır
   const capped = data.sanitizeState(
     freshState({
-      rivals: [{ ...state.rivals[0], money: 10 ** 12, stability: 500 }],
+      rivals: [{ ...state.rivals[0], money: 10 ** 16, stability: 500 }],
     }),
   );
   assert.equal(capped.rivals[0].money, data.SANITIZE.MONEY_CAP);

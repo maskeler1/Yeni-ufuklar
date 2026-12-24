@@ -385,7 +385,7 @@
         num(data.society?.partnerFactor?.(state), 1),
     );
     g.stock[goodId] = r2(Math.max(0, g.stock[goodId] - sold));
-    const cap = data.SANITIZE?.MONEY_CAP ?? 10_000_000;
+    const cap = data.SANITIZE?.MONEY_CAP ?? 1e15;
     const before = num(state.money);
     state.money = Math.min(cap, before + earned);
     ledger(state, "ihracat", state.money - before);

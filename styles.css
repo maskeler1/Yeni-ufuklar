@@ -3959,3 +3959,8 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .shortcut-help-dialog dd {
   margin: 0;
 }
+
+/* 0.34.0 — bilim kartında teknoloji satırı (uyarı değil, bilgi) */
+.top-resource .resource-note.is-info {
+  color: var(--muted);
+}

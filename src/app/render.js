@@ -2281,6 +2281,29 @@ function setResource(id, value, rate) {
         i18nApiT("res.noteSelling").replace("{p}", String(share)),
       );
   }
+  // 0.34.0 — bilim kartı stoğun neye dönüştüğünü yazar: bilim kendiliğinden
+  // teknolojiye çevrilir; kart seviyeyi ve sıradaki seviyeye ne kaldığını
+  // gösterir.
+  if (id === "science" && state && typeof techLevelCost === "function") {
+    const reserve = globalThis.YeniUfuklarData.config.SCIENCE_RESERVE ?? 0;
+    const cost = techLevelCost(state.tech);
+    const pct = Math.max(
+      0,
+      Math.min(99, Math.floor(((value - reserve) / cost) * 100)),
+    );
+    const techText = tl(
+      `Teknoloji ${formatNumber(state.tech)} · %${pct}`,
+      `Tech ${formatNumber(state.tech)} · ${pct}%`,
+    );
+    note.hidden = false;
+    if (note.textContent !== techText) note.textContent = techText;
+    note.classList.add("is-info");
+    note.title = tl(
+      `Bilim ${formatNumber(reserve)} yedeğin üstüne çıkınca kendiliğinden teknolojiye dönüşür. Sıradaki seviye ${formatNumber(cost)} bilim.`,
+      `Science above the ${formatNumber(reserve)} reserve turns into technology by itself. The next level costs ${formatNumber(cost)} science.`,
+    );
+    return;
+  }
   note.hidden = !text;
   if (note.textContent !== text) note.textContent = text;
   note.title = text

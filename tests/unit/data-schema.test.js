@@ -93,8 +93,8 @@ test("oyun yapılandırması mevcut değerleri korur", () => {
   // Zafer puanı ve 60 günlük dönem yok; gün süresi aynı kaldı.
   assert.equal(data.config.DAY_LIMIT, undefined);
   assert.equal(data.config.WINNING_SCORE, undefined);
-  assert.equal(data.config.TICK_DURATION, 60_000);
-  assert.equal(data.config.TICK_DURATION * 30, 30 * 60_000);
+  // 0.34.0 — 1× hızda bir gün 10 saniye.
+  assert.equal(data.config.TICK_DURATION, 10_000);
   assert.equal(data.config.SAVE_KEY, "yeni-ufuklar-save-v1");
   assert.deepEqual(Object.keys(data.config.difficultySettings).sort(), [
     "easy",
@@ -652,10 +652,10 @@ test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {
 
   const state = {
     day: 999,
-    money: 999999999,
+    money: 1e16,
     energy: -50, // eski kayıt alanı: atılır
     food: NaN,
-    science: 1e12,
+    science: 1e13,
     stability: 500,
     industry: -3,
     power: 1.7,
@@ -700,7 +700,8 @@ test("sanitizeState imkânsız değerleri güvenli aralıklara zorlar", () => {
   assert.equal(state.money, data.SANITIZE.MONEY_CAP);
   assert.equal(state.energy, undefined);
   assert.equal(state.food, 0);
-  assert.equal(state.science, 999);
+  // 0.34.0 — bilim artık 999'a kırpılmıyor; üst sınır SCIENCE_CAP.
+  assert.equal(state.science, data.SANITIZE.SCIENCE_CAP);
   assert.equal(state.stability, 100);
   assert.equal(state.industry, 0);
   assert.equal(state.power, 2);

@@ -56,11 +56,11 @@ test("sanitize bozuk girdiyi şemaya çeker", () => {
   assert.deepEqual(plain(REC.sanitize(12345)), plain(REC.emptyRecords()));
 
   const dirty = REC.sanitize(
-    JSON.stringify({ games: "3", wins: -5, bestScore: 10 ** 9, gizli: 1 }),
+    JSON.stringify({ games: "3", wins: -5, bestScore: 10 ** 19, gizli: 1 }),
   );
   assert.equal(dirty.games, 3);
   assert.equal(dirty.wins, 0);
-  assert.equal(dirty.bestScore, 1_000_000_000); // tavan uygulandı
+  assert.equal(dirty.bestScore, 1e18); // tavan uygulandı (0.34.0: 10^18)
   assert.equal("gizli" in dirty, false);
 });
 

@@ -372,7 +372,7 @@
     if (!PRINT_STEPS.includes(units)) return { ok: false, error: "amount" };
     const cb = ensure(state);
     const effect = previewPrint(state, units);
-    const cap = data.SANITIZE?.MONEY_CAP ?? 10_000_000;
+    const cap = data.SANITIZE?.MONEY_CAP ?? 1e15;
     const before = num(state.money);
     state.money = Math.min(cap, before + units);
     record(state, "basim", state.money - before);
@@ -459,7 +459,7 @@
     if (!(units2 > 0)) return { ok: false, error: "reserve" };
     const qty = units2 / (priceUnits * (1 - RESERVE_SPREAD));
     cb.reserves[asset] = Math.max(0, cb.reserves[asset] - qty);
-    const cap = data.SANITIZE?.MONEY_CAP ?? 10_000_000;
+    const cap = data.SANITIZE?.MONEY_CAP ?? 1e15;
     const before = num(state.money);
     state.money = Math.min(cap, before + units2);
     record(state, "rezerv", state.money - before);
