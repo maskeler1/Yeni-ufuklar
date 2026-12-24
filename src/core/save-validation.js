@@ -335,6 +335,8 @@
 
   // startGame state literal'ı + ülke spread'i (...country) + çalışma zamanı alanları
   const STATE_KEYS = new Set([
+    "congress",
+    "goal",
     "stories",
     "factionObstruct",
     "politics",
@@ -531,6 +533,17 @@
       state.coalition = null;
     if (state.warSpoils !== undefined)
       state.warSpoils = Math.round(clampNumber(state.warSpoils, -5, 5, 0));
+    if (
+      state.congress !== undefined &&
+      !(state.congress && typeof state.congress === "object")
+    )
+      delete state.congress;
+    if (
+      state.goal !== undefined &&
+      state.goal !== null &&
+      typeof state.goal !== "object"
+    )
+      state.goal = null;
     if (
       state.stories !== undefined &&
       !(state.stories && typeof state.stories === "object")

@@ -45,6 +45,8 @@
     <script src="src/core/postmortem.js" defer></script>
     <script src="src/core/politics.js" defer></script>
     <script src="src/core/stories.js" defer></script>
+    <script src="src/core/congress.js" defer></script>
+    <script src="src/core/goals.js" defer></script>
     <script src="src/core/ambitions.js" defer></script>
     <script src="src/core/quests.js" defer></script>
     <script src="src/core/summits.js" defer></script>
@@ -537,6 +539,7 @@
                       <div class="tax-list" id="tax-list"></div>
                       <div class="tax-summary" id="tax-summary" aria-live="polite"></div>
                       <div class="tax-effects" id="tax-effects"></div>
+                      <ul class="tax-chain" id="tax-chain" aria-live="polite"></ul>
                       <div class="tax-actions">
                         <button type="button" class="ghost-button" id="tax-reset" data-i18n="taxrate.reset">
                           Sıfırla
@@ -918,6 +921,15 @@
             <div class="alerts-empty" id="alerts-empty" data-i18n="alerts.empty">Henüz uyarı yok.</div>
             <button type="button" class="ghost-button" id="alerts-clear" data-i18n="alerts.clear">Geçmişi temizle</button>
           </section>
+          <section role="tabpanel" class="panel goal-panel" data-group="kayitlar" id="goal-panel" aria-labelledby="goal-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow" data-i18n="goal.eyebrow">KİŞİSEL HEDEF</p>
+                <h2 id="goal-title" data-i18n="goal.title">Zafer hedefi</h2>
+              </div>
+            </div>
+            <div class="goal-body" id="goal-body"></div>
+          </section>
           <section role="tabpanel" class="panel compare-panel" data-group="kayitlar" aria-labelledby="compare-title">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="cmp.label">KARŞILAŞTIRMA</p><h2 id="compare-title" data-i18n="cmp.title">Ülkeler yıllara göre</h2></div>
               <select id="compare-metric" class="compare-metric" aria-label="Ölçü" data-i18n-attr="aria-label:cmp.metric">
@@ -973,7 +985,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.40.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.41.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

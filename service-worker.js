@@ -50,6 +50,8 @@ const APP_ASSETS = [
   "./src/core/postmortem.js",
   "./src/core/politics.js",
   "./src/core/stories.js",
+  "./src/core/congress.js",
+  "./src/core/goals.js",
   "./src/core/ambitions.js",
   "./src/core/quests.js",
   "./src/core/summits.js",
