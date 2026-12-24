@@ -335,6 +335,7 @@
 
   // startGame state literal'ı + ülke spread'i (...country) + çalışma zamanı alanları
   const STATE_KEYS = new Set([
+    "customScenario",
     "congress",
     "goal",
     "stories",
@@ -533,6 +534,9 @@
       state.coalition = null;
     if (state.warSpoils !== undefined)
       state.warSpoils = Math.round(clampNumber(state.warSpoils, -5, 5, 0));
+    if (state.customScenario !== undefined && state.customScenario !== null)
+      state.customScenario =
+        data.scenarios?.cleanCustom?.(state.customScenario) ?? null;
     if (
       state.congress !== undefined &&
       !(state.congress && typeof state.congress === "object")

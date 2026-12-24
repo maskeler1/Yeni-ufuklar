@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.42.0 — 0.32.2 incelemesi, 6. aşama 4. bölüm (senaryo düzenleyici)
+
+- Senaryo düzenleyici (B14): yeni oyun penceresinde "Özel" senaryo seçilince ayarlar açılıyor: başlangıç hazinesi (×0,25–×4), istikrar, gıda, hizip memnuniyeti, rakip gücü (×0,6–×1,6) ve kriz sıklığı (×0–×2).
+- "Kod üret" ayarları tek satırlık bir koda ("NOVA-SENARYO:…") çeviriyor; kodu paylaşan kişi "Kodu uygula" ile aynı senaryoyu kuruyor. Bozuk ya da sınır dışı kodlar reddediliyor ya da sınırlara kırpılıyor.
+- Kriz sıklığı zorluk ayarıyla birlikte uygulanıyor; özel senaryo ayarları kayıtta saklanıyor.
+
 ## 0.41.0 — 0.32.2 incelemesi, 6. aşama 3. bölüm (kongre, neden-sonuç, kişisel hedef)
 
 - Dünya kongresi (B10): zirveye katılınca iki karar oylanıyor (serbest ticaret, ortak bilim fonu, gıda güvencesi, karbon vergisi, silah ambargosu, kalkınma yardımı). Birini destekliyorsun; destek diplomatik itibar ister (katılımcılarla ilişki −2). Katılımcıların ortalama ilişkisi 50 ve üstüyse desteklediğin karar, değilse öteki geçiyor. Karar 180 gün bütün ülkeler için geçerli; Kayıtlar sekmesinde süren karar yazıyor.
