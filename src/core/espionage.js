@@ -118,17 +118,34 @@
     };
   }
 
-  function successChance(state) {
+  // 0.50.0 — ajan ağı (B8): bir ülkeye her başarılı görev ağı bir seviye
+  // büyütür (en çok 3). Ağ sonraki görevlerin başarısını artırır, yakalanma
+  // ihtimalini azaltır; yakalanan casus ağı dağıtır.
+  const NETWORK_MAX = 3;
+  const NETWORK_SUCCESS = 0.06;
+  const NETWORK_CATCH = 0.05;
+
+  function networkLevel(state, targetId) {
+    const level = state?.spyNetwork?.[targetId];
+    return Number.isInteger(level)
+      ? Math.max(0, Math.min(NETWORK_MAX, level))
+      : 0;
+  }
+
+  function successChance(state, targetId) {
     return Math.min(
-      0.85,
-      BASE_SUCCESS + Math.min(0.25, (state.tech ?? 0) * 0.01),
+      0.95,
+      Math.min(0.85, BASE_SUCCESS + Math.min(0.25, (state.tech ?? 0) * 0.01)) +
+        networkLevel(state, targetId) * NETWORK_SUCCESS,
     );
   }
 
-  function catchChance(state) {
+  function catchChance(state, targetId) {
     return Math.max(
       MIN_CATCH,
-      BASE_CATCH - (state.counterIntel ?? 0) * CATCH_STEP,
+      BASE_CATCH -
+        (state.counterIntel ?? 0) * CATCH_STEP -
+        networkLevel(state, targetId) * NETWORK_CATCH,
     );
   }
 
@@ -155,6 +172,11 @@
     state.counterIntel =
       Number.isInteger(level) && level >= 0 && level <= COUNTER_MAX ? level : 0;
     normalizeSabotage(state);
+    const net = isRecord(state.spyNetwork) ? state.spyNetwork : {};
+    state.spyNetwork = {};
+    for (const [id, level] of Object.entries(net))
+      if (Number.isInteger(level) && level > 0)
+        state.spyNetwork[id] = Math.min(NETWORK_MAX, level);
     return state;
   }
 
@@ -253,8 +275,15 @@
     state.spyOps = state.spyOps.filter((op) => op.returnDay > state.day);
     const outcomes = [];
     for (const op of due) {
-      const success = rng() < successChance(state);
-      const caught = rng() < catchChance(state);
+      const success = rng() < successChance(state, op.targetId);
+      const caught = rng() < catchChance(state, op.targetId);
+      if (!isRecord(state.spyNetwork)) state.spyNetwork = {};
+      if (caught) delete state.spyNetwork[op.targetId];
+      else if (success)
+        state.spyNetwork[op.targetId] = Math.min(
+          NETWORK_MAX,
+          networkLevel(state, op.targetId) + 1,
+        );
       const name = countryName(op.targetId);
       let intel = null;
       if (success) {
@@ -603,6 +632,10 @@
   }
 
   data.espionage = {
+    NETWORK_MAX,
+    NETWORK_SUCCESS,
+    NETWORK_CATCH,
+    networkLevel,
     SPY_COST,
     SPY_DURATION,
     COUNTER_COST,

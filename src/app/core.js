@@ -293,9 +293,15 @@ const fiscalPolicies = {
 function routeIncome(game, treaties) {
   const routesApi = globalThis.YeniUfuklarData?.routes;
   if (!routesApi) return treaties.filter((entry) => entry.trade).length;
+  // 0.50.0 — anlaşmanın gümrüğü ve süresi akışı değiştirir.
+  const deals = globalThis.YeniUfuklarData?.tradeDeals;
   return treaties.reduce(
     (sum, entry) =>
-      entry.trade ? sum + routesApi.flowFactor(game, entry.countryId) : sum,
+      entry.trade
+        ? sum +
+          routesApi.flowFactor(game, entry.countryId) *
+            (deals?.flowFactor?.(game, entry.countryId) ?? 1)
+        : sum,
     0,
   );
 }
@@ -398,12 +404,19 @@ function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   // 0.41.0 — dünya kongresi kararları da çarpana katılır.
   const congress = globalThis.YeniUfuklarData.congress;
+  const leadersApi = globalThis.YeniUfuklarData.leaders;
   const incomeMultiplier =
-    (game.multipliers?.money ?? 1) * (congress?.moneyFactor?.(game) ?? 1);
+    (game.multipliers?.money ?? 1) *
+    (congress?.moneyFactor?.(game) ?? 1) *
+    (leadersApi?.factor?.(game, "money") ?? 1);
   const foodMultiplier =
-    (game.multipliers?.food ?? 1) * (congress?.foodFactor?.(game) ?? 1);
+    (game.multipliers?.food ?? 1) *
+    (congress?.foodFactor?.(game) ?? 1) *
+    (leadersApi?.factor?.(game, "food") ?? 1);
   const scienceMultiplier =
-    (game.multipliers?.science ?? 1) * (congress?.scienceFactor?.(game) ?? 1);
+    (game.multipliers?.science ?? 1) *
+    (congress?.scienceFactor?.(game) ?? 1) *
+    (leadersApi?.factor?.(game, "science") ?? 1);
   // Denge (sonsuz mod): oyuncu geliri ve bilimi de rakiplerle aynı gün
   // hızlanmasıyla büyür (1 + gün/300); yoksa ileri oyunda liderlik
   // hiçbir stratejiyle ulaşılamaz (simülasyonla doğrulandı).

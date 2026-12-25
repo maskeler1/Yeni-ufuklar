@@ -594,7 +594,19 @@
       "map-stat-leader",
       isHome
         ? t("world.leaderYou")
-        : data.leaderNames?.leaderFor?.(country) || country.leader || "\u2014",
+        : // 0.50.0 — oynanabilir rakipte o günkü lider (seçim/darbe sonrası).
+          (() => {
+            const game = typeof state !== "undefined" ? state : null;
+            const rival = (game?.rivals ?? []).find(
+              (r) => data.war?.isoFor?.(r.id) === country.id,
+            );
+            return rival
+              ? data.leaders?.rivalLeader?.(game, rival.id)?.name
+              : null;
+          })() ||
+            data.leaderNames?.leaderFor?.(country) ||
+            country.leader ||
+            "\u2014",
     );
     // Ekonomi: canlı dünya simülasyonu varsa onu göster
     setStat(

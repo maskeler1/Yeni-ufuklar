@@ -4279,3 +4279,29 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   .topbar .country-pill-copy { display: none; }
   .topbar .tools-toggle [data-i18n="tools.label"] { display: none; }
 }
+
+/* ——— 0.50.0 · Lider, ticaret anlaşması, ajan ağı ——— */
+.leader-box { margin-top: 8px; }
+.diplomacy-leader { display: block; color: var(--muted); font-size: 11px; }
+.trade-deal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 11px;
+}
+.trade-deal small { color: var(--muted); }
+.deal-chip {
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.deal-chip.active { border-color: rgba(106, 168, 240, .6); background: rgba(106, 168, 240, .14); color: var(--text); }
+.deal-chip.renew { border-color: var(--amber, #e0a84c); color: var(--text); }
+.deal-chip:disabled { opacity: .5; cursor: not-allowed; }

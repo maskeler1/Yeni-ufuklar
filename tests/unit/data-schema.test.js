@@ -43,6 +43,8 @@ const dataFiles = [
   "src/core/postmortem.js",
   "src/core/politics.js",
   "src/core/stories.js",
+  "src/core/leaders.js",
+  "src/core/trade-deals.js",
   "src/core/congress.js",
   "src/core/goals.js",
   "src/core/ambitions.js",

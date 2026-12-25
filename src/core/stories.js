@@ -1187,6 +1187,120 @@
         },
       },
     }),
+    // 0.50.0 — casusluk hikâyesi (B8): yakalanan yabancı casusla başlar.
+    chain({
+      id: "casus",
+      icon: "🕵",
+      name: L("Yakalanan casus", "The captured spy"),
+      text: L(
+        "Karşı istihbarat, savunma bakanlığında belge fotoğraflayan yabancı bir casus yakaladı. Hangi ülke için çalıştığını söylemiyor.",
+        "Counter-intelligence caught a foreign spy photographing papers at the defence ministry. The spy will not say who they work for.",
+      ),
+      choices: [
+        c(
+          "sorgu",
+          "Sessizce sorgula",
+          "Question them quietly",
+          "Hazine harcanır; sonuç 2 ay sonra.",
+          "Costs treasury; result in 2 months.",
+          { money: -80 },
+          60,
+        ),
+        c(
+          "ilan",
+          "Dünyaya duyur",
+          "Announce it to the world",
+          "İstikrar +3, ilişkiler −3.",
+          "Stability +3, relations −3.",
+          { stability: 3, relations: -3 },
+          60,
+        ),
+      ],
+      after: {
+        sorgu: {
+          text: L(
+            "Casus konuştu: ülkede bir ajan ağı var. Ağı izleyip yanlış bilgi besleyebilir ya da hemen çökertebilirsin.",
+            "The spy talked: there is a whole network in the country. You can watch it and feed it false information, or roll it up now.",
+          ),
+          choices: [
+            c(
+              "ikili",
+              "Ağı izle, yanlış bilgi ver",
+              "Watch it and feed it lies",
+              "Bilim −20, Ordu +3; risklidir.",
+              "Science −20, Military +3; risky.",
+              { science: -20, factions: { ordu: 3 } },
+              150,
+            ),
+            c(
+              "cokert",
+              "Ağı hemen çökert",
+              "Roll it up now",
+              "Hazine harcanır, istikrar +2.",
+              "Costs treasury, stability +2.",
+              { money: -120, stability: 2 },
+              150,
+            ),
+          ],
+        },
+        ilan: {
+          text: L(
+            "Casusun ülkesi sessiz kaldı, ama elçisi bir takas öneriyor: onların elindeki bir vatandaşın karşılığında casus.",
+            "The spy's country stayed quiet, but its envoy offers a swap: the spy for one of your citizens they hold.",
+          ),
+          choices: [
+            c(
+              "takas",
+              "Takası kabul et",
+              "Accept the swap",
+              "İstikrar +2, Ordu −3.",
+              "Stability +2, Military −3.",
+              { stability: 2, factions: { ordu: -3 } },
+              120,
+            ),
+            c(
+              "dava",
+              "Casusu yargıla",
+              "Put the spy on trial",
+              "Ordu +4, ilişkiler −3.",
+              "Military +4, relations −3.",
+              { relations: -3, factions: { ordu: 4 } },
+              120,
+            ),
+          ],
+        },
+      },
+      ends: {
+        ikili: {
+          text: L(
+            "Yanlış bilgi işe yaradı: rakip istihbarat yıllarca yanlış raporlarla çalıştı.",
+            "The false information worked: the rival service ran on bad reports for years.",
+          ),
+          effect: { science: 40, stability: 3, factions: { ordu: 3 } },
+        },
+        cokert: {
+          text: L(
+            "Ağ çökertildi; ama kimin kurduğu hiç kesinleşmedi.",
+            "The network was rolled up, though no one ever proved who built it.",
+          ),
+          effect: { stability: 2 },
+        },
+        takas: {
+          text: L(
+            "Vatandaşın eve döndü; halk sevindi.",
+            "Your citizen came home to a warm welcome.",
+          ),
+          effect: { stability: 3, relations: 2 },
+        },
+        dava: {
+          text: L(
+            "Dava uzun sürdü; casusun ülkesi ilişkileri dondurdu.",
+            "The trial dragged on and the spy's country froze ties.",
+          ),
+          effect: { relations: -4, factions: { ordu: 2 } },
+        },
+      },
+    }),
   ];
 
   const resolve = (value, flags) =>

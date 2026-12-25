@@ -13,7 +13,7 @@ test("0.40.0 · hikâyeler (0.49.0: 10), her biri 3 adım ve son adım sonuçlu"
   const { sim } = createSimulation({ days: 1 });
   const ids = json(sim, `${D}.stories.STORIES.map((s) => s.id)`);
   assert.deepEqual(ids.slice(0, 4), ["yolsuzluk", "grev", "goc", "girisim"]);
-  assert.equal(ids.length, 10);
+  assert.equal(ids.length, 11); // 0.50.0: +casus
   for (const id of ids) {
     const n = sim.read(
       `${D}.stories.STORIES.find((s) => s.id === "${id}").steps.length`,

@@ -1651,6 +1651,7 @@
       "laws.cevre.dengeli": "Dengeli",
       "laws.cevre.siki": "Sıkı",
       "identity.label": "ÜLKE KİMLİĞİ",
+      "leader.label": "LİDERİN",
       "identity.dengeli": "Dengeli devlet",
       "identity.dengeli.detail":
         "Yasaların ve politikan orta yolda; ülke henüz belirgin bir yöne dönmedi.",
@@ -3377,6 +3378,7 @@
       "laws.cevre.dengeli": "Balanced",
       "laws.cevre.siki": "Strict",
       "identity.label": "NATIONAL IDENTITY",
+      "leader.label": "YOUR LEADER",
       "identity.dengeli": "Balanced state",
       "identity.dengeli.detail":
         "Your laws and policy sit in the middle; the country has no clear direction yet.",
