@@ -1392,7 +1392,7 @@ function triggerRandomEvent() {
   currentEvent = event;
   state.eventWasPaused = state.paused;
   state.paused = true;
-  // 0.36.0 — olay penceresi 10–15 günde bir (eskiden 6–9; 64× hızda bile
+  // 0.36.0 — olay penceresi 10–15 günde bir (eskiden 6–9; yüksek hızda bile
   // oyun birkaç günde bir duruyordu).
   state.nextEventDay = state.day + 10 + Math.floor(Math.random() * 6);
   const pick = globalThis.YeniUfuklarData.i18n.pick;
@@ -3078,13 +3078,11 @@ function applyLoadedGame(saved) {
     saved.events,
     state.day,
   );
-  // Madde5 —3×/4× dahil edilir; eski kayıt1×/2× ile aynen yüklenir.
-  // 0.28.0: 32× ve 64× (bir yıl ~12 ve ~6 dakika).
-  elements.speed.value = ["1", "2", "3", "4", "8", "16", "32", "64"].includes(
+  // 0.43.0 — yalnız 1× ve 2×; kaldırılan 3×–64× ile kaydedilen oyun 2×
+  // açılır.
+  elements.speed.value = globalThis.YeniUfuklarData.config.normalizeSpeed(
     saved.speed,
-  )
-    ? saved.speed
-    : "1";
+  );
   elements.difficulty.value = state.difficulty;
   selectedCountryId = state.countryId;
   currentEvent = null;
@@ -4070,13 +4068,13 @@ function openShortcutHelp() {
   const rows = [
     [tl("Boşluk", "Space"), tl("Duraklat / sürdür", "Pause / resume")],
     [
-      "1 … 8",
+      "1 / 2",
       tl(
-        "Hız: 1×, 2×, 3×, 4×, 8×, 16×, 32×, 64×",
-        "Speed: 1×, 2×, 3×, 4×, 8×, 16×, 32×, 64×",
+        "Hız: 1× (1 gün = 1 dakika), 2× (1 gün = 30 saniye)",
+        "Speed: 1× (1 day = 1 minute), 2× (1 day = 30 seconds)",
       ),
     ],
-    ["+ / −", tl("Bir hız kademesi artır / azalt", "One speed step up / down")],
+    ["+ / −", tl("Hızı artır / azalt", "Speed up / down")],
     [
       "Shift + 1 … 7",
       tl(

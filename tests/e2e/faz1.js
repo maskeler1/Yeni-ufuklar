@@ -125,8 +125,8 @@ const { openGame, report } = require("./harness");
     os.map((o) => o.value),
   );
   add(
-    "Hız seçenekleri1×/2×/3×/4×/8×/16×",
-    JSON.stringify(speedOptions) === '["1","2","3","4","8","16","32","64"]',
+    "Hız seçenekleri yalnız 1× ve 2× (0.43.0)",
+    JSON.stringify(speedOptions) === '["1","2"]',
     JSON.stringify(speedOptions),
   );
 
@@ -216,7 +216,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(invest),
   );
 
-  // 9) Hız kısayolları: 1/2 kademe seçer; 3 artık hız seçmez (oyun donmaz).
+  // 9) Hız kısayolları: 1/2 kademe seçer; 3 hız seçmez (0.43.0, oyun donmaz).
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press("2");
   const speedAfter2 = await page.evaluate(
@@ -236,9 +236,9 @@ const { openGame, report } = require("./harness");
     `=${JSON.stringify(speedAfter2)}`,
   );
   add(
-    // 0.33.0 — 1…8 tuşları sekiz hız kademesini seçer.
-    "Hız kısayolu 3 → 3× seçiyor",
-    speedAfter3 === "3",
+    // 0.43.0 — yalnız iki hız var; 3 tuşu hızı değiştirmez.
+    "Hız kısayolu 3 hızı değiştirmiyor",
+    speedAfter3 === "2",
     `=${JSON.stringify(speedAfter3)}`,
   );
   add(

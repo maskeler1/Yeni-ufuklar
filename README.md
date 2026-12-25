@@ -84,7 +84,7 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 
 - Varsayılan hızda 1 oyun günü 1 gerçek dakikadır.
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
-- Üst çubuktaki hız seçicide **1× / 2× / 3× / 4×** kademeleri vardır (0.19.0 ile **8× / 16×** de eklendi; 16× hızda bir oyun yılı yaklaşık 23 dakika); oyun zamanı seçilen kadeye göre aynı oranda hızlanır.
+- Üst çubuktaki hız seçicide yalnız iki kademe vardır (0.43.0): **1×** hızda bir oyun günü 1 dakika, **2×** hızda 30 saniye sürer.
 - Olaylar kendiliğinden gelir; eski "Sonraki olaya atla" düğmesi kaldırıldı.
 - Gıda 999 tavanına dayanmaz: 600 stok eşiğinin üstündeki fazla ihracata çevrilir, ordu bakımı ve ticaret anlaşmaları bu geliri besler. **İhracat payı** (Ekonomi grubu) gıda için %100 / %75 / %50 / %25 / %0 seçilir; varsayılan %100. Satılmayan pay stokta birikir (en çok 999). Stok fazlası satıldığı için tavanda duruyorsa üst çubuktaki kaynak kartı bunu küçük bir notla söyler.
 - Enerji kaynağı 1. aşamada (0.7.0) kaldırıldı; ayrıntı aşağıda "Ekonomi çekirdeği".
@@ -92,10 +92,10 @@ Otomatik duman testi: `npm run test:electron` (başsız Linux'ta `xvfb-run -a np
 
 ## Performans
 
-- Gün akışı gerçek zamanlıdır; ticker her gerçek dakikada hız seçimi kadar (1×/2×/3×/4×/8×/16×) gün ilerletir.
+- Gün akışı gerçek zamanlıdır; ticker 1× hızda her gerçek dakikada bir, 2× hızda her 30 saniyede bir gün ilerletir.
 - Tarihçe halkası son **120 gün**le sınırlıdır; kayıt dosyaları bu yüzden sabit boyutludur.
-- Grafik (sparkline) çizimi içerik değişmedikçe tekrarlanmaz; **4× hızda ve 200+ gün**de yeniden çizim **2 saniyede bire** kısıtlanır (kademeler2×/3×/4× için de geçerlidir).
-- Ölçüm: oyun açıkken konsolda `YeniUfuklarData.perf` — `lastRenderMs` (son tam çizim), `lastHistoryMs` (son grafik çizimi), `renders` / `historyDraws` sayaçları. Elle kontrol: 200+ güne atla,4× hızı aç ve tıklayarak menüleri gez; `historyDraws` `renders`'tan belirgin şekilde yavaş artmalı, `lastRenderMs` tek haneli milisaniyelerde kalmalı.
+- Grafik (sparkline) çizimi içerik değişmedikçe tekrarlanmaz; **2× hızda ve 200+ gün**de yeniden çizim **2 saniyede bire** kısıtlanır.
+- Ölçüm: oyun açıkken konsolda `YeniUfuklarData.perf` — `lastRenderMs` (son tam çizim), `lastHistoryMs` (son grafik çizimi), `renders` / `historyDraws` sayaçları. Elle kontrol: 200+ güne atla, 2× hızı aç ve tıklayarak menüleri gez; `historyDraws` `renders`'tan belirgin şekilde yavaş artmalı, `lastRenderMs` tek haneli milisaniyelerde kalmalı.
 
 ## Oyun modu
 
@@ -259,9 +259,9 @@ Ayrıntılı sürüm notları: [`CHANGELOG.md`](CHANGELOG.md).
 
 - Altı başlangıç ülkesi arasından seçim yap.
 - Kolay, normal veya zor rakip seviyesini belirle.
-- Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin (1×/2×/3×/4×).
+- Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin (1× = günde 1 dakika, 2× = günde 30 saniye).
 - **Menü → Kaydet / Yükle** ile ilerlemeni aynı tarayıcı ve cihazda sakla.
-- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2` hız (1×/2×; **3× ve 4× yalnız hız seçiciden**, 8× ve 16× de), `S` kaydet, `L` yükle. `3` tuşu hız seçmez.
+- **Klavye kısayolları:** `Boşluk` duraklat/devam, `1`/`2` hız (yalnız 1× ve 2× vardır), `+`/`−` hızı değiştir, `S` kaydet, `L` yükle. `3` tuşu hız seçmez.
 - **Panel grupları:** soldaki dikey simge çubuğunda yedi grup vardır — `Shift+1`…`Shift+7` ile harita, ekonomi, devlet, ordu, diplomasi, araştırma ve kayıtlar. `ESC` haritaya döner (ayrıntı: "Ekran düzeni").
 - Kaynak tarihçesini takip et, başarımları aç ve danışman önerilerini uygula.
 - Hazine, gıda ve bilim her oyun gününde değişir.

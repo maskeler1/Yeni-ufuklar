@@ -22,9 +22,11 @@ test("madde11 · README eski hız/iddia bilgilerini taşımıyor", () => {
 });
 
 test("madde11 · README hız kademelerini gerçek hâliyle yazıyor", () => {
-  assert.match(readme, /1× ?\/ ?2× ?\/ ?3× ?\/ ?4×|1×\/2×\/3×\/4×/);
-  assert.match(readme, /3× ve 4× yalnız hız seçiciden/);
+  // 0.43.0 — yalnız 1× ve 2×.
+  assert.match(readme, /yalnız iki kademe vardır \(0\.43\.0\)/);
+  assert.match(readme, /\*\*2×\*\* hızda 30 saniye/);
   assert.match(readme, /`3` tuşu hız seçmez/);
+  assert.doesNotMatch(readme, /3× ve 4× yalnız hız seçiciden/);
 });
 
 test("madde11 · README klavye kısayollarını gerçek hâliyle yazıyor", () => {

@@ -8,9 +8,9 @@ const { createSimulation } = require("../helpers/simulate.js");
 
 const D = "globalThis.YeniUfuklarData";
 
-test("0.34.0 · 1× hızda bir gün 10 saniye", () => {
+test("0.43.0 · 1× hızda bir gün 60 saniye (0.34.0'daki 10 sn geri alındı)", () => {
   const { sim } = createSimulation({ days: 1 });
-  assert.equal(sim.read(`${D}.config.TICK_DURATION`), 10_000);
+  assert.equal(sim.read(`${D}.config.TICK_DURATION`), 60_000);
 });
 
 test("0.34.0 · hazine 10 milyon birimde durmaz", () => {

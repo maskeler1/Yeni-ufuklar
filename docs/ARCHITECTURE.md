@@ -70,7 +70,7 @@ silinir.
 ## Çizim ve performans
 
 `render()` her eylem ve her ticker turunda çağrılır. `renderHistory`
-içerik imzasıyla (uzunluk + son gün/para/puan) değişmedikçe atlar; 4× hız +
+içerik imzasıyla (uzunluk + son gün/para/puan) değişmedikçe atlar; 2× hız +
 200+ gün rejiminde çizim 2 sn'de bire kısıtlanır. Ölçüm: `YeniUfuklarData.perf`.
 
 ## Testler

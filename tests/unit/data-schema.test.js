@@ -100,7 +100,7 @@ test("oyun yapılandırması mevcut değerleri korur", () => {
   assert.equal(data.config.DAY_LIMIT, undefined);
   assert.equal(data.config.WINNING_SCORE, undefined);
   // 0.34.0 — 1× hızda bir gün 10 saniye.
-  assert.equal(data.config.TICK_DURATION, 10_000);
+  assert.equal(data.config.TICK_DURATION, 60_000);
   assert.equal(data.config.SAVE_KEY, "yeni-ufuklar-save-v1");
   assert.deepEqual(Object.keys(data.config.difficultySettings).sort(), [
     "easy",
