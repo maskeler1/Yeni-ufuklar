@@ -1365,7 +1365,15 @@ function triggerRandomEvent() {
     !Array.isArray(entry.seasons) || !season || entry.seasons.includes(season);
   if (Array.isArray(state.recentEvents) && state.recentEvents.length)
     recentEventTitles = state.recentEvents.slice();
-  const pool = randomEvents.filter(
+  // 0.49.0 — ülkeye özel olay yalnız o ülkede, çağ olayı çağı gelince çıkar.
+  const eligible = randomEvents.filter(
+    (entry) =>
+      (!Array.isArray(entry.countries) ||
+        entry.countries.includes(state.countryId)) &&
+      (globalThis.YeniUfuklarData.config.eraReached?.(state.day, entry.era) ??
+        !entry.era),
+  );
+  const pool = eligible.filter(
     (entry) => !recentEventTitles.includes(entry.title.tr),
   );
   const seasonal = pool.filter(inSeason);
@@ -1374,11 +1382,13 @@ function triggerRandomEvent() {
       ? seasonal
       : pool.length > 0
         ? pool
-        : randomEvents.filter(inSeason);
+        : eligible.filter(inSeason).length
+          ? eligible.filter(inSeason)
+          : eligible;
   const picked = source[Math.floor(Math.random() * source.length)];
   const memory = Math.max(
     RECENT_EVENT_MEMORY,
-    Math.min(40, Math.floor(randomEvents.length * RECENT_EVENT_SHARE)),
+    Math.min(40, Math.floor(eligible.length * RECENT_EVENT_SHARE)),
   );
   recentEventTitles = [picked.title.tr, ...recentEventTitles].slice(0, memory);
   state.recentEvents = recentEventTitles.slice();

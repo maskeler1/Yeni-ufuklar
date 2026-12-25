@@ -1,7 +1,7 @@
 "use strict";
 
 // FAZ 3 — İçerik doğrulaması:
-// 48 olay, 18 araştırma, 40 başarım (0.47.0) doğru yükleniyor mu; araştırma akışı,
+// 80 olay (0.49.0), 18 araştırma, 40 başarım (0.47.0) doğru yükleniyor mu; araştırma akışı,
 // kilit/ön koşul, çarpan etkisi ve başarım açılışı çalışıyor mu?
 
 const { openGame, report } = require("./harness");
@@ -30,7 +30,7 @@ const { openGame, report } = require("./harness");
       ),
     ).size,
   }));
-  add("48 rastgele olay yüklendi", content.events === 48, `=${content.events}`);
+  add("80 rastgele olay yüklendi", content.events === 80, `=${content.events}`);
   add(
     "18 araştırma teknolojisi yüklendi",
     content.research === 18,
@@ -41,7 +41,7 @@ const { openGame, report } = require("./harness");
     content.achievements === 40,
     `=${content.achievements}`,
   );
-  add("Olay başlıkları benzersiz", content.uniqueEventTitles === 48);
+  add("Olay başlıkları benzersiz", content.uniqueEventTitles === 80);
 
   // 2) Arayüz tüm kartları çiziyor mu
   const cards = await page.evaluate(() => {

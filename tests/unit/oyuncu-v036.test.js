@@ -117,7 +117,10 @@ test("0.36.0 · olay hafızası kayıtta kalır ve havuzun çoğunu kapsar", () 
   const { sim } = createSimulation({ days: 1 });
   for (let i = 0; i < 40; i += 1) sim.run("triggerRandomEvent();");
   const recent = json(sim, "state.recentEvents");
-  const pool = sim.read("randomEvents.length");
+  // 0.49.0: havuz = bu ülke ve çağda çıkabilen olaylar.
+  const pool = sim.read(
+    "randomEvents.filter((e) => (!e.countries || e.countries.includes(state.countryId)) && !e.era).length",
+  );
   assert.ok(recent.length >= Math.floor(pool * 0.7) - 1, `${recent.length}`);
   assert.equal(new Set(recent).size, recent.length, "hafızada tekrar yok");
 });
