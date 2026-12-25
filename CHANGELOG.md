@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.51.0 — 0.42.0 incelemesi, 6. sürüm 2. bölüm (müzik, haftalık özet, uzun dönem grafikleri)
+
+- Müzik (madde 38, B9): tek akorluk ses yerine her an yeniden kurulan bir müzik. Beş ruh hali var: Sanayi çağı (sıcak, majör), Dijital çağ (dorian, arpejli), Uzay çağı (lidyen, yavaş ve geniş), savaş (minör, hızlı bas vuruşu) ve afet ya da büyük kriz (minör, seyrek). Akorlar ölçü ölçü değişiyor; her 8 ölçüde yeni bir akor yürüyüşü ve ezgi başlıyor. Savaş başlayınca, kendi ülkende afet ya da büyük kriz olunca (20 gün) ve çağ değişince parça yavaşça geçiyor. Savaş açınca boru, afette gümbürtü sesi çalıyor. Müzik eskisi gibi Menü'deki 🎵 düğmesiyle açılıyor.
+- Haftalık özet (B11): "Bildirimler: önemli" süzgecinde gizlenen küçük bildirimler kaybolmuyor; haftada bir tek bildirimde toplanıyor ("Bu hafta: 4× Sanayi bölgesi yatırımı üretime başladı · 2× … · 3 bildirim daha"). Ayrıntı kronikte.
+- Uzun dönem grafikleri (B12): Ekonomi sekmesindeki "Ekonominin nabzı" kartının altında hazine, istikrar, hizip ortalaması ve ilişki ortalamasının 30 günde bir kaydedilen çizgisi var (en çok 20 yıl). Eski kayıtlarda çizgi yüklemeden sonra başlıyor.
+
 ## 0.50.0 — 0.42.0 incelemesi, 6. sürüm 1. bölüm (liderler, ticaret anlaşmaları, casusluk)
 
 - Liderler (B6): senin liderinin iki özelliği var ve Devlet sekmesindeki "Liderin" kutusunda yazıyor: Ekonomist (gelir +%4), Bilim insanı (bilim +%6), Çiftçi kökenli (gıda +%6), Halkçı (istikrar 60'ın altındayken ayda +2), Diplomat (bütün ilişkiler ayda +1). Rakip ülkelerde lider 2,5–4 yılda bir değişiyor: istikrarı 40'ın altındaki ülkede darbeyle (çoğunlukla saldırgan bir lider), öbürlerinde seçimle. Yeni liderin tavrı değişirse seninle ilişki de değişiyor (saldırgan −6, diplomat +6). Diplomasi kartında ve haritada o günkü liderin adı görünüyor; adlar ülkenin dilinde ve uydurma.
