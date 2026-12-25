@@ -2099,8 +2099,75 @@ function renderHistory() {
     </div>`;
     })
     .join("");
+  renderLongHistory();
   perfStats.lastHistoryMs = performance.now() - historyStartedAt;
   perfStats.historyDraws += 1;
+}
+
+// 0.51.0 — uzun dönem grafikleri (B12): 30 günde bir kayıt; hazine,
+// istikrar, hizip ortalaması ve ilişki ortalaması yıllar boyunca.
+let longHistorySignature = null;
+function renderLongHistory() {
+  const box = document.getElementById("long-history");
+  const grid = document.getElementById("long-history-grid");
+  const api = globalThis.YeniUfuklarData.history;
+  if (!box || !grid || !api?.longSeries) return;
+  const list = Array.isArray(state?.longHistory) ? state.longHistory : [];
+  box.hidden = list.length < 2;
+  if (list.length < 2) return;
+  const last = list[list.length - 1];
+  const signature = `${list.length}:${last.day}:${globalThis.YeniUfuklarData.i18n.getLang?.()}`;
+  if (signature === longHistorySignature) return;
+  longHistorySignature = signature;
+  const firstDay = list[0].day;
+  const yearOf = (day) => Math.floor((day - 1) / 365) + 1;
+  const span =
+    yearOf(firstDay) === yearOf(last.day)
+      ? tl(`${yearOf(firstDay)}. yıl`, `Year ${yearOf(firstDay)}`)
+      : tl(
+          `${yearOf(firstDay)}. yıldan ${yearOf(last.day)}. yıla`,
+          `Year ${yearOf(firstDay)} to year ${yearOf(last.day)}`,
+        );
+  const rows = [
+    {
+      key: "money",
+      label: tl("Hazine", "Treasury"),
+      fmt: (v) => formatMoney(v),
+    },
+    {
+      key: "stability",
+      label: tl("İstikrar", "Stability"),
+      fmt: (v) => `${v}`,
+    },
+    {
+      key: "factions",
+      label: tl("Hizipler (ort.)", "Factions (avg)"),
+      fmt: (v) => `${v}`,
+    },
+    {
+      key: "relations",
+      label: tl("İlişkiler (ort.)", "Relations (avg)"),
+      fmt: (v) => `${v}`,
+    },
+  ];
+  grid.innerHTML =
+    `<small class="long-history-span">${escapeHtml(span)}</small>` +
+    rows
+      .map((row) => {
+        const series = api.longSeries(state, row.key);
+        const first = series[0];
+        const now = series[series.length - 1];
+        const rising = now >= first;
+        const points = sparklinePoints(series, 220, 40);
+        return `<div class="history-row long-row">
+      <span class="history-label">${escapeHtml(row.label)}</span>
+      <svg class="history-spark ${rising ? "up" : "down"}" viewBox="0 0 220 40" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(`${row.label}: ${row.fmt(first)} → ${row.fmt(now)}`)}">
+        <polyline points="${points}" vector-effect="non-scaling-stroke"></polyline>
+      </svg>
+      <strong class="history-value" title="${escapeHtml(tl(`Başta ${row.fmt(first)}`, `At start ${row.fmt(first)}`))}">${escapeHtml(row.fmt(now))}</strong>
+    </div>`;
+      })
+      .join("");
 }
 
 function syncAchievements() {

@@ -73,7 +73,60 @@
       .join(" ");
   }
 
+  // 0.51.0 — uzun dönem (B12): 30 günde bir hazine, istikrar, hizip ve
+  // ilişki ortalaması kaydedilir; 240 kayıt = 20 yıl.
+  const LONG_STEP = 30;
+  const LONG_LIMIT = 240;
+  const LONG_KEYS = ["money", "stability", "factions", "relations"];
+  const avg = (list) =>
+    list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0;
+
+  function longEntry(state) {
+    const factions =
+      state.factions && typeof state.factions === "object"
+        ? Object.values(state.factions).filter(Number.isFinite)
+        : [];
+    const relations = Array.isArray(state.diplomacy)
+      ? state.diplomacy.map((d) => Number(d?.relation)).filter(Number.isFinite)
+      : [];
+    return {
+      day: state.day,
+      money: Math.round(Number(state.money) || 0),
+      stability: Math.round(Number(state.stability) || 0),
+      factions: Math.round(avg(factions)),
+      relations: Math.round(avg(relations)),
+    };
+  }
+
+  function pushLong(state) {
+    if (!state || typeof state !== "object") return [];
+    const list = Array.isArray(state.longHistory)
+      ? state.longHistory.filter(
+          (e) => e && typeof e === "object" && Number.isFinite(e.day),
+        )
+      : [];
+    const last = list[list.length - 1];
+    if (!last || state.day - last.day >= LONG_STEP) list.push(longEntry(state));
+    while (list.length > LONG_LIMIT) list.shift();
+    state.longHistory = list;
+    return list;
+  }
+
+  function longSeries(state, key) {
+    if (!LONG_KEYS.includes(key) || !Array.isArray(state?.longHistory))
+      return [];
+    return state.longHistory
+      .map((e) => Number(e?.[key]))
+      .filter(Number.isFinite);
+  }
+
   data.history = {
+    LONG_STEP,
+    LONG_LIMIT,
+    LONG_KEYS,
+    longEntry,
+    pushLong,
+    longSeries,
     HISTORY_LIMIT,
     HISTORY_RESOURCE_KEYS,
     createHistoryEntry,
