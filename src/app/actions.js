@@ -4243,6 +4243,16 @@ function handleShortcut(event) {
 }
 
 document.addEventListener("keydown", handleShortcut);
+// 0.48.0 — telefon genişliğine geçince (≤700 px) üst çubuk kısa birime,
+// geri dönünce uzun birime geçsin; oyun duraklatılmışken de.
+if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+  const phoneQuery = window.matchMedia("(max-width: 700px)");
+  const rerender = () => {
+    if (state && typeof render === "function") render();
+  };
+  if (typeof phoneQuery.addEventListener === "function")
+    phoneQuery.addEventListener("change", rerender);
+}
 
 // Sayfa kapanırken/tazelenirken son dakika kaydı (en fazla60 sn kayıp).
 window.addEventListener("pagehide", () => {

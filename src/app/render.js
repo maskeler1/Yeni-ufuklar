@@ -2423,12 +2423,16 @@ function setResource(id, value, rate) {
     }).format(n / size);
     return en ? `${head}${unit}` : `${head} ${unit}`;
   };
-  const fmt = (n, signed) =>
+  // 0.48.0 — telefonda (≤700 px) hazine kısa birimle yazılır ("₺25,6 mr");
+  // dört kaynak tek satıra sığar. Tam tutar title'da.
+  const phone = typeof window !== "undefined" && window.innerWidth <= 700;
+  const fmt = (n, signed, full = false) =>
     isMoney
-      ? formatMoney(n, { signed })
+      ? formatMoney(n, { signed, short: phone && !full })
       : `${signed && n > 0 ? "+" : ""}${compact(n)}`;
   const valueElement = elements[id];
   valueElement.textContent = fmt(value, false);
+  if (isMoney) valueElement.title = phone ? fmt(value, false, true) : "";
   // Uzun tutar ("₺63,9 trilyon") kutudan taşmasın: yazı biraz küçülür.
   valueElement.classList.toggle(
     "is-long",
