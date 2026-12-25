@@ -723,10 +723,10 @@
       "world.close": "× Kapat",
       "world.moreStats": "Tüm bilgiler",
       "result.replay": "Oyunun yıl yıl özeti",
-      "pol.eyebrow": "MECLİS · SEÇİM",
+      "pol.eyebrow": "MECLİS",
       "goal.eyebrow": "KİŞİSEL HEDEF",
       "goal.title": "Zafer hedefi",
-      "pol.title": "Seçim ve meclis",
+      "pol.title": "Meclis",
       "result.why": "Neden bitti?",
       "result.recent": "Son ağır gelişmeler",
       "result.stabilityLine": "Son günlerde istikrar",
@@ -1607,12 +1607,10 @@
       "laws.err.cooldown": "Bu yasa yakın zamanda değişti; biraz bekle.",
       "laws.err.parliament":
         "Meclis desteği %50'nin altında; yasa geçmez. Hizipleri ve istikrarı yükselt.",
-      "laws.err.opposition": "Muhalefetteyken yasa değiştiremezsin.",
       "laws.support":
         "Meclis desteği %{s} (yasa ve vergi değişikliği %50 ile geçer)",
       "taxrate.errParliament":
         "Meclis desteği %{s}; vergi değişikliği geçmedi (%50 gerekir).",
-      "taxrate.errOpposition": "Muhalefetteyken vergi değiştiremezsin.",
       "defeat.election.title": "Seçimi kaybettin",
       "defeat.election.summary":
         "Muhalefette geçen yılın sonunda erken seçimi de kaybettin; ülke yönetimi başkasında.",
@@ -2446,10 +2444,10 @@
       "world.close": "× Close",
       "world.moreStats": "All details",
       "result.replay": "Year-by-year summary",
-      "pol.eyebrow": "PARLIAMENT · ELECTION",
+      "pol.eyebrow": "PARLIAMENT",
       "goal.eyebrow": "PERSONAL GOAL",
       "goal.title": "Victory goal",
-      "pol.title": "Election and parliament",
+      "pol.title": "Parliament",
       "result.why": "Why did it end?",
       "result.recent": "Last heavy blows",
       "result.stabilityLine": "Stability in the last days",
@@ -3331,12 +3329,10 @@
       "laws.err.cooldown": "This law changed recently; wait a little.",
       "laws.err.parliament":
         "Parliament support is below 50%; the law will not pass. Raise faction approval and stability.",
-      "laws.err.opposition": "You cannot change laws while in opposition.",
       "laws.support":
         "Parliament support {s}% (law and tax changes pass at 50%)",
       "taxrate.errParliament":
         "Parliament support is {s}%; the tax change failed (50% needed).",
-      "taxrate.errOpposition": "You cannot change taxes while in opposition.",
       "defeat.election.title": "You lost the election",
       "defeat.election.summary":
         "After a year in opposition you lost the early election too; someone else runs the country now.",

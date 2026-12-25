@@ -138,11 +138,7 @@
       }
     ],
     "selectedRegion": "capital",
-    "researched": [
-      "smart-grid",
-      "logistics",
-      "renewables"
-    ],
+    "researched": ["smart-grid", "logistics", "renewables"],
     "history": [
       {
         "day": 1,
@@ -175,10 +171,7 @@
         "score": 2160
       }
     ],
-    "achievements": [
-      "ilk-gunler",
-      "mimar"
-    ],
+    "achievements": ["ilk-gunler", "mimar"],
     "spyOps": [
       {
         "targetId": "almanya",

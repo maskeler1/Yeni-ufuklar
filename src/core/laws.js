@@ -230,8 +230,7 @@
     if (state.laws?.[lawId] === optionId) return { ok: false, error: "same" };
     if (daysUntilChange(state, lawId) > 0)
       return { ok: false, error: "cooldown" };
-    // 0.39.0 — meclis: destek %50'nin altındaysa ya da muhalefetteysen
-    // yasa geçmez.
+    // 0.39.0 — meclis: destek %50'nin altındaysa yasa geçmez.
     const vote = data.politics?.gate?.(state);
     if (vote && !vote.ok) return { ok: false, error: vote.error };
     if ((state.money ?? 0) < costOf(state))

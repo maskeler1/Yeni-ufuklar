@@ -1491,15 +1491,10 @@ function syncTaxPanel() {
               `Indicators → extra income ${formatMoney(ce.impactMoney, { signed: true })} a day, stability ${sign(ce.impactStability)} a month`,
             )
           : null,
-        ce.opposition
-          ? tl(
-              "Meclis → muhalefetteyken vergi değiştiremezsin",
-              "Parliament → you cannot change taxes in opposition",
-            )
-          : tl(
-              `Meclis → destek %${ce.support}: ${ce.passes ? "geçer" : "geçmez (%50 gerekir)"}`,
-              `Parliament → support ${ce.support}%: ${ce.passes ? "passes" : "fails (50% needed)"}`,
-            ),
+        tl(
+          `Meclis → destek %${ce.support}: ${ce.passes ? "geçer" : "geçmez (%50 gerekir)"}`,
+          `Parliament → support ${ce.support}%: ${ce.passes ? "passes" : "fails (50% needed)"}`,
+        ),
       ].filter(Boolean);
     }
     const html = lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
@@ -3337,9 +3332,7 @@ function renderLaws() {
       ? `<small class="law-note law-note-all">${escapeHtml(t("laws.noMoney"))}</small>`
       : "";
   // 0.39.0 — meclis desteği listenin başında.
-  const supportNote = data.politics?.inOpposition?.(state)
-    ? `<small class="law-note law-note-all">${escapeHtml(t("laws.err.opposition"))}</small>`
-    : `<small class="law-note law-note-all${support < 50 ? " is-low" : ""}">${escapeHtml(t("laws.support").replace("{s}", String(support)))}</small>`;
+  const supportNote = `<small class="law-note law-note-all${support < 50 ? " is-low" : ""}">${escapeHtml(t("laws.support").replace("{s}", String(support)))}</small>`;
   list.innerHTML =
     supportNote +
     moneyNote +
@@ -3417,16 +3410,12 @@ function renderGoal() {
   line.hidden = !res;
 }
 
-// 0.39.0 — seçim ve meclis kartı.
+// 0.39.0 — meclis kartı. 0.46.0 — seçimler kaldırıldı; kart yalnız meclis
+// desteğini ve neyin onu oluşturduğunu gösterir.
 const POL_PART = {
   stability: ["İstikrar", "Stability"],
   factions: ["Hizipler", "Factions"],
-  inflation: ["Enflasyon", "Inflation"],
-  war: ["Savaş", "War"],
-  promise: ["Vaat", "Pledge"],
-  fatigue: ["İktidar yorgunluğu", "Incumbency fatigue"],
-  parties: ["Hizip partileri", "Faction parties"],
-  rallies: ["Mitingler", "Rallies"],
+  obstruct: ["Tıkayan hizip", "Obstructing faction"],
 };
 function renderPolitics() {
   const box = document.getElementById("politics-body");
@@ -3437,45 +3426,25 @@ function renderPolitics() {
     return;
   }
   const v = P.view(state);
-  const pick = globalThis.YeniUfuklarData.i18n.pick;
   const en = globalThis.YeniUfuklarData.i18n.getLang?.() === "en";
   const pct = (x) => (en ? `${x}%` : `%${String(x).replace(".", ",")}`);
-  const parts = v.vote.parts
+  const parts = v.parts
     .map(
       (p) =>
         `<li><span>${escapeHtml(POL_PART[p.key]?.[en ? 1 : 0] ?? p.key)}</span><strong class="${p.value >= 0 ? "pos" : "neg"}">${p.value > 0 ? "+" : ""}${String(p.value).replace(".", en ? "." : ",")}</strong></li>`,
     )
     .join("");
-  const head = v.opposition
-    ? tl(
-        `Muhalefettesin · erken seçime ${v.daysLeft} gün`,
-        `In opposition · early election in ${v.daysLeft} days`,
-      )
-    : tl(`Seçime ${v.daysLeft} gün var`, `Election in ${v.daysLeft} days`);
-  const campaign = v.campaign
-    ? `<p class="politics-campaign">${escapeHtml(`${v.campaign.promise.icon} ${pick(v.campaign.promise.name)}: ${v.campaign.status.progress}/${v.campaign.status.need}${v.campaign.status.kept ? " ✓" : ""}`)}</p>`
-    : "";
-  const rally = v.opposition
-    ? `<button type="button" class="small-action" data-politics="rally" ${v.rally?.ok ? "" : "disabled"}>${escapeHtml(tl(`📣 Miting yap (${v.rallies}/5) · ${formatMoney(v.rallyCost)}`, `📣 Hold a rally (${v.rallies}/5) · ${formatMoney(v.rallyCost)}`))}</button>`
-    : "";
-  const support = v.opposition
-    ? tl(
-        "Muhalefetteyken yasa ve vergi değiştiremezsin; gelir %20 düşük.",
-        "In opposition you cannot change laws or taxes; income is 20% lower.",
-      )
-    : tl(
-        `Meclis desteği ${pct(v.support)}: yasa ve vergi değişikliği %50 ile geçer.`,
-        `Parliament support ${pct(v.support)}: law and tax changes pass at 50%.`,
-      );
-  const last = v.history[v.history.length - 1];
-  const lastText = last
-    ? `<small class="politics-last">${escapeHtml(tl(`Son seçim: ${pct(last.share)} · ${last.won ? "kazanıldı" : "kaybedildi"}`, `Last election: ${pct(last.share)} · ${last.won ? "won" : "lost"}`))}</small>`
-    : "";
-  const html = `<p class="politics-head"><strong>${escapeHtml(head)}</strong> · ${escapeHtml(tl("tahmini oy", "estimated vote"))} <strong>${escapeHtml(pct(v.vote.share))}</strong></p>
-    ${campaign}
+  const head = tl(
+    `Meclis desteği ${pct(v.support)}`,
+    `Parliament support ${pct(v.support)}`,
+  );
+  const note = tl(
+    `Yasa ve vergi değişikliği %${v.pass} destekle geçer. Hizipleri memnun ve istikrarı yüksek tutmak desteği artırır; yasa talebi karşılanmayan hizip meclisi tıkar.`,
+    `Law and tax changes pass with ${v.pass}% support. Happy factions and high stability raise it; a faction whose law demand is ignored blocks parliament.`,
+  );
+  const html = `<p class="politics-head"><strong class="${v.support < v.pass ? "neg" : "pos"}">${escapeHtml(head)}</strong></p>
     ${parts ? `<ul class="politics-parts">${parts}</ul>` : ""}
-    <p class="politics-support">${escapeHtml(support)}</p>
-    ${rally}${lastText}`;
+    <p class="politics-support">${escapeHtml(note)}</p>`;
   if (box.innerHTML !== html) box.innerHTML = html;
 }
 
