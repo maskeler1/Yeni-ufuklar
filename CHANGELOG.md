@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.50.0 — 0.42.0 incelemesi, 6. sürüm 1. bölüm (liderler, ticaret anlaşmaları, casusluk)
+
+- Liderler (B6): senin liderinin iki özelliği var ve Devlet sekmesindeki "Liderin" kutusunda yazıyor: Ekonomist (gelir +%4), Bilim insanı (bilim +%6), Çiftçi kökenli (gıda +%6), Halkçı (istikrar 60'ın altındayken ayda +2), Diplomat (bütün ilişkiler ayda +1). Rakip ülkelerde lider 2,5–4 yılda bir değişiyor: istikrarı 40'ın altındaki ülkede darbeyle (çoğunlukla saldırgan bir lider), öbürlerinde seçimle. Yeni liderin tavrı değişirse seninle ilişki de değişiyor (saldırgan −6, diplomat +6). Diplomasi kartında ve haritada o günkü liderin adı görünüyor; adlar ülkenin dilinde ve uydurma.
+- Ülkeyle ayrı ticaret anlaşmaları (B7): her anlaşma 2 yıl sürüyor. Gümrük düşük (gelir −%15, ilişki ayda +1), orta ya da yüksek (gelir +%25, ilişki ayda −1) seçiliyor; gıda kotası açılırsa ortak her gün 2 gıda alıp parasını ödüyor (stok 120'nin altına inmez). Süre dolunca akış yarıya iniyor; ilişki 60 ve üstündeyse bedava, 30–60 arasında bedelli yenileniyor, 30'un altında ortak yenilemiyor.
+- Casusluk (B8): bir ülkeye her başarılı casus görevi orada ajan ağını bir seviye büyütüyor (en çok 3). Ağ sonraki görevlerin başarısını artırıp yakalanma ihtimalini azaltıyor; yakalanan casus ağı dağıtıyor. Yeni hikâye "Yakalanan casus": savunma bakanlığında yakalanan yabancı casusla başlıyor, sorgu, ağı izleme ya da takas yollarıyla 4 farklı sonla bitiyor. Hikâye sayısı 11.
+- Eski kayıtlar açılıyor: lider, anlaşma ve ajan ağı bilgisi yoksa oyun açılırken kuruluyor.
+
 ## 0.49.0 — 0.42.0 incelemesi, 5. sürüm (içerik)
 
 - Olay havuzu 48'den 80'e çıktı (madde 10, B4). Her ülkenin 4 kendine özel olayı var (Türkiye'de fındık fiyatı, Boğaz trafiği, Kapadokya turizmi, deprem yönetmeliği; ABD'de kasırga sezonu; Japonya'da tayfun; Brezilya'da Amazon yangınları; Hindistan'da muson gibi). Dijital çağda 4 olay (yapay zekâ ve işsizlik, veri sızıntısı, kripto para, yalan haber), Uzay çağında 4 olay (uzay madenciliği, uzay çöpü, astronotlar, güneş fırtınası) geliyor. Yeni olaylarda iki seçeneğin de bedeli var; bedava doğru cevap yok.
