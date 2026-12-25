@@ -349,6 +349,8 @@
     "leaders",
     "tradeDeals",
     "spyNetwork",
+    // 0.51.0
+    "longHistory",
     "factionObstruct",
     "politics",
     "recentEvents",
@@ -565,6 +567,10 @@
       !(state.stories && typeof state.stories === "object")
     )
       delete state.stories;
+    if (state.longHistory !== undefined && !Array.isArray(state.longHistory))
+      delete state.longHistory;
+    else if (Array.isArray(state.longHistory) && state.longHistory.length > 240)
+      state.longHistory = state.longHistory.slice(-240);
     for (const key of ["leaders", "tradeDeals", "spyNetwork"])
       if (
         state[key] !== undefined &&

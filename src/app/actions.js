@@ -35,6 +35,8 @@ function startGame() {
     leaders: null,
     tradeDeals: {},
     spyNetwork: {},
+    // 0.51.0 — uzun dönem grafiği (30 günde bir kayıt).
+    longHistory: [],
     // 0.41.0 — dünya kongresi kararları ve kişisel zafer hedefi.
     congress: null,
     goal: null,
@@ -323,11 +325,33 @@ function startTicker() {
   }, CHECK_MS);
 }
 
+// 0.51.0 — müziğin ruh hali: savaşta savaş, son 20 günde kendi ülkende
+// afet ya da büyük kriz olduysa afet, yoksa çağın parçası.
+function musicMoodFor(game) {
+  if (!game || game.ended) return "sanayi";
+  const D = globalThis.YeniUfuklarData;
+  if ((D.war?.activeWars?.(game) ?? []).length > 0) return "savas";
+  const day = Number(game.day) || 1;
+  const report = D.disaster?.latestReport?.(game);
+  if (
+    (report?.domestic && day - (Number(report.day) || -999) < 20) ||
+    (Number(game.crisisLastDay) > 0 && day - Number(game.crisisLastDay) < 20)
+  )
+    return "afet";
+  return D.config?.eraOf?.(day)?.id ?? "sanayi";
+}
+
+function updateMusicMood() {
+  globalThis.YeniUfuklarData.sfx?.setMusicMood?.(musicMoodFor(state));
+}
+
 function advanceDay() {
   if (!state || state.ended) return;
   globalThis.YeniUfuklarData.sanitizeState(state);
   const moneyAtStart = state.money;
   state.day += 1;
+  updateMusicMood();
+  flushDigest();
   // 0.29.0 — yeni çağ: haber, bildirim ve oyun durur.
   const eraNow = globalThis.YeniUfuklarData.config.eraOf?.(state.day);
   if (eraNow) {
@@ -769,7 +793,7 @@ function advanceDay() {
     );
     if (disasterNew.domestic) {
       showToast(`${disasterNew.title} — ${disasterNew.city}`, true);
-      playSfx("error");
+      playSfx("disaster");
       openDisaster();
     } else if (rivalHit) {
       showToast(`${disasterNew.title} — ${disasterNew.countryName}`);
@@ -1065,6 +1089,7 @@ function advanceDay() {
     state.history,
     createHistoryEntry(state, scoreFor(state)),
   );
+  globalThis.YeniUfuklarData.history.pushLong?.(state);
   syncAchievements();
   if (state.ended) showResultScreen();
 }
@@ -1404,6 +1429,7 @@ const EVENT_RESOURCE_CAP = 9999; // olay kararı gıda/bilimi bu tavanın üstü
 let recentEventTitles = [];
 
 function resetRecentEvents() {
+  minorDigest = [];
   recentEventTitles = [];
 }
 
@@ -2206,7 +2232,10 @@ function confirmDeclareWar() {
   const result = warApi.declareWar(state, target, Math.random, state.day, {
     approved: true,
   });
-  if (result?.ok) globalThis.YeniUfuklarData.goals?.noteWar(state);
+  if (result?.ok) {
+    globalThis.YeniUfuklarData.goals?.noteWar(state);
+    playSfx("war");
+  }
   if (!result.ok) {
     const msgKey = {
       "already-at-war": "war.already",
@@ -3869,9 +3898,60 @@ document
   });
 syncToastFilterButton();
 
+// 0.51.0 — haftalık özet (B11): "önemli" süzgecinde gizlenen küçük
+// bildirimler toplanır, haftada bir tek bildirimde özetlenir ("Bu hafta:
+// 4× yatırım üretime başladı · 2× araştırma …"). Ayrıntı kronikte kalır.
+const DIGEST_DAYS = 7;
+let minorDigest = [];
+function digestKey(message) {
+  return String(message ?? "")
+    .replace(/[\d.,]+/g, "#")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+function noteMinorToast(message) {
+  const key = digestKey(message);
+  const found = minorDigest.find((item) => item.key === key);
+  if (found) found.count += 1;
+  else if (minorDigest.length < 40)
+    minorDigest.push({ key, text: String(message), count: 1 });
+}
+function flushDigest(force = false) {
+  if (!state || !minorDigest.length) return null;
+  if (!force && state.day % DIGEST_DAYS !== 0) return null;
+  const total = minorDigest.reduce((sum, item) => sum + item.count, 0);
+  const top = minorDigest
+    .slice()
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3)
+    .map((item) => {
+      const text = item.text.replace(/[.!]+$/, "");
+      return item.count > 1 ? `${item.count}× ${text}` : text;
+    });
+  const shown = top.length;
+  const rest = minorDigest.length - shown;
+  const text =
+    tl("Bu hafta: ", "This week: ") +
+    top.join(" · ") +
+    (rest > 0 ? tl(` · ${rest} bildirim daha`, ` · ${rest} more`) : "");
+  minorDigest = [];
+  elements.toast.textContent = text;
+  elements.toast.classList.remove("error");
+  elements.toast.classList.add("show");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(
+    () => elements.toast.classList.remove("show"),
+    4200,
+  );
+  return { text, total };
+}
+
 function showToast(message, isError = false) {
-  if (!isError && toastFilter() === "important" && isMinorToast(message))
+  if (!isError && toastFilter() === "important" && isMinorToast(message)) {
+    noteMinorToast(message);
     return;
+  }
   if (isError) playSfx("error");
   elements.toast.textContent = message;
   elements.toast.classList.toggle("error", isError);

@@ -4305,3 +4305,9 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .deal-chip.active { border-color: rgba(106, 168, 240, .6); background: rgba(106, 168, 240, .14); color: var(--text); }
 .deal-chip.renew { border-color: var(--amber, #e0a84c); color: var(--text); }
 .deal-chip:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ——— 0.51.0 · Uzun dönem grafikleri ——— */
+.long-history { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.long-history-grid { display: grid; gap: 6px; margin-top: 6px; }
+.long-history-span { color: var(--muted); font-size: 11px; }
+.long-row .history-spark { height: 40px; }
