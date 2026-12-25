@@ -183,14 +183,19 @@
   // 0.35.0 — 88 oyunda yalnız bir savaş çıkmıştı: eşik 15'ten 30'a
   // (saldırgan lider 40), pakt artık engel değil (yalnız ittifak), ilk
   // 200 gün ve son savaştan sonra 240 gün bekler; koalisyon üyesi iki kat.
+  // 0.45.0 — ültimatom yağmuru (Kolay'da 10 yılda 26 kez): ihtimal
+  // 0,006'dan 0,004'e (Kolay'da yarısı), iki ültimatom arası en az 120 gün,
+  // koalisyon çarpanı 2'den 1,5'e.
   const ULTIMATUM = {
-    chance: 0.006,
+    chance: 0.004,
     days: 20,
     goal: 35,
     trigger: 30,
     triggerAggressive: 40,
     minDay: 200,
     gap: 240,
+    spacing: 120,
+    coalition: 1.5,
   };
   // Saldırgan oyuncuya karşı dünyada savaş karşıtı gösteri (günlük).
   const WORLD_PROTEST = 0.03;
@@ -338,6 +343,7 @@
         hadPact: a.ultimatum.hadPact === true,
       };
     if (Number.isFinite(a.lastAiWar)) out.lastAiWar = a.lastAiWar;
+    if (Number.isFinite(a.lastUltimatum)) out.lastUltimatum = a.lastUltimatum;
     state.army = out;
     return state;
   }
@@ -807,6 +813,7 @@
         !war &&
         !a.ultimatum &&
         day >= ULTIMATUM.minDay &&
+        day - num(a.lastUltimatum, -9999) >= ULTIMATUM.spacing &&
         day - num(a.lastAiWar, -9999) >= ULTIMATUM.gap &&
         playerWars(state).length === 0 &&
         rel &&
@@ -820,7 +827,10 @@
         rng() <
           ULTIMATUM.chance *
             boldness *
-            (data.diplomacy?.inCoalition?.(state, rid) ? 2 : 1) *
+            (data.diplomacy?.inCoalition?.(state, rid)
+              ? ULTIMATUM.coalition
+              : 1) *
+            (state.difficulty === "easy" ? 0.5 : 1) *
             // 0.30.0: ittifak bloğu ültimatom ihtimalini yarıya indirir.
             (data.summits?.threatFactor?.(state) ?? 1)
       ) {
@@ -830,6 +840,7 @@
           deadline: day + ULTIMATUM.days,
           hadPact: Boolean(rel.pact),
         };
+        a.lastUltimatum = day;
         a.lastHostile[rid] = day;
         const name = countryName(state, rid);
         postNews(

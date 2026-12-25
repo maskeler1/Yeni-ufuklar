@@ -163,6 +163,21 @@
     SURRENDER_FORCE_RATIO: 0.3, // kuvvetin %30'u altındaysa teslimiyet
     SURRENDER_MORALE: 15,
     FRONT_STEP: 9, // cephe kayması katsayısı (%)
+    // 0.45.0 — savunan kendi toprağında güçlüdür; müttefikler cepheye
+    // kuvvet yollar; seferberlik ve tahkimat savaş başına birer kez.
+    // Eskiden savunulan 63 savaşın 63'ü kaybediliyordu.
+    DEFENSE_BONUS: 1.3,
+    ALLY_SHARE: 0.25, // müttefikin kuvvetinden cepheye gelen pay
+    ALLY_CAP: 1, // müttefik desteği en çok oyuncunun kendi kuvveti kadar
+    MOBILIZE_SHARE: 0.35, // yedeklerden cepheye çağrılan pay
+    MOBILIZE_COST: { money: 220 },
+    MOBILIZE_STABILITY: 4,
+    FORTIFY_BONUS: 0.2,
+    FORTIFY_COST: { money: 160 },
+    // Oyuncuya saldıran yapay zekâ bütün ordusunu değil, işi görecek bir
+    // sefer kuvvetini yollar: cephe gücü en çok savunanınkinin 1,4 katı.
+    // ABD 939 bin askeri Türkiye'nin 38 bin askerine sürüyordu.
+    AI_EXPEDITION: 1.4,
   };
 
   function clamp(v, lo, hi) {
@@ -242,7 +257,9 @@
     return (
       branch *
       (0.6 + (side.tech || 0) * 0.05) *
-      (0.5 + (side.morale || 0) / 200)
+      (0.5 + (side.morale || 0) / 200) *
+      // 0.45.0 — savunma avantajı ve tahkimat (cephede yalnız).
+      (Number.isFinite(side.bonus) && side.bonus > 0 ? side.bonus : 1)
     );
   }
 
@@ -392,6 +409,7 @@
       equip: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
       equipStart: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
       isPlayer: f.isPlayer,
+      bonus: 1,
     });
 
     const atkForces = forcesOf(state, attackerIso, attackerId);
@@ -414,8 +432,9 @@
       },
       sides: {
         [attackerIso]: commit(atkForces),
-        [defenderIso]: commit(defForces),
+        [defenderIso]: { ...commit(defForces), bonus: WAR_CFG.DEFENSE_BONUS },
       },
+      allies: [],
       front: 50, // 50 = denge; >50 saldırgan ilerliyor
       pow: { [attackerIso]: 0, [defenderIso]: 0 }, // tutulan esirler
       occupied: [], // işgal edilen topraklar (defender'a ait)
@@ -426,8 +445,139 @@
       endedDay: null,
       result: null,
     };
-
+    capExpedition(state, war);
+    addAllies(state, war, attackerId, defenderId);
     return war;
+  }
+
+  function capExpedition(state, war) {
+    if (war.defender.countryId !== state?.countryId) return;
+    const att = war.sides[war.attacker.iso];
+    const def = war.sides[war.defender.iso];
+    if (!att || !def || att.isPlayer) return;
+    const limit = sidePower(def) * WAR_CFG.AI_EXPEDITION;
+    const now = sidePower(att);
+    if (!(now > limit) || !(limit > 0)) return;
+    const k = limit / now;
+    for (const key of [
+      "ground",
+      "air",
+      "navy",
+      "initial",
+      "equip",
+      "equipStart",
+    ])
+      if (Number.isFinite(att[key])) att[key] = r0(att[key] * k);
+    war.expedition = Math.round(k * 100);
+  }
+
+  // 0.45.0 — B1: oyuncunun müttefikleri (ittifak) cepheye kuvvet yollar.
+  // Düşmanla ittifakı olan ülke gelmez. Destek en çok oyuncunun kendi
+  // cephe kuvveti kadardır.
+  function addAllies(state, war, attackerId, defenderId) {
+    const playerId = state?.countryId;
+    if (!playerId || (attackerId !== playerId && defenderId !== playerId))
+      return;
+    const foeId = attackerId === playerId ? defenderId : attackerId;
+    const myIso = isoFor(playerId);
+    const mine = war.sides[myIso];
+    if (!mine) return;
+    const ownTroops = mine.ground + mine.air + mine.navy;
+    let added = 0;
+    for (const rel of state.diplomacy ?? []) {
+      if (!rel?.alliance || rel.countryId === foeId) continue;
+      const iso = isoFor(rel.countryId);
+      if (!iso || iso === myIso) continue;
+      const f = forcesOf(state, iso, rel.countryId);
+      const share = WAR_CFG.ALLY_SHARE;
+      let g = r0(f.ground * share);
+      let a = r0(f.air * share);
+      let n = r0(f.navy * share);
+      const room = ownTroops * WAR_CFG.ALLY_CAP - added;
+      if (room <= 0) break;
+      const sum = g + a + n;
+      if (sum > room) {
+        const k = room / sum;
+        g = r0(g * k);
+        a = r0(a * k);
+        n = r0(n * k);
+      }
+      mine.ground += g;
+      mine.air += a;
+      mine.navy += n;
+      mine.initial += g + a + n;
+      added += g + a + n;
+      war.allies.push({
+        countryId: rel.countryId,
+        name: sideName(state, rel.countryId, iso),
+        troops: g + a + n,
+      });
+    }
+  }
+
+  function mobilizeCost(state) {
+    return Math.round(price(state, WAR_CFG.MOBILIZE_COST.money));
+  }
+  function fortifyCost(state) {
+    return Math.round(price(state, WAR_CFG.FORTIFY_COST.money));
+  }
+
+  // 0.45.0 — B1: seferberlik. Yedeklerin bir kısmı cepheye çağrılır;
+  // savaş başına bir kez, istikrar −4.
+  function mobilize(state, warId) {
+    const war = state?.wars?.find(
+      (w) => w.id === warId && w.phase === "active",
+    );
+    if (!war) return { ok: false, error: "no-war" };
+    if (war.mobilized) return { ok: false, error: "done" };
+    const side = war.sides[isoFor(state.countryId)];
+    if (!side) return { ok: false, error: "no-side" };
+    const cost = mobilizeCost(state);
+    if (!(Number(state.money) >= cost)) return { ok: false, error: "no-money" };
+    const mil = data.worldMil?.ensure?.(state);
+    const reserve = Math.max(0, Number(mil?.reserve) || 0);
+    const troops = r0(reserve * WAR_CFG.MOBILIZE_SHARE);
+    if (troops <= 0) return { ok: false, error: "no-reserve" };
+    state.money -= cost;
+    if (mil) mil.reserve = reserve - troops;
+    side.ground += troops;
+    side.morale = clamp((side.morale || 0) + 6, 0, 100);
+    state.stability = Math.max(
+      0,
+      (Number(state.stability) || 0) - WAR_CFG.MOBILIZE_STABILITY,
+    );
+    war.mobilized = true;
+    war.log.push({
+      day: day0(state),
+      type: "mobilize",
+      text: `Seferberlik: ${troops} yedek cepheye çağrıldı.`,
+    });
+    return { ok: true, troops, cost };
+  }
+
+  // 0.45.0 — B1: tahkimat. Yalnız savunan oyuncu, savaş başına bir kez:
+  // cephe gücü +%20.
+  function fortify(state, warId) {
+    const war = state?.wars?.find(
+      (w) => w.id === warId && w.phase === "active",
+    );
+    if (!war) return { ok: false, error: "no-war" };
+    if (war.defender.countryId !== state.countryId)
+      return { ok: false, error: "not-defender" };
+    if (war.fortified) return { ok: false, error: "done" };
+    const side = war.sides[isoFor(state.countryId)];
+    if (!side) return { ok: false, error: "no-side" };
+    const cost = fortifyCost(state);
+    if (!(Number(state.money) >= cost)) return { ok: false, error: "no-money" };
+    state.money -= cost;
+    side.bonus = (Number(side.bonus) || 1) + WAR_CFG.FORTIFY_BONUS;
+    war.fortified = true;
+    war.log.push({
+      day: day0(state),
+      type: "fortify",
+      text: "Tahkimat kuruldu; savunma gücü arttı.",
+    });
+    return { ok: true, cost };
   }
 
   function declareWar(
@@ -1065,6 +1215,10 @@
     sideName,
     warWith,
     declareWar,
+    mobilize,
+    fortify,
+    mobilizeCost,
+    fortifyCost,
     syncMapWar,
     tickWar,
     surrender,

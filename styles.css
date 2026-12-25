@@ -2454,7 +2454,9 @@ h1 {
 .war-meta dt { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
 .war-meta dd { margin: 2px 0 0; font-size: 10px; font-weight: 800; color: #fff; }
 
-.war-actions { display: flex; gap: 6px; }
+.war-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 0.45.0 — savunma ve müttefik notu. */
+.war-note { margin: 4px 0 6px; font-size: 11px; color: var(--muted); }
 .war-actions button { flex: 1; }
 .war-danger { border-color: rgba(255, 110, 100, .4) !important; color: #ff9d95 !important; }
 
@@ -3857,6 +3859,11 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   display: block;
   margin-top: 2px;
   opacity: 0.75;
+}
+.quest-steps small.quest-hint {
+  opacity: 0.9;
+  color: var(--muted);
+  font-style: italic;
 }
 .quest-prog {
   font-weight: 600;
