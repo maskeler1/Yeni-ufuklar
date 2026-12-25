@@ -454,7 +454,28 @@ function scoreFor(game) {
   );
 }
 
+// 0.44.0 — rakip adı dile göre okunur. Eskiden başlangıçtaki Türkçe ad
+// kayda yazılıyordu ve İngilizce oyunda "Almanya asks for food aid" çıkıyordu.
+function localizeRivals(list) {
+  if (!Array.isArray(list)) return list;
+  for (const rival of list) {
+    if (!rival || typeof rival !== "object") continue;
+    const stored = rival.name;
+    Object.defineProperty(rival, "name", {
+      enumerable: true,
+      configurable: true,
+      get: () => countries.find((c) => c.id === rival.id)?.shortName ?? stored,
+      set: () => {},
+    });
+  }
+  return list;
+}
+
 function createRivals(playerId, difficulty) {
+  return localizeRivals(createRivalList(playerId, difficulty));
+}
+
+function createRivalList(playerId, difficulty) {
   return countries
     .filter((country) => country.id !== playerId)
     .map((country, index) => {

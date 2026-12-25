@@ -601,6 +601,8 @@
       "mil.morale": "Moral",
       "mil.upkeep": "Günlük gider",
       "mil.pay": "Gerçek aylık maaş",
+      "mil.shareNote":
+        "Oyuna gerçek ordunun yaklaşık üçte biriyle başlarsın (denge için); asker alarak büyütürsün. Asker alma bedeli eğitim ve teçhizatı da kapsar.",
       "mil.payNote":
         "Ülkenin gerçek asker maaşı (bilgi amaçlı). Oyundaki günlük ordu gideri, ordusu büyük ülkeler ilk haftalarda batmasın diye dengelenmiştir.",
       "mil.upkeepNote":
@@ -905,7 +907,7 @@
       "tut.saveNow": "Şimdi kaydet",
       "tut.s0.title": "Yönetime başla",
       "tut.s0.detail":
-        "Sekmeler arasında dolaş; bu kutu her sekmenin en üstünde seninle kalır. Hazır olduğunda Başla'ya bas.",
+        "Sekmeler arasında dolaş; bu kutu her sekmenin en üstünde seninle kalır. Bakanlarını Devlet sekmesinden atarsın. Olay ya da isyan çıkınca oyun durur ve karar penceresi kendiliğinden açılır. Hazır olduğunda Başla'ya bas.",
       "tut.s1.title": "İlk yatırımı yap",
       "tut.s1.detail":
         'Ekonomi sekmesindeki "Ulusunu geliştir" kartından bir yatırım yap: sanayi, savunma, gıda veya bilim.',
@@ -1006,7 +1008,7 @@
       "facd.food": "gıda stokunu {n}'e çıkar",
       "facd.policy": 'vergi politikasını "{t}" yap',
       "facd.recruit": "{n} asker al",
-      "facd.research": "{n} araştırma tamamla",
+      "facd.research": "{n} araştırma tamamla (sürekli araştırma da sayılır)",
       "facd.law": 'yasayı değiştir: {l} → "{o}"',
       "facd.failLaw":
         "Süre doldu; hizip −8 ve 120 gün meclisi tıkıyor (destek −10).",
@@ -1047,6 +1049,8 @@
       "sci.repeatDone": "{n} seviye {l} oldu.",
       "sci.empty": "Araştırmalar oyuna başladıktan sonra açılır.",
       "route.label": "TİCARET ROTALARI",
+      "route.empty":
+        "Henüz rota yok. Bir ülkeyle ticaret anlaşması yapınca rota burada açılır; savaşta kesilir, korursan yarı akışla sürer.",
       "route.active": "Aktif",
       "route.cut": "Kesik",
       "route.protected": "Korunuyor",
@@ -1530,7 +1534,7 @@
         "Yedi gün boyunca hazine boş kaldı; devlet ödemeleri durdu.",
       "defeat.uprising.title": "Halk ayaklanması",
       "defeat.uprising.summary":
-        "Haftalarca süren istikrarsızlık halkı sokağa döktü.",
+        "Uzun süre düşük kalan istikrar halkı sokağa döktü.",
       "status.live": "CANLI",
       "status.paused": "DURAKLATILDI",
       "status.ended": "DÖNEM BİTTİ",
@@ -1558,11 +1562,12 @@
       "war.title": "Savaş durumu",
       "map.legendHome": "Ülkem",
       "map.legendOther": "Diğer ülkeler",
+      "map.legendPlayable": "Oynanabilir ülkeler",
       "pill.title": "Ülkeni haritada göster",
       "prof.open": "Profil",
       "result.statMoney": "Hazine",
       "setup.hint":
-        "Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · Zafer yok, ülkeni ayakta tut",
+        "Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · İstersen kişisel bir hedef seç, oyun yine sürer",
       "res.noteSelling": "%{p}'i satılıyor",
       "res.noteFull": "Depo dolu",
       "fac.help":
@@ -2305,6 +2310,8 @@
       "mil.morale": "Morale",
       "mil.upkeep": "Daily upkeep",
       "mil.pay": "Real monthly pay",
+      "mil.shareNote":
+        "You start with about a third of the real army (for balance) and grow it by recruiting. The recruiting cost includes training and equipment.",
       "mil.payNote":
         "The country's real soldier pay (for reference). The in-game daily army cost is balanced so countries with large armies do not go bankrupt in the first weeks.",
       "mil.upkeepNote":
@@ -2609,7 +2616,7 @@
       "tut.saveNow": "Save now",
       "tut.s0.title": "Start governing",
       "tut.s0.detail":
-        "Look around the tabs; this box stays at the top of every tab. Press Start when ready.",
+        "Look around the tabs; this box stays at the top of every tab. You appoint ministers in the State tab. When an event or unrest starts, the game pauses and the decision window opens by itself. Press Start when ready.",
       "tut.s1.title": "Make the first investment",
       "tut.s1.detail":
         "Build a project from the Investments card in the Economy tab: industry, defense, food or science.",
@@ -2710,7 +2717,7 @@
       "facd.food": "raise food stocks to {n}",
       "facd.policy": 'switch tax policy to "{t}"',
       "facd.recruit": "recruit {n} soldiers",
-      "facd.research": "complete {n} research",
+      "facd.research": "complete {n} research (ongoing research counts too)",
       "facd.law": 'change the law: {l} → "{o}"',
       "facd.failLaw":
         "Time ran out; faction −8 and it blocks parliament for 120 days (support −10).",
@@ -2752,6 +2759,8 @@
       "sci.repeatDone": "{n} reached level {l}.",
       "sci.empty": "Research unlocks once the game begins.",
       "route.label": "TRADE ROUTES",
+      "route.empty":
+        "No routes yet. A trade deal with a country opens a route here; war cuts it, and protecting it keeps half the flow.",
       "route.active": "Active",
       "route.cut": "Cut",
       "route.protected": "Protected",
@@ -3236,7 +3245,7 @@
         "The treasury stayed empty for seven days; state payments stopped.",
       "defeat.uprising.title": "Popular uprising",
       "defeat.uprising.summary":
-        "Weeks of instability drove the people to the streets.",
+        "Stability stayed low too long and the people took to the streets.",
       "status.live": "LIVE",
       "status.paused": "PAUSED",
       "status.ended": "TERM ENDED",
@@ -3264,11 +3273,12 @@
       "war.title": "War status",
       "map.legendHome": "My country",
       "map.legendOther": "Other countries",
+      "map.legendPlayable": "Playable countries",
       "pill.title": "Show your country on the map",
       "prof.open": "Profile",
       "result.statMoney": "Treasury",
       "setup.hint":
-        "Real time · Single player · Endless game · No victory, keep your country standing",
+        "Real time · Single player · Endless game · Pick a personal goal if you like, the game goes on",
       "res.noteSelling": "{p}% sold",
       "res.noteFull": "Storage full",
       "fac.help":

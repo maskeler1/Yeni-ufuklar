@@ -44,7 +44,7 @@ test("0.42.0 · senaryo kodu üretilir, çözülür ve sınırlara kırpılır",
   assert.match(code, /^NOVA-SENARYO:/);
   const back = json(sim, `${D}.scenarios.decode(${JSON.stringify(code)})`);
   assert.equal(back.treasury, 4);
-  assert.equal(back.stability, 10);
+  assert.equal(back.stability, 35); // 0.44.0: en alt istikrar 35
   assert.equal(back.crisis, 0);
   assert.equal(sim.read(`${D}.scenarios.decode("bozuk")`), null);
 });

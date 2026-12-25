@@ -148,9 +148,15 @@ const { openGame, report } = require("./harness");
     state.day = 7;
     const stabilityBefore = state.rivals.map((r) => r.stability);
     advanceDay(); // gün 8 → etkileşim tetiklenir (0.26.0: 8 günde bir)
-    const log = document.querySelector("#event-list").textContent;
+    // 0.44.0 — rakipler arası haber "Ülkem"e değil, yalnız kroniğe yazılır.
+    const log = (state.chronicle ?? [])
+      .filter((e) => e.day === state.day)
+      .map((e) => `${e.title} ${e.detail ?? ""}`)
+      .join(" ");
+    const homeLog = document.querySelector("#event-list").textContent;
     return {
       day: state.day,
+      notInHome: !/–/.test(homeLog),
       stabilityBefore,
       stabilityAfter: state.rivals.map((r) => r.stability),
       hasInteraction:
@@ -163,7 +169,9 @@ const { openGame, report } = require("./harness");
   });
   add(
     "8. günde rakipler arası dünya haberi çıkıyor",
-    rivalEvents.day === 8 && rivalEvents.hasInteraction,
+    rivalEvents.day === 8 &&
+      rivalEvents.hasInteraction &&
+      rivalEvents.notInHome,
     JSON.stringify(rivalEvents),
   );
 
@@ -240,7 +248,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Kurulum ipucu sonsuz oyunu anlatıyor",
-    tutorial.endlessHint.includes("Zafer yok") &&
+    tutorial.endlessHint.includes("Sonsuz oyun") &&
       !tutorial.endlessHint.includes("puan"),
     JSON.stringify({ endless: tutorial.endlessHint }),
   );

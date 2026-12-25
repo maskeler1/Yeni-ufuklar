@@ -67,9 +67,11 @@
   };
   const CUSTOM_LIMITS = {
     treasury: [0.25, 4],
-    stability: [10, 100],
-    food: [0, 600],
-    factions: [20, 80],
+    // 0.44.0 — en alt değerler oynanabilir kalsın: istikrar 10 ile başlayan
+    // oyun 8. günde ayaklanmayla bitiyordu.
+    stability: [35, 100],
+    food: [50, 600],
+    factions: [35, 80],
     rivals: [0.6, 1.6],
     crisis: [0, 2],
   };

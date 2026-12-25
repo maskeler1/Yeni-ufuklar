@@ -104,7 +104,10 @@ test("ilk üç gün yeni oyuncuya adım adım rehberlik verir", () => {
 
 test("kurulum ekranı sonsuz oyunu açıklar (zafer hedefi yok)", () => {
   const html = readProjectFile("index.html");
-  assert.match(html, /Sonsuz oyun · Zafer yok, ülkeni ayakta tut/);
+  assert.match(
+    html,
+    /Sonsuz oyun · İstersen kişisel bir hedef seç, oyun yine sürer/,
+  ); // 0.44.0
   assert.doesNotMatch(html, /Hedef: 1000 güç puanı/);
 });
 
