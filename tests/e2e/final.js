@@ -361,11 +361,11 @@ const fixtureSaveRaw = fs.readFileSync(
     ),
   }));
   add(
-    "İçerik sayıları tutarlı (6/48/12/33)",
+    "İçerik sayıları tutarlı (6/48/18/40)",
     integrity.countries === 6 &&
       integrity.events === 48 &&
-      integrity.research === 12 &&
-      integrity.achievements === 33,
+      integrity.research === 18 &&
+      integrity.achievements === 40,
     JSON.stringify(integrity),
   );
   add(

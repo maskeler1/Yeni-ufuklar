@@ -8,8 +8,11 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
   const TRIGGER_DAY = 15;
-  const COOLDOWN = 30;
-  const CHANCE = 0.04;
+  // 0.47.0 — büyük kriz seyrekleşti: "Salgın" 10 yılda 23–31 kez (yılda
+  // ~3) çıkıyordu. Bekleme 30 günden 90 güne, ihtimal %4'ten %3'e; aynı
+  // kriz üst üste gelmez.
+  const COOLDOWN = 90;
+  const CHANCE = 0.03;
 
   const CRISIS_TYPES = [
     {
@@ -139,13 +142,11 @@
     if (lastDay > 0 && day - lastDay < COOLDOWN) return null;
     if (rng() >= CHANCE * (data.config?.crisisScale?.(state) ?? 1)) return null;
     const roll = rng();
+    const pool = CRISIS_TYPES.filter((c) => c.id !== state.crisisLastType);
+    const list = pool.length ? pool : CRISIS_TYPES;
     const type =
-      CRISIS_TYPES[
-        Math.min(
-          CRISIS_TYPES.length - 1,
-          Math.floor(roll * CRISIS_TYPES.length),
-        )
-      ];
+      list[Math.min(list.length - 1, Math.floor(roll * list.length))];
+    state.crisisLastType = type.id;
     const moneyBefore = state.money;
     const outcome = applyEffects(state, type.effects);
     state.crisisLastDay = day;

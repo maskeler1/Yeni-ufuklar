@@ -67,7 +67,7 @@ test("madde6 · aynı olay kısa aralıkta tekrar etmiyor", () => {
 });
 
 test("madde6 · yeni araştırma seçenekleri eklendi (10 → 12)", () => {
-  assert.equal(data.researchTopics.length, 12);
+  assert.equal(data.researchTopics.length, 18); // 0.47.0: +6 çağ konusu
   const ids = data.researchTopics.map((t) => t.id);
   assert.ok(ids.includes("quantum"), "quantum");
   assert.ok(ids.includes("blue-economy"), "blue-economy");

@@ -164,9 +164,9 @@ test("bakanlar birlikte çalışır: güçlü ekip ölüm ve hasarı azaltır", 
   const { st: strongSt } = build(95);
   const { st: weakSt } = build(20);
   // rng sırası: [şans, tür, ülkeSeç, şiddet, ölüm, hasar, ...]
-  // şans0.05 <0.055 ✓ · ülke0.1 <0.35 → YEREL (bakanlık yanıtı kullanılır)
-  const seqA = [0.05, 0.5, 0.1, 0.5, 0.5, 0.5, 0.5];
-  const seqB = [0.05, 0.5, 0.1, 0.5, 0.5, 0.5, 0.5];
+  // şans 0.02 < 0.035 (0.47.0) ✓ · ülke0.1 <0.35 → YEREL (bakanlık yanıtı kullanılır)
+  const seqA = [0.02, 0.5, 0.1, 0.5, 0.5, 0.5, 0.5];
+  const seqB = [0.02, 0.5, 0.1, 0.5, 0.5, 0.5, 0.5];
 
   const strongRep = D.advance(strongSt, seq(seqA));
   const weakRep = D.advance(weakSt, seq(seqB));
@@ -266,7 +266,7 @@ test("yerel afet hazineyi ve istikrarı vurur, active kurulur", () => {
 test("yabancı afette active kurulmaz, yalnız rapor üretilir", () => {
   // pickCountry için rng≥0.35 → yabancı ülke
   const st = freshState({ day: 20, money: 9000, stability: 70 });
-  const rep = D.advance(st, seq([0.05, 0.5, 0.9, 0.5, 0.5, 0.5, 0.5, 0.5]));
+  const rep = D.advance(st, seq([0.02, 0.5, 0.9, 0.5, 0.5, 0.5, 0.5, 0.5]));
   assert.ok(rep, "rapor");
   assert.equal(rep.domestic, false, "yabancı");
   assert.equal(st.disaster.active, null, "active yok");
@@ -363,7 +363,7 @@ test("onaylı yabancı yardım ilişki kazandırır", () => {
     money: 5000,
     diplomacy: [{ countryId: "abd", relation: 30 }],
   });
-  const rep = D.advance(st, seq([0.05, 0.5, 0.9, 0.5, 0.5, 0.5, 0.5, 0.5]));
+  const rep = D.advance(st, seq([0.02, 0.5, 0.9, 0.5, 0.5, 0.5, 0.5, 0.5]));
   assert.ok(rep && rep.domestic === false, "yabancı afet");
   // İlişki kaydı olmayan ülkeye yardım: kayıt varmış gibi kur (oyunda
   // diplomasi modülü kendi normalizeState'inde doğrular).

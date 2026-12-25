@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.47.0 — 0.42.0 incelemesi, 3. sürüm 2. bölüm (araştırma, afet, başarım, yıllık hedef)
+
+- Çağlara göre yeni araştırmalar (madde 8, B3): Dijital çağda (731. gün) "Yapay zekâ ekonomisi", "Dikey tarım", "Bulut araştırma ağı"; Uzay çağında (1096. gün) "Füzyon enerjisi", "Yörünge tarımı", "Derin uzay gözlemi" açılıyor. Bilim bedeli o günkü bilim üretiminin 40–80 günlük karşılığı, hazine bedeli gelirle büyüyor; böylece biriken bilim yeniden işe yarıyor. Araştırma sekmesinde "Dijital çağ" ve "Uzay çağı" katmanları ayrı görünüyor, çağı gelmemiş konu ne zaman açılacağını yazıyor. Sürekli araştırma yine ana ağaç bitince açılıyor; "Bilgelik" başarımı çağ konularını beklemiyor.
+- Afet ve kriz (madde 19): afet bekleme süresi 9 günden 30 güne, günlük ihtimal %5,5'ten %3,5'e indi; büyük kriz bekleme süresi 30 günden 90 güne, ihtimal %4'ten %3'e indi. Aynı afet ya da kriz türü üst üste gelmiyor.
+- Başarımlar (madde 20, B13): "Mimar" 15 bina, "Metropol" 60 bina, "Dört Dörtlük" her türden 8 bina istiyor; "Zengin Hazine" ve "Milyoner" eşikleri yükseldi. Yedi geç oyun başarımı eklendi: Yedi Yıl, On Yıl, Teknoloji Devi (teknoloji 300), Dost Dünya (bütün ülkelerle 70+), Uydu Ağı (3 uydu üssü), Kale Ülke (3 savunma zaferi), Barış Ülkesi (5 yıl savaş açmamak). Toplam 40 başarım.
+- Yıllık ulusal hedefler (madde 21): yatırım hedefi 10'dan 30'a, teknoloji hedefi bugünkü seviyenin %12'sinden %20'sine çıktı; tutulan hedefin yerine yılda en çok 1 yeni hedef geliyor (3 yerine).
+- Denge: afetler seyrekleşince olay istikrar ödülü üst sınırı +10'dan +6'ya indi ve istikrar kendiliğinden yalnız 70'in altındayken toparlanıyor. Tarayıcıda 3 yıllık dört oyunda ortalama istikrar %85–93 oldu, hiçbiri çökmedi.
+
 ## 0.46.0 — 0.42.0 incelemesi, 3. sürüm 1. bölüm (seçimler kaldırıldı, denge)
 
 - Seçimler kaldırıldı (madde 7, Mehmet'in kararı): seçim, kampanya vaadi, muhalefet, erken seçim, miting ve hizip partileri yok. Eski kayıtlar açılıyor; muhalefetteki bir kayıt iktidarda devam ediyor. Meclis kalıyor: yasa ve vergi değişikliği yine %50 destekle geçiyor. Devlet sekmesindeki kart "Meclis" adını aldı ve desteğin parçalarını gösteriyor. Kişisel zafer hedefi isteğe bağlı olarak duruyor.

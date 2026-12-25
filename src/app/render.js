@@ -314,8 +314,11 @@ function renderResearch() {
       (researchApi.branchLocked(topic.id, state.researched) || prereqDead);
     const unlocked =
       !topic.prerequisite || state.researched.includes(topic.prerequisite);
-    const missingScience = Math.max(0, topic.cost - state.science);
-    const missingMoney = Math.max(0, topic.money - state.money);
+    // 0.47.0 — çağ konuları çağına gelince açılır; bedeli üretimle büyür.
+    const eraOpen = researchEraOpen(state, topic);
+    const price = researchCostOf(state, topic);
+    const missingScience = Math.max(0, price.science - state.science);
+    const missingMoney = Math.max(0, price.money - state.money);
     const affordable = missingScience === 0 && missingMoney === 0;
     const classes = ["research-card"];
     if (complete) classes.push("complete");
@@ -346,6 +349,9 @@ function renderResearch() {
     } else if (branchLocked) {
       reasonKey = "sci.branchLocked";
       reasonText = i18n.t("sci.branchLocked");
+    } else if (!eraOpen) {
+      reasonKey = "sci.era";
+      reasonText = i18n.t(`sci.era.${topic.era}`);
     } else if (!unlocked) {
       reasonKey = "sci.needPrereq";
       reasonText = fill("sci.needPrereq", prereqName);
@@ -360,7 +366,12 @@ function renderResearch() {
       reasonText = i18n.t("sci.ended");
     }
     const disabled =
-      complete || branchLocked || !unlocked || !affordable || state.ended;
+      complete ||
+      branchLocked ||
+      !eraOpen ||
+      !unlocked ||
+      !affordable ||
+      state.ended;
     // Düğme etiketi: basılamıyorsa nedenin kendisi (yalnızca gerçekten
     // basılabilirken "Araştır").
     const buttonLabel = disabled ? reasonText : i18n.t("sci.research");
@@ -392,13 +403,13 @@ function renderResearch() {
         : "";
     return `<div class="${classes.join(" ")}">
       <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
-      <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${topic.cost} ${escapeHtml(i18n.t("res.sciUnit"))} / ${escapeHtml(formatMoney(topic.money))}</small>${badge}${reasonHtml}</span>
+      <span><strong>${escapeHtml(i18n.pick(topic.name))}</strong><small>${escapeHtml(i18n.pick(topic.description))} · ${escapeHtml(formatNumber(price.science))} ${escapeHtml(i18n.t("res.sciUnit"))} / ${escapeHtml(formatMoney(price.money))}</small>${badge}${reasonHtml}</span>
       <button type="button" data-research="${escapeHtml(topic.id)}" data-reason="${escapeHtml(reasonKey)}" ${disabled ? 'disabled aria-disabled="true"' : ""} title="${escapeHtml(reasonText)}">${escapeHtml(buttonLabel)}</button>
     </div>`;
   };
   const tiers = new Map();
   for (const topic of researchTopics) {
-    const depth = depthOf(topic);
+    const depth = topic.era ? `era-${topic.era}` : depthOf(topic);
     if (!tiers.has(depth)) tiers.set(depth, []);
     tiers.get(depth).push(topic);
   }
@@ -421,15 +432,21 @@ function renderResearch() {
         parts.push(renderCard(topic));
       }
     }
+    const tierKey =
+      typeof depth === "string" ? `sci.tier.${depth}` : `sci.tier${depth}`;
     return `<div class="research-tier" data-tier="${depth}">
-      <span class="tier-label">${escapeHtml(i18n.t(`sci.tier${depth}`))}</span>
+      <span class="tier-label">${escapeHtml(i18n.t(tierKey))}</span>
       <div class="tier-cards">${parts.join("")}</div>
     </div>`;
   };
   elements.researchList.innerHTML = `<div class="research-tree">${[
     ...tiers.entries(),
   ]
-    .sort((a, b) => a[0] - b[0])
+    .sort((a, b) => {
+      const rank = (k) =>
+        k === "era-dijital" ? 100 : k === "era-uzay" ? 101 : Number(k);
+      return rank(a[0]) - rank(b[0]);
+    })
     .map(([depth, topics]) => renderTier(depth, topics))
     .join("")}${renderRepeatables()}</div>`;
 }

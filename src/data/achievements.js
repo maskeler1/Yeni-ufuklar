@@ -20,7 +20,10 @@
 
   // Seçilen dallarla açılabilecek konuların hepsi araştırıldı mı?
   function researchTreeDone(state) {
-    const topics = data.researchTopics;
+    // 0.47.0 — çağ konuları "Bilgelik"e girmez.
+    const topics = Array.isArray(data.researchTopics)
+      ? data.researchTopics.filter((t) => !t.era)
+      : null;
     const done = Array.isArray(state?.researched) ? state.researched : [];
     if (!Array.isArray(topics) || !topics.length) return false;
     const locked = (id) => Boolean(data.research?.branchLocked?.(id, done));
@@ -60,10 +63,10 @@
       icon: "🏗️",
       title: { tr: "Mimar", en: "Architect" },
       description: {
-        tr: "Toplam 6 bina inşa et.",
-        en: "Build 6 buildings in total.",
+        tr: "Toplam 15 bina inşa et.",
+        en: "Build 15 buildings in total.",
       },
-      check: (state) => totalBuildings(state) >= 6,
+      check: (state) => totalBuildings(state) >= 15,
     },
     {
       id: "bilim-ordusu",
@@ -104,10 +107,11 @@
       icon: "💰",
       title: { tr: "Zengin Hazine", en: "Rich Treasury" },
       description: {
-        tr: "Hazineni 750 milyon dolar karşılığına çıkar.",
-        en: "Grow your treasury to the equivalent of $750 million.",
+        tr: "Hazineni 7,5 milyar dolar karşılığına çıkar.",
+        en: "Grow your treasury to the equivalent of $7.5 billion.",
       },
-      check: (state) => state.money >= 1500,
+      // 0.47.0 — eşik 10 katına çıktı (ilk ayda geliyordu).
+      check: (state) => state.money >= 15000,
     },
     {
       id: "yol-yarisi",
@@ -170,37 +174,38 @@
       icon: "💎",
       title: { tr: "Milyoner", en: "Millionaire" },
       description: {
-        tr: "Hazineni 2,5 milyar dolar karşılığına çıkar.",
-        en: "Grow your treasury to the equivalent of $2.5 billion.",
+        tr: "Hazineni 50 milyar dolar karşılığına çıkar.",
+        en: "Grow your treasury to the equivalent of $50 billion.",
       },
       category: "genel",
-      check: (state) => state.money >= 5000,
+      check: (state) => state.money >= 100000,
     },
     {
       id: "dort-dortluk",
       icon: "🏗️",
       title: { tr: "Dört Dörtlük", en: "All Four" },
       description: {
-        tr: "Dört bina türünün her birini en az 2'ye çıkar.",
-        en: "Raise each of the four building types to at least 2.",
+        tr: "Dört bina türünün her birini en az 8'e çıkar.",
+        en: "Raise each of the four building types to at least 8.",
       },
       category: "genel",
+      // 0.47.0 — 2'de başlangıçta geliyordu ("Dört Dörtlük" 2. günde).
       check: (state) =>
-        (state.industry ?? 0) >= 2 &&
-        (state.power ?? 0) >= 2 &&
-        (state.farms ?? 0) >= 2 &&
-        (state.labs ?? 0) >= 2,
+        (state.industry ?? 0) >= 8 &&
+        (state.power ?? 0) >= 8 &&
+        (state.farms ?? 0) >= 8 &&
+        (state.labs ?? 0) >= 8,
     },
     {
       id: "metropol",
       icon: "🌆",
       title: { tr: "Metropol", en: "Metropolis" },
       description: {
-        tr: "Toplam 20 bina inşa et.",
-        en: "Build 20 buildings in total.",
+        tr: "Toplam 60 bina inşa et.",
+        en: "Build 60 buildings in total.",
       },
       category: "genel",
-      check: (state) => totalBuildings(state) >= 20,
+      check: (state) => totalBuildings(state) >= 60,
     },
     {
       id: "cifte-pakt",
@@ -448,6 +453,104 @@
             w.aiDeclared &&
             w.phase === "ended" &&
             w.winner === w.defender?.iso,
+        ),
+    },
+    // 0.47.0 — geç oyun başarımları (B13).
+    {
+      id: "yedi-yil",
+      icon: "🏛",
+      title: { tr: "Yedi Yıl", en: "Seven Years" },
+      description: {
+        tr: "Ülkeni yedi yıl (2.555 gün) ayakta tut.",
+        en: "Keep your country standing for seven years (2,555 days).",
+      },
+      category: "genel",
+      check: (state) => state.day >= 2555,
+    },
+    {
+      id: "on-yil",
+      icon: "👑",
+      title: { tr: "On Yıl", en: "A Decade" },
+      description: {
+        tr: "Ülkeni on yıl (3.650 gün) ayakta tut.",
+        en: "Keep your country standing for ten years (3,650 days).",
+      },
+      category: "genel",
+      check: (state) => state.day >= 3650,
+    },
+    {
+      id: "teknoloji-devi",
+      icon: "🛰",
+      title: { tr: "Teknoloji Devi", en: "Technology Giant" },
+      description: {
+        tr: "Teknoloji seviyeni 300'e çıkar.",
+        en: "Raise your technology level to 300.",
+      },
+      category: "genel",
+      check: (state) => (Number(state.tech) || 0) >= 300,
+    },
+    {
+      id: "dost-dunya",
+      icon: "🤝",
+      title: { tr: "Dost Dünya", en: "Friendly World" },
+      description: {
+        tr: "Bütün ülkelerle ilişkiyi aynı anda 70 ve üstüne çıkar.",
+        en: "Have relations of 70 or more with every country at once.",
+      },
+      category: "genel",
+      check: (state) =>
+        Array.isArray(state.diplomacy) &&
+        state.diplomacy.length > 0 &&
+        state.diplomacy.every((d) => Number(d?.relation) >= 70),
+    },
+    {
+      id: "uydu-agi",
+      icon: "✦",
+      title: { tr: "Uydu Ağı", en: "Satellite Network" },
+      description: {
+        tr: "Uzay çağında 3 uydu üssü kur.",
+        en: "Build 3 satellite bases in the Space era.",
+      },
+      category: "genel",
+      check: (state) =>
+        Array.isArray(state.regions) &&
+        state.regions.reduce(
+          (n, r) => n + (Number(r?.buildings?.satellite) || 0),
+          0,
+        ) >= 3,
+    },
+    {
+      id: "savunma-ustasi",
+      icon: "🏰",
+      title: { tr: "Kale Ülke", en: "Fortress Nation" },
+      description: {
+        tr: "Sana savaş açan ülkeleri üç kez yen.",
+        en: "Defeat countries that declared war on you three times.",
+      },
+      category: "genel",
+      check: (state) =>
+        Array.isArray(state.wars) &&
+        state.wars.filter(
+          (w) =>
+            w &&
+            w.aiDeclared &&
+            w.phase === "ended" &&
+            w.winner === w.defender?.iso,
+        ).length >= 3,
+    },
+    {
+      id: "barisci",
+      icon: "🕊",
+      title: { tr: "Barış Ülkesi", en: "Land of Peace" },
+      description: {
+        tr: "Beş yıl (1.825 gün) boyunca hiç savaş açma.",
+        en: "Go five years (1,825 days) without starting a war.",
+      },
+      category: "genel",
+      check: (state) =>
+        state.day >= 1825 &&
+        !(state.wars ?? []).some(
+          (w) => w?.attacker?.countryId === state.countryId,
         ),
     },
   ];

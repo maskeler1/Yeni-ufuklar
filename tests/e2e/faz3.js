@@ -1,7 +1,7 @@
 "use strict";
 
 // FAZ 3 — İçerik doğrulaması:
-// 48 olay, 12 araştırma, 33 başarım doğru yükleniyor mu; araştırma akışı,
+// 48 olay, 18 araştırma, 40 başarım (0.47.0) doğru yükleniyor mu; araştırma akışı,
 // kilit/ön koşul, çarpan etkisi ve başarım açılışı çalışıyor mu?
 
 const { openGame, report } = require("./harness");
@@ -32,13 +32,13 @@ const { openGame, report } = require("./harness");
   }));
   add("48 rastgele olay yüklendi", content.events === 48, `=${content.events}`);
   add(
-    "12 araştırma teknolojisi yüklendi",
-    content.research === 12,
+    "18 araştırma teknolojisi yüklendi",
+    content.research === 18,
     `=${content.research}`,
   );
   add(
-    "33 başarım yüklendi",
-    content.achievements === 33,
+    "40 başarım yüklendi",
+    content.achievements === 40,
     `=${content.achievements}`,
   );
   add("Olay başlıkları benzersiz", content.uniqueEventTitles === 48);
@@ -60,13 +60,13 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "12 araştırma kartı çizildi",
-    cards.research === 12,
+    "18 araştırma kartı çizildi",
+    cards.research === 18,
     `=${cards.research}`,
   );
   add(
-    "33 başarım kartı çizildi",
-    cards.achievements === 33,
+    "40 başarım kartı çizildi",
+    cards.achievements === 40,
     `=${cards.achievements}`,
   );
 
@@ -103,7 +103,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Araştırma rozeti güncelleniyor",
-    researched.badge.includes("1/12"),
+    researched.badge.includes("1/18"),
     researched.badge,
   );
 
@@ -178,7 +178,7 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Başarım sayacı güncelleniyor",
-    achievement.counter === `${achievement.unlockedAfter}/33`,
+    achievement.counter === `${achievement.unlockedAfter}/40`,
     achievement.counter,
   );
 

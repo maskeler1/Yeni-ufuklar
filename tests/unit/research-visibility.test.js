@@ -52,7 +52,7 @@ test("madde4 · her ülkenin ilk gün açabileceği en az bir konu var", () => {
 });
 
 test("madde4 · konu sayısı ve bedeller korundu", () => {
-  assert.equal(data.researchTopics.length, 12);
+  assert.equal(data.researchTopics.length, 18); // 0.47.0
   for (const topic of data.researchTopics) {
     assert.ok(topic.cost > 0 && topic.money > 0, topic.id);
   }
@@ -71,11 +71,12 @@ test("madde4 · basılamayan düğme 'Araştır' yazmaz, nedeni data-reason ile 
 test("madde4 · eksik bilim/hazine ve ön koşul nedenleri hesaplanıyor", () => {
   assert.match(
     renderSource,
-    /const missingScience = Math\.max\(0, topic\.cost - state\.science\)/,
+    // 0.47.0 — bedel researchCostOf ile (çağ konularında üretimle büyür).
+    /const missingScience = Math\.max\(0, price\.science - state\.science\)/,
   );
   assert.match(
     renderSource,
-    /const missingMoney = Math\.max\(0, topic\.money - state\.money\)/,
+    /const missingMoney = Math\.max\(0, price\.money - state\.money\)/,
   );
   for (const key of ["needPrereq", "needScience", "needMoney", "ended"]) {
     assert.match(renderSource, new RegExp(`sci\\.${key}`), `sci.${key}`);

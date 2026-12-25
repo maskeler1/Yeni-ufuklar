@@ -166,6 +166,7 @@ function startGame() {
     },
     routes: [],
     crisisLastDay: 0,
+    crisisLastType: null,
     tutorialStep: 0,
     tutorialDone: false,
     tutorialSkipped: false,
@@ -860,9 +861,11 @@ function advanceDay() {
         "Raising food output protects stability.",
       ),
     );
-  } else if (state.day % 12 === 0) {
+  } else if (state.day % 12 === 0 && state.stability < 70) {
     // 0.36.0 — sessiz: "Ulusal istikrar yükseldi" haberi 12 günde bir, çöküş
     // günlerinde bile çıkıyordu.
+    // 0.47.0 — kendiliğinden toparlanma yalnız 70'in altında (eskiden
+    // istikrarı her 12 günde bir 100'e doğru itiyordu).
     state.stability = Math.min(100, state.stability + 1);
   }
   // 0.36.0 — senaryo ilk 3 yıl istikrara günlük baskı yapar.
@@ -1260,10 +1263,10 @@ const EVENT_EFFECT_LABELS = {
 // Olay etkisini gün şiddetiyle ölçekler; sayılar değişirse detay metnini de
 // etki değerinden yeniden üretir (metin ile sayı asla çelişmesin).
 const EVENT_STABILITY_FLOOR = -12;
-// 0.46.0 — olayın verdiği istikrar en çok +10'dur. Eskiden geç oyunda
+// 0.46.0 — olayın verdiği istikrar en çok +10, 0.47.0 — +6 (afetler seyrekleşti). Eskiden geç oyunda
 // seçenekler +20…+45 istikrar veriyordu ve istikrar bedavaya 100'de
 // kalıyordu (29 uzun oyunda ortalama %87–95).
-const EVENT_STABILITY_CEIL = 10;
+const EVENT_STABILITY_CEIL = 6;
 function scaleEventEffect(effect, severity, moneyScale = 1) {
   if (!effect || typeof effect !== "object") return effect;
   const scaled = { ...effect };
@@ -1519,7 +1522,11 @@ function techLevelCost(tech) {
 function researchTreeDone() {
   const done = Array.isArray(state.researched) ? state.researched : [];
   const api = globalThis.YeniUfuklarData.research;
-  const topics = globalThis.YeniUfuklarData.researchTopics ?? [];
+  // 0.47.0 — çağ konuları "ağaç bitti" hesabına girmez; sürekli araştırma
+  // ana ağaç bitince açılır.
+  const topics = (globalThis.YeniUfuklarData.researchTopics ?? []).filter(
+    (topic) => !topic.era,
+  );
   const byId = new Map(topics.map((topic) => [topic.id, topic]));
   const closed = (topic, depth = 0) => {
     if (!topic || depth > topics.length) return true;
@@ -1652,16 +1659,21 @@ function research(topicId) {
     );
     return;
   }
-  if (state.science < topic.cost || state.money < topic.money) {
+  if (!researchEraOpen(state, topic)) {
+    showToast(globalThis.YeniUfuklarData.i18n.t(`sci.era.${topic.era}`), true);
+    return;
+  }
+  const price = researchCostOf(state, topic);
+  if (state.science < price.science || state.money < price.money) {
     showToast(globalThis.YeniUfuklarData.i18n.t("sci.repeatShort"), true);
     return;
   }
-  state.science -= topic.cost;
-  state.money -= topic.money;
+  state.science -= price.science;
+  state.money -= price.money;
   globalThis.YeniUfuklarData.centralBank?.record(
     state,
     "arastirma",
-    -topic.money,
+    -price.money,
   );
   state.researched.push(topicId);
   const multiplierKey = topic.effect.replace("Multiplier", "");

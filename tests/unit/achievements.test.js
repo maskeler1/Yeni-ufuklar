@@ -56,7 +56,7 @@ function baseState(overrides = {}) {
 }
 
 test("başarım tanımları eksiksiz ve benzersizdir", () => {
-  assert.equal(data.achievements.length, 33); // 0.36.0: Arabulucu
+  assert.equal(data.achievements.length, 40); // 0.47.0: 7 geç oyun başarımı
   const ids = data.achievements.map((achievement) => achievement.id);
   assert.equal(new Set(ids).size, ids.length);
 
@@ -107,7 +107,7 @@ test("değerlendirme motoru yeni açılan başarımları döndürür", () => {
     ["ilk-gunler"],
   );
 
-  const rich = baseState({ money: 1600, day: 5 });
+  const rich = baseState({ money: 16000, day: 5 }); // 0.47.0: eşik 15000
   assert.deepEqual(
     [
       ...data.achievementEngine.evaluateAchievements(rich, { score: 100 }),
@@ -150,7 +150,7 @@ test("köklü devlet başarımı puana değil güne bağlıdır (zafer puanı yo
 test("bina sayımı bölgelerdeki yapıları toplar", () => {
   const state = baseState({
     regions: [
-      { id: "capital", buildings: { industry: 3, power: 2, farm: 1, lab: 0 } },
+      { id: "capital", buildings: { industry: 8, power: 4, farm: 3, lab: 0 } }, // 0.47.0: 15 bina
       { id: "north", buildings: { industry: 0, power: 0, farm: 0, lab: 0 } },
       { id: "south", buildings: { industry: 0, power: 0, farm: 0, lab: 0 } },
     ],

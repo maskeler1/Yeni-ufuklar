@@ -45,13 +45,13 @@ test("0.46.0 · seçim yok: eski seçim kaydı ve muhalefet atılır, meclis kal
   assert.doesNotMatch(html, /Seçim ve meclis|MECLİS · SEÇİM/);
 });
 
-test("0.46.0 · olayın istikrar ödülü en çok +10", () => {
+test("0.46.0 · olayın istikrar ödülü sınırlı (0.47.0: en çok +6)", () => {
   const { sim } = createSimulation({ days: 1 });
   const out = json(
     sim,
     "scaleEventEffect({ stability: 10, money: -100 }, 4.5, 1)",
   );
-  assert.equal(out.stability, 10);
+  assert.equal(out.stability, 6);
   assert.equal(out.money, -450);
   assert.equal(
     json(sim, "scaleEventEffect({ stability: 3 }, 2, 1)").stability,
