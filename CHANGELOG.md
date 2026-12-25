@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.48.0 — 0.42.0 incelemesi, 4. sürüm (telefon)
+
+- Kısa üst çubuk (madde 28, B14): 360 piksel genişlikte üst çubuk 238 pikselden 107 piksele indi. İlk satırda bayrak, gün, duraklat, hız ve menü; ikinci satırda dört kaynak yan yana. Telefonda hazine kısa birimle yazılıyor ("₺25,6 mr"), tam tutar üstüne basılı tutunca görünüyor.
+- Sabit alt sekme çubuğu (madde 28, B14): yedi sekme ekranın altında tek satırda duruyor; sekme değiştirmek için en üste kaydırmak gerekmiyor. Bildirimler çubuğun üstünde çıkıyor.
+- Araştırma sekmesi yana kaymıyor (madde 27): kart başlığındaki "ARAŞTIRMA 0/18 · TEKNOLOJİ SEVİYESİ 2" rozeti alt satıra iniyor, aç/kapat düğmesi yerinde kalıyor.
+- Öğretici her sekmede en üstte (madde 30): Ekonomi'de yatırım kartının altında kalıyordu.
+- 414 piksel genişlikte oyun başlarken sayfa kendiliğinden 270 piksel aşağı kayıyordu; düzeldi.
+
 ## 0.47.0 — 0.42.0 incelemesi, 3. sürüm 2. bölüm (araştırma, afet, başarım, yıllık hedef)
 
 - Çağlara göre yeni araştırmalar (madde 8, B3): Dijital çağda (731. gün) "Yapay zekâ ekonomisi", "Dikey tarım", "Bulut araştırma ağı"; Uzay çağında (1096. gün) "Füzyon enerjisi", "Yörünge tarımı", "Derin uzay gözlemi" açılıyor. Bilim bedeli o günkü bilim üretiminin 40–80 günlük karşılığı, hazine bedeli gelirle büyüyor; böylece biriken bilim yeniden işe yarıyor. Araştırma sekmesinde "Dijital çağ" ve "Uzay çağı" katmanları ayrı görünüyor, çağı gelmemiş konu ne zaman açılacağını yazıyor. Sürekli araştırma yine ana ağaç bitince açılıyor; "Bilgelik" başarımı çağ konularını beklemiyor.

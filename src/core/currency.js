@@ -152,13 +152,26 @@
     return info.usdRate * finite(state?.currency?.fxDrift, 1);
   }
 
+  // 0.48.0 — short: telefonda üst çubuk için kısa birim ("₺25,6 mr").
   const SCALES = [
-    { value: 1e18, tr: "kentilyon", en: "quintillion" },
-    { value: 1e15, tr: "katrilyon", en: "quadrillion" },
-    { value: 1e12, tr: "trilyon", en: "trillion" },
-    { value: 1e9, tr: "milyar", en: "billion" },
-    { value: 1e6, tr: "milyon", en: "million" },
-    { value: 1e3, tr: "bin", en: "thousand" },
+    {
+      value: 1e18,
+      tr: "kentilyon",
+      en: "quintillion",
+      trShort: "knt",
+      enShort: "Qi",
+    },
+    {
+      value: 1e15,
+      tr: "katrilyon",
+      en: "quadrillion",
+      trShort: "ktr",
+      enShort: "Q",
+    },
+    { value: 1e12, tr: "trilyon", en: "trillion", trShort: "tn", enShort: "T" },
+    { value: 1e9, tr: "milyar", en: "billion", trShort: "mr", enShort: "B" },
+    { value: 1e6, tr: "milyon", en: "million", trShort: "mn", enShort: "M" },
+    { value: 1e3, tr: "bin", en: "thousand", trShort: "bin", enShort: "K" },
   ];
 
   function lang() {
@@ -181,6 +194,11 @@
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
+    if (options.short) {
+      return language === "en"
+        ? `${sign}${info.symbol}${text}${scale.enShort}`
+        : `${sign}${info.symbol}${text} ${scale.trShort}`;
+    }
     return `${sign}${info.symbol}${text} ${scale[language]}`;
   }
 
