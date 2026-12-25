@@ -573,8 +573,16 @@ function renderWorldConflicts() {
     const names = state.coalition.members
       .map((id) => rw?.nameOf?.(state, id) ?? id)
       .join(", ");
+    const maxDays = data.diplomacy?.COALITION?.maxDays ?? 540;
+    const C540 = () =>
+      String(
+        Math.max(
+          0,
+          (Number(state.coalition.since) || state.day) + maxDays - state.day,
+        ),
+      );
     parts.push(
-      `<p class="world-conflict coalition-line">⚖ ${escapeHtml(tl(`Sana karşı koalisyon: ${names}. İlişkileri soğuyor; güç farkı kapanınca ya da bir yıl savaş açmazsan dağılır.`, `Coalition against you: ${names}. Relations are cooling; it breaks up when the power gap closes, or after a year without your wars.`))}</p>`,
+      `<p class="world-conflict coalition-line">⚖ ${escapeHtml(tl(`Sana karşı koalisyon: ${names}. İlişkileri soğuyor. Bir üyeyle normalizasyon ve pakt yapar ya da ilişkiyi 60'a çıkarırsan o üye ayrılır; iki üyenin altında koalisyon dağılır. En çok ${C540()} gün daha sürer.`, `Coalition against you: ${names}. Relations are cooling. A member leaves if you normalise and sign a pact with it, or raise relations to 60; below two members the coalition breaks up. It lasts at most ${C540()} more days.`))}</p>`,
     );
   }
   for (const war of rw?.active?.(state) ?? []) {
@@ -1186,7 +1194,10 @@ function renderQuest() {
             : String(s.progress.need);
         prog = ` <span class="quest-prog">${escapeHtml(have)} / ${escapeHtml(need)}</span>`;
       }
-      return `<li class="${s.done ? "is-done" : s.active ? "is-active" : ""}"><b aria-hidden="true">${state_}</b> ${escapeHtml(s.text)}${prog}<small>${escapeHtml(t("quest.reward"))}: ${escapeHtml(s.reward)}</small></li>`;
+      const hint = s.hint
+        ? `<small class="quest-hint">${escapeHtml(s.hint)}</small>`
+        : "";
+      return `<li class="${s.done ? "is-done" : s.active ? "is-active" : ""}"><b aria-hidden="true">${state_}</b> ${escapeHtml(s.text)}${prog}<small>${escapeHtml(t("quest.reward"))}: ${escapeHtml(s.reward)}</small>${hint}</li>`;
     })
     .join("");
   const list = document.getElementById("quest-steps");
@@ -2987,7 +2998,11 @@ function renderWar() {
           <div><dt>${escapeHtml(t("war.costDay"))}</dt><dd>${escapeHtml(formatMoney(dayCost))}</dd></div>
           <div><dt>${escapeHtml(t("war.casualties"))}</dt><dd>${fmt(totalLoss)}</dd></div>
         </dl>
+        ${!isAttacker ? `<p class="war-note">${escapeHtml(t("war.defenseNote"))}</p>` : ""}
+        ${w.allies?.length ? `<p class="war-note">${escapeHtml(t("war.allies").replace("{n}", w.allies.map((x) => `${x.name} (${fmt(x.troops)})`).join(", ")))}</p>` : ""}
         <div class="war-actions">
+          ${w.mobilized ? "" : `<button type="button" class="ghost-button" data-war-action="mobilize" data-war-id="${escapeHtml(w.id)}" title="${escapeHtml(t("war.mobilizeHint"))}">${escapeHtml(t("war.mobilizeBtn").replace("{c}", formatMoney(warApi.mobilizeCost?.(state) ?? 0)))}</button>`}
+          ${isAttacker || w.fortified ? "" : `<button type="button" class="ghost-button" data-war-action="fortify" data-war-id="${escapeHtml(w.id)}" title="${escapeHtml(t("war.fortifyHint"))}">${escapeHtml(t("war.fortifyBtn").replace("{c}", formatMoney(warApi.fortifyCost?.(state) ?? 0)))}</button>`}
           <button type="button" class="ghost-button" data-war-action="peace" data-war-id="${escapeHtml(w.id)}">${escapeHtml(t("war.peace"))}</button>
           <button type="button" class="ghost-button war-danger" data-war-action="surrender" data-war-id="${escapeHtml(w.id)}" ${mySide && (mySide.morale < 40 || (mySide.initial && (mySide.ground + mySide.air + mySide.navy) / mySide.initial < 0.6)) ? "" : "disabled"}>${escapeHtml(t("war.surrenderBtn"))}</button>
         </div>

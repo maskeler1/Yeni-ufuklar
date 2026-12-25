@@ -485,7 +485,7 @@
       "army.ev.ultimatumEndDetail": "İlişki düzeldi; savaş tehlikesi geçti.",
       "army.ev.declaredTitle": "{c} savaş ilan etti",
       "army.ev.declaredDetail":
-        "Ültimatomun süresi doldu. Savunan tarafsın: Ordu sekmesinden cepheyi izle, barış iste ya da ordunu güçlendir.",
+        "Ültimatomun süresi doldu. Savunan tarafsın ve kendi toprağında güçlüsün. Ordu sekmesindeki cephe kartından seferberlik ilan et ya da tahkimat kur; müttefiklerin yardıma gelir.",
       "army.ultimatumNow":
         "{c} ültimatom verdi: {d} gün içinde ilişkiyi {g}'e çıkar ya da pakt imzala (pakt varsa ittifak kur), yoksa savaş ilan edecek.",
       "army.ev.attackTitle": "{c} sınıra saldırdı",
@@ -667,6 +667,19 @@
       "war.troops": "Cephe kuvveti",
       "war.peace": "Barış Teklifi",
       "war.surrenderBtn": "Teslim Ol",
+      "war.mobilizeBtn": "Seferberlik ({c})",
+      "war.mobilizeHint":
+        "Yedeklerin üçte biri cepheye gelir; istikrar −4. Savaş başına bir kez.",
+      "war.mobilizeDone": "Seferberlik: {n} yedek cepheye çağrıldı.",
+      "war.fortifyBtn": "Tahkimat ({c})",
+      "war.fortifyHint":
+        "Savunma gücü +%20. Yalnız savunurken, savaş başına bir kez.",
+      "war.fortifyDone": "Tahkimat kuruldu; savunma gücü arttı.",
+      "war.noMoneyAction": "Bunun için yeterli hazine yok.",
+      "war.noReserve": "Çağrılacak yedek asker kalmadı.",
+      "war.allies": "Yardıma gelen müttefikler: {n}",
+      "war.defenseNote":
+        "Kendi toprağında savunuyorsun: savunma gücün %30 fazla. Seferberlik ve tahkimat savaşı çevirebilir.",
       "war.peaceTitle": "Barış Görüşmeleri",
       "war.reparations": "Tazminat",
       "war.territory": "Toprak (işgal edilen)",
@@ -2193,7 +2206,7 @@
         "Relations improved; the danger of war has passed.",
       "army.ev.declaredTitle": "{c} declared war",
       "army.ev.declaredDetail":
-        "The ultimatum ran out. You are the defender: watch the front in the Army tab, sue for peace or strengthen your army.",
+        "The ultimatum ran out. You are the defender and stronger on home ground. Mobilise or fortify from the front card in the Army tab; your allies come to help.",
       "army.ultimatumNow":
         "{c} issued an ultimatum: raise relations to {g} or sign a pact (an alliance if you have one) within {d} days, or it will declare war.",
       "army.ev.attackTitle": "{c} attacked the border",
@@ -2377,6 +2390,19 @@
       "war.troops": "Front troops",
       "war.peace": "Peace offer",
       "war.surrenderBtn": "Surrender",
+      "war.mobilizeBtn": "Mobilise ({c})",
+      "war.mobilizeHint":
+        "A third of your reserves join the front; stability −4. Once per war.",
+      "war.mobilizeDone": "Mobilisation: {n} reservists called to the front.",
+      "war.fortifyBtn": "Fortify ({c})",
+      "war.fortifyHint":
+        "Defence strength +20%. Only while defending, once per war.",
+      "war.fortifyDone": "Fortifications built; defence strength rose.",
+      "war.noMoneyAction": "Not enough treasury for this.",
+      "war.noReserve": "No reservists left to call up.",
+      "war.allies": "Allies who came to help: {n}",
+      "war.defenseNote":
+        "You defend on home ground: your defence strength is 30% higher. Mobilisation and fortifications can turn the war.",
       "war.peaceTitle": "Peace negotiations",
       "war.reparations": "Reparations",
       "war.territory": "Territory (occupied)",

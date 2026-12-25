@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.45.0 — 0.42.0 incelemesi, 2. sürüm (diplomasi ve savaş)
+
+- Koalisyon (madde 2, B2): güç eşiği 1,5 kattan 1,8 kata çıktı (dağılma 1,5); ilişkisi 65 ve üstü ya da seninle paktı olan ülke katılmıyor. Koalisyon en çok 540 gün sürüyor ve dağıldıktan sonra 365 gün yeniden kurulmuyor. İlişkisi 60'a çıkan, seninle pakt ya da ittifak imzalayan üye ayrılıyor; iki üyenin altında koalisyon dağılıyor. Koalisyondaki soğuma yarıya indi ve ilişkiyi 20'nin altına itmiyor. Diplomasi kartı üyeyi nasıl ayıracağını ve kaç gün kaldığını yazıyor.
+- Savunma savaşı (madde 3, B1): sana saldıran ülke bütün ordusunu değil, en çok senin cephe gücünün 1,4 katı bir sefer kuvveti yolluyor; kendi toprağında savunma gücün %30 fazla. Müttefiklerin ordularının dörtte birini cepheye yolluyor (en çok senin kuvvetin kadar). Cephe kartında savaş başına birer kez "Seferberlik" (yedeklerin üçte biri cepheye, istikrar −4) ve savunurken "Tahkimat" (savunma gücü +%20) var. Ölçüm: altı ülkede 4 yılda hiçbir şey yapmayan oyuncu savunma savaşlarını kaybetti; ikisini de kullanan oyuncu 22 savaşın 16'sını kazandı.
+- Ültimatom (madde 18): ihtimal 0,006'dan 0,004'e indi, Kolay'da yarısı; iki ültimatom arasında en az 120 gün var; koalisyon çarpanı 2'den 1,5'e.
+- Görevler (madde 5, B10): süren adımın altında neden ilerlemediği ve ne yapılacağı yazıyor ("70+ ilişkide 1/3 ülke var. En yakınlar: …"). ABD'nin "Ay'a dönüş" ve Japonya'nın "Asteroit madenciliği" bölümlerindeki 75+ ilişki adımı 70+ oldu.
+
 ## 0.44.0 — 0.42.0 incelemesi, 1. sürüm (hızlı düzeltmeler)
 
 - Çağ yatırımları ("Veri merkezi", "Uydu üssü") artık kendi çağına gelmeden görünmüyor ve kurulamıyor; eskiden 2. günde uydu üssü kurulabiliyordu.

@@ -41,6 +41,7 @@ function startGame() {
     // 0.35.0 — rakipler arası savaşlar ve sana karşı koalisyon.
     rivalWars: { wars: [], lastEnd: -9999 },
     coalition: null,
+    coalitionRest: 0,
     difficulty: elements.difficulty.value,
     // Tek mod: sonsuz (mod seçimi yok).
     mode: DEFAULT_MODE,
@@ -4081,10 +4082,38 @@ function announceCoalition(balance) {
       "Sana karşı koalisyon dağıldı",
       "The coalition against you broke up",
     );
+    const why =
+      balance.why === "time"
+        ? tl(
+            "Üyeler birlikte hareket etmekten yoruldu. Bir yıl yeniden kurulmaz.",
+            "The members grew tired of acting together. It cannot form again for a year.",
+          )
+        : balance.why === "members"
+          ? tl(
+              "Üyelerin çoğu seninle uzlaştı. Bir yıl yeniden kurulmaz.",
+              "Most members made peace with you. It cannot form again for a year.",
+            )
+          : tl(
+              "Güç dengesi yeniden kuruldu. Bir yıl yeniden kurulmaz.",
+              "The balance of power is back. It cannot form again for a year.",
+            );
+    addEvent("⚖", title, why, "diplomasi");
+    showToast(title);
+  } else if (balance.kind === "left") {
+    const names = balance.left
+      .map((id) => rw?.nameOf?.(state, id) ?? id)
+      .join(", ");
+    const title = tl(
+      `${names} koalisyondan ayrıldı`,
+      `${names} left the coalition`,
+    );
     addEvent(
       "⚖",
       title,
-      tl("Güç dengesi yeniden kuruldu.", "The balance of power is back."),
+      tl(
+        "Pakt ya da ısınan ilişki üyeyi koalisyondan çıkardı.",
+        "A pact or warmer relations took the member out of the coalition.",
+      ),
       "diplomasi",
     );
     showToast(title);
@@ -4712,6 +4741,35 @@ document.getElementById("war-list")?.addEventListener("click", (event) => {
   const btn = event.target.closest("[data-war-action]");
   if (!btn) return;
   const warId = btn.dataset.warId;
+  // 0.45.0 — B1: seferberlik ve tahkimat.
+  if (
+    btn.dataset.warAction === "mobilize" ||
+    btn.dataset.warAction === "fortify"
+  ) {
+    const warApi = globalThis.YeniUfuklarData.war;
+    const i18n = globalThis.YeniUfuklarData.i18n;
+    const mob = btn.dataset.warAction === "mobilize";
+    const res = mob
+      ? warApi?.mobilize?.(state, warId)
+      : warApi?.fortify?.(state, warId);
+    if (!res?.ok) {
+      showToast(
+        i18n.t(
+          res?.error === "no-reserve" ? "war.noReserve" : "war.noMoneyAction",
+        ),
+        true,
+      );
+      return;
+    }
+    const text = mob
+      ? i18n.t("war.mobilizeDone").replace("{n}", formatNumber(res.troops))
+      : i18n.t("war.fortifyDone");
+    addEvent(mob ? "📯" : "🛡", text, "", "savas");
+    showToast(text);
+    render();
+    persistGame(false);
+    return;
+  }
   if (btn.dataset.warAction === "peace") openPeace(warId);
   else if (btn.dataset.warAction === "surrender") {
     const warApi = globalThis.YeniUfuklarData.war;

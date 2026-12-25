@@ -350,6 +350,7 @@
     "warSpoils",
     "rivalWars",
     "coalition",
+    "coalitionRest",
     "id",
     "name",
     "shortName",

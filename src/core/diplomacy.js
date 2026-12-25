@@ -330,11 +330,22 @@
   // da son bir yılda savaş açtıysa, ittifakı olmayan ülkeler birleşir:
   // ilişkileri soğur, ültimatom ihtimali artar (army.js). Güç farkı
   // kapanınca koalisyon dağılır. NOVA Harita ve Civilization VI'dan.
+  // 0.45.0 — koalisyon daha seyrek kurulur ve dağılabilir: eşik 1,8 kat
+  // (çözülme 1,5), dost (ilişki 65+) ülke katılmaz, en çok 540 gün sürer ve
+  // dağıldıktan sonra 365 gün yeniden kurulmaz. İlişkisi 60'a çıkan ya da
+  // seninle pakt imzalayan üye koalisyondan ayrılır; iki üyenin altına
+  // düşen koalisyon dağılır. Eskiden 365. günde ittifak kurmayan herkese
+  // karşı kuruluyor, hiç dağılmıyor ve ilişkileri 0'a indiriyordu.
   const COALITION = {
     minDay: 365,
-    dominance: 1.5,
-    release: 1.3,
+    dominance: 1.8,
+    release: 1.5,
     warWindow: 365,
+    maxDays: 540,
+    rest: 365,
+    friendly: 65,
+    leave: 60,
+    floor: 20,
   };
   function inCoalition(state, countryId) {
     return Boolean(
@@ -356,13 +367,24 @@
         day - (Number(w.startDay) || -9999) <= COALITION.warWindow,
     );
     const current = state.coalition;
+    const resting = day < (Number(state.coalitionRest) || 0);
     const wanted =
       warMonger || ratio >= (current ? COALITION.release : COALITION.dominance);
-    if (wanted && !current) {
+    const dissolve = (why, left = []) => {
+      state.coalition = null;
+      state.coalitionRest = day + COALITION.rest;
+      return { kind: "dissolved", why, left };
+    };
+    if (wanted && !current && !resting) {
       const members = rivals
         .filter((r) => {
           const rel = relationOf(state, r.id);
-          return rel && !rel.alliance && rel.relation < 80;
+          return (
+            rel &&
+            !rel.alliance &&
+            !rel.pact &&
+            rel.relation < COALITION.friendly
+          );
         })
         .map((r) => r.id);
       if (members.length < 2) return null;
@@ -373,10 +395,24 @@
       };
       return { kind: "formed", members, reason: state.coalition.reason };
     }
-    if (!wanted && current) {
-      state.coalition = null;
-      return { kind: "dissolved" };
-    }
+    if (!current) return null;
+    if (!wanted) return dissolve("balance");
+    if (day - (Number(current.since) || day) >= COALITION.maxDays)
+      return dissolve("time");
+    // Üye ayrılığı: pakt, ittifak ya da ısınan ilişki.
+    const left = [];
+    current.members = (current.members ?? []).filter((id) => {
+      const rel = relationOf(state, id);
+      const out =
+        !rel ||
+        rel.pact ||
+        rel.alliance ||
+        Number(rel.relation) >= COALITION.leave;
+      if (out) left.push(id);
+      return !out;
+    });
+    if (current.members.length < 2) return dissolve("members", left);
+    if (left.length) return { kind: "left", left };
     return null;
   }
 
@@ -446,8 +482,9 @@
         delta -= 0.04;
       else if (persona === "diplomatic" && before < 60) delta += 0.02;
       // 0.35.0 — güç dengesi: koalisyondaki ülkeler soğur.
-      if (inCoalition(state, rel.countryId))
-        delta -= rel.alliance ? 0.02 : 0.06;
+      // 0.45.0 — soğuma yarıya indi ve 20'nin altına itmez.
+      if (inCoalition(state, rel.countryId) && before > COALITION.floor)
+        delta -= rel.alliance ? 0.01 : 0.03;
       // Rastgele küçük diplomatik gürültü.
       delta += (rng() - 0.5) * 0.2;
       // 0.25.0: gergin dönemde ilişki kendiliğinden ısınmaz.

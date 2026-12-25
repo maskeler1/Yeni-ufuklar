@@ -215,7 +215,7 @@
             need: 16,
             reward: { science: 5 },
           },
-          { type: "friends", need: 3, relation: 75, reward: { money: 4 } },
+          { type: "friends", need: 3, relation: 70, reward: { money: 4 } },
           { type: "tech", need: 340, reward: { money: 4, stability: 4 } },
         ],
       },
@@ -383,7 +383,7 @@
           {
             type: "friends",
             need: 3,
-            relation: 75,
+            relation: 70,
             reward: { money: 4, stability: 4 },
           },
         ],
@@ -530,6 +530,61 @@
     }
   }
 
+  // 0.45.0 — B10: süren adımın neden ilerlemediğini ve ne yapılacağını
+  // söyleyen kısa ipucu.
+  function hintOf(state, step, lang = "tr") {
+    const en = lang === "en";
+    const p = progressOf(state, step);
+    if (p.met) return "";
+    switch (step.type) {
+      case "friends": {
+        const names = (state.diplomacy ?? [])
+          .filter((d) => num(d?.relation) < step.relation)
+          .sort((a, b) => num(b.relation) - num(a.relation))
+          .slice(0, 3)
+          .map((d) => {
+            const c = (data.countries ?? []).find((x) => x.id === d.countryId);
+            return `${c?.shortName ?? d.countryId} ${Math.floor(num(d.relation))}`;
+          })
+          .join(", ");
+        const coal = (state.coalition?.members ?? []).length
+          ? en
+            ? " Coalition members cool off every day."
+            : " Koalisyon üyeleri her gün soğur."
+          : "";
+        return en
+          ? `${p.have} of ${p.need} countries are at ${step.relation}+. Closest: ${names}. An ambassador, a pact and normalisation warm relations.${coal}`
+          : `${step.relation}+ ilişkide ${p.have}/${p.need} ülke var. En yakınlar: ${names}. Büyükelçi, pakt ve normalizasyon ilişkiyi ısıtır.${coal}`;
+      }
+      case "build":
+        return en
+          ? `${Math.floor(p.have)} of ${p.need} built. Build them from Investments in the Economy tab.`
+          : `${Math.floor(p.have)}/${p.need} kuruldu. Ekonomi sekmesindeki yatırımlardan kurulur.`;
+      case "research":
+        return en
+          ? `${p.have} of ${p.need} researches done. Ongoing research in the Research tab does not count here.`
+          : `${p.have}/${p.need} araştırma bitti. Araştırma sekmesindeki konular sayılır; sürekli araştırma sayılmaz.`;
+      case "tech":
+        return en
+          ? "Technology rises as science goes above the reserve; labs and tech parks speed it up."
+          : "Teknoloji, bilim yedeğin üstüne çıktıkça yükselir; laboratuvar ve teknoloji parkı hızlandırır.";
+      case "stability":
+        return en
+          ? "Answer unrest, keep factions above 35 and pick calming event options."
+          : "İsyanları çöz, hizipleri 35'in üstünde tut, olaylarda yatıştıran seçeneği seç.";
+      case "food":
+        return en
+          ? "Smart farms and food investments raise the stock; selling food lowers it."
+          : "Akıllı tarım ve gıda yatırımı stoğu artırır; gıda satışı düşürür.";
+      case "inflationBelow":
+        return en
+          ? "Raise the interest rate in the central bank and avoid hoarding money."
+          : "Merkez bankasında faizi artır, hazinede fazla para biriktirme.";
+      default:
+        return "";
+    }
+  }
+
   function rewardText(reward, lang = "tr") {
     const en = lang === "en";
     const parts = [];
@@ -650,6 +705,7 @@
         done: i < q.step,
         active: i === q.step,
         progress: i === q.step ? progressOf(state, step) : null,
+        hint: i === q.step ? hintOf(state, step, lang) : "",
         type: step.type,
       })),
     };
@@ -665,6 +721,7 @@
     ERA_DAY,
     normalizeState,
     progressOf,
+    hintOf,
     stepText,
     rewardText,
     tick,
