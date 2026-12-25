@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.49.0 — 0.42.0 incelemesi, 5. sürüm (içerik)
+
+- Olay havuzu 48'den 80'e çıktı (madde 10, B4). Her ülkenin 4 kendine özel olayı var (Türkiye'de fındık fiyatı, Boğaz trafiği, Kapadokya turizmi, deprem yönetmeliği; ABD'de kasırga sezonu; Japonya'da tayfun; Brezilya'da Amazon yangınları; Hindistan'da muson gibi). Dijital çağda 4 olay (yapay zekâ ve işsizlik, veri sızıntısı, kripto para, yalan haber), Uzay çağında 4 olay (uzay madenciliği, uzay çöpü, astronotlar, güneş fırtınası) geliyor. Yeni olaylarda iki seçeneğin de bedeli var; bedava doğru cevap yok.
+- Hikâye zinciri 4'ten 10'a çıktı: Salgın uyarısı, Büyük baraj, Beyin göçü, Siber saldırı, Olimpiyat adaylığı, Çiftçi kooperatifleri. Her biri 3 adımlı; ilk seçim ikinci adımı, ikinci seçim sonucu değiştiriyor (her hikâyede 4 farklı son).
+- Ülke olayı yalnız o ülkede, çağ olayı yalnız çağı gelince çıkıyor; olay hafızası bu ülkede çıkabilen olaylara göre hesaplanıyor.
+- Tarayıcıda aynı tohumlarla eski ve yeni sürüm karşılaştırıldı: ortalama istikrar 3 yılda %84–86, eski sürümde %86–87. Hiç ilgilenilmeyen Hindistan oyunu iki sürümde de 2. yılda çöküyor.
+
 ## 0.48.0 — 0.42.0 incelemesi, 4. sürüm (telefon)
 
 - Kısa üst çubuk (madde 28, B14): 360 piksel genişlikte üst çubuk 238 pikselden 107 piksele indi. İlk satırda bayrak, gün, duraklat, hız ve menü; ikinci satırda dört kaynak yan yana. Telefonda hazine kısa birimle yazılıyor ("₺25,6 mr"), tam tutar üstüne basılı tutunca görünüyor.
