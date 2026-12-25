@@ -310,9 +310,10 @@
     if (domestic) {
       // Yerel afet: hasar hazineyi vurur, istikrar düşer; yeniden yapılanma başlar.
       state.money = Math.max(0, (state.money ?? 0) - damage);
+      const stabilityHit = Math.min(14, r0(severity * 4));
       state.stability = clamp(
         (Number.isFinite(state.stability) ? state.stability : 50) -
-          Math.min(14, r0(severity * 4)),
+          stabilityHit,
         0,
         100,
       );
@@ -324,6 +325,10 @@
         damage,
         reconstructionDays,
         left: reconstructionDays,
+        // 0.46.0 — yeniden yapılanma en çok kaybedilen istikrarı geri
+        // verir (eskiden her gün +1 veriyordu; afet sonunda ülke afetten
+        // öncekinden daha istikrarlı çıkıyordu).
+        recover: stabilityHit,
       };
     } else {
       state.disaster.active = null;
@@ -373,11 +378,14 @@
     if (!active) return null;
     active.left = Math.max(0, (active.left ?? 0) - 1);
     // Yeniden yapılanma ilerledikçe istikrar yavaşça toparlanır.
-    state.stability = clamp(
-      (Number.isFinite(state.stability) ? state.stability : 50) + 1,
-      0,
-      100,
-    );
+    if ((active.recover ?? 0) > 0) {
+      active.recover -= 1;
+      state.stability = clamp(
+        (Number.isFinite(state.stability) ? state.stability : 50) + 1,
+        0,
+        100,
+      );
+    }
     if (active.left <= 0) {
       const done = { ...active };
       state.disaster.active = null;
@@ -504,6 +512,9 @@
         left: Number.isFinite(src.active.left)
           ? Math.max(0, src.active.left)
           : 0,
+        recover: Number.isFinite(src.active.recover)
+          ? Math.max(0, Math.min(14, Math.round(src.active.recover)))
+          : 3,
       };
     }
     const aidSent = {};

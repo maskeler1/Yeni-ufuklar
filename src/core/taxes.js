@@ -142,8 +142,14 @@
   const RATE_MIN = 0;
   const RATE_MAX = 40;
   const EFFECT_SCALE = 10; //10 puan sapma → katsayı kadar gösterge etkisi
-  const LAFFER_START = 35; // bu oranın üstünde tahsilat verimi düşer
-  const LAFFER_STEP = 0.02;
+  // 0.46.0 — vergileri en üste çekmek bedava değil: Laffer 30'da başlar ve
+  // daha dik iner; taban oranın üstündeki ortalama yük her gün istikrarı
+  // düşürür (BURDEN_STABILITY × ortalama sapma). Sekiz oranın hepsini en
+  // üste çekmek geliri 2,5 katına çıkarıyor, istikrar 30 günde yalnız
+  // 8 puan düşüyordu.
+  const LAFFER_START = 30; // bu oranın üstünde tahsilat verimi düşer
+  const LAFFER_STEP = 0.03;
+  const BURDEN_STABILITY = 0.02;
   const INDICATOR_CAP = 50;
   const HISTORY_LIMIT = 40;
 
@@ -204,7 +210,7 @@
   // Laffer yumuşatması: LAFFER_START üstü her puan için verim düşer.
   function laffer(rate) {
     if (rate <= LAFFER_START) return 1;
-    return Math.max(0.35, 1 - (rate - LAFFER_START) * LAFFER_STEP);
+    return Math.max(0.15, 1 - (rate - LAFFER_START) * LAFFER_STEP);
   }
 
   // Taban oranlarda1.0 döner (mevcut gelir dengesi korunur).
@@ -285,11 +291,10 @@
     if (vote && !vote.ok)
       return {
         ok: false,
-        error: t(
-          vote.error === "opposition"
-            ? "taxrate.errOpposition"
-            : "taxrate.errParliament",
-        ).replace("{s}", String(vote.support ?? 0)),
+        error: t("taxrate.errParliament").replace(
+          "{s}",
+          String(vote.support ?? 0),
+        ),
       };
     const changes = [];
     for (const tax of TAXES) {
@@ -313,17 +318,36 @@
     };
   }
 
+  // Taban oranların üstündeki ortalama sapma (puan; altındakiler sayılmaz).
+  function burden(rates) {
+    let sum = 0;
+    for (const tax of TAXES) {
+      const rate = isRecord(rates) ? Number(rates[tax.id]) : NaN;
+      if (Number.isFinite(rate)) sum += Math.max(0, rate - tax.rate);
+    }
+    return sum / TAXES.length;
+  }
+
+  function dailyImpact(ind, rates) {
+    return {
+      money: ind.growth * 0.4 - ind.inflation * 0.25,
+      stability:
+        -ind.unemployment * 0.08 -
+        ind.inflation * 0.04 +
+        ind.growth * 0.04 -
+        burden(rates) * BURDEN_STABILITY,
+    };
+  }
+
   // Günlük oyun etkileri: enflasyon/inflasyon geliri eritir, işsizlik
-  // istikrarı düşürür, büyüme gelir ve istikrarı destekler.
+  // istikrarı düşürür, büyüme gelir ve istikrarı destekler, ağır vergi
+  // yükü istikrarı aşındırır.
   function advanceImpact(state) {
     if (!isRecord(state)) return { money: 0, stability: 0 };
     normalizeState(state);
     const ind = indicators(state.taxRates);
-    const money = Math.round(ind.growth * 0.4 - ind.inflation * 0.25);
-    const stability = round1(
-      -ind.unemployment * 0.08 - ind.inflation * 0.04 + ind.growth * 0.04,
-    );
-    return { money, stability };
+    const fx = dailyImpact(ind, state.taxRates);
+    return { money: Math.round(fx.money), stability: round1(fx.stability) };
   }
 
   // 0.41.0 — neden-sonuç görünümü (B12): taslak oranların zincirleme
@@ -335,13 +359,8 @@
     const p = preview(state, nextRates);
     const now = indicators(state.taxRates);
     const next = indicators(p.rates);
-    const impact = (ind) => ({
-      money: ind.growth * 0.4 - ind.inflation * 0.25,
-      stability:
-        -ind.unemployment * 0.08 - ind.inflation * 0.04 + ind.growth * 0.04,
-    });
-    const a = impact(now);
-    const b = impact(next);
+    const a = dailyImpact(now, state.taxRates);
+    const b = dailyImpact(next, p.rates);
     const vote = data.politics?.gate?.(state) ?? { ok: true };
     return {
       changed: p.changed,
@@ -351,7 +370,6 @@
       impactStability: round1((b.stability - a.stability) * 30),
       passes: vote.ok,
       support: data.politics?.parliamentSupport?.(state) ?? null,
-      opposition: vote.error === "opposition",
     };
   }
 
@@ -371,6 +389,7 @@
     preview,
     apply,
     advanceImpact,
+    burden,
     clampRate,
   };
 })(globalThis);

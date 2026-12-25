@@ -13,6 +13,10 @@
   const L = (tr, en) => ({ tr, en });
 
   const SPAN = 3650; // seçildiği günden 10 yıl
+  const BARIS_DAYS = 1095;
+  const BARIS_ALLIES = 4;
+  const HUZUR_DAYS = 545;
+  const HUZUR_MIN = 80;
 
   const GOALS = [
     {
@@ -29,24 +33,24 @@
       id: "baris",
       icon: "🕊",
       name: L("Barış ve dostluk", "Peace and friendship"),
+      // 0.46.0 — 4 ittifak 4 ayda kuruluyordu; artık 3 yıl korunmalı.
       text: L(
-        "10 yıl içinde hiç savaş açmadan 4 ülkeyle ittifak kur.",
-        "Form alliances with 4 countries within 10 years without starting a war.",
+        "10 yıl içinde hiç savaş açmadan 4 ülkeyle ittifakı 1.095 gün (3 yıl) üst üste koru.",
+        "Within 10 years, keep alliances with 4 countries for 1,095 days (3 years) in a row without starting a war.",
       ),
-      progress: (state) => ({
-        now: (state.diplomacy ?? []).filter((d) => d.alliance).length,
-        of: 4,
-      }),
+      progress: (state) => ({ now: num(state.goal?.streak), of: BARIS_DAYS }),
     },
     {
       id: "huzur",
       icon: "🌿",
       name: L("Huzurlu ülke", "A calm country"),
+      // 0.46.0 — olaylar artık bedava istikrar vermiyor; eşik 85'ten 80'e,
+      // süre 730'dan 545 güne.
       text: L(
-        "10 yıl içinde istikrarı 730 gün üst üste 85'in üstünde tut.",
-        "Keep stability above 85 for 730 days in a row within 10 years.",
+        "10 yıl içinde istikrarı 545 gün (1,5 yıl) üst üste 80'in üstünde tut.",
+        "Keep stability above 80 for 545 days (1.5 years) in a row within 10 years.",
       ),
-      progress: (state) => ({ now: num(state.goal?.streak), of: 730 }),
+      progress: (state) => ({ now: num(state.goal?.streak), of: HUZUR_DAYS }),
     },
   ];
 
@@ -113,6 +117,7 @@
     const goal = byId(g.id);
     const p = goal.progress(state);
     if (g.id === "baris") return g.peaceful && p.now >= p.of;
+    if (g.id === "huzur") return p.now >= p.of;
     return p.now >= p.of;
   }
 
@@ -122,7 +127,12 @@
     if (!isRecord(g) || g.done || g.failed || state.ended) return null;
     const day = num(state.day, 1);
     if (g.id === "huzur")
-      g.streak = num(state.stability) > 85 ? g.streak + 1 : 0;
+      g.streak = num(state.stability) > HUZUR_MIN ? g.streak + 1 : 0;
+    if (g.id === "baris")
+      g.streak =
+        (state.diplomacy ?? []).filter((d) => d.alliance).length >= BARIS_ALLIES
+          ? g.streak + 1
+          : 0;
     const goal = byId(g.id);
     if (met(state)) {
       g.done = true;

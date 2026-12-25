@@ -180,8 +180,8 @@
   // istikrar %100'deydi.
   const LASTING_DAYS = 1095;
   const LASTING = {
-    kriz: { income: -0.15, stability: -0.1, factions: -8 },
-    zengin: { income: 0.1, stability: -0.14, factions: -6 },
+    kriz: { income: -0.15, stability: -0.15, factions: -10 },
+    zengin: { income: 0.1, stability: -0.2, factions: -8 },
   };
   function weight(state) {
     const day = Number(state?.day) || 1;

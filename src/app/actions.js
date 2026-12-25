@@ -101,6 +101,7 @@ function startGame() {
     newsLastDay: 0,
     newsFillerDay: 0,
     proposalToasts: [],
+    investCalmDay: 0,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -918,8 +919,6 @@ function advanceDay() {
     );
     if (demandEvent) announceFactionDemand(demandEvent);
   }
-  // 0.39.0 — seçimler ve muhalefet.
-  if (!state.ended) handlePolitics();
   // 0.41.0 — zirvede kongre oylaması, kongre kararlarının etkisi ve
   // kişisel hedef.
   if (!state.ended && pendingCongress && !currentEvent && !anyDialogOpen())
@@ -1261,15 +1260,20 @@ const EVENT_EFFECT_LABELS = {
 // Olay etkisini gün şiddetiyle ölçekler; sayılar değişirse detay metnini de
 // etki değerinden yeniden üretir (metin ile sayı asla çelişmesin).
 const EVENT_STABILITY_FLOOR = -12;
+// 0.46.0 — olayın verdiği istikrar en çok +10'dur. Eskiden geç oyunda
+// seçenekler +20…+45 istikrar veriyordu ve istikrar bedavaya 100'de
+// kalıyordu (29 uzun oyunda ortalama %87–95).
+const EVENT_STABILITY_CEIL = 10;
 function scaleEventEffect(effect, severity, moneyScale = 1) {
   if (!effect || typeof effect !== "object") return effect;
   const scaled = { ...effect };
   for (const key of Object.keys(scaled)) {
     const value = scaled[key];
     if (typeof value === "number" && Number.isFinite(value))
-      scaled[key] = Math.round(
-        value * severity * (key === "money" ? moneyScale : 1),
-      );
+      scaled[key] =
+        key === "stability" && value > 0
+          ? Math.min(EVENT_STABILITY_CEIL, Math.round(value * severity))
+          : Math.round(value * severity * (key === "money" ? moneyScale : 1));
   }
   if (typeof scaled.stability === "number")
     scaled.stability = Math.max(EVENT_STABILITY_FLOOR, scaled.stability);
@@ -1384,7 +1388,11 @@ function triggerRandomEvent() {
   // EVENT_STABILITY_FLOOR (bir günde 16–19 puanlık düşüşler vardı).
   const moneyScale = globalThis.YeniUfuklarData.config.costScale?.(state) ?? 1;
   const event =
-    severity === 1 && moneyScale === 1
+    severity === 1 &&
+    moneyScale === 1 &&
+    !picked.choices.some(
+      (c) => Number(c.effect?.stability) > EVENT_STABILITY_CEIL,
+    )
       ? picked
       : {
           ...picked,
@@ -1575,7 +1583,12 @@ function invest(projectId) {
     // Eski kayıtlarda yeni yatırım anahtarı olmayabilir →0'dan say.
     region.buildings[projectId] = (region.buildings[projectId] || 0) + 1;
   }
-  state.stability = Math.min(100, state.stability + 1);
+  // 0.46.0 — yatırımın istikrar katkısı haftada bir (2 yılda +219
+  // istikrarın kaynağıydı; istikrar bedavaya 100'de kalıyordu).
+  if (state.day - (Number(state.investCalmDay) || -99) >= 7) {
+    state.investCalmDay = state.day;
+    state.stability = Math.min(100, state.stability + 1);
+  }
   addEvent(
     project.symbol,
     `${globalThis.YeniUfuklarData.i18n.pick(project.name)} ${globalThis.YeniUfuklarData.i18n.t("proj.doneSuffix")}`,
@@ -6179,47 +6192,6 @@ function openInfoDialog(title, text, button = { tr: "Anladım", en: "Got it" }) 
   playSfx("event");
 }
 
-function offerCampaign() {
-  const data = globalThis.YeniUfuklarData;
-  const P = data.politics;
-  const pick = data.i18n.pick;
-  const days = Math.max(0, state.politics.nextElection - state.day);
-  currentEvent = {
-    title: {
-      tr: "🗳 Seçim kampanyası başladı",
-      en: "🗳 The election campaign has begun",
-    },
-    description: {
-      tr: `Seçime ${days} gün var. Bir vaat seç: tutarsan oyların +${6} puan artar, tutamazsan 4 puan düşer.`,
-      en: `The vote is in ${days} days. Pick a pledge: keep it for +6 points, break it and lose 4.`,
-    },
-  };
-  currentChoices = P.PROMISES.map((promise) => ({
-    title: {
-      tr: `${promise.icon} ${promise.name.tr}`,
-      en: `${promise.icon} ${promise.name.en}`,
-    },
-    effect: {},
-    detail: pick(promise.text),
-    apply: (st) => P.startCampaign(st, promise.id),
-  }));
-  state.eventWasPaused = state.paused;
-  state.paused = true;
-  elements.eventTitle.textContent = pick(currentEvent.title);
-  elements.eventDescription.textContent = pick(currentEvent.description);
-  elements.eventChoices.innerHTML = currentChoices
-    .map(
-      (choice, index) => `
-    <button class="event-choice" type="button" data-choice="${index}">
-      <strong>${escapeHtml(pick(choice.title))}</strong><small>${escapeHtml(choice.detail)}</small>
-    </button>
-  `,
-    )
-    .join("");
-  elements.eventDialog.showModal();
-  playSfx("event");
-}
-
 // 0.41.0 — dünya kongresi (B10).
 let pendingCongress = null;
 function offerCongress() {
@@ -6415,81 +6387,6 @@ function storyEffectText(effect) {
   return parts.join(" · ");
 }
 
-function handlePolitics() {
-  const P = globalThis.YeniUfuklarData.politics;
-  if (!P || !state || state.ended) return;
-  if (P.campaignDue(state)) {
-    if (!currentEvent && !anyDialogOpen()) offerCampaign();
-    return;
-  }
-  const ev = P.tickDaily(state, Math.random);
-  if (!ev || ev.type === "campaign") return;
-  const share = String(ev.share).replace(".", ",");
-  if (ev.type === "won") {
-    const title = tl(
-      `🗳 Seçimi kazandın · oy oranı %${share}`,
-      `🗳 You won the election · ${ev.share}% of the vote`,
-    );
-    addEvent(
-      "🗳",
-      title,
-      tl(
-        "Yeni dönem 4 yıl sürer; meclis desteği bir yıl boyunca +6.",
-        "The new term lasts 4 years; parliament support +6 for a year.",
-      ),
-      "sistem",
-    );
-    showToast(title);
-    playSfx("success");
-  } else if (ev.type === "returned") {
-    const title = tl(
-      `🗳 İktidara döndün · oy oranı %${share}`,
-      `🗳 Back in power · ${ev.share}% of the vote`,
-    );
-    addEvent(
-      "🗳",
-      title,
-      tl(
-        "Yasa ve vergi yeniden senin elinde; gelir kaybı bitti.",
-        "Laws and taxes are yours again; the income penalty is over.",
-      ),
-      "sistem",
-    );
-    showToast(title);
-    playSfx("success");
-  } else if (ev.type === "lost") {
-    const title = {
-      tr: `🗳 Seçimi kaybettin · oy oranı %${share}`,
-      en: `🗳 You lost the election · ${ev.share}% of the vote`,
-    };
-    const text = {
-      tr: "Muhalefete düştün. 365 gün boyunca gelir %20 düşük ve yasa ya da vergi değiştiremezsin. Devlet sekmesindeki Seçim kartından miting yap; istikrarı ve hizipleri yüksek tutmak da oy getirir. Erken seçimi kazanırsan iktidara dönersin, kaybedersen oyun biter.",
-      en: "You are in opposition. For 365 days income is 20% lower and you cannot change laws or taxes. Hold rallies from the Election card in the State tab; high stability and happy factions also win votes. Win the early election to return to power; lose it and the game ends.",
-    };
-    addEvent(
-      "🗳",
-      globalThis.YeniUfuklarData.i18n.pick(title),
-      globalThis.YeniUfuklarData.i18n.pick(text),
-      "sistem",
-    );
-    if (!currentEvent && !anyDialogOpen()) openInfoDialog(title, text);
-    else showToast(globalThis.YeniUfuklarData.i18n.pick(title), true);
-    playSfx("error");
-  } else if (ev.type === "defeated") {
-    addEvent(
-      "🗳",
-      tl(
-        `Erken seçim kaybedildi · oy oranı %${share}`,
-        `Early election lost · ${ev.share}% of the vote`,
-      ),
-      "",
-      "sistem",
-    );
-    endDefeat("election");
-  }
-  render();
-}
-
 function announceFactionDemand(ev) {
   const i18n = globalThis.YeniUfuklarData.i18n;
   const { fac, what } = demandText(ev.demand);
@@ -6538,45 +6435,6 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   achievementsShowLocked = button.dataset.achLocked === "show";
   renderAchievements();
-});
-
-// 0.39.0 — muhalefette miting.
-document.getElementById("politics-body")?.addEventListener("click", (event) => {
-  const button = event.target.closest('[data-politics="rally"]');
-  if (!button || !state) return;
-  const P = globalThis.YeniUfuklarData.politics;
-  const res = P.rally(state);
-  if (!res.ok) {
-    const msg =
-      {
-        money: tl(
-          "Miting için hazine yetmiyor.",
-          "Not enough money for a rally.",
-        ),
-        cooldown: tl(
-          `Yeni miting için ${res.remaining} gün bekle.`,
-          `Wait ${res.remaining} days for the next rally.`,
-        ),
-        max: tl(
-          "Bu dönemde en çok 5 miting yapılır.",
-          "At most 5 rallies per term.",
-        ),
-      }[res.error] ??
-      tl("Şu an miting yapılamaz.", "You cannot hold a rally now.");
-    showToast(msg, true);
-    return;
-  }
-  addEvent(
-    "📣",
-    tl("Miting yapıldı", "Rally held"),
-    tl(
-      `Oy oranı +2 puan (${res.rallies}/5 miting) · ${formatMoney(-res.cost, { signed: true })}`,
-      `Vote share +2 points (${res.rallies}/5 rallies) · ${formatMoney(-res.cost, { signed: true })}`,
-    ),
-    "sistem",
-  );
-  playSfx("click");
-  render();
 });
 
 // 0.37.0 — telefon: uzun sekmelerde kartlar başlığından açılıp kapanır

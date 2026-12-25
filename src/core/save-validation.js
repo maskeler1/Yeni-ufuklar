@@ -340,6 +340,8 @@
     "customScenario",
     // 0.44.0 — bir kez bildirilen teşvik önerileri
     "proposalToasts",
+    // 0.46.0 — yatırımın haftalık istikrar katkısı
+    "investCalmDay",
     "congress",
     "goal",
     "stories",

@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.46.0 — 0.42.0 incelemesi, 3. sürüm 1. bölüm (seçimler kaldırıldı, denge)
+
+- Seçimler kaldırıldı (madde 7, Mehmet'in kararı): seçim, kampanya vaadi, muhalefet, erken seçim, miting ve hizip partileri yok. Eski kayıtlar açılıyor; muhalefetteki bir kayıt iktidarda devam ediyor. Meclis kalıyor: yasa ve vergi değişikliği yine %50 destekle geçiyor. Devlet sekmesindeki kart "Meclis" adını aldı ve desteğin parçalarını gösteriyor. Kişisel zafer hedefi isteğe bağlı olarak duruyor.
+- İstikrar artık bedava değil (madde 6): olay seçeneklerinin istikrar ödülü en çok +10 (eskiden geç oyunda +20…+45). Yatırımın istikrar katkısı haftada bir (+1). Afetten sonra yeniden yapılanma kaybedilen istikrardan fazlasını geri vermiyor. Tarayıcıda dört oyuncu tipiyle 3 yıllık oyunlarda ortalama istikrar %83–89 oldu (önceden %87–95); hiçbiri çökmedi.
+- Vergiler (madde 13): taban oranın üstündeki ortalama yük her gün istikrarı düşürüyor; Laffer etkisi %30'da başlıyor ve daha dik. Sekiz oranın hepsi en üstteyken gelir 2,5 kat yerine 1,76 kat artıyor ve istikrar günde yaklaşık 1 puan düşüyor.
+- Senaryolar (madde 12): "Krizde Ülke" ve "Zengin İstikrarsız"ın 3 yıl süren istikrar ve hizip baskısı güçlendi.
+- Kişisel hedefler (madde 14): "Barış ve dostluk" 4 ittifakı 1.095 gün üst üste korumayı istiyor (4 ayda bitiyordu). "Huzurlu ülke" 545 gün üst üste 80+ istikrar istiyor (730 gün 85+ yerine).
+
 ## 0.45.0 — 0.42.0 incelemesi, 2. sürüm (diplomasi ve savaş)
 
 - Koalisyon (madde 2, B2): güç eşiği 1,5 kattan 1,8 kata çıktı (dağılma 1,5); ilişkisi 65 ve üstü ya da seninle paktı olan ülke katılmıyor. Koalisyon en çok 540 gün sürüyor ve dağıldıktan sonra 365 gün yeniden kurulmuyor. İlişkisi 60'a çıkan, seninle pakt ya da ittifak imzalayan üye ayrılıyor; iki üyenin altında koalisyon dağılıyor. Koalisyondaki soğuma yarıya indi ve ilişkiyi 20'nin altına itmiyor. Diplomasi kartı üyeyi nasıl ayıracağını ve kaç gün kaldığını yazıyor.
