@@ -10,10 +10,10 @@
 const { openGame, report } = require("./harness");
 
 // rng sırası: [şans, tür, ülkeSeç, şiddet, ölüm, hasar, ...]
-// şans0.05 <0.055 ✓ · ülke0.1 <0.35 → YEREL afet
-const LOCAL_SEQ = [0.05, 0.4, 0.1, 0.5, 0.5, 0.5, 0.5];
+// şans 0.02 < 0.035 (0.47.0) ✓ · ülke0.1 <0.35 → YEREL afet
+const LOCAL_SEQ = [0.02, 0.4, 0.1, 0.5, 0.5, 0.5, 0.5];
 // ülke0.9 ≥0.35 → YABANCI afet
-const FOREIGN_SEQ = [0.05, 0.4, 0.9, 0.5, 0.5, 0.5, 0.5];
+const FOREIGN_SEQ = [0.02, 0.4, 0.9, 0.5, 0.5, 0.5, 0.5];
 
 (async () => {
   const { browser, page, errors } = await openGame();

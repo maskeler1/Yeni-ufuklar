@@ -172,7 +172,7 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
 });
 
 test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => {
-  assert.equal(data.researchTopics.length, 12);
+  assert.equal(data.researchTopics.length, 18); // 0.47.0
   const ids = new Set(data.researchTopics.map((topic) => topic.id));
   assert.equal(ids.size, data.researchTopics.length);
 

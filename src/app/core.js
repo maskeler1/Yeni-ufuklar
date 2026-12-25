@@ -372,6 +372,28 @@ function projectCost(game, projectId) {
   return Math.floor(Math.max(base, floor));
 }
 
+// 0.47.0 — araştırma bedeli: çağ konularında bilim bedeli günlük bilim
+// üretimiyle, hazine bedeli gelirle büyür.
+function researchCostOf(game, topic) {
+  if (!topic) return { science: 0, money: 0 };
+  if (!topic.era) return { science: topic.cost, money: topic.money };
+  const daily = game ? Math.max(0, Number(ratesFor(game).science) || 0) : 0;
+  const price = globalThis.YeniUfuklarData.config?.price;
+  return {
+    science: Math.max(topic.cost, Math.round(daily * (topic.costDays || 0))),
+    money: Math.round(price ? price(game, topic.money) : topic.money),
+  };
+}
+
+function researchEraOpen(game, topic) {
+  return (
+    !topic?.era ||
+    Boolean(
+      globalThis.YeniUfuklarData.config?.eraReached?.(game?.day, topic.era),
+    )
+  );
+}
+
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   // 0.41.0 — dünya kongresi kararları da çarpana katılır.

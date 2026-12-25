@@ -61,7 +61,7 @@ test("0.34.0 · teknoloji hedefi yeni eğriye göre ölçülü", () => {
   const goal = JSON.parse(
     sim.read(`JSON.stringify(${D}.ambitions.KINDS.tech.make(state))`),
   );
-  assert.equal(goal.target, 336);
+  assert.equal(goal.target, 360); // 0.47.0: %20 (eskiden %12 → 336)
 });
 
 test("0.34.0 · para katrilyonla yazılır", () => {

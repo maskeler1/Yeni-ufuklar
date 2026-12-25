@@ -32,7 +32,9 @@
   // %20'si. Eskiden yıl sonunda ödül hazinenin ~%1'iydi, hissedilmiyordu.
   const REWARD_SHARE = { money: 0.05, science: 0.2 };
   // 0.20.0: tutulan hedefin yerine yılda en çok 3 yeni hedef gelir.
-  const REFILLS_PER_YEAR = 3;
+  // 0.47.0 — yılda en çok 1 yeni hedef (yerine gelenler de hemen
+  // tutuluyordu; üç hedef 15. günde bitiyordu).
+  const REFILLS_PER_YEAR = 1;
   // 0.20.0: aynı anda en çok 2 mega proje.
   const MEGA_SLOTS = 2;
   // 0.28.0 — mega projeler aşamalı: biten proje iki kez daha (2. ve 3.
@@ -312,7 +314,8 @@
     invest: {
       make: (state, a) => ({
         kind: "invest",
-        target: num(a?.counts?.invest) + 10,
+        // 0.47.0 — 10 yatırım ilk haftada bitiyordu; yılda 30.
+        target: num(a?.counts?.invest) + 30,
       }),
       done: (state, g, a) => num(a.counts.invest) >= g.target,
       progress: (state, g, a) =>
@@ -414,7 +417,8 @@
           kind: "tech",
           // 0.34.0 — teknoloji fiyatı katlanarak arttığı için hedef de
           // ölçülü: en az 8, en fazla bugünkü seviyenin %12'si kadar.
-          target: Math.round(tech + Math.max(8, tech * 0.12)),
+          // 0.47.0 — en az 15, bugünkü seviyenin %20'si.
+          target: Math.round(tech + Math.max(15, tech * 0.2)),
         };
       },
       done: (state, g) => num(state.tech) >= g.target,

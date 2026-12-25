@@ -15,8 +15,11 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
   const TRIGGER_DAY = 6;
-  const CHANCE = 0.055;
-  const COOLDOWN = 9;
+  // 0.47.0 — afet seyrekleşti: 10 yılda 40–56 afet penceresi çıkıyordu
+  // (Almanya'da "Çığ · Bavyera" 17 kez). Bekleme 9 günden 30 güne, günlük
+  // ihtimal %5,5'ten %3,5'e; aynı afet türü üst üste gelmez.
+  const CHANCE = 0.035;
+  const COOLDOWN = 30;
   const REPORT_LIMIT = 30;
   const AID_COST = 150;
   const AID_COOLDOWN = 20;
@@ -261,7 +264,8 @@
     const allowed = TYPES.filter(
       (t) => data.seasons?.allowsDisaster?.(state, countryId, t.id) ?? true,
     );
-    const pool = allowed.length ? allowed : TYPES;
+    const fresh = allowed.filter((t) => t.id !== state.disaster.lastType);
+    const pool = fresh.length ? fresh : allowed.length ? allowed : TYPES;
     const type = pickType(pool, typeRoll);
     const severity = 1 + Math.floor(rng() * 3); //1..3
     const response = domestic
@@ -303,6 +307,7 @@
     };
 
     state.disaster.lastDay = day;
+    state.disaster.lastType = type.id;
     state.disaster.reports.unshift(report);
     state.disaster.reports = state.disaster.reports.slice(0, REPORT_LIMIT);
     state.disaster.aidSent = state.disaster.aidSent ?? {};
@@ -527,6 +532,7 @@
     state.disaster = {
       lastDay:
         Number.isInteger(src.lastDay) && src.lastDay >= 0 ? src.lastDay : 0,
+      lastType: TYPES.some((t) => t.id === src.lastType) ? src.lastType : null,
       reconstructed:
         Number.isInteger(src.reconstructed) && src.reconstructed >= 0
           ? src.reconstructed

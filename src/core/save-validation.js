@@ -419,6 +419,7 @@
     "newsFillerDay",
     "routes",
     "crisisLastDay",
+    "crisisLastType",
     "tutorialStep",
     "tutorialDone",
     "tutorialSkipped",

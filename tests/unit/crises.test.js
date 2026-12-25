@@ -46,8 +46,8 @@ function freshState(over = {}) {
 
 test("sabitler ve kriz türleri tanımlı", () => {
   assert.equal(CR.TRIGGER_DAY, 15);
-  assert.equal(CR.COOLDOWN, 30);
-  assert.equal(CR.CHANCE, 0.04);
+  assert.equal(CR.COOLDOWN, 90);
+  assert.equal(CR.CHANCE, 0.03);
   assert.equal(CR.CRISIS_TYPES.length, 3);
   const ids = CR.CRISIS_TYPES.map((c) => c.id);
   assert.deepEqual(JSON.parse(JSON.stringify(ids)), [
