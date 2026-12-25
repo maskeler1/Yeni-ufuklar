@@ -76,7 +76,7 @@ test("0.49.0 · ülke olayı başka ülkede, çağ olayı çağından önce çı
 test("0.49.0 · 10 hikâye; her yol sonuca varır", () => {
   const { sim } = createSimulation({ days: 1 });
   const ids = json(sim, `${D}.stories.STORIES.map((s) => s.id)`);
-  assert.equal(ids.length, 10);
+  assert.equal(ids.length, 11); // 0.50.0: +casus
   for (const id of [
     "salgin",
     "baraj",

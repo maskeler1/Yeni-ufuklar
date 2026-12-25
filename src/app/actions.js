@@ -31,6 +31,10 @@ function startGame() {
     factionObstruct: null,
     // 0.40.0 — uzun hikâyeli karar zincirleri.
     stories: null,
+    // 0.50.0 — liderler, ülkeyle ayrı ticaret anlaşmaları, ajan ağı.
+    leaders: null,
+    tradeDeals: {},
+    spyNetwork: {},
     // 0.41.0 — dünya kongresi kararları ve kişisel zafer hedefi.
     congress: null,
     goal: null,
@@ -257,6 +261,8 @@ function startGame() {
   globalThis.YeniUfuklarData.news?.normalizeState(state);
   globalThis.YeniUfuklarData.politics?.normalizeState(state);
   globalThis.YeniUfuklarData.stories?.normalizeState(state);
+  globalThis.YeniUfuklarData.leaders?.normalizeState(state);
+  globalThis.YeniUfuklarData.tradeDeals?.normalizeState(state);
   globalThis.YeniUfuklarData.congress?.normalizeState(state);
   globalThis.YeniUfuklarData.goals?.normalizeState(state);
   setDialog(false);
@@ -931,6 +937,51 @@ function advanceDay() {
   // 0.40.0 — hikâye zincirleri (seçim kampanyası ve öteki pencereler
   // açıkken bekler).
   if (!state.ended && !currentEvent && !anyDialogOpen()) handleStory();
+  // 0.50.0 — rakiplerde lider değişimi ve ticaret anlaşmalarının süresi.
+  if (!state.ended) {
+    const D = globalThis.YeniUfuklarData;
+    for (const change of D.leaders?.tickDaily(state, Math.random) ?? []) {
+      const rival = state.rivals.find((r) => r.id === change.rivalId);
+      const label = D.rivalAI.personalityLabels[change.personality] ?? "";
+      const title =
+        change.how === "coup"
+          ? tl(
+              `${D.leaders.locative(rival?.name)} darbe`,
+              `Coup in ${rival?.name ?? ""}`,
+            )
+          : tl(
+              `${D.leaders.locative(rival?.name)} yeni lider`,
+              `New leader in ${rival?.name ?? ""}`,
+            );
+      const shift = change.shift
+        ? tl(
+            ` Seninle ilişki ${change.shift > 0 ? "+" : ""}${change.shift}.`,
+            ` Relations with you ${change.shift > 0 ? "+" : ""}${change.shift}.`,
+          )
+        : "";
+      const detail =
+        tl(
+          `${change.name} yönetimi aldı (${label}).`,
+          `${change.name} took power (${label}).`,
+        ) + shift;
+      addEvent(change.how === "coup" ? "⚠" : "🗳", title, detail, "diplomasi");
+      showToast(`${rival?.flag ?? ""} ${title}: ${detail}`);
+    }
+    for (const id of D.tradeDeals?.tickDaily(state) ?? []) {
+      const rival = state.rivals.find((r) => r.id === id);
+      const text = tl(
+        `${rival?.name ?? ""} ile ticaret anlaşmasının süresi doldu; yenilenene kadar akış yarıda. Diplomasi sekmesinden yenileyebilirsin.`,
+        `The trade deal with ${rival?.name ?? ""} has expired; flow is halved until it is renewed. You can renew it in Diplomacy.`,
+      );
+      addEvent(
+        "📦",
+        tl("Anlaşma süresi doldu", "Trade deal expired"),
+        text,
+        "diplomasi",
+      );
+      showToast(text);
+    }
+  }
   // 0.30.0 — ülke görevi ve zirveler.
   if (!state.ended) {
     const questDone = globalThis.YeniUfuklarData.quests?.tick(state);
@@ -1754,7 +1805,7 @@ function researchRepeat(itemId) {
   persistGame(false);
 }
 
-function conductDiplomacy(countryId, action) {
+function conductDiplomacy(countryId, action, extra = {}) {
   if (!state || state.ended) {
     showToast(
       tl(
@@ -1797,6 +1848,40 @@ function conductDiplomacy(countryId, action) {
       "casusluk",
     );
     showToast(outcome.toast);
+    render();
+    return;
+  }
+  // 0.50.0 — ticaret anlaşmasının gümrüğü, kotası ve yenilenmesi.
+  if (action === "tariff" || action === "quota" || action === "renew") {
+    const deals = globalThis.YeniUfuklarData.tradeDeals;
+    const out =
+      action === "tariff"
+        ? deals.setTariff(state, countryId, extra.tariff)
+        : action === "quota"
+          ? deals.toggleQuota(state, countryId)
+          : deals.renew(state, countryId);
+    if (!out.ok)
+      return showToast(
+        out.error === "refuse"
+          ? tl(
+              "Ortak, ilişki 30'un altındayken anlaşmayı yenilemek istemiyor.",
+              "The partner refuses to renew while relations are below 30.",
+            )
+          : out.error === "money"
+            ? tl("Hazine yetmiyor.", "Not enough treasury.")
+            : tl(
+                "Bu anlaşma değiştirilemedi.",
+                "This deal could not be changed.",
+              ),
+        true,
+      );
+    if (action === "renew")
+      showToast(
+        tl(
+          `Ticaret anlaşması 2 yıl uzatıldı${out.cost ? ` (${formatMoney(out.cost)})` : ""}.`,
+          `Trade deal extended for 2 years${out.cost ? ` (${formatMoney(out.cost)})` : ""}.`,
+        ),
+      );
     render();
     return;
   }
@@ -3134,6 +3219,8 @@ function applyLoadedGame(saved) {
   globalThis.YeniUfuklarData.news?.normalizeState(state);
   globalThis.YeniUfuklarData.politics?.normalizeState(state);
   globalThis.YeniUfuklarData.stories?.normalizeState(state);
+  globalThis.YeniUfuklarData.leaders?.normalizeState(state);
+  globalThis.YeniUfuklarData.tradeDeals?.normalizeState(state);
   globalThis.YeniUfuklarData.congress?.normalizeState(state);
   globalThis.YeniUfuklarData.goals?.normalizeState(state);
   // Günlük/haftalık meydan okumalar kaldırıldı; eski kayıttaki alan atılır.
@@ -3934,7 +4021,10 @@ elements.researchList.addEventListener("click", (event) => {
 });
 elements.diplomacyList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-diplomacy]");
-  if (button) conductDiplomacy(button.dataset.diplomacy, button.dataset.action);
+  if (button)
+    conductDiplomacy(button.dataset.diplomacy, button.dataset.action, {
+      tariff: button.dataset.tariff,
+    });
 });
 elements.taxPolicy.addEventListener("change", () => {
   if (!state || state.ended) {

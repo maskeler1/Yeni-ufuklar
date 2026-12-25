@@ -725,9 +725,46 @@ function renderDiplomacy() {
         const persBadge = personality
           ? ` <span class="leader-personality" title="${escapeHtml(tl("Lider tavrı", "Leader style"))}: ${escapeHtml(persLabel)}">${rivalAI.personalityIcons[personality]} ${escapeHtml(persLabel)}</span>`
           : "";
+        // 0.50.0 — liderin adı, ajan ağı ve ticaret anlaşmasının koşulları.
+        const D = globalThis.YeniUfuklarData;
+        const leader = D.leaders?.rivalLeader?.(state, country.id);
+        const leaderLine = leader
+          ? `<small class="diplomacy-leader">👤 ${escapeHtml(leader.name)}${leader.since > 1 ? ` · ${escapeHtml(leader.how === "coup" ? tl(`${leader.since}. günde darbeyle geldi`, `took power in a coup on day ${leader.since}`) : tl(`${leader.since}. günden beri`, `since day ${leader.since}`))}` : ""}${D.espionage?.networkLevel?.(state, country.id) ? ` · 🕵 ${escapeHtml(tl("Ajan ağı", "Spy network"))} ${D.espionage.networkLevel(state, country.id)}/${D.espionage.NETWORK_MAX}` : ""}</small>`
+          : "";
+        const deal = relation.trade
+          ? D.tradeDeals?.dealOf?.(state, country.id)
+          : null;
+        const dealLine = deal
+          ? (() => {
+              const cid = escapeHtml(country.id);
+              const over = D.tradeDeals.expired(state, deal);
+              const tariffName = {
+                dusuk: tl("Düşük", "Low"),
+                orta: tl("Orta", "Medium"),
+                yuksek: tl("Yüksek", "High"),
+              };
+              const tariffs = Object.keys(D.tradeDeals.TARIFFS)
+                .map(
+                  (id) =>
+                    `<button type="button" class="deal-chip${deal.tariff === id ? " active" : ""}" data-diplomacy="${cid}" data-action="tariff" data-tariff="${id}" aria-pressed="${deal.tariff === id}" ${state.ended ? "disabled" : ""}>${escapeHtml(tariffName[id])}</button>`,
+                )
+                .join("");
+              const terms = D.tradeDeals.renewTerms(state, country.id);
+              const renew = over
+                ? `<button type="button" class="deal-chip renew" data-diplomacy="${cid}" data-action="renew" ${state.ended || terms.kind === "refuse" || state.money < terms.cost ? "disabled" : ""} title="${escapeHtml(terms.kind === "refuse" ? tl("İlişki 30'un altında: ortak yenilemek istemiyor.", "Relations below 30: the partner refuses to renew.") : terms.kind === "free" ? tl("İyi ilişki: bedelsiz yenilenir.", "Good relations: renewed for free.") : tl(`Ortak ${formatMoney(terms.cost)} istiyor.`, `The partner asks ${formatMoney(terms.cost)}.`))}">${escapeHtml(tl("Yenile", "Renew"))}${terms.kind === "paid" ? ` (${escapeHtml(formatMoney(terms.cost))})` : ""}</button>`
+                : "";
+              const left = over
+                ? tl("süresi doldu, akış yarıda", "expired, flow halved")
+                : tl(
+                    `${deal.until - state.day} gün kaldı`,
+                    `${deal.until - state.day} days left`,
+                  );
+              return `<div class="trade-deal" title="${escapeHtml(tl("Düşük gümrük: gelir −%15, ilişki ayda +1. Yüksek gümrük: gelir +%25, ilişki ayda −1. Gıda kotası: ortak her gün 2 gıda alır ve öder (stok 120'nin altına inmez).", "Low tariff: income −15%, relations +1 a month. High tariff: income +25%, relations −1 a month. Food quota: the partner buys 2 food a day and pays (stock never below 120)."))}"><small>📦 ${escapeHtml(tl("Gümrük", "Tariff"))}</small>${tariffs}<button type="button" class="deal-chip${deal.quota ? " active" : ""}" data-diplomacy="${cid}" data-action="quota" aria-pressed="${deal.quota}" ${state.ended ? "disabled" : ""}>${escapeHtml(tl("Gıda kotası", "Food quota"))}</button><small>${escapeHtml(left)}</small>${renew}</div>`;
+            })()
+          : "";
         return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
-      <span><strong>${escapeHtml(country.shortName)}${persBadge} <small>· ${Math.round(relation.relation)}/100</small></strong><small class="diplomacy-status">${status}</small>${intelLine}</span>
+      <span><strong>${escapeHtml(country.shortName)}${persBadge} <small>· ${Math.round(relation.relation)}/100</small></strong><small class="diplomacy-status">${status}</small>${leaderLine}${dealLine}${intelLine}</span>
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(t("dip.tradeTitle"), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(t("dip.pactTitle"), dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
@@ -3478,6 +3515,18 @@ function renderIdentity() {
     if (label) label.textContent = "—";
     if (detail) detail.textContent = "";
     return;
+  }
+  // 0.50.0 — oyuncunun lideri ve iki özelliği.
+  const leader = data.leaders?.view?.(state);
+  const leaderName = document.getElementById("leader-name");
+  const leaderTraits = document.getElementById("leader-traits");
+  if (leader && leaderName && leaderTraits) {
+    if (leaderName.textContent !== leader.name)
+      leaderName.textContent = leader.name;
+    const text = leader.traits
+      .map((tr) => `${tr.icon} ${tr.name}: ${tr.effect}`)
+      .join(" · ");
+    if (leaderTraits.textContent !== text) leaderTraits.textContent = text;
   }
   const identity = data.laws.identity(state);
   if (label && label.textContent !== identity.label)

@@ -45,6 +45,8 @@
     <script src="src/core/postmortem.js" defer></script>
     <script src="src/core/politics.js" defer></script>
     <script src="src/core/stories.js" defer></script>
+    <script src="src/core/leaders.js" defer></script>
+    <script src="src/core/trade-deals.js" defer></script>
     <script src="src/core/congress.js" defer></script>
     <script src="src/core/goals.js" defer></script>
     <script src="src/core/ambitions.js" defer></script>
@@ -704,6 +706,11 @@
               <strong id="identity-label">—</strong>
               <small id="identity-detail"></small>
             </div>
+            <div class="identity-box leader-box" id="leader-box">
+              <span class="eyebrow" data-i18n="leader.label">LİDERİN</span>
+              <strong id="leader-name">—</strong>
+              <small id="leader-traits"></small>
+            </div>
             <section class="unrest-strip" id="unrest-panel" aria-labelledby="unrest-panel-label" hidden>
               <p class="eyebrow" id="unrest-panel-label" data-i18n="unrest.panelLabel">İSYAN / PROTESTO</p>
               <div class="unrest-body" id="unrest-body" aria-live="polite"></div>
@@ -980,7 +987,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.49.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.50.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

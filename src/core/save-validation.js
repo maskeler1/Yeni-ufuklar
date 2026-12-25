@@ -345,6 +345,10 @@
     "congress",
     "goal",
     "stories",
+    // 0.50.0 — liderler, ticaret anlaşmaları, ajan ağı
+    "leaders",
+    "tradeDeals",
+    "spyNetwork",
     "factionObstruct",
     "politics",
     "recentEvents",
@@ -561,6 +565,16 @@
       !(state.stories && typeof state.stories === "object")
     )
       delete state.stories;
+    for (const key of ["leaders", "tradeDeals", "spyNetwork"])
+      if (
+        state[key] !== undefined &&
+        !(
+          state[key] &&
+          typeof state[key] === "object" &&
+          !Array.isArray(state[key])
+        )
+      )
+        delete state[key];
     if (
       state.politics !== undefined &&
       !(state.politics && typeof state.politics === "object")
