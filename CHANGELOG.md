@@ -6,6 +6,29 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.44.0 — 0.42.0 incelemesi, 1. sürüm (hızlı düzeltmeler)
+
+- Çağ yatırımları ("Veri merkezi", "Uydu üssü") artık kendi çağına gelmeden görünmüyor ve kurulamıyor; eskiden 2. günde uydu üssü kurulabiliyordu.
+- Sürekli araştırma Aydınlar'ın "araştırma tamamla" talebine sayılıyor; araştırma ağacı bitince talep yerine getirilemiyordu.
+- Dünya kongresi: oylamada her ülkenin oyu var. İlişkisi 60 ve üstü olan, seninle savaşta ya da sana karşı koalisyonda olmayan ülke seninle oy veriyor; 5 ülkeden 3 oy gerekiyor. Pencere şu anki oy sayısını, sonuç bildirimi kaç oy alındığını yazıyor. Eskiden 172 oylamanın 169'u geçiyordu.
+- İsyan başlayınca çözüm penceresi kendiliğinden açılıyor. Öğreticinin ilk adımı bakan atamayı ve olay pencerelerini de anlatıyor.
+- "Özel" senaryoda en alt istikrar 35, gıda 50, hizip memnuniyeti 35 (istikrar 10 ile başlayan oyun 8. günde bitiyordu). Oyun sonu penceresi istikrar düşüşünü senaryonun değerinden ölçüyor; "son ağır gelişmeler" listesinde başarımlar yok; ayaklanma metni "Uzun süre düşük kalan istikrar…" diyor.
+- Bildirimler: bütün sürekli araştırmaların "seviye N oldu" bildirimi "önemli" süzgecinde gizli; aynı teşvik önerisinin bildirimi oyunda bir kez çıkıyor; ilişki seviyesi bildirimi sınırı 4 puan geçmeden gelmiyor (eşikte gidip gelmiyor).
+- Kayıt kodu biraz kısaldı: kronik iki kez yazılmıyor, tanılama günlüğü kodda yok.
+- Yeniden açılışta üst çubuk "Ülke seç" yerine ülkeni gösteriyor.
+- Diplomasi'deki "Ticaret rotaları" boşken ne işe yaradığını yazıyor.
+- "Ülkem" haberlerinde artık başka ülkeler arasındaki haberler yok (kronikte duruyor); kronikte "yönetimi başladı" bir kez yazıyor.
+- Dokunmatik ekranda klavye kısayolları kartı ve değişmeyen koordinat yazısı gizli; kısayol kartı yalnız `1` ve `2` hızlarını gösteriyor.
+- İngilizce oyunda rakip ülkelerin adları İngilizce ("Germany asks for food aid").
+- Açık temada Toplum ve Ordu kartlarındaki sayılar okunuyor; uzun başlıklar kesilmiyor.
+- Büyük sayılar Türkçede "253,5 milyar" diye kısalıyor ("253,5 B" yerine).
+- 1281 px'den dar masaüstünde üst çubuktaki teknoloji yazısı kısaldı ("Tek. 12 · %45"), kesilmiyor.
+- Başlangıç ekranı "Zafer yok" yerine isteğe bağlı kişisel hedeften söz ediyor.
+- Oyun sonu penceresi ilk oyunda ve 30 günden kısa oyunda "Yeni kariyer rekoru" yazmıyor.
+- Harita lejantına mavi "Oynanabilir ülkeler" eklendi.
+- Ordu kartı, oyuna gerçek ordunun yaklaşık üçte biriyle başlandığını ve asker alma bedelinin neleri kapsadığını yazıyor.
+- Telefonda bildirim en altta ince bir şerit; haritanın ortasını kapatmıyor.
+
 ## 0.43.0 — yalnız iki hız (1× ve 2×)
 
 - Hız seçicide artık yalnız iki kademe var: 1× hızda bir oyun günü 1 dakika (60 saniye), 2× hızda 30 saniye sürüyor. 3×, 4×, 8×, 16×, 32× ve 64× kaldırıldı.

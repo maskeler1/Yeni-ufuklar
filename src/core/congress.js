@@ -15,6 +15,10 @@
 
   const DURATION = 180;
   const PASS_RELATION = 50;
+  // 0.44.0 — oy: ilişkisi 60 ve üstü olan ülke seninle oy verir; 5 ülkeden
+  // 3'ü gerekir.
+  const VOTE_RELATION = 60;
+  const PASS_VOTES = 3;
   const VOTE_COST = 2;
 
   const RESOLUTIONS = [
@@ -114,6 +118,20 @@
     return [a, b];
   }
 
+  // 0.44.0 — oylamada bütün ülkeler oy verir: ilişkisi VOTE_RELATION ve
+  // üstünde olan, seninle savaşta ya da sana karşı koalisyonda olmayan ülke
+  // desteklediğin karara oy verir. Çoğunluk (PASS_VOTES) gerekir. Eskiden
+  // yalnız ilişkisi 40'ın üstündeki zirve konukları sayılıyor, ortalama 50
+  // isteniyordu; 172 oylamanın 169'u geçmişti.
+  function supporters(state) {
+    return (state?.diplomacy ?? []).filter((d) => {
+      if (num(d.relation) < VOTE_RELATION) return false;
+      if (data.war?.warWith?.(state, d.countryId)) return false;
+      if (data.diplomacy?.inCoalition?.(state, d.countryId)) return false;
+      return true;
+    }).length;
+  }
+
   function guestRelation(state, guests) {
     const list = (state.diplomacy ?? []).filter((d) =>
       guests.includes(d.countryId),
@@ -129,15 +147,24 @@
     const other = byId(otherId);
     if (!c || !backed || !other) return { ok: false, error: "resolution" };
     const avg = guestRelation(state, guests);
+    const votes = supporters(state);
+    const voters = (state.diplomacy ?? []).length;
     for (const d of state.diplomacy ?? [])
       if (guests.includes(d.countryId))
         d.relation = Math.max(0, num(d.relation) - VOTE_COST);
-    const passed = avg >= PASS_RELATION ? backed : other;
+    const passed = votes >= PASS_VOTES ? backed : other;
     const day = Math.round(num(state.day, 1));
     c.active = { id: passed.id, until: day + DURATION };
     c.history.push({ day, backed: backed.id, passed: passed.id });
     c.history = c.history.slice(-10);
-    return { ok: true, passed, won: passed.id === backed.id, avg };
+    return {
+      ok: true,
+      passed,
+      won: passed.id === backed.id,
+      avg,
+      votes,
+      voters,
+    };
   }
 
   const factor = (key) => (state) => active(state)?.[key] ?? 1;
@@ -158,6 +185,9 @@
     RESOLUTIONS,
     DURATION,
     PASS_RELATION,
+    VOTE_RELATION,
+    PASS_VOTES,
+    supporters,
     normalizeState,
     active,
     propose,

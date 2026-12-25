@@ -136,14 +136,19 @@
   function recentBlows(state) {
     const list = Array.isArray(state?.chronicle) ? state.chronicle : [];
     const day = num(state?.day, 1);
-    return list
-      .filter((e) => isRecord(e) && day - num(e.day) <= 30)
-      .filter((e) =>
-        ["olay", "kriz", "isyan", "savas", "hizip", "afet"].includes(e.type),
-      )
-      .slice(-RECENT_LIMIT)
-      .reverse()
-      .map((e) => ({ day: e.day, type: e.type, title: e.title }));
+    return (
+      list
+        .filter((e) => isRecord(e) && day - num(e.day) <= 30)
+        .filter((e) =>
+          ["olay", "kriz", "isyan", "savas", "hizip", "afet"].includes(e.type),
+        )
+        // 0.44.0 — başarımlar "ağır gelişme" değil (8 günlük oyunda listede
+        // yalnız "İlk Beş Gün" ve "Dört Dörtlük" vardı).
+        .filter((e) => !/^(Başarım|Achievement): /.test(String(e.title)))
+        .slice(-RECENT_LIMIT)
+        .reverse()
+        .map((e) => ({ day: e.day, type: e.type, title: e.title }))
+    );
   }
 
   // Yıl yıl özet: yıl sonu karneleri ve süren yıl.

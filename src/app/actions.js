@@ -99,6 +99,7 @@ function startGame() {
     news: [],
     newsLastDay: 0,
     newsFillerDay: 0,
+    proposalToasts: [],
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -211,15 +212,22 @@ function startGame() {
       "Geleceğini şekillendirecek ilk gün.",
       "The first day that will shape your future.",
     ),
+    // 0.44.0 — kronikte bir kez (yukarıdaki sistem satırı); iki kez
+    // yazılıyordu.
+    "olay",
+    { chronicle: false },
   );
-  state.history = pushHistory(
-    state.history,
-    createHistoryEntry(state, scoreFor(state)),
-  );
+  // 0.44.0 — senaryo önce uygulanır, ilk geçmiş kaydı sonra yazılır; oyun
+  // sonu penceresi istikrarı ülkenin olağan başlangıç değerinden ölçüp
+  // "84 puandan 10 puana indi" diyordu.
   const scenarioOutcome = globalThis.YeniUfuklarData.scenarios.apply(
     state,
     selectedScenarioId,
     selectedScenarioId === "ozel" ? readCustomScenario() : undefined,
+  );
+  state.history = pushHistory(
+    state.history,
+    createHistoryEntry(state, scoreFor(state)),
   );
   if (scenarioOutcome) {
     addEvent(
@@ -1026,6 +1034,10 @@ function checkDangerPause() {
   const n = fresh.days === null ? fresh.value : fresh.days;
   const what = data.i18n.t(`danger.${fresh.kind}`).replace("{n}", String(n));
   showToast(data.i18n.t("danger.autoPause").replace("{t}", what), true);
+  // 0.44.0 — isyan başlayınca çözüm penceresi kendiliğinden açılır (eskiden
+  // yalnız tehlike rozetine basınca açılıyordu; oyuncular hiç bulamıyordu).
+  if (fresh.kind === "unrest" && !document.querySelector("dialog[open]"))
+    openUnrest();
 }
 
 const RIVAL_RESERVE_DAYS = 120;
@@ -1206,6 +1218,7 @@ function advanceRivalRelations() {
       fill(`rivalrel.trade${variant}.title`),
       fill(`rivalrel.trade${variant}.detail`, amount),
       "haber",
+      { home: false },
     );
   } else if (roll < 0.8) {
     first.stability = Math.max(20, first.stability - 2);
@@ -1215,6 +1228,7 @@ function advanceRivalRelations() {
       fill(`rivalrel.tension${variant}.title`),
       fill(`rivalrel.tension${variant}.detail`),
       "haber",
+      { home: false },
     );
   } else {
     second.science = Math.min(999, second.science + 20);
@@ -1223,6 +1237,7 @@ function advanceRivalRelations() {
       fill(`rivalrel.science${variant}.title`),
       fill(`rivalrel.science${variant}.detail`),
       "haber",
+      { home: false },
     );
   }
 }
@@ -1521,6 +1536,22 @@ function invest(projectId) {
   }
   const project = projects[projectId];
   if (!project) return;
+  // 0.44.0 — çağ yatırımı çağa gelmeden yapılamaz (Veri merkezi Dijital,
+  // Uydu üssü Uzay çağında açılır). Eskiden kart görünüyor ve 2. günde
+  // uydu üssü kurulabiliyordu.
+  if (
+    project.era &&
+    !globalThis.YeniUfuklarData.config.eraReached?.(state.day, project.era)
+  ) {
+    showToast(
+      tl(
+        "Bu yatırım kendi çağına gelince açılır.",
+        "This investment opens when its era arrives.",
+      ),
+      true,
+    );
+    return;
+  }
   const cost = projectCost(state, projectId);
   if (state.money < cost) {
     showToast(
@@ -1680,6 +1711,9 @@ function researchRepeat(itemId) {
   addEvent(item.icon, text, data.i18n.pick(item.description), "arastirma");
   showToast(text);
   data.ambitions?.note(state, "research");
+  // 0.44.0 — ağaç bitince sürekli araştırma da hizbin "araştırma tamamla"
+  // talebine sayılır. Eskiden Aydınlar'ın bu talebi yerine getirilemiyordu.
+  data.factions?.noteDemand?.(state, "research", null);
   render();
   persistGame(false);
 }
@@ -3008,6 +3042,7 @@ function applyLoadedGame(saved) {
   delete state.storyCompleted;
   delete state.leadershipDays;
   globalThis.YeniUfuklarData.sanitizeState(state);
+  localizeRivals(state.rivals);
   if (!Array.isArray(state.history)) state.history = [];
   if (!Array.isArray(state.achievements)) state.achievements = [];
   // v1/v2 → migrate sırasında doğan kronik (üst alan) state'e taşınır;
@@ -3296,7 +3331,12 @@ function buildCodePayload() {
   const saveCode = globalThis.YeniUfuklarData.saveCode;
   const trimmed = saveCode ? saveCode.trimNumbers(exportBody()) : exportBody();
   // 0.31.0: dünya blokları kodda yalnız başlangıçtan farkıyla yazılır.
-  const body = saveCode?.packWorld ? saveCode.packWorld(trimmed) : trimmed;
+  const packed = saveCode?.packWorld ? saveCode.packWorld(trimmed) : trimmed;
+  // 0.44.0 — kronik kodda iki kez yazılıyordu (kayıtta ve dışında); yükleme
+  // dıştakini kullanır. Tanılama günlüğü de kodda gerekmez.
+  const body = { ...packed, state: { ...packed.state } };
+  if (Array.isArray(body.chronicle)) delete body.state.chronicle;
+  delete body.telemetry;
   return JSON.stringify(
     globalThis.YeniUfuklarData.saveIntegrity.signPayload(body),
   );
@@ -3517,7 +3557,10 @@ function showResultScreen() {
         `${unlocked}/${achievements.length}`,
       )}
     `;
-  if (recordOutcome.improved.length) {
+  // 0.44.0 — ilk oyunda ve 30 günden kısa oyunda "rekor" yazılmaz (8 günlük
+  // ilk oyunda dört rekor birden çıkıyordu); rekor yine kaydedilir.
+  const firstGame = (recordOutcome.records?.games ?? 1) <= 1;
+  if (recordOutcome.improved.length && !firstGame && state.day >= 30) {
     elements.resultStats.insertAdjacentHTML(
       "beforeend",
       // 0.26.0: kaç rekor değil, hangi rekorlar kırıldı ("Yeni kariyer
@@ -3648,6 +3691,9 @@ const MINOR_TOAST = [
   /üretime başladı|started production|came online/i,
   /^Öneri onaylandı|^Proposal approved/i,
   /Verimlilik programı seviye|Efficiency programme (reached )?level/i,
+  // 0.44.0 — bütün sürekli araştırmaların "seviye N oldu" bildirimi
+  // ("Tarım verimi", "Bilim altyapısı" 10 yılda 50–70'er kez çıkıyordu).
+  / seviye \d+ oldu\.$| reached level \d+\.$/i,
   /· karar uygulandı$|· decision applied$/i,
   /^Bakan atandı|^Minister appointed/i,
   /^Büyükelçi atandı|^Ambassador appointed/i,
@@ -5791,7 +5837,16 @@ function announceSocietyEvent(ev) {
       }),
       "ekonomi",
     );
-    showToast(title);
+    // 0.44.0 — aynı teşvik önerisinin bildirimi oyunda bir kez çıkar (10
+    // yılda 40'ar kez tekrar ediyordu); sonrakiler kronikte ve Toplum
+    // kartında.
+    const seen = Array.isArray(state.proposalToasts)
+      ? state.proposalToasts
+      : [];
+    if (!seen.includes(ev.id)) {
+      state.proposalToasts = [...seen, String(ev.id)].slice(-20);
+      showToast(title);
+    }
   } else if (ev.kind === "proposalLapsed") {
     addEvent(
       "⌛",
@@ -6119,8 +6174,8 @@ function offerCongress() {
   currentEvent = {
     title: { tr: "🏛 Dünya kongresi oylaması", en: "🏛 World congress vote" },
     description: {
-      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. Katılımcıların ilişkisi ortalama %${C.PASS_RELATION} ve üstüyse desteklediğin karar geçer, değilse öteki. Karar ${C.DURATION} gün geçerli.`,
-      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. If attendees average ${C.PASS_RELATION}+ relations, your pick passes; otherwise the other one does. It lasts ${C.DURATION} days.`,
+      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. İlişkin ${C.VOTE_RELATION} ve üstü olan, seninle savaşta ya da sana karşı koalisyonda olmayan her ülke seninle oy verir; ${C.PASS_VOTES} oy gerekir. Şu an seninle: ${C.supporters(state)}/${state.diplomacy.length}. Geçmezse öteki karar geçer. Karar ${C.DURATION} gün geçerli.`,
+      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. Every country with relations of ${C.VOTE_RELATION}+ that is not at war with you or in a coalition against you votes with you; ${C.PASS_VOTES} votes are needed. With you now: ${C.supporters(state)}/${state.diplomacy.length}. If it fails, the other one passes. It lasts ${C.DURATION} days.`,
     },
   };
   currentChoices = [a, b].map((r, i) => {
@@ -6138,7 +6193,7 @@ function offerCongress() {
               `Kongre kararı: ${res.passed.name.tr}`,
               `Congress resolution: ${res.passed.name.en}`,
             ),
-            `${pick(res.passed.text)} ${res.won ? tl("Desteklediğin karar geçti.", "Your pick passed.") : tl("Desteklediğin karar geçmedi.", "Your pick failed.")}`,
+            `${pick(res.passed.text)} ${res.won ? tl(`Desteklediğin karar geçti (${res.votes}/${res.voters} oy).`, `Your pick passed (${res.votes}/${res.voters} votes).`) : tl(`Desteklediğin karar geçmedi (${res.votes}/${res.voters} oy).`, `Your pick failed (${res.votes}/${res.voters} votes).`)}`,
             "diplomasi",
           );
       },

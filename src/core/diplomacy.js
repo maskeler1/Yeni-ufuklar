@@ -468,6 +468,7 @@
   // Her ilişki son bildirilen seviyesini (notedLevel) tutar. Seviye
   // değişince bir kez döner; arayüz kötüleşmeyi bildirim ve kronikle
   // duyurur. İlk görüşte (eski kayıt, yeni oyun) sessizce kaydedilir.
+  const NOTICE_BAND = 4;
   function levelChanges(state) {
     if (!state || !Array.isArray(state.diplomacy)) return [];
     const out = [];
@@ -475,11 +476,27 @@
       if (!isRecord(rel)) continue;
       const lvl = levelOf(state, rel.countryId);
       const before = rel.notedLevel;
+      const fromIdx = LEVELS.findIndex((l) => l.id === before);
+      const toIdx = LEVELS.indexOf(lvl);
+      // 0.44.0 — eşikte tampon: ilişki sınırı NOTICE_BAND puan geçmeden
+      // seviye değişmiş sayılmaz. 30–35 arasında gidip gelen ilişki
+      // "kötüleşti: Gergin" bildirimini 7 günde 3 kez çıkarıyordu.
+      if (
+        fromIdx > 0 &&
+        toIdx > 0 &&
+        fromIdx !== toIdx &&
+        Number.isFinite(rel.relation)
+      ) {
+        const edge =
+          toIdx < fromIdx
+            ? LEVELS[fromIdx].min - NOTICE_BAND
+            : lvl.min + NOTICE_BAND;
+        if (toIdx < fromIdx ? rel.relation > edge : rel.relation < edge)
+          continue;
+      }
       rel.notedLevel = lvl.id;
       if (typeof before !== "string" || before === lvl.id) continue;
-      const fromIdx = LEVELS.findIndex((l) => l.id === before);
       if (fromIdx < 0) continue;
-      const toIdx = LEVELS.indexOf(lvl);
       out.push({
         countryId: rel.countryId,
         from: before,

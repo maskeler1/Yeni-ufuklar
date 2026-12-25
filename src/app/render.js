@@ -740,8 +740,12 @@ document.addEventListener("click", (event) => {
 });
 
 function addEvent(symbol, title, detail, type = "olay", options = {}) {
-  events.unshift({ symbol, title, detail, day: state?.day ?? 1 });
-  events = events.slice(0, 12); // "Ülkem" haber sekmesi: son 12 gelişme
+  // 0.44.0 — başka ülkeler arasındaki haberler "Ülkem"e girmez (yalnız
+  // kronikte).
+  if (options.home !== false) {
+    events.unshift({ symbol, title, detail, day: state?.day ?? 1 });
+    events = events.slice(0, 12); // "Ülkem" haber sekmesi: son 12 gelişme
+  }
   // 0.28.0: kararı ayrıca kaydedilen gelişmeler (gelen öneri) kroniğe yazılmaz.
   if (state && options.chronicle !== false) {
     globalThis.YeniUfuklarData.chronicle.append(state, {
@@ -991,6 +995,14 @@ function renderRoutes() {
     button.textContent = label;
     return button;
   };
+  // 0.44.0 — boşken ne işe yaradığını yazar (başlığın altı boş kalıyordu).
+  if (!state.routes.length) {
+    const empty = document.createElement("p");
+    empty.className = "route-empty";
+    empty.textContent = i18n.t("route.empty");
+    elements.routesList.replaceChildren(empty);
+    return;
+  }
   elements.routesList.replaceChildren(
     ...state.routes.map((route) => {
       const country = countryById(route.countryId);
@@ -2367,10 +2379,26 @@ function setResource(id, value, rate) {
   const compact = (n) => {
     if (Math.abs(n) < 10000) return formatNumber(n);
     const en = globalThis.YeniUfuklarData.i18n.getLang?.() === "en";
-    return new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
-      notation: "compact",
+    // 0.44.0 — kısaltmalar elle yazılır: bazı tarayıcılar Türkçe için de
+    // "253,5 B" (billion) gösteriyordu.
+    const units = en
+      ? [
+          [1e12, "T"],
+          [1e9, "B"],
+          [1e6, "M"],
+          [1e3, "K"],
+        ]
+      : [
+          [1e12, "trilyon"],
+          [1e9, "milyar"],
+          [1e6, "milyon"],
+          [1e3, "bin"],
+        ];
+    const [size, unit] = units.find(([u]) => Math.abs(n) >= u);
+    const head = new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
       maximumFractionDigits: 1,
-    }).format(n);
+    }).format(n / size);
+    return en ? `${head}${unit}` : `${head} ${unit}`;
   };
   const fmt = (n, signed) =>
     isMoney
@@ -2409,10 +2437,21 @@ function setResource(id, value, rate) {
       0,
       Math.min(99, Math.floor(((value - reserve) / cost) * 100)),
     );
-    const techText = tl(
-      `Teknoloji ${formatNumber(state.tech)} · %${pct}`,
-      `Tech ${formatNumber(state.tech)} · ${pct}%`,
-    );
+    // 0.44.0 — dar masaüstünde (≤1280 px) kısa yazılır; 1024 px'de
+    // "Teknoloji…" diye kesiliyordu. Tam metin title'da.
+    const narrow =
+      typeof window !== "undefined" &&
+      window.innerWidth > 760 &&
+      window.innerWidth <= 1280;
+    const techText = narrow
+      ? tl(
+          `Tek. ${formatNumber(state.tech)} · %${pct}`,
+          `Tech ${formatNumber(state.tech)} · ${pct}%`,
+        )
+      : tl(
+          `Teknoloji ${formatNumber(state.tech)} · %${pct}`,
+          `Tech ${formatNumber(state.tech)} · ${pct}%`,
+        );
     note.hidden = false;
     if (note.textContent !== techText) note.textContent = techText;
     note.classList.add("is-info");

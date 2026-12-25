@@ -338,6 +338,8 @@
   // startGame state literal'ı + ülke spread'i (...country) + çalışma zamanı alanları
   const STATE_KEYS = new Set([
     "customScenario",
+    // 0.44.0 — bir kez bildirilen teşvik önerileri
+    "proposalToasts",
     "congress",
     "goal",
     "stories",

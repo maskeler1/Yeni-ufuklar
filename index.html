@@ -91,7 +91,7 @@
         </h1>
         <button class="country-pill" id="country-pill" type="button" hidden title="Ülkeni haritada göster" data-i18n-attr="title:pill.title">
           <span class="country-flag" id="country-flag">🌐</span>
-          <span class="country-pill-copy"><strong id="country-name" data-i18n="pill.country">Ülke seç</strong><small id="country-capital" data-i18n="pill.capital">Başkent</small></span>
+          <span class="country-pill-copy"><strong id="country-name">Ülke seç</strong><small id="country-capital">Başkent</small></span>
         </button>
         <div class="date-block">
           <span class="eyebrow" data-i18n="top.day">GÜN</span>
@@ -193,7 +193,7 @@
                 <p class="eyebrow"><span data-i18n="map.label">ETKİ ALANI</span> <span class="heading-dot">·</span> <span id="map-date">GÜN 01</span></p>
                 <h2 data-i18n="map.title">Dünya haritası</h2>
               </div>
-              <div class="map-legend"><span><i class="legend-dot home-dot"></i> <span data-i18n="map.legendHome">Ülkem</span></span><span><i class="legend-dot other-dot"></i> <span data-i18n="map.legendOther">Diğer ülkeler</span></span><span><i class="legend-dot mine-dot"></i> <span data-i18n="map.legendMine">Maden yatağı</span></span></div>
+              <div class="map-legend"><span><i class="legend-dot home-dot"></i> <span data-i18n="map.legendHome">Ülkem</span></span><span><i class="legend-dot play-dot"></i> <span data-i18n="map.legendPlayable">Oynanabilir ülkeler</span></span><span><i class="legend-dot other-dot"></i> <span data-i18n="map.legendOther">Diğer ülkeler</span></span><span><i class="legend-dot mine-dot"></i> <span data-i18n="map.legendMine">Maden yatağı</span></span></div>
             </div>
             <div class="map-canvas" id="map-canvas">
               <div class="map-lines" aria-hidden="true"></div>
@@ -819,6 +819,7 @@
               <div><dt data-i18n="mil.upkeep">Günlük gider</dt><dd id="mil-upkeep">—</dd></div>
               <div><dt data-i18n="mil.pay">Gerçek aylık maaş</dt><dd id="mil-pay">—</dd></div>
             </dl>
+            <p class="bank-note" id="mil-share-note" data-i18n="mil.shareNote">Oyuna gerçek ordunun yaklaşık üçte biriyle başlarsın (denge için); asker alarak büyütürsün. Asker alma bedeli eğitim ve teçhizatı da kapsar.</p>
             <form class="mil-recruit" id="mil-recruit-form">
               <label class="mil-field">
                 <span class="eyebrow" data-i18n="mil.branch">Kol</span>
@@ -974,12 +975,12 @@
           <div class="shortcut-hint" role="note" aria-label="Klavye kısayolları" data-i18n-attr="aria-label:kb.aria">
             <span class="eyebrow" data-i18n="kb.label">KISAYOLLAR</span>
             <span><kbd data-i18n="kb.space">Boşluk</kbd> <span data-i18n="kb.pause">duraklat</span></span>
-            <span><kbd>1</kbd>…<kbd>8</kbd> <span data-i18n="kb.speed">hız</span></span>
+            <span><kbd>1</kbd> <kbd>2</kbd> <span data-i18n="kb.speed">hız</span></span>
             <span><kbd>?</kbd> <span data-i18n="kb.help">tüm kısayollar</span></span>
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.43.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.44.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1015,9 +1016,9 @@
           </div>
           <div class="scenario-editor" id="scenario-editor" hidden>
             <label><span data-i18n="scen.f.treasury">Başlangıç hazinesi (çarpan)</span> <output id="scen-treasury-out">1</output><input type="range" id="scen-treasury" min="0.25" max="4" step="0.25" value="1"></label>
-            <label><span data-i18n="scen.f.stability">İstikrar</span> <output id="scen-stability-out">70</output><input type="range" id="scen-stability" min="10" max="100" step="5" value="70"></label>
-            <label><span data-i18n="scen.f.food">Gıda</span> <output id="scen-food-out">150</output><input type="range" id="scen-food" min="0" max="600" step="25" value="150"></label>
-            <label><span data-i18n="scen.f.factions">Hizip memnuniyeti</span> <output id="scen-factions-out">50</output><input type="range" id="scen-factions" min="20" max="80" step="5" value="50"></label>
+            <label><span data-i18n="scen.f.stability">İstikrar</span> <output id="scen-stability-out">70</output><input type="range" id="scen-stability" min="35" max="100" step="5" value="70"></label>
+            <label><span data-i18n="scen.f.food">Gıda</span> <output id="scen-food-out">150</output><input type="range" id="scen-food" min="50" max="600" step="25" value="150"></label>
+            <label><span data-i18n="scen.f.factions">Hizip memnuniyeti</span> <output id="scen-factions-out">50</output><input type="range" id="scen-factions" min="35" max="80" step="5" value="50"></label>
             <label><span data-i18n="scen.f.rivals">Rakip gücü (çarpan)</span> <output id="scen-rivals-out">1</output><input type="range" id="scen-rivals" min="0.6" max="1.6" step="0.1" value="1"></label>
             <label><span data-i18n="scen.f.crisis">Kriz sıklığı (çarpan)</span> <output id="scen-crisis-out">1</output><input type="range" id="scen-crisis" min="0" max="2" step="0.25" value="1"></label>
             <div class="scenario-code">
@@ -1027,7 +1028,7 @@
             </div>
           </div>
         </div>
-        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint">Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · Zafer yok, ülkeni ayakta tut</span></span><button class="start-button" id="start-button" type="button" aria-describedby="setup-hint-text" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
+        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> <span id="setup-hint-text" data-i18n="setup.hint">Gerçek zamanlı · Tek oyunculu · Sonsuz oyun · İstersen kişisel bir hedef seç, oyun yine sürer</span></span><button class="start-button" id="start-button" type="button" aria-describedby="setup-hint-text" disabled><span data-i18n="action.start">Ülkeni seç</span> <span aria-hidden="true">→</span></button></div>
       </form>
     </dialog>
     <dialog class="event-dialog" id="event-dialog" aria-labelledby="event-title">
