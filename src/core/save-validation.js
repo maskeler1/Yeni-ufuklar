@@ -213,6 +213,8 @@
       return false;
     if (
       saved.speed !== undefined &&
+      // 0.43.0 — kaldırılan 3×–64× kademeleri hâlâ geçerli sayılır
+      // (yüklenince 2× olur).
       !["1", "2", "3", "4", "8", "16", "32", "64"].includes(saved.speed)
     )
       return false;

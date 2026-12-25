@@ -13,19 +13,19 @@ const actions = read("src/app/actions.js");
 const i18n = read("src/core/i18n.js");
 const shortcuts = read("src/core/shortcuts.js");
 
-test("madde5 · hız seçeneği1×/2×/3×/4×", () => {
+test("0.43.0 · hız seçeneği yalnız 1× ve 2×", () => {
   const options = [
     ...html.matchAll(/<option value="(\d+)">\d+×<\/option>/g),
   ].map((m) => m[1]);
-  assert.deepEqual(options, ["1", "2", "3", "4", "8", "16", "32", "64"]);
+  assert.deepEqual(options, ["1", "2"]);
   // "Sonraki olaya atla" kaldırıldı: olaylar zaten kendiliğinden gelir.
   assert.doesNotMatch(html, /id="skip-event-button"/);
 });
 
-test("madde5 · kayıt3×/4× hızı geri yükler (eski1×/2× kayıt aynen)", () => {
+test("0.43.0 · kayıttaki hız normalizeSpeed ile yüklenir", () => {
   assert.match(
     actions,
-    /\["1", "2", "3", "4", "8", "16", "32", "64"\]\.includes\(\s*saved\.speed,?\s*\)\s*\? saved\.speed\s*: "1"/,
+    /elements\.speed\.value = globalThis\.YeniUfuklarData\.config\.normalizeSpeed\(\s*saved\.speed,?\s*\)/,
   );
 });
 
@@ -34,7 +34,7 @@ test("'sonraki olaya atla' kaldırıldı", () => {
   assert.doesNotMatch(actions, /function skipToNextEvent\(\)/);
 });
 
-test("madde5 · kayıt doğrulaması3×/4× hızı kabul eder", () => {
+test("0.43.0 · kayıt doğrulaması kaldırılan hızları da kabul eder", () => {
   const validation = read("src/core/save-validation.js");
   assert.match(
     validation,
@@ -46,11 +46,11 @@ test("madde5 · kayıt doğrulaması3×/4× hızı kabul eder", () => {
   );
 });
 
-test("0.33.0 · 1…8 tuşları sekiz hız kademesini seçer", () => {
+test("0.43.0 · yalnız 1 ve 2 tuşları hız seçer", () => {
   assert.match(shortcuts, /1: "speed-1"/);
   assert.match(shortcuts, /2: "speed-2"/);
-  assert.match(shortcuts, /3: "speed-3"/);
-  assert.match(shortcuts, /8: "speed-64"/);
+  assert.doesNotMatch(shortcuts, /"speed-(3|4|8|16|32|64)"/);
+  assert.match(shortcuts, /SPEED_STEPS = \["1", "2"\]/);
 });
 
 test("madde5 · hız i18n anahtarları TR ve EN'de var, atla metinleri kalktı", () => {

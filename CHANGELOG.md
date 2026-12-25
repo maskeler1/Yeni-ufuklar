@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.43.0 — yalnız iki hız (1× ve 2×)
+
+- Hız seçicide artık yalnız iki kademe var: 1× hızda bir oyun günü 1 dakika (60 saniye), 2× hızda 30 saniye sürüyor. 3×, 4×, 8×, 16×, 32× ve 64× kaldırıldı.
+- Klavyede `1` tuşu 1×, `2` tuşu 2× seçiyor; `+` ve `−` iki hız arasında geçiyor; `3`…`8` tuşları artık hız seçmiyor. Kısayol yardımı da buna göre yazıyor.
+- Kaldırılan bir hızla kaydedilmiş oyun bozulmadan açılıyor ve 2× hızla devam ediyor.
+- Oyun dengesi değişmedi: gelir, olaylar ve diğer kurallar gün başına aynı.
+
 ## 0.42.0 — 0.32.2 incelemesi, 6. aşama 4. bölüm (senaryo düzenleyici)
 
 - Senaryo düzenleyici (B14): yeni oyun penceresinde "Özel" senaryo seçilince ayarlar açılıyor: başlangıç hazinesi (×0,25–×4), istikrar, gıda, hizip memnuniyeti, rakip gücü (×0,6–×1,6) ve kriz sıklığı (×0–×2).

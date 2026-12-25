@@ -184,9 +184,19 @@
     const pressure = rivalPressure(state);
     return rivalTempo(day) / (1 + pressure);
   }
-  // 0.34.0 — 1× hızda bir gün 10 saniye (eskiden 60 sn; bir yıl 6 saatti).
-  // 64× hızda saniyede yaklaşık 6 gün geçer.
-  const TICK_DURATION = 10_000;
+  // 0.43.0 — yalnız iki hız: 1× hızda bir gün 60 saniye, 2× hızda 30
+  // saniye (0.34.0'daki 10 sn ve 3×–64× kademeleri kaldırıldı).
+  const TICK_DURATION = 60_000;
+  // Seçilebilen hızlar ve kaldırılan eski kademeler (eski kayıtlar 2× açılır).
+  const SPEEDS = ["1", "2"];
+  const LEGACY_SPEEDS = ["3", "4", "8", "16", "32", "64"];
+  // Kayıttaki hız: geçerliyse aynen, kaldırılmış kademeyse 2×, yoksa 1×.
+  function normalizeSpeed(value) {
+    const text = String(value ?? "");
+    if (SPEEDS.includes(text)) return text;
+    if (LEGACY_SPEEDS.includes(text)) return "2";
+    return "1";
+  }
   const SAVE_KEY = "yeni-ufuklar-save-v1";
 
   // Tek mod: endless — gün sonsuza akar, zafer yok, yenilgi var
@@ -283,6 +293,9 @@
     rivalPressure,
     rivalGrowthFactor,
     TICK_DURATION,
+    SPEEDS,
+    LEGACY_SPEEDS,
+    normalizeSpeed,
     SAVE_KEY,
     difficultySettings,
     crisisScale,
