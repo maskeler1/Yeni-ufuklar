@@ -77,7 +77,10 @@ test("ajan dosyaları geçerli ve kurallara bağlı", () => {
     "oyuncu-tuccar",
   ]);
   for (const file of files) {
-    const text = fs.readFileSync(path.join(agentsDir, file), "utf8");
+    // Windows'ta checkout satır sonlarını CRLF yapabilir.
+    const text = fs
+      .readFileSync(path.join(agentsDir, file), "utf8")
+      .replace(/\r\n/g, "\n");
     const head = text.match(/^---\n([\s\S]*?)\n---\n/);
     assert.ok(head, `${file}: başlık bloğu yok`);
     assert.match(
