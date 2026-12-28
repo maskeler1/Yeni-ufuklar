@@ -6,6 +6,8 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- Oyun ajanları (oyunu değiştirmez): `.claude/agents/` altında beş oyuncu ajanı (savaşçı, barışçı tüccar, ekonomi ustası, kaotik tıklayıcı, telefon oyuncusu) ve üç kişilik geliştirme ekibi (tasarımcı, kodcu, testçi). `/oyun-testi` bütün oyuncu ajanlarını oynatıp tek bir A'dan Z'ye liste çıkarıyor, `/gelistir` bir isteği aşama aşama koda döküp PR açıyor. Ajanların araçları `tools/oyuncu/` altında: tarayıcısız uzun oyun ve her gün değişmez denetimi (`oyna.mjs`), telefon ve masaüstü ekran denetimi (`telefon.mjs`). Ortak kurallar `docs/NOVA-KURALLARI.md`, kullanım `docs/AJANLAR.md`.
+
 ## 0.51.0 — 0.42.0 incelemesi, 6. sürüm 2. bölüm (müzik, haftalık özet, uzun dönem grafikleri)
 
 - Müzik (madde 38, B9): tek akorluk ses yerine her an yeniden kurulan bir müzik. Beş ruh hali var: Sanayi çağı (sıcak, majör), Dijital çağ (dorian, arpejli), Uzay çağı (lidyen, yavaş ve geniş), savaş (minör, hızlı bas vuruşu) ve afet ya da büyük kriz (minör, seyrek). Akorlar ölçü ölçü değişiyor; her 8 ölçüde yeni bir akor yürüyüşü ve ezgi başlıyor. Savaş başlayınca, kendi ülkende afet ya da büyük kriz olunca (20 gün) ve çağ değişince parça yavaşça geçiyor. Savaş açınca boru, afette gümbürtü sesi çalıyor. Müzik eskisi gibi Menü'deki 🎵 düğmesiyle açılıyor.
