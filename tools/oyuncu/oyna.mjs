@@ -81,8 +81,10 @@ for (const id of secilen) {
   }
 }
 
-fs.writeFileSync(path.join(cikti, "ozet.md"), ozetYaz(sonuclar));
-console.log(`\nÖzet: ${path.join(cikti, "ozet.md")}`);
+// Aynı klasörü kullanan ajanlar birbirinin özetini ezmesin.
+const ozetAdi = arg.hepsi ? "ozet.md" : `ozet-${secilen.join("-")}.md`;
+fs.writeFileSync(path.join(cikti, ozetAdi), ozetYaz(sonuclar));
+console.log(`\nÖzet: ${path.join(cikti, ozetAdi)}`);
 
 function ozetYaz(liste) {
   const satir = [];

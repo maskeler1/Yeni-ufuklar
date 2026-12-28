@@ -1,11 +1,23 @@
 // Oyuncu ajanlarının sürücüsü: gerçek oyun kodunu (tests/helpers/simulate.js
 // ile aynı başsız yükleyici) Node içinde açar, bir personaya gün gün
 // oynatır ve her gün değişmezleri denetler. Oyun koduna dokunmaz.
+import fs from "node:fs";
 import { createRequire } from "node:module";
 import { denetciKur } from "./denetim.mjs";
 
 const require = createRequire(import.meta.url);
-const { loadGame } = require("../../tests/helpers/simulate.js");
+const { loadGame, root } = require("../../tests/helpers/simulate.js");
+
+// Başsız ortamda harita işaretçisi yok; oyuncu ülkesinin ISO kodu (ve
+// dolayısıyla gerçek ordu büyüklüğü) index.html'deki işaretçilerden okunur.
+// Bu olmadan her ülke 60.000 kişilik varsayılan orduyla başlıyordu.
+const ISO = Object.fromEntries(
+  [
+    ...fs
+      .readFileSync(`${root}/index.html`, "utf8")
+      .matchAll(/data-country="(\w+)"\s+data-iso="(\w+)"/g),
+  ].map((m) => [m[1], m[2]]),
+);
 
 const SESSIZ = [
   "render = function () {};",
@@ -37,7 +49,11 @@ const DURUM = `JSON.stringify({
   researchDone: typeof researchTreeDone === "function" ? researchTreeDone() : false,
   unrest: Boolean(state.unrest && state.unrest.active),
   disaster: Boolean(state.disaster && state.disaster.active),
-  coalition: Boolean(state.coalition && state.coalition.active),
+  coalition: Boolean(
+    state.coalition &&
+      Array.isArray(state.coalition.members) &&
+      state.coalition.members.length,
+  ),
   event: currentEvent ? currentEvent.title.tr : null,
   relations: (state.diplomacy || []).map((d) => ({
     id: d.countryId,
@@ -88,10 +104,21 @@ function oyunYuzu(sim, gunluk, konsol) {
       return sim.read("state.money") < once;
     },
     projeler: () => json(`Object.keys(${data}.projects)`),
+    // Alınabilir konular: çağ konularında bedel gelirle büyür
+    // (researchCostOf), sabit bedele bakmak yanlış "alınabilir" der.
     arastirmalar: () =>
       json(
-        `${data}.researchTopics.filter((t) => !state.researched.includes(t.id) && (!t.prerequisite || state.researched.includes(t.prerequisite)) && !${data}.research.branchLocked(t.id, state.researched) && state.science >= t.cost && state.money >= t.money).map((t) => t.id)`,
+        `${data}.researchTopics.filter((t) => { const c = researchCostOf(state, t); return !state.researched.includes(t.id) && (!t.prerequisite || state.researched.includes(t.prerequisite)) && !${data}.research.branchLocked(t.id, state.researched) && (typeof researchEraOpen !== "function" || researchEraOpen(state, t)) && state.science >= c.science && state.money >= c.money; }).map((t) => t.id)`,
       ),
+    agacBitti: () => sim.read("researchTreeDone()"),
+    // Ağaç bitince sürekli araştırmalar (seviye seviye).
+    tekrarArastir(id) {
+      const once = JSON.stringify(json("state.researchLevels || {}"));
+      sim.call("researchRepeat", id);
+      return JSON.stringify(json("state.researchLevels || {}")) !== once;
+    },
+    tekrarlar: () =>
+      json(`(${data}.researchRepeatables || []).map((x) => x.id)`),
     arastir(id) {
       const once = sim.read("state.researched.length");
       sim.call("research", id);
@@ -106,8 +133,9 @@ function oyunYuzu(sim, gunluk, konsol) {
     },
     yasalar: () =>
       json(
-        `${data}.laws.LAWS.map((l) => ({ id: l.id, options: l.options.map((o) => o.id) }))`,
+        `${data}.laws.LAWS.map((l) => ({ id: l.id, current: state.laws[l.id], options: l.options.map((o) => ({ id: o.id, effects: o.effects || {} })) }))`,
       ),
+    yasaBedeli: () => sim.read(`${data}.laws.costOf(state)`),
     yasaDegistir(lawId, optionId) {
       return json(
         `${data}.laws.change(state, ${JSON.stringify(lawId)}, ${JSON.stringify(optionId)})`,
@@ -138,7 +166,14 @@ function oyunYuzu(sim, gunluk, konsol) {
     },
     savaslar: () =>
       json(
-        `${data}.war.activeWars(state).map((w) => ({ id: w.id, front: w.front, a: w.attacker.countryId, d: w.defender.countryId }))`,
+        `${data}.war.activeWars(state).map((w) => ({ id: w.id, front: w.front, a: w.attacker.countryId, d: w.defender.countryId, mobilized: Boolean(w.mobilized) }))`,
+      ),
+    // İstihbarat penceresinin gösterdiği kazanma şansı (0–1).
+    kazanmaSansi: (countryId) =>
+      Number(
+        sim.read(
+          `(${data}.war.intel(state, ${JSON.stringify(countryId)}).winChance) || 0`,
+        ),
       ),
     barisSecenekleri: (warId) =>
       json(`${data}.war.peaceOptions(state, ${JSON.stringify(warId)})`),
@@ -196,6 +231,9 @@ export function oyna(persona, secenek = {}) {
   const sim = loadGame({ seed: tohum });
   sim.run(`selectedCountryId = ${JSON.stringify(ulke)};`);
   sim.run(`elements.difficulty.value = ${JSON.stringify(zorlukKodu)};`);
+  sim.run(
+    `globalThis.YeniUfuklarData.worldMap.playerIsoFor = (id) => (${JSON.stringify(ISO)})[id] ?? null;`,
+  );
   sim.run("startGame();");
   sim.run(SESSIZ);
 
@@ -229,7 +267,12 @@ export function oyna(persona, secenek = {}) {
     son = oyun.durum();
     denetci.gun(son);
     if (son.day % 30 === 0) ornekler.push(ozetSatiri(son));
-    if (kayitAraligi && son.day % kayitAraligi === 0 && !son.ended) {
+    // Kayıt turu: 30. günde, sonra her `kayitAraligi` günde bir.
+    if (
+      kayitAraligi &&
+      (son.day === 30 || son.day % kayitAraligi === 0) &&
+      !son.ended
+    ) {
       try {
         const tur = oyun.kayitTuru();
         denetci.kayit(son.day, tur);

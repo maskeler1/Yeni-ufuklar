@@ -52,6 +52,24 @@ function arastirHepsini(oyun, limit = 3) {
     if (n >= limit) break;
     if (oyun.arastir(id)) n += 1;
   }
+  // Ağaç bitince bilim sürekli araştırmalara gider (boşa birikmesin).
+  if (n === 0 && oyun.agacBitti()) {
+    for (const id of oyun.tekrarlar()) {
+      if (n >= limit) break;
+      if (oyun.tekrarArastir(id)) n += 1;
+    }
+  }
+}
+
+// En yüksek kazanma şansı gösterilen ülke (istihbarat penceresindeki gibi).
+function enZayif(oyun, d) {
+  let hedef = null;
+  for (const rel of d.relations) {
+    if (rel.alliance || rel.pact) continue;
+    const sans = oyun.kazanmaSansi(rel.id);
+    if (!hedef || sans > hedef.sans) hedef = { id: rel.id, sans };
+  }
+  return hedef;
 }
 
 function yatir(oyun, sira, tampon, enFazla = 3) {
@@ -83,8 +101,14 @@ const savasci = {
       }
     }
     const savaslar = oyun.savaslar();
+    const benimId = oyun.read("state.countryId");
     for (const w of savaslar) {
-      const ben = w.a === "turkiye" || w.a === oyun.read("state.countryId");
+      const ben = w.a === benimId;
+      // Savunmada ilk gün seferberlik ve tahkim.
+      if (!ben && !w.mobilized) {
+        oyun.seferberlik(w.id);
+        oyun.tahkim(w.id);
+      }
       const kazaniyorum = ben ? w.front >= 70 : w.front <= 30;
       const kaybediyorum = ben ? w.front <= 25 : w.front >= 75;
       if (kazaniyorum) {
@@ -100,16 +124,16 @@ const savasci = {
         oyun.tahkim(w.id);
       }
     }
-    // Barıştaysa her 90 günde bir en zayıf ilişkili komşuya savaş aç.
+    // Barıştaysa her 90 günde bir kazanma şansı en yüksek ülkeye savaş aç.
     if (!savaslar.length && d.day > 60 && d.day % 90 === 0) {
-      const hedef = [...d.relations].sort((a, b) => a.r - b.r)[0];
+      const hedef = enZayif(oyun, d);
       if (hedef) {
         const sonuc = oyun.savasIlan(hedef.id);
         if (!sonuc.ok) oyun.not("savas", `İlan reddedildi: ${sonuc.error}`);
       }
     }
     if (d.day % 20 === 0) {
-      const hedef = [...d.relations].sort((a, b) => a.r - b.r)[0];
+      const hedef = enZayif(oyun, d);
       if (hedef) oyun.akin(hedef.id);
     }
   },
@@ -169,10 +193,12 @@ const ekonomist = {
         (e.stability ?? 0) * agirlik * 5,
     );
     arastirHepsini(oyun, 4);
+    // Yasa için para bırak: tampon yasa bedelinin iki katı.
+    const tampon = Math.max(120, 2 * Number(oyun.yasaBedeli()) || 0);
     yatir(
       oyun,
       ["industry", "lab", "power", "datacenter", "satellite", "farm", "tech"],
-      120,
+      tampon,
       6,
     );
     // Yılda bir vergi oranlarını yokla: istikrar iyiyse oranları biraz artır.
@@ -184,9 +210,20 @@ const ekonomist = {
       const r = oyun.vergiUygula(yeni);
       if (!r.ok) oyun.not("vergi", `Oran değişmedi: ${r.error}`);
     }
-    if (d.day % 365 === 100) {
-      const yasa = oyun.yasalar()[Math.floor(d.day / 365) % 5];
-      if (yasa) oyun.yasaDegistir(yasa.id, yasa.options.at(-1));
+    // Çeyrekte bir: istikrar düşükse istikrarı en çok artıran yasa
+    // seçeneğine, yüksekse en çok para getirene geç.
+    if (d.day % 90 === 45) {
+      const anahtar = d.stability < 60 ? "stability" : "money";
+      for (const yasa of oyun.yasalar()) {
+        const enIyi = [...yasa.options].sort(
+          (a, b) => (b.effects[anahtar] ?? 0) - (a.effects[anahtar] ?? 0),
+        )[0];
+        if (!enIyi || enIyi.id === yasa.current) continue;
+        const r = oyun.yasaDegistir(yasa.id, enIyi.id);
+        if (r.ok) break;
+        if (r.error !== "cooldown")
+          oyun.not("yasa", `${yasa.id} değişmedi: ${r.error}`);
+      }
     }
   },
 };
@@ -220,19 +257,24 @@ const kaotik = {
     else if (zar < 0.28 && hedef) {
       const s = oyun.savasIlan(hedef.id);
       if (s.ok) {
-        const w = oyun.savaslar()[0];
+        // Az önce açılan savaşta teslim ol (eski bir savunma savaşında değil).
+        const w = oyun.savaslar().find((x) => x.d === hedef.id);
         if (w) oyun.teslim(w.id);
       }
     } else if (zar < 0.3) {
+      // Tek bir vergiye uç değer: oyun kırpmalı, çökmemeli.
       const oranlar = oyun.vergiOranlari();
-      const yeni = {};
-      for (const k of Object.keys(oranlar))
-        yeni[k] = [0, 100, -5, 999][Math.floor(r() * 4)];
-      oyun.vergiUygula(yeni);
+      const anahtarlar = Object.keys(oranlar);
+      const k = anahtarlar[Math.floor(r() * anahtarlar.length)];
+      if (k)
+        oyun.vergiUygula({
+          ...oranlar,
+          [k]: [0, 100, -5, 999][Math.floor(r() * 4)],
+        });
     } else if (zar < 0.32) {
       const yasalar = oyun.yasalar();
       const y = yasalar[Math.floor(r() * yasalar.length)];
-      if (y) oyun.yasaDegistir(y.id, y.options[Math.floor(r() * 3)]);
+      if (y) oyun.yasaDegistir(y.id, y.options[Math.floor(r() * 3)]?.id);
     } else if (zar < 0.33) {
       oyun.vergiPolitikasi(["growth", "austerity", "balanced"][d.day % 3]);
     }

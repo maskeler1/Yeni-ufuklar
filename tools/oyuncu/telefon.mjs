@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global document, window, getComputedStyle, advanceDay, render -- page.evaluate geri çağrıları tarayıcıda çalışır */
+/* global document, window, getComputedStyle, advanceDay, render, state -- page.evaluate geri çağrıları tarayıcıda çalışır */
 // Telefon (ve dar ekran) oyuncusu: oyunu gerçek bir tarayıcıda açar,
 // her sekmeyi gezer, ekran görüntüsü alır ve şunları denetler:
 // sayfa/konsol hataları, yatay taşma, 44 px'ten küçük dokunma hedefleri,
@@ -108,8 +108,58 @@ for (const genislik of genislikler) {
   await page.click('.country-option[data-country="turkiye"]');
   await page.click("#start-button");
   await page.waitForTimeout(500);
-  // Açılan karşılama/öğretici pencerelerini kapat.
+  // İlk ekran öğreticiyle birlikte görülür; sonra öğretici atlanır ki
+  // sekme görüntüleri içeriği göstersin.
+  await page.screenshot({
+    path: path.join(cikti, `${genislik}-baslangic.png`),
+  });
+  await page.evaluate(() => {
+    globalThis.YeniUfuklarData.tutorial.skip(state);
+    render();
+  });
   await page.keyboard.press("Escape");
+
+  // Menü: açılınca bütün düğmeler ekranda ve dokunulabilir olmalı.
+  const menu = await page.evaluate(() => {
+    document.getElementById("tools-button")?.click();
+    const panel = document.getElementById("tools-panel");
+    if (!panel || panel.hidden) return { acik: false, gizli: [] };
+    const gizli = [];
+    for (const b of panel.querySelectorAll("button, a[href], select")) {
+      const r = b.getBoundingClientRect();
+      const ust = document.elementFromPoint(
+        Math.min(window.innerWidth - 1, Math.max(0, r.left + r.width / 2)),
+        Math.min(window.innerHeight - 1, Math.max(0, r.top + r.height / 2)),
+      );
+      const ad = (b.getAttribute("aria-label") || b.textContent || b.id)
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 30);
+      if (
+        r.width === 0 ||
+        r.bottom > window.innerHeight ||
+        r.top < 0 ||
+        !(ust === b || b.contains(ust))
+      )
+        gizli.push(ad);
+    }
+    return {
+      acik: true,
+      toplam: panel.querySelectorAll("button").length,
+      gizli,
+    };
+  });
+  await page.screenshot({ path: path.join(cikti, `${genislik}-menu.png`) });
+  if (!menu.acik) ekle("B", genislik, "menü", "☰ Menü açılmadı");
+  else if (menu.gizli.length)
+    ekle(
+      "B",
+      genislik,
+      "menü",
+      `Menüde ${menu.gizli.length} düğme görünmüyor ya da dokunulamıyor`,
+      menu.gizli.join(", "),
+    );
+  await page.evaluate(() => document.getElementById("tools-button")?.click());
 
   // Aynı küçük düğme her sekmede görünür: bir kez, sekmeleriyle yazılır.
   const kucukler = new Map();
@@ -134,13 +184,18 @@ for (const genislik of genislikler) {
       for (const el of document.querySelectorAll(
         "button, a[href], select, input:not([type=hidden]), [role=tab]",
       )) {
-        if (!gorunur(el) || el.closest("dialog:not([open])")) continue;
+        if (
+          !gorunur(el) ||
+          el.closest("dialog:not([open])") ||
+          el.classList.contains("skip-link")
+        )
+          continue;
         const r = el.getBoundingClientRect();
         const ad = (
           el.getAttribute("aria-label") ||
-          el.textContent ||
-          el.id ||
-          el.tagName
+          el.textContent.trim() ||
+          (el.id ? `#${el.id}` : "") ||
+          `${el.tagName.toLowerCase()}.${el.className}`
         )
           .trim()
           .replace(/\s+/g, " ")

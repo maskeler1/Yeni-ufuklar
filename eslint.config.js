@@ -51,6 +51,8 @@ module.exports = [
       "coverage/**",
       "tauri-web/**",
       "src-tauri/**",
+      // Oyuncu ajanlarının yerel çıktıları ve geçici betikleri (git dışı)
+      "ajan-ciktilari/**",
     ],
   },
   js.configs.recommended,
