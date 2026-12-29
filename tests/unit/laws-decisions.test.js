@@ -234,7 +234,7 @@ test("dönüş kararları: aynı gün art arda yükleme yeni kart üretmez", () 
     R.resolve(state, card.id, R.choicesFor(card).at(-1).id);
   assert.equal(state.pendingDecisions.length, 0);
   assert.equal(R.build(state).length, 0, "aynı gün ikinci kez yok");
-  // 0.52.0 — yeni kartlar için son kurulumdan 30 gün geçmeli (her gün
+  // 0.58.0 — yeni kartlar için son kurulumdan 30 gün geçmeli (her gün
   // sayfa yenilenerek kart toplanıyordu).
   state.day += 10;
   assert.equal(R.build(state).length, 0, "10 gün sonra yine yok");

@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.52.0 — kayıt ve akış: açık olay kayda girer, başka cihazın kodu onayla
+// 0.58.0 — kayıt ve akış: açık olay kayda girer, başka cihazın kodu onayla
 // açılır, imzasız eski kayıt kırpılır, L kısayolu iki basışla çalışır,
 // dönüş kartları 30 günde bir kurulur.
 

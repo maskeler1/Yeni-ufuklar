@@ -148,7 +148,7 @@
     if (state.pendingDecisions.length) return state.pendingDecisions;
     // Aynı oyun gününde ikinci kez kart kurulmaz (art arda yükleme ile
     // bedava karar toplanamaz).
-    // 0.52.0 — ayrıca son kurulumdan en az 30 oyun günü geçmeli: her gün
+    // 0.58.0 — ayrıca son kurulumdan en az 30 oyun günü geçmeli: her gün
     // sayfayı yenileyerek 30 günde 86 kart toplanabiliyordu.
     if (state.decisionsBuiltDay === state.day) return [];
     if (

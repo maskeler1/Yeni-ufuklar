@@ -62,7 +62,7 @@
     return rest;
   }
 
-  // 0.52.0 — cihazdan bağımsız ikinci imza: aynı oyunun başka bir cihazda
+  // 0.58.0 — cihazdan bağımsız ikinci imza: aynı oyunun başka bir cihazda
   // ürettiği kaydın bozulmadan geldiğini gösterir (yerel anahtar başka
   // cihazda bilinmez). Hile önlemi değildir; yalnız bozulmayı ayırır.
   function portableOf(payload) {
@@ -96,7 +96,7 @@
     );
   }
 
-  // 0.52.0 — "ok": bu cihazın imzası ya da imzasız eski (v1) kayıt;
+  // 0.58.0 — "ok": bu cihazın imzası ya da imzasız eski (v1) kayıt;
   // "foreign": başka bir cihazda üretilmiş, bozulmamış kayıt; "unknown":
   // imza tutmuyor (başka cihazın eski kaydı ya da değiştirilmiş); "bad":
   // kayıt değil.

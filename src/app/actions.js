@@ -62,7 +62,7 @@ function startGame() {
     lawChangedDay: {},
     pendingDecisions: [],
     decisionsBuiltDay: 0,
-    // 0.52.0 — açık olayın adı (yüklemede pencere yeniden açılır).
+    // 0.58.0 — açık olayın adı (yüklemede pencere yeniden açılır).
     pendingEvent: null,
     // Ülke parası (fiyat seviyesi + kur kayması); normalizeState kurar
     currency: null,
@@ -1489,7 +1489,7 @@ function triggerRandomEvent() {
   showEvent(picked);
 }
 
-// 0.52.0 — açık olay kayda yazılır (`state.pendingEvent`), yüklemede pencere
+// 0.58.0 — açık olay kayda yazılır (`state.pendingEvent`), yüklemede pencere
 // yeniden açılır. Eskiden sayfayı yenilemek ya da L'ye basmak açık olayı
 // bedelsiz siliyordu.
 function showEvent(picked) {
@@ -3365,7 +3365,7 @@ function applyLoadedGame(saved) {
   startTicker();
   persistGame(false);
   if (state.ended) showResultScreen();
-  // 0.52.0 — kayıtta açık bir olay varsa pencere yeniden açılır.
+  // 0.58.0 — kayıtta açık bir olay varsa pencere yeniden açılır.
   const pendingEvent =
     !state.ended && typeof state.pendingEvent === "string"
       ? randomEvents.find((entry) => entry.title.tr === state.pendingEvent)
@@ -3622,7 +3622,7 @@ async function applySaveText(raw, origin) {
     let json = saveCode ? await saveCode.toJson(raw) : raw;
     let saved = JSON.parse(json);
     const integrity = globalThis.YeniUfuklarData.saveIntegrity;
-    // 0.52.0 — başka cihazdan gelen kod: imza bu cihazın anahtarıyla
+    // 0.58.0 — başka cihazdan gelen kod: imza bu cihazın anahtarıyla
     // tutmaz. Mehmet'in kararı: onay sorusuyla açılsın (ikinci basış).
     const trust = integrity.verifyDetail?.(saved) ?? "bad";
     if (trust === "bad") {
@@ -3755,7 +3755,7 @@ async function shareSaveCode() {
 
 async function loadSaveCode() {
   const area = getSaveCodeArea();
-  // 0.52.0 — kutu gizliyse önce açılır ("Önce bir kod yapıştır" diyip
+  // 0.58.0 — kutu gizliyse önce açılır ("Önce bir kod yapıştır" diyip
   // yapıştıracak yer göstermiyordu).
   if (area?.hidden) {
     area.hidden = false;
@@ -3774,7 +3774,7 @@ document.getElementById("save-code-get")?.addEventListener("click", () => {
 document.getElementById("save-code-load")?.addEventListener("click", () => {
   void loadSaveCode();
 });
-// 0.52.0 — yeni bir cihazda ilk iş: kurulum ekranından koddan yükleme.
+// 0.58.0 — yeni bir cihazda ilk iş: kurulum ekranından koddan yükleme.
 document.getElementById("setup-code-load")?.addEventListener("click", () => {
   const area = document.getElementById("setup-code-area");
   void applySaveText(area ? area.value : "", "code").then((ok) => {
@@ -4333,7 +4333,7 @@ function applyShortcut(action) {
     return;
   }
   if (action === "load") {
-    // 0.52.0 — L kısayolu iki basışla onaylanır (son kayda geri sarar).
+    // 0.58.0 — L kısayolu iki basışla onaylanır (son kayda geri sarar).
     if (!pendingLoadKey || Date.now() - pendingLoadKey > 6000) {
       pendingLoadKey = Date.now();
       showToast(globalThis.YeniUfuklarData.i18n.t("save.loadAsk"), true);

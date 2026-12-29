@@ -535,7 +535,7 @@
     migrateEnergy(state);
     state.money = clampNumber(state.money, 0, MONEY_CAP);
     state.food = clampNumber(state.food, 0, 999);
-    // 0.52.0 — açık olayın adı (yüklemede pencere yeniden açılır).
+    // 0.58.0 — açık olayın adı (yüklemede pencere yeniden açılır).
     if (
       state.pendingEvent !== undefined &&
       !(
@@ -719,7 +719,7 @@
   data.sanitizeState = sanitizeState;
   data.SANITIZE = { MONEY_CAP, SCIENCE_CAP, BUILDING_CAP, TECH_CURVE };
 
-  // 0.52.0 — imzasız eski (version 1) kayıt açılmaya devam eder, ama o
+  // 0.58.0 — imzasız eski (version 1) kayıt açılmaya devam eder, ama o
   // sürümün sınırlarına kırpılır (o dönemde hazine 9.999'da duruyordu).
   // Mehmet'in kararı: eski kayıtlar açılsın, uç değerleri kırpılsın; eskiden
   // checksum'u olmayan bir dosya `money: 5e8` ile kabul ediliyordu.

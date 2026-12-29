@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.58.0 — ajan incelemesi, 7. aşama (kayıt ve olay akışı)
+
+- Açık bir olay penceresi kayda giriyor (madde 19): kaydedip yükleyince olay yeniden açılıyor. Eskiden F5, L ya da yuva yükleme olayı bedelsiz siliyordu.
+- Başka bir cihazda yazılmış kayıt kodu bir onayla açılıyor (karar 3). İkinci basışta kod bu cihaz için yeniden imzalanır. İmzasız eski kayıtlar yine açılıyor; uç değerleri (hazine, gıda, bilim, teknoloji, bina sayıları) makul sınıra kırpılıyor.
+- "L" kısayolu iki basışla yüklüyor (madde 37); yanlışlıkla basınca oyun son kayda geri sarılmıyor.
+- Yeni bir cihazda koddan yüklenebiliyor (madde 20): kurulum ekranında kayıt kodu bölümü var, oyundaki "Koddan yükle" gizli kutuyu önce açıyor.
+- Dönüş kararları en az 30 oyun günü arayla kuruluyor (madde 21); sayfayı yenileyerek her gün yeni kart toplanamıyor.
+- Metinler: kayıt kodu sınırı doğru yazıyor (4 MB), "bu cihazda kaydedildi" bildirimi İngilizcede İngilizce (madde 38, 39).
 - Denge ajanı (oyunu değiştirmez): `oyuncu-denge` bütün tarzların uzun oyunlarını ve savaşlarını sayılarla izliyor. Ölçüm aracı `tools/oyuncu/denge.mjs`: gösterilen kazanma şansını savaşın gerçek sonucuyla karşılaştırıyor, uzun oyunda gelir, fiyat ölçeği, yatırımın geri dönüşü, sürekli araştırma ve çağ konularını okuyor, hiçbir şey yapmayan oyuncunun her zorlukta kaç gün yaşadığını ölçüyor ve eşik dışı değerleri `denge.md` raporuna yazıyor. `/oyun-testi` artık denge ajanını da çalıştırıyor.
 
 ## 0.57.0 — ajan incelemesi, 6. aşama (diplomasi tutarlılığı)
