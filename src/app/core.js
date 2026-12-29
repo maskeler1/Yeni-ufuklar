@@ -376,6 +376,34 @@ function industryReturn(game) {
   return value;
 }
 
+// 0.68.0 — B11: ticaret ve gümrük düğmelerinde gerçek günlük gelir farkı.
+// Ticaret açılırsa (tariff boşsa) ya da gümrük değişirse günlük gelir ne
+// kadar değişir; durum hesaptan sonra eski hâline döner.
+function tradeGain(game, countryId, tariff) {
+  const rel = game?.diplomacy?.find((d) => d.countryId === countryId);
+  if (!rel) return 0;
+  const hadDeals = game.tradeDeals && typeof game.tradeDeals === "object";
+  const hadDeal = Boolean(hadDeals && game.tradeDeals[countryId]);
+  const wasTrade = rel.trade;
+  const oldTariff = hadDeal ? game.tradeDeals[countryId].tariff : null;
+  if (tariff ? !hadDeal || !wasTrade : wasTrade) return 0;
+  let value;
+  try {
+    const before = Number(ratesFor(game).money) || 0;
+    if (tariff) game.tradeDeals[countryId].tariff = tariff;
+    else rel.trade = true;
+    value = (Number(ratesFor(game).money) || 0) - before;
+  } catch {
+    value = 0;
+  } finally {
+    rel.trade = wasTrade;
+    if (hadDeal) game.tradeDeals[countryId].tariff = oldTariff;
+    else if (game.tradeDeals?.[countryId] && !wasTrade)
+      delete game.tradeDeals[countryId];
+  }
+  return value;
+}
+
 // 0.62.0 — sanayinin bedeli getirisinin en çok bu kadar günü olur. Eskiden
 // bedel "4 günlük gelir" idi ama bir bölgenin getirisi sanayi çoğaldıkça
 // payı küçülüyordu: ABD zor 750. günde geri dönüş ~1.050 gündü ve 300.

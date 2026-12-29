@@ -4418,3 +4418,28 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .ally-request small { color: var(--muted); font-size: 11px; }
 .ally-request-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ally-request-actions button { min-height: 44px; }
+/* ——— 0.68.0 · B28: telefonda harita işaretçilerinde kısa ad ———
+   Seçili olmayan işaretçilerin adı gizleniyordu; artık 3 harflik kısa ad
+   (en az 10 px) görünür. */
+.small-action[hidden] { display: none; }
+@media (max-width: 700px) {
+  /* Sözde öğe: ekran okuyucu tam adı (aria-label) okur, düğüm eklenmez. */
+  .map-marker:not(.home):not(.selected)::after {
+    content: attr(data-short);
+    display: inline-block;
+    padding: 2px 5px;
+    border: 1px solid rgba(233, 238, 251, .16);
+    border-radius: 999px;
+    background: rgba(8, 12, 22, .82);
+    color: #aeb8c8;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  :root[data-theme="light"] .map-marker:not(.home):not(.selected)::after {
+    background: rgba(255, 255, 255, .9);
+    color: #334155;
+    border-color: rgba(15, 23, 42, .18);
+  }
+}
