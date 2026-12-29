@@ -4311,3 +4311,26 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .long-history-grid { display: grid; gap: 6px; margin-top: 6px; }
 .long-history-span { color: var(--muted); font-size: 11px; }
 .long-row .history-spark { height: 40px; }
+
+/* ——— 0.52.0 · Telefonda Menü alt sayfa ———
+   Dar ekranda üst çubuk yatay kaydığı için (overflow-y: hidden) içindeki
+   Menü kutusu kırpılıyor, 15 düğmenin 11'ine dokunulamıyordu. Kutu açılınca
+   <body>'ye taşınır ve ekranın altında, sekme çubuğunun üstünde açılır. */
+.tools-panel.tools-sheet {
+  position: fixed;
+  z-index: 70;
+  top: auto;
+  right: 8px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  left: 8px;
+  width: auto;
+  max-width: none;
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tools-panel.tools-sheet .small-action,
+.tools-panel.tools-sheet .icon-button {
+  min-height: 44px;
+}
+.tools-panel.tools-sheet .icon-button { min-width: 44px; }

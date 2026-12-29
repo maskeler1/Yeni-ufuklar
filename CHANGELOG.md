@@ -6,6 +6,11 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.54.0 — ajan incelemesi, 3. aşama (telefon menüsü)
+
+- Telefonda Menü artık ekranın altında, sekme çubuğunun üstünde açılan bir alt sayfa (madde 3, B26). Dar ekranda üst çubuk yatay kaydığı için Menü kutusu kırpılıyor, 15 düğmenin 11'ine (Bildirimler, Dışa/İçe aktar, dil, tema, ses, müzik, kayıt kodu, Koddan yükle, Paylaş, Kayıt yuvaları) dokunulamıyordu. Bütün düğmeler en az 44 px yüksekliğinde.
+- Yeni tarayıcı testi (`tests/e2e/telefon-menu.js`): 360, 412 ve 1366 px'te menüdeki her düğmenin görünür ve dokunulabilir olduğunu, içeri dokunmanın menüyü açık bıraktığını, dışarı dokunmanın kapattığını deniyor; CI'da koşuyor.
+
 ## 0.53.0 — ajan incelemesi, 2. aşama (para basma)
 
 - Para basmanın etkisi artık önizlemenin söylediği kadar (madde 2). Merkez bankası basılan tutarı bir kez ölçekleyip önizlemeye bir kez daha ölçekletiyordu; geç oyunda en küçük basım bile enflasyonu %2'den %97'ye çıkarıyordu. Hazineye giren para, enflasyon artışı, kur kaybı ve fiyat etkisi önizlemedekiyle aynı.
