@@ -58,6 +58,9 @@ test("signPayload checksum ekler ve alanları korur", () => {
   // Gövde checksum dışındaki alanlarla aynıdır
   const body = plain(signed);
   delete body.checksum;
+  // 0.52.0 — cihazdan bağımsız ikinci imza (başka cihaz kodu için).
+  assert.match(body.portable, /^[0-9a-f]{16}$/);
+  delete body.portable;
   assert.deepEqual(body, plain(payload()));
 });
 

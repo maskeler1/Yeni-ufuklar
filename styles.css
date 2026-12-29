@@ -4334,3 +4334,10 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   min-height: 44px;
 }
 .tools-panel.tools-sheet .icon-button { min-width: 44px; }
+
+/* ——— 0.58.0 · Kurulum ekranında koddan yükleme ——— */
+.setup-code { margin: 8px 0 4px; }
+.setup-code summary { cursor: pointer; color: var(--muted); font-size: 12px; min-height: 44px; display: flex; align-items: center; }
+.setup-code[open] summary { color: var(--text); }
+.setup-code .save-code-area { width: 100%; margin: 6px 0; }
+.setup-code .small-action { min-height: 44px; }

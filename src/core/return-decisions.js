@@ -13,6 +13,7 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
   const MAX_CARDS = 3;
+  const MIN_GAP_DAYS = 30;
 
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
@@ -147,7 +148,15 @@
     if (state.pendingDecisions.length) return state.pendingDecisions;
     // Aynı oyun gününde ikinci kez kart kurulmaz (art arda yükleme ile
     // bedava karar toplanamaz).
+    // 0.52.0 — ayrıca son kurulumdan en az 30 oyun günü geçmeli: her gün
+    // sayfayı yenileyerek 30 günde 86 kart toplanabiliyordu.
     if (state.decisionsBuiltDay === state.day) return [];
+    if (
+      Number.isFinite(state.decisionsBuiltDay) &&
+      state.decisionsBuiltDay > 0 &&
+      state.day - state.decisionsBuiltDay < MIN_GAP_DAYS
+    )
+      return [];
     state.decisionsBuiltDay = state.day;
     const cards = [];
     for (const template of TEMPLATES) {

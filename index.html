@@ -1009,6 +1009,11 @@
           <span class="setup-continue-or" data-i18n="setup.orNew">ya da yeni bir ülke seç</span>
         </div>
         <button type="button" class="small-action setup-slots-button" id="setup-slots-button" data-i18n="slots.open">Kayıt yuvaları</button>
+        <details class="setup-code" id="setup-code">
+          <summary data-i18n="setup.fromCode">Kayıt kodun mu var? Buradan aç</summary>
+          <textarea id="setup-code-area" class="save-code-area" rows="3" spellcheck="false" data-i18n-attr="placeholder:save.codeArea;aria-label:save.codeArea" placeholder="Kayıt kodu buraya yapıştırılır" aria-label="Kayıt kodu"></textarea>
+          <button type="button" class="small-action" id="setup-code-load" data-i18n="save.codeLoad">Koddan yükle</button>
+        </details>
         <div class="country-picker" id="country-picker" role="group" aria-label="Başlangıç ülkesi" data-i18n-attr="aria-label:a11y.countryPicker"></div>
         <label class="difficulty-picker"><span data-i18n="setup.difficulty">Zorluk</span>
           <select id="difficulty-select">

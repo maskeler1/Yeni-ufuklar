@@ -435,6 +435,7 @@
     "difficulty",
     "ended",
     "eventWasPaused",
+    "pendingEvent",
     "endReason",
     "recordScore",
     "treasuryZeroDays",
@@ -534,6 +535,16 @@
     migrateEnergy(state);
     state.money = clampNumber(state.money, 0, MONEY_CAP);
     state.food = clampNumber(state.food, 0, 999);
+    // 0.52.0 — açık olayın adı (yüklemede pencere yeniden açılır).
+    if (
+      state.pendingEvent !== undefined &&
+      !(
+        state.pendingEvent === null ||
+        (typeof state.pendingEvent === "string" &&
+          state.pendingEvent.length <= 200)
+      )
+    )
+      state.pendingEvent = null;
     state.science = clampNumber(state.science, 0, SCIENCE_CAP);
     rescaleTech(state);
     if (
@@ -707,4 +718,29 @@
 
   data.sanitizeState = sanitizeState;
   data.SANITIZE = { MONEY_CAP, SCIENCE_CAP, BUILDING_CAP, TECH_CURVE };
+
+  // 0.52.0 — imzasız eski (version 1) kayıt açılmaya devam eder, ama o
+  // sürümün sınırlarına kırpılır (o dönemde hazine 9.999'da duruyordu).
+  // Mehmet'in kararı: eski kayıtlar açılsın, uç değerleri kırpılsın; eskiden
+  // checksum'u olmayan bir dosya `money: 5e8` ile kabul ediliyordu.
+  const LEGACY_V1_CAPS = {
+    money: 9999,
+    food: 999,
+    science: 9999,
+    tech: 999,
+    industry: 500,
+    power: 500,
+    farms: 500,
+    labs: 500,
+  };
+  function clampLegacyV1(saved) {
+    if (!isRecord(saved) || saved.version !== 1 || saved.checksum !== undefined)
+      return saved;
+    const st = isRecord(saved.state) ? saved.state : saved;
+    for (const [key, cap] of Object.entries(LEGACY_V1_CAPS))
+      if (Number.isFinite(st[key])) st[key] = clampNumber(st[key], 0, cap);
+    return saved;
+  }
+  data.clampLegacyV1 = clampLegacyV1;
+  data.LEGACY_V1_CAPS = LEGACY_V1_CAPS;
 })(globalThis);

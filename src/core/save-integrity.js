@@ -58,7 +58,17 @@
   function bodyOf(payload) {
     const rest = { ...payload };
     delete rest.checksum;
+    delete rest.portable;
     return rest;
+  }
+
+  // 0.52.0 — cihazdan bağımsız ikinci imza: aynı oyunun başka bir cihazda
+  // ürettiği kaydın bozulmadan geldiğini gösterir (yerel anahtar başka
+  // cihazda bilinmez). Hile önlemi değildir; yalnız bozulmayı ayırır.
+  function portableOf(payload) {
+    return checksum(
+      `${JSON.stringify(bodyOf(payload))}\u0000${FALLBACK_SECRET}`,
+    );
   }
 
   function signatureOf(payload) {
@@ -66,7 +76,11 @@
   }
 
   function signPayload(payload) {
-    return { ...bodyOf(payload), checksum: checksum(signatureOf(payload)) };
+    return {
+      ...bodyOf(payload),
+      checksum: checksum(signatureOf(payload)),
+      portable: portableOf(payload),
+    };
   }
 
   // - checksum yoksa + version 1 → eski (imzasız) kayıt: kabul edilir ve
@@ -82,10 +96,25 @@
     );
   }
 
+  // 0.52.0 — "ok": bu cihazın imzası ya da imzasız eski (v1) kayıt;
+  // "foreign": başka bir cihazda üretilmiş, bozulmamış kayıt; "unknown":
+  // imza tutmuyor (başka cihazın eski kaydı ya da değiştirilmiş); "bad":
+  // kayıt değil.
+  function verifyDetail(payload) {
+    if (!payload || typeof payload !== "object") return "bad";
+    if (verifyPayload(payload)) return "ok";
+    if (typeof payload.checksum !== "string") return "bad";
+    return typeof payload.portable === "string" &&
+      payload.portable === portableOf(payload)
+      ? "foreign"
+      : "unknown";
+  }
+
   data.saveIntegrity = {
     SECRET_STORAGE_KEY,
     checksum,
     signPayload,
     verifyPayload,
+    verifyDetail,
   };
 })(globalThis);

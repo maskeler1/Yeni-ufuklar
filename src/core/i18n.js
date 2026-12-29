@@ -59,7 +59,14 @@
       "save.codeShown":
         "Kayıt kodu kutuya yazıldı; kopyalayıp paylaşabilirsin.",
       "save.codeEmpty": "Önce bir kayıt kodu yapıştır.",
-      "save.codeTooLong": "Kayıt kodu256 KB sınırını aşıyor.",
+      "save.codeTooLong": "Kayıt kodu 4 MB sınırını aşıyor.",
+      "save.foreignAsk":
+        "Bu kod başka bir cihazdan geliyor, bu yüzden imzası bu cihazda doğrulanamıyor. Açmak için düğmeye bir kez daha bas.",
+      "save.unknownAsk":
+        "Bu kodun imzası doğrulanamadı: başka bir cihazdan ya da değiştirilmiş olabilir. Yine de açmak için düğmeye bir kez daha bas.",
+      "save.savedHere": "Oyunun bu cihazda kaydedildi.",
+      "save.loadAsk":
+        "Son kayda dönülsün mü? Kaydedilmemiş ilerleme kaybolur. Onaylamak için L'ye bir kez daha bas.",
       "save.codeInvalid": "Kayıt kodu geçersiz veya bu oyun sürümüyle uyumsuz.",
       "save.codeLoaded": "Kayıt koddan yüklendi.",
       "save.codeNoGame": "Kod almak için önce oyuna başlamalısın.",
@@ -807,6 +814,9 @@
       "amb.stage": "{n}. aşama",
       "setup.continue": "Devam et",
       "setup.orNew": "ya da yeni bir ülke seç",
+      "setup.fromCode": "Kayıt kodun mu var? Buradan aç",
+      "save.codePasteHere":
+        "Kodu açılan kutuya yapıştırıp Koddan yükle'ye yeniden bas.",
       "map.live": "CANLI STRATEJİ HARİTASI",
       "map.clock": "Dünya saati akıyor",
       "map.approx": "Konumlar temsilidir",
@@ -1790,7 +1800,14 @@
       "save.codeCopied": "Save code copied to clipboard.",
       "save.codeShown": "Save code written to the box; copy and share it.",
       "save.codeEmpty": "Paste a save code first.",
-      "save.codeTooLong": "The save code exceeds the256 KB limit.",
+      "save.codeTooLong": "The save code exceeds the 4 MB limit.",
+      "save.foreignAsk":
+        "This code comes from another device, so its signature can't be checked here. Press the button once more to open it.",
+      "save.unknownAsk":
+        "This code's signature could not be checked: it may come from another device or have been edited. Press the button once more to open it anyway.",
+      "save.savedHere": "Your game was saved on this device.",
+      "save.loadAsk":
+        "Go back to the last save? Unsaved progress will be lost. Press L once more to confirm.",
       "save.codeInvalid":
         "The save code is invalid or incompatible with this version.",
       "save.codeLoaded": "Save loaded from code.",
@@ -2544,6 +2561,9 @@
       "amb.stage": "stage {n}",
       "setup.continue": "Continue",
       "setup.orNew": "or pick a new country",
+      "setup.fromCode": "Have a save code? Open it here",
+      "save.codePasteHere":
+        "Paste the code into the box that opened, then press Load from code again.",
       "map.live": "LIVE STRATEGY MAP",
       "map.clock": "World clock running",
       "map.approx": "Positions are approximate",
