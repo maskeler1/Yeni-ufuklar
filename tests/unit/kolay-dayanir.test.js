@@ -1,0 +1,109 @@
+"use strict";
+
+// 0.66.0 — Mehmet'in 5. kararı: Kolay'da hiçbir şey yapmayan oyuncu en az
+// 3 yıl dayanır. Normal ve Zor değişmez.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createSimulation } = require("../helpers/simulate.js");
+
+const D = "globalThis.YeniUfuklarData";
+
+test("Kolay'da günün istikrar kaybı yarıdan az; Normal'de aynen", () => {
+  for (const [difficulty, expected] of [
+    ["easy", 90 - 10 * 0.4],
+    ["normal", 80],
+  ]) {
+    const { sim } = createSimulation({
+      countryId: "almanya",
+      difficulty,
+      days: 1,
+    });
+    sim.run("state.stability = 80; softenStabilityLoss(90);");
+    assert.equal(sim.read("state.stability"), expected, difficulty);
+  }
+});
+
+test("Kolay'da gıda biterse kabine 30 günlük açığı ithal eder, 20 günde bir", () => {
+  const { sim } = createSimulation({
+    countryId: "japonya",
+    difficulty: "easy",
+    days: 1,
+  });
+  sim.run("state.food = 0; state.money = 1e6;");
+  const money = sim.read("state.money");
+  assert.equal(sim.read("emergencyFoodImport()"), true);
+  assert.ok(sim.read("state.food") >= 80);
+  assert.ok(sim.read("state.money") < money);
+  sim.run("state.food = 0;");
+  assert.equal(sim.read("emergencyFoodImport()"), false, "20 gün dolmadı");
+  sim.run("state.day += 20;");
+  assert.equal(sim.read("emergencyFoodImport()"), true);
+  // Para yetmezse ithalat yok.
+  sim.run("state.food = 0; state.money = 0; state.day += 20;");
+  assert.equal(sim.read("emergencyFoodImport()"), false);
+  const normal = createSimulation({
+    countryId: "japonya",
+    difficulty: "normal",
+    days: 1,
+  }).sim;
+  normal.run("state.food = 0; state.money = 1e6;");
+  assert.equal(normal.read("emergencyFoodImport()"), false);
+});
+
+test("Kolay'da cevapsız protesto 3 günde müzakereyle, Normal'de 7 günde orduyla çözülür", () => {
+  for (const [difficulty, limit, solution] of [
+    ["easy", 3, "negotiate"],
+    ["normal", 7, "army"],
+  ]) {
+    const { sim } = createSimulation({
+      countryId: "turkiye",
+      difficulty,
+      days: 1,
+    });
+    sim.run(
+      `state.unrest.active = { type: "miting", day: state.day, severity: 1, days: 0 };`,
+    );
+    assert.equal(sim.read(`${D}.unrest.daysLimit(state)`), limit);
+    let forced = null;
+    for (let i = 0; i < limit; i += 1) {
+      const r = JSON.parse(
+        sim.read(`JSON.stringify(${D}.unrest.tickDaily(state, () => 0.99))`),
+      );
+      if (r.forced) forced = r.solution.id;
+    }
+    assert.equal(forced, solution, difficulty);
+  }
+});
+
+test("Kolay'da hizip krizleri daha seyrek", () => {
+  const { sim } = createSimulation({
+    countryId: "turkiye",
+    difficulty: "easy",
+    days: 1,
+  });
+  sim.run("state.factions.ordu = 25;");
+  // Normal'de grev olasılığı 0,12; Kolay'da 0,12 × 0,6 = 0,072.
+  const at = (r) =>
+    sim.read(
+      `(() => { const f = { ...state.factions }; const s = state.stability; const n = ${D}.factions.advance(state, () => ${r}).length; state.factions = f; state.stability = s; return n; })()`,
+    );
+  assert.equal(at(0.1), 0);
+  assert.equal(at(0.07), 1);
+});
+
+test("Kolay'da hiçbir şey yapmayan oyuncu 3 yıl dayanır", () => {
+  for (const countryId of ["almanya", "japonya"]) {
+    const { sim } = createSimulation({
+      countryId,
+      difficulty: "easy",
+      days: 1,
+      seed: 2,
+    });
+    for (let d = 0; d < 1095 && !sim.read("state.ended"); d += 1) {
+      sim.run("advanceDay();");
+      if (sim.read("Boolean(currentEvent)")) sim.run("resolveEvent(0);");
+    }
+    assert.equal(sim.read("state.ended"), false, countryId);
+  }
+});

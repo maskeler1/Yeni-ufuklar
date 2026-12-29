@@ -246,6 +246,19 @@
       rivalGrowth: 0.72,
       crisisScale: 0.6,
       eventSeverity: 0.8,
+      // 0.66.0 — Mehmet'in 5. kararı: Kolay'da hiçbir şey yapmayan oyuncu
+      // en az 3 yıl dayanır. Günün istikrar kaybı bu oranla çarpılır.
+      stabilityLoss: 0.4,
+      // Cevapsız kalan protesto 3 günde kendiliğinden müzakereyle çözülür
+      // (Normal ve Zor'da 7 günde orduyla).
+      unrestDays: 3,
+      unrestForced: "negotiate",
+      // 70'in altındaki istikrar her 6 günde +1 toparlanır (Normal'de 12).
+      recoveryEvery: 6,
+      // Gıda biterse kabine kendiliğinden acil ithalat yapar.
+      autoFoodImport: true,
+      // Danışman protesto sürerken istikrar 40'ın altına inerse uyarır.
+      advisorWarnings: true,
     },
     normal: {
       label: "Normal",

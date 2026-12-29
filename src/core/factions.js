@@ -208,11 +208,14 @@
       if (state.factions[id] < state.factions[lowestId]) lowestId = id;
     const lowest = state.factions[lowestId];
     let kind = null;
+    // 0.66.0 — Kolay'da hizip krizleri de seyrek (karar 5); Normal ve Zor
+    // eskisi gibi.
+    const scale = Math.min(1, data.config?.crisisScale?.(state) ?? 1);
     if (lowest <= CRISIS_THRESHOLD) {
       const roll = rng();
-      if (roll < 0.15) kind = "darbe";
-      else if (roll < 0.3) kind = "ayaklanma";
-    } else if (lowest <= STRIKE_THRESHOLD && rng() < 0.12) {
+      if (roll < 0.15 * scale) kind = "darbe";
+      else if (roll < 0.3 * scale) kind = "ayaklanma";
+    } else if (lowest <= STRIKE_THRESHOLD && rng() < 0.12 * scale) {
       kind = "grev";
     }
     let outcomes = [];

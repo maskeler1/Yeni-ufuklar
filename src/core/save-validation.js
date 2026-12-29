@@ -377,6 +377,8 @@
     "taxPolicy",
     // 0.64.0 — ekonomi politikasının son değiştiği gün (30 gün bekleme).
     "taxPolicyDay",
+    // 0.66.0 — Kolay'da son kendiliğinden gıda ithalatının günü.
+    "autoFoodDay",
     // 0.65.0 — müttefikin bekleyen yardım isteği.
     "allyRequest",
     "taxRates",
@@ -555,6 +557,12 @@
       !(Number.isInteger(state.taxPolicyDay) && state.taxPolicyDay >= 0)
     )
       state.taxPolicyDay = null;
+    if (
+      state.autoFoodDay !== undefined &&
+      state.autoFoodDay !== null &&
+      !(Number.isInteger(state.autoFoodDay) && state.autoFoodDay >= 0)
+    )
+      state.autoFoodDay = null;
     if (
       state.allyRequest !== undefined &&
       state.allyRequest !== null &&

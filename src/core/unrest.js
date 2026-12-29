@@ -359,6 +359,8 @@
           ? Math.max(0, src.active.days)
           : 0,
       };
+      // 0.66.0 — danışman bu protesto için uyardı mı (Kolay).
+      if (src.active.warned === true) active.warned = true;
     }
     const history = Array.isArray(src.history)
       ? src.history.filter(
@@ -441,6 +443,14 @@
     };
   }
 
+  // Cevapsız protestonun kendiliğinden çözüldüğü gün (Kolay'da 3, yoksa 7).
+  function daysLimit(state) {
+    return (
+      data.config?.difficultySettings?.[state?.difficulty]?.unrestDays ??
+      ESCALATION_DAYS
+    );
+  }
+
   // ------------------------------------------------------------- GÜNLÜK BASKI
   // Aktif isyan çözülmezse kötüleşir: istikrar −, hizip memnuniyeti −.
   function tickDaily(state, rng = Math.random) {
@@ -462,9 +472,14 @@
     }
     //7. gün: çözüm üretilmezse isyan kendiliğinden kötü sonuçlanır.
     // resolve() çağrılır → active kapanır, çözüm sayacı ve geçmiş yazılır.
-    if (active.days >= ESCALATION_DAYS) {
-      const forced = SOLUTIONS.find((x) => x.id === "army");
-      const outcome = resolve(state, "army", rng);
+    // 0.66.0 — Kolay'da 3 günde müzakereyle (karar 5).
+    const limit = daysLimit(state);
+    const forcedId =
+      data.config?.difficultySettings?.[state.difficulty]?.unrestForced ??
+      "army";
+    if (active.days >= limit) {
+      const forced = SOLUTIONS.find((x) => x.id === forcedId);
+      const outcome = resolve(state, forcedId, rng);
       return { forced: true, outcome, solution: forced };
     }
     return {
@@ -489,7 +504,7 @@
     if (active) {
       out.push({
         kind: "unrest",
-        days: Math.max(0, ESCALATION_DAYS - (Number(active.days) || 0)),
+        days: Math.max(0, daysLimit(state) - (Number(active.days) || 0)),
       });
     }
     if (allowsDefeat) {
@@ -587,6 +602,7 @@
     SOLUTIONS,
     normalizeState,
     advance,
+    daysLimit,
     tickDaily,
     countdowns,
     resolve,
