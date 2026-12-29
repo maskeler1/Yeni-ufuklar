@@ -384,7 +384,9 @@
     if (!PRINT_STEPS.includes(step)) return { ok: false, error: "amount" };
     const units = scaled(state, step);
     const cb = ensure(state);
-    const effect = previewPrint(state, units);
+    // 0.52.0 — önizleme tutarı kendisi ölçekler; ona ölçeklenmiş tutarı
+    // vermek etkiyi bir kez daha büyütüyordu (geç oyunda onlarca kat).
+    const effect = previewPrint(state, step);
     const cap = data.SANITIZE?.MONEY_CAP ?? 1e15;
     const before = num(state.money);
     state.money = Math.min(cap, before + units);

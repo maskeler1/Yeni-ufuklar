@@ -452,3 +452,40 @@ test("yeni metinler TR ve EN olarak tanımlı", () => {
   for (const match of html.matchAll(/data-i18n="((?:bank|goods|mkt)\.[^"]+)"/g))
     assert.equal(typeof dict.tr[match[1]], "string", match[1]);
 });
+
+// 0.52.0 — para basma çift ölçek hatası: geç oyunda (fiyat ölçeği > 1)
+// basımın etkisi önizlemenin onlarca katıydı.
+test("geç oyunda basımın etkisi önizlemeyle aynı", () => {
+  const sim = game();
+  sim.run(
+    "globalThis.YeniUfuklarData.config.price = (state, base) => base * 40;",
+  );
+  const preview = json(
+    sim,
+    "globalThis.YeniUfuklarData.centralBank.previewPrint(state, 50)",
+  );
+  const before = json(
+    sim,
+    "({ money: state.money, boost: state.centralBank.printBoost, fx: state.currency.fxDrift })",
+  );
+  const result = json(
+    sim,
+    "globalThis.YeniUfuklarData.centralBank.print(state, 50)",
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.units, preview.amount, "hazineye giren = önizleme");
+  assert.ok(
+    Math.abs(result.inflationRise - preview.inflationRise) < 1e-9,
+    `enflasyon ${result.inflationRise} / önizleme ${preview.inflationRise}`,
+  );
+  assert.ok(Math.abs(result.ratio - preview.ratio) < 1e-9);
+  const after = json(
+    sim,
+    "({ money: state.money, boost: state.centralBank.printBoost, fx: state.currency.fxDrift })",
+  );
+  assert.ok(Math.abs(after.money - before.money - preview.amount) < 0.01);
+  assert.ok(
+    Math.abs(after.fx / before.fx - (1 + preview.depreciation)) < 1e-9,
+    "kur kaybı önizlemedeki kadar",
+  );
+});
