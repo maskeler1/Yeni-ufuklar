@@ -282,7 +282,7 @@
     return sidePower(side) * luck;
   }
 
-  // 0.52.0 — kazanma şansı: saldıranın gücü (talih çarpanıyla) savunanın
+  // 0.55.0 — kazanma şansı: saldıranın gücü (talih çarpanıyla) savunanın
   // savunma avantajlı gücünü geçerse savaş kazanılır. Talih log-düzgün
   // dağıldığı için şans doğrudan bu oranın logaritmasından gelir.
   function winChanceOf(attackPow, defendPow) {
@@ -349,7 +349,7 @@
     const high = r0(estimate.total * (1 + noise));
 
     // Kazanma şansı: taraf kuvvetlerinin oranından (tahmini).
-    // 0.52.0 — savunanın cephedeki avantajı ve savaşın talihi hesaba katılır.
+    // 0.55.0 — savunanın cephedeki avantajı ve savaşın talihi hesaba katılır.
     const mine = forcesOf(state, playerIso, state.countryId);
     const winChance = winChanceOf(sidePower(mine), sidePower(real));
 

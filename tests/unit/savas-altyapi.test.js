@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.52.0 — savaş altyapısı: dünya orduları ilk günden kurulur, oyuncunun
+// 0.55.0 — savaş altyapısı: dünya orduları ilk günden kurulur, oyuncunun
 // ordusu haritaya bağlı değil, kazanma şansı savunma avantajını ve savaşın
 // talihini hesaba katar (eskiden "%50" gösterilen savaşlar hep kaybediliyordu).
 

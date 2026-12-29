@@ -43,7 +43,7 @@
     return typeof rng === "function" ? rng : Math.random;
   }
 
-  // 0.52.0 — ISO kodu savaş modülünün sabit tablosundan (harita varsa önce
+  // 0.55.0 — ISO kodu savaş modülünün sabit tablosundan (harita varsa önce
   // haritadan) gelir; eskiden yalnız harita işaretçisinden okunuyordu ve
   // harita olmadan her ülke 60.000'lik aynı orduyla başlıyordu.
   function playerIsoOf(state) {

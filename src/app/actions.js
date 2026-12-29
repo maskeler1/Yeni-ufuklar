@@ -195,7 +195,7 @@ function startGame() {
   globalThis.YeniUfuklarData.seasons?.normalizeState(state);
   globalThis.YeniUfuklarData.mines?.normalizeState(state);
   globalThis.YeniUfuklarData.army?.normalizeState(state);
-  // 0.52.0 — dünya orduları ilk günden kurulur. Eskiden ilk advanceDay'e
+  // 0.55.0 — dünya orduları ilk günden kurulur. Eskiden ilk advanceDay'e
   // kadar boştu; 1. günde açılan savaşta ABD 74 bin askerle savaşıyordu.
   globalThis.YeniUfuklarData.worldMil?.ensure?.(state);
   globalThis.YeniUfuklarData.worldMil?.ensureWorld?.(state);
