@@ -661,6 +661,13 @@ function advanceDay() {
     }
   }
 
+  // 0.56.0 — savaşsız geçen her 180 günde ganimet ya da toprak kaybının
+  // gelir etkisi bir adım (%2) sıfıra yaklaşır.
+  if (globalThis.YeniUfuklarData.war?.decaySpoils?.(state)) {
+    const i18nSp = globalThis.YeniUfuklarData.i18n;
+    addEvent("🕊", i18nSp.t("war.spoilsFade"), warSpoilsLine(i18nSp), "savas");
+  }
+
   // FAZ C6 —6 seviyeli günlük ilişki sürüklemesi (seviye ↔ ilişki döngüsü).
   globalThis.YeniUfuklarData.diplomacy?.driftDaily?.(state, Math.random);
   // 0.35.0 — güç dengesi (koalisyon) ve rakipler arası savaşlar.

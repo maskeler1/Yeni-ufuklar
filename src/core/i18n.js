@@ -636,7 +636,9 @@
       "war.srcSpy": "Casus raporu",
       "war.confirm": "Savaşı Başlat",
       "war.cancel": "Vazgeç",
-      "war.mob": "Seferberlik",
+      "war.mob": "İlan bedeli",
+      "war.spoilsFade":
+        "Savaşın gelire etkisi azaldı: barışta geçen 180 gün izleri siliyor",
       "war.noMoney": "Seferberlik için {m} gerekli.",
       "war.already": "Bu ülkeyle zaten savaş halindesin.",
       "war.tooMany": "Aynı anda en fazla iki savaş yürütebilirsin.",
@@ -2371,7 +2373,9 @@
       "war.srcSpy": "Spy report",
       "war.confirm": "Start the war",
       "war.cancel": "Cancel",
-      "war.mob": "Mobilization",
+      "war.mob": "Declaration cost",
+      "war.spoilsFade":
+        "The war's effect on income has faded: 180 days of peace are healing it",
       "war.noMoney": "Mobilization needs {m}.",
       "war.already": "You are already at war with this country.",
       "war.tooMany": "You can wage at most two wars at once.",

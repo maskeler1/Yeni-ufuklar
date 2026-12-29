@@ -225,9 +225,28 @@
       10,
       100,
     );
-    // Moral: enflasyon ve istikrar baskısı
-    const pressure = (state.stability ?? 60) < 45 ? -0.3 : 0.15;
-    mil.morale = clamp(mil.morale + pressure + (rnd() - 0.5) * 0.4, 10, 100);
+    // Moral: istikrar iyiyken her gün +0,15 artar (en çok 100); istikrar
+    // 45'in altındayken 40'a doğru yürür. 0.56.0 — eskiden düşük istikrarda
+    // her gün −0,3 düşüyordu; kaybedilen savaştan sonra ordu hiç
+    // toparlanmıyor, sonraki her savaş teslimiyetle bitiyordu. Bugün çökmüş
+    // bir ordu (moral 12) iyi istikrarla yaklaşık bir yılda 60'ı geçer.
+    const noise = (rnd() - 0.5) * 0.4;
+    if ((state.stability ?? 60) >= 45) {
+      mil.morale = clamp(mil.morale + 0.15 + noise, 10, 100);
+    } else {
+      const floor = 40;
+      const step = mil.morale < floor ? 0.05 : -0.1;
+      const next = mil.morale + step + noise;
+      mil.morale = clamp(
+        step > 0 ? Math.min(next, floor + 0.2) : Math.max(next, floor - 0.2),
+        10,
+        100,
+      );
+    }
+    // Yedek de yaklaşık bir yılda dolar (seferberlik onu eritiyordu).
+    const base = Math.max(0, Number(playerTemplate(state).reserve) || 0);
+    if (Number.isFinite(mil.reserve) && mil.reserve < base)
+      mil.reserve = Math.min(base, mil.reserve + base / 365);
     return {
       upkeep,
       active: mil.active,
