@@ -191,7 +191,10 @@
     // [1/LUCK, LUCK] aralığındaki bir çarpanla değişir (hava, komuta, şans).
     // Eskiden sonuç baştan belliydi: "%50" gösterilen savaşlar hep
     // kaybediliyor, "%70" gösterilenler hep kazanılıyordu.
-    LUCK: 1.35,
+    // 0.60.0 — 1,35'ten 2'ye (Mehmet, 29 Aralık: "Evet, büyüt"): eşit
+    // ordularda saldıranın şansı ~%6 iken ~%31 oldu; denge ajanı gösterilen
+    // şansların hepsini %10 altında ya da %90 üstünde ölçmüştü.
+    LUCK: 2,
   };
 
   function clamp(v, lo, hi) {
