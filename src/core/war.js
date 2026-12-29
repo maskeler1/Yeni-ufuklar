@@ -182,6 +182,11 @@
     // imzalamak (5.000'lik tazminatla) bedava para basıyordu.
     PEACE_MIN_DAYS: 14, // bu süreden önce rakip barış masasına oturmaz
     CEASEFIRE_DAYS: 180, // barış ya da teslimiyetten sonra yeniden savaş yok
+    // 0.55.0 — savaşın talihi: her savaşta saldıranın gücü bir kez çekilen
+    // [1/LUCK, LUCK] aralığındaki bir çarpanla değişir (hava, komuta, şans).
+    // Eskiden sonuç baştan belliydi: "%50" gösterilen savaşlar hep
+    // kaybediliyor, "%70" gösterilenler hep kazanılıyordu.
+    LUCK: 1.35,
   };
 
   function clamp(v, lo, hi) {
@@ -267,6 +272,27 @@
     );
   }
 
+  // Cephedeki güç: saldıran tarafa savaşın talihi uygulanır (eski kayıtlarda
+  // talih yok → 1).
+  function luckyPower(war, side, attackerSide) {
+    const luck =
+      Number.isFinite(war?.luck) && war.luck > 0 && side === attackerSide
+        ? war.luck
+        : 1;
+    return sidePower(side) * luck;
+  }
+
+  // 0.55.0 — kazanma şansı: saldıranın gücü (talih çarpanıyla) savunanın
+  // savunma avantajlı gücünü geçerse savaş kazanılır. Talih log-düzgün
+  // dağıldığı için şans doğrudan bu oranın logaritmasından gelir.
+  function winChanceOf(attackPow, defendPow) {
+    if (!(attackPow > 0)) return 0.05;
+    if (!(defendPow > 0)) return 0.95;
+    const L = Math.log(WAR_CFG.LUCK);
+    const need = Math.log((defendPow * WAR_CFG.DEFENSE_BONUS) / attackPow);
+    return clamp((L - need) / (2 * L), 0.05, 0.95);
+  }
+
   // 0.27.0: akın şansı savaş istihbaratıyla aynı kuvvet hesabından gelir
   // (eskiden ayrı bir formül vardı: istihbarat %11 derken akın kazanıyordu).
   // Akın kısa bir baskın olduğu için şans %10–%85 arasında tutulur.
@@ -274,11 +300,10 @@
     const iso = isoFor(countryId);
     const playerIso = isoFor(state?.countryId);
     if (!iso || !playerIso) return null;
-    const mine = sidePower(forcesOf(state, playerIso, state.countryId)) * 1.05;
+    const mine = sidePower(forcesOf(state, playerIso, state.countryId));
     const theirs = sidePower(forcesOf(state, iso, countryId));
-    const total = mine + theirs;
-    if (!(total > 0)) return 0.5;
-    return clamp(mine / total, 0.1, 0.85);
+    if (!(mine + theirs > 0)) return 0.5;
+    return clamp(winChanceOf(mine, theirs), 0.1, 0.85);
   }
 
   // ---- Savaş öncesi istihbarat ------------------------------------------
@@ -324,11 +349,9 @@
     const high = r0(estimate.total * (1 + noise));
 
     // Kazanma şansı: taraf kuvvetlerinin oranından (tahmini).
+    // 0.55.0 — savunanın cephedeki avantajı ve savaşın talihi hesaba katılır.
     const mine = forcesOf(state, playerIso, state.countryId);
-    const myPow = sidePower(mine) * 1.05; // saldırı avantajı
-    const theirPow = sidePower(real);
-    const total = myPow + theirPow;
-    const winChance = total <= 0 ? 0.5 : clamp(myPow / total, 0.05, 0.95);
+    const winChance = winChanceOf(sidePower(mine), sidePower(real));
 
     const risk =
       winChance >= 0.65 ? "low" : winChance >= 0.45 ? "medium" : "high";
@@ -421,6 +444,7 @@
 
     const war = {
       id: `war-${day}-${Math.floor(rng() * 1e6)}`,
+      luck: Math.exp((rng() * 2 - 1) * Math.log(WAR_CFG.LUCK)),
       startDay: day,
       lastDay: day,
       phase: "active",
@@ -786,8 +810,8 @@
       for (const s of sides) {
         const forces = s.side.ground + s.side.air + s.side.navy;
         if (forces <= 0) continue;
-        const myPow = sidePower(s.side);
-        const enPow = sidePower(s.enemy);
+        const myPow = luckyPower(war, s.side, aSide);
+        const enPow = luckyPower(war, s.enemy, aSide);
         const total = myPow + enPow || 1;
         const exposure = enPow / total; // ne kadar baskı yiyor
         const rate =
@@ -822,7 +846,8 @@
 
         // 3) Moral: kayıp oranı düşürür, kazanan taraf toparlanır.
         const lossRatio = loss / Math.max(1, forces);
-        const winning = sidePower(s.side) >= sidePower(s.enemy);
+        const winning =
+          luckyPower(war, s.side, aSide) >= luckyPower(war, s.enemy, aSide);
         s.side.morale = clamp(
           s.side.morale +
             (winning ? 0.6 : -0.6) -
@@ -834,8 +859,8 @@
       }
 
       // 4) Cephe kayması
-      const aPow = sidePower(aSide);
-      const dPow = sidePower(dSide);
+      const aPow = luckyPower(war, aSide, aSide);
+      const dPow = luckyPower(war, dSide, aSide);
       const pTotal = aPow + dPow || 1;
       const balance = (aPow - dPow) / pTotal;
       const shift =
@@ -1247,6 +1272,7 @@
     MAX_GAIN,
     WAR_CFG,
     ISO_BY_COUNTRY,
+    winChanceOf,
     militaryStrength,
     attackChance,
     canAttack,

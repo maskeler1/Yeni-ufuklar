@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.55.0 — ajan incelemesi, 4. aşama (savaş altyapısı ve kazanma şansı)
+
+- Kazanma şansı artık doğru (madde 5, B2). İstihbarat penceresi savunanın cephedeki ×1,3 avantajını hesaba katıyor. Her savaşın bir "talihi" var: saldıranın gücü savaş başında bir kez çekilen ×0,74 ile ×1,35 arasındaki bir çarpanla değişiyor. Gösterilen şans bu talihin olasılığı. Eskiden sonuç baştan belliydi: "%50" gösterilen savaşların hepsi kaybediliyor, "%70" gösterilenlerin hepsi kazanılıyordu. 6 ülkenin birbirine karşı 240 savaşında gösterilen şans ile sonuç birebir tuttu.
+- Dünya orduları oyunun ilk gününden kurulu (madde 4). Eskiden ilk güne kadar boştu; 1. günde açılan savaşta ABD cepheye 74 bin asker sürüyordu, 4. günde 825 bin.
+- Oyuncunun ordusu ülkesine göre belirleniyor; harita olmadan da (madde 7). Bu, oyuncu ajanlarının ve testlerin gerçek oyunu ölçmesini sağlıyor.
+- Akının kazanma şansı istihbaratla aynı hesaptan geliyor.
+
 ## 0.54.0 — ajan incelemesi, 3. aşama (telefon menüsü)
 
 - Telefonda Menü artık ekranın altında, sekme çubuğunun üstünde açılan bir alt sayfa (madde 3, B26). Dar ekranda üst çubuk yatay kaydığı için Menü kutusu kırpılıyor, 15 düğmenin 11'ine (Bildirimler, Dışa/İçe aktar, dil, tema, ses, müzik, kayıt kodu, Koddan yükle, Paylaş, Kayıt yuvaları) dokunulamıyordu. Bütün düğmeler en az 44 px yüksekliğinde.

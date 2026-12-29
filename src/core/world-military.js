@@ -43,8 +43,12 @@
     return typeof rng === "function" ? rng : Math.random;
   }
 
+  // 0.55.0 — ISO kodu savaş modülünün sabit tablosundan (harita varsa önce
+  // haritadan) gelir; eskiden yalnız harita işaretçisinden okunuyordu ve
+  // harita olmadan her ülke 60.000'lik aynı orduyla başlıyordu.
   function playerIsoOf(state) {
-    return data.worldMap?.playerIsoFor?.(state?.countryId) ?? null;
+    const id = state?.countryId;
+    return data.war?.isoFor?.(id) ?? data.worldMap?.playerIsoFor?.(id) ?? null;
   }
 
   // ---- Oyuncu ordusu ------------------------------------------------------

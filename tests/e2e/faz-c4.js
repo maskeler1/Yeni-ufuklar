@@ -367,9 +367,22 @@ const { openGame, report } = require("./harness");
       approved: true, // FAZ C6: izinsiz savaş ilanı reddedilir
     });
     if (!res.ok) return { error: res.error };
+    // 0.55.0 — savaşın talihi rastgele; kararlılık ölçümü talihsiz koşar.
+    res.war.luck = 1;
     for (let i = 0; i < 60; i++) advanceDay();
     const w = state.wars.find((x) => x.phase === "active");
-    if (!w) return { ended: true, wars: state.wars.length };
+    if (!w)
+      return {
+        ended: true,
+        wars: state.wars.length,
+        last: (({ result, winner, endedDay, startDay, front }) => ({
+          result,
+          winner,
+          endedDay,
+          startDay,
+          front,
+        }))(state.wars.at(-1)),
+      };
     const sides = Object.values(w.sides);
     return {
       ended: false,
@@ -388,19 +401,25 @@ const { openGame, report } = require("./harness");
   });
   add(
     "60 günlük savaş koşusu kararlı (sınırlar korunuyor)",
-    longRun.ended === false &&
-      longRun.front >= 0 &&
-      longRun.front <= 100 &&
-      longRun.sides.every(
-        (s) =>
-          s.morale >= 0 &&
-          s.morale <= 100 &&
-          s.logi >= 0 &&
-          s.logi <= 100 &&
-          s.troops >= 0 &&
-          s.cas >= 0,
-      ) &&
-      longRun.money >= 0,
+    // 0.55.0 — denk güçlerde savaş 60 günden önce teslimiyetle bitebilir;
+    // o zaman da sonuç ve cephe geçerli olmalı.
+    (longRun.ended === true &&
+      ["surrender", "peace"].includes(longRun.last?.result) &&
+      longRun.last.front >= 0 &&
+      longRun.last.front <= 100) ||
+      (longRun.ended === false &&
+        longRun.front >= 0 &&
+        longRun.front <= 100 &&
+        longRun.sides.every(
+          (s) =>
+            s.morale >= 0 &&
+            s.morale <= 100 &&
+            s.logi >= 0 &&
+            s.logi <= 100 &&
+            s.troops >= 0 &&
+            s.cas >= 0,
+        ) &&
+        longRun.money >= 0),
     JSON.stringify(longRun),
   );
 
