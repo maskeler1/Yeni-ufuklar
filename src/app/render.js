@@ -364,7 +364,7 @@ function renderResearch() {
     } else if (missingScience > 0) {
       reasonKey = "sci.needScience";
       reasonText = fill("sci.needScience", missingScience);
-      // 0.61.0 — çağ konusu için bilim biriktiriliyor.
+      // 0.62.0 — çağ konusu için bilim biriktiriliyor.
       if (topic.era && price.science === eraScienceTarget(state))
         reasonText += ` · ${i18n.t("sci.saving")}`;
     } else if (missingMoney > 0) {
@@ -2955,7 +2955,7 @@ function render() {
       const text = formatMoney(projectCost(state, button.dataset.project));
       if (costEl.textContent !== text) costEl.textContent = text;
     }
-    // 0.61.0 — sanayi kartı kendini kaç günde ödediğini söyler (B13).
+    // 0.62.0 — sanayi kartı kendini kaç günde ödediğini söyler (B13).
     if (button.dataset.project === "industry" && costEl) {
       let pay = button.querySelector(".project-payback");
       if (!pay) {

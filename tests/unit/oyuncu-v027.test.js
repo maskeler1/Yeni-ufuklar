@@ -40,7 +40,7 @@ test("0.27.0 · geç oyunda yatırım bedeli en az birkaç günlük gelir", () =
   sim.run("state.industry = 400;");
   const income = sim.read("ratesFor(state).money");
   assert.ok(cost(100) < income * 4, "erken oyunda gelire bağlı taban yok");
-  // 0.61.0 — taban, sanayinin 300 günlük getirisini aşmaz.
+  // 0.62.0 — taban, sanayinin 300 günlük getirisini aşmaz.
   const cap = sim.read("(state.day = 400, industryReturn(state) * 300)");
   assert.ok(cost(400) >= Math.floor(Math.min(income * 4, cap)) - 1);
   const ramp = json(

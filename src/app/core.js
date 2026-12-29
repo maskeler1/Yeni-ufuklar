@@ -351,7 +351,7 @@ function dailyIncomeForCost(game) {
   return value;
 }
 
-// 0.61.0 — bir sanayi bölgesi daha kurulursa günlük gelir ne kadar artar.
+// 0.62.0 — bir sanayi bölgesi daha kurulursa günlük gelir ne kadar artar.
 // Gün başına bir kez hesaplanır (yatırım kartı ve bedel aynı sayıyı kullanır).
 const industryReturnCache = new WeakMap();
 function industryReturn(game) {
@@ -374,7 +374,7 @@ function industryReturn(game) {
   return value;
 }
 
-// 0.61.0 — sanayinin bedeli getirisinin en çok bu kadar günü olur. Eskiden
+// 0.62.0 — sanayinin bedeli getirisinin en çok bu kadar günü olur. Eskiden
 // bedel "4 günlük gelir" idi ama bir bölgenin getirisi sanayi çoğaldıkça
 // payı küçülüyordu: ABD zor 750. günde geri dönüş ~1.050 gündü ve 300.
 // günden sonra yatırım duruyordu.
@@ -425,7 +425,7 @@ function researchCostOf(game, topic) {
   };
 }
 
-// 0.61.0 — açık bir çağ konusu varsa bilim onun bedeline kadar birikir,
+// 0.62.0 — açık bir çağ konusu varsa bilim onun bedeline kadar birikir,
 // teknolojiye çevrilmez. Eskiden stok her gün yedek + seviye bedelinin
 // üstünde teknolojiye çevriliyordu; çağ konusu (45–80 günlük bilim) hiçbir
 // oyunda alınamadı. En ucuz açık çağ konusunun bilim bedeli döner, yoksa 0.

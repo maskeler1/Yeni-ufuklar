@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.61.0 — geç oyun: çağ araştırması alınabilir, sanayi yatırımı kendini en
+// 0.62.0 — geç oyun: çağ araştırması alınabilir, sanayi yatırımı kendini en
 // çok 300 günde öder ve kart bunu söyler.
 
 const test = require("node:test");
