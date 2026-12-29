@@ -6,6 +6,11 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.65.0 — ajan incelemesi, 12. aşama (karar 4: diplomasi riski)
+
+- Barışçı oyunda hafif risk var (Mehmet'in 4. kararı). İlişki 60 gün boyunca 40'ın altında kalırsa ittifak çözülüyor (saldırmazlık paktı sürüyor). Savaştaki müttefik ara sıra yardım istiyor: yardım etmek savaşa destek veriyor, reddetmek ilişkiyi 12, 14 gün cevapsız bırakmak 8 düşürüyor. İstek diplomasi listesinin başında "Yardım et / Reddet" düğmeleriyle çıkıyor.
+- Dünya kongresi oyu artık kesin değil: her ülke ilişkiye göre bir olasılıkla "evet" diyor ve olay metni beklenen desteği yazıyor (madde 10, 11, B7, B8).
+
 ## 0.64.0 — ajan incelemesi, 12. aşama (kararlar 1, 2, 6)
 
 - Vergi önizlemesi meclis desteğinin ne zaman 50'nin altına ineceğini önceden söylüyor (Mehmet'in 1. kararı). Vergi indirimi yine meclis kuralına bağlı; önizleme "bu gidişle meclis desteği N gün sonra 50'nin altına iner" diye uyarıyor.
