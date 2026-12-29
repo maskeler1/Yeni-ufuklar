@@ -106,7 +106,9 @@ test("teçhizat ve paralı asker savaş gücüne sayılır", () => {
     `(() => { const w = ${W}.activeWars(state)[0]; return { ...w.sides[w.attacker.iso], power: ${W}.sidePower(w.sides[w.attacker.iso]) }; })()`,
   );
   assert.equal(side.equip, Math.round(20 * 230 * 0.75));
-  assert.ok(side.power > base * 1.05, `${side.power} > ${base}`);
+  // 0.52.0 — oyuncu artık gerçek ordusuyla başlıyor (Türkiye ~124 bin);
+  // 20 K2 ve bir tabur bu orduya göre daha küçük bir pay.
+  assert.ok(side.power > base * 1.02, `${side.power} > ${base}`);
   // Savaşta alınan silah ve kiralanan asker cepheye eklenir.
   const before = json(
     armed,
