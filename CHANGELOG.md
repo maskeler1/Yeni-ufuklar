@@ -6,6 +6,15 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.63.0 — ajan incelemesi, 11. aşama (telefon dokunma)
+
+- Telefonda dokunulan her şey en az 44 piksel (madde 25). Harita kartının kapatma düğmesi, diplomasi kartındaki "Daha fazla" düğmesi, sekmeler ve ayar düğmeleri parmakla rahat basılıyor. Kurulum ekranının "Başla" çubuğu ekranın altında sabit kalıyor.
+- Telefonda hiçbir yazı 10 pikselden küçük değil; harita etiketleri ve rozetler okunuyor.
+- Harita işaretçileri ve araçlar menüsü ekran okuyucuya adını söylüyor (Türkçe ve İngilizce).
+- Telefonda savaş iki adımda açılıyor: ilk dokunuş "Bir daha dokun, savaş başlasın" diyor, ikincisi savaşı başlatıyor. Yanlışlıkla savaş açılmıyor.
+- Diplomasi kartında ilişki puanı ülke adının yanında, satır kırılmadan duruyor. İttifak düğmesi ilişki 55'in altındayken kapalı (eskiden 30'da açık görünüp sonra reddediliyordu).
+- 360 piksel genişlikte telefon testi eklendi (tests/e2e/telefon-dokunma.js).
+
 ## 0.62.0 — ajan incelemesi, 10. aşama (geç oyun)
 
 - Çağ araştırmaları (Dijital, Uzay) alınabiliyor (madde 12). Açık bir çağ konusu varsa bilim onun bedeline kadar birikiyor, teknolojiye çevrilmiyor; konu kartı "bilim bu araştırma için birikiyor" diyor. Eskiden stok bedelin üçte birinde takılıyordu ve 7 oyunun hiçbirinde, 1.500. güne kadar da, çağ konusu alınamadı.
