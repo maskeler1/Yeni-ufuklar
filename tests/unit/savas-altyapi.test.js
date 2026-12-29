@@ -33,8 +33,8 @@ test("kazanma şansı savunma avantajını ve talihi hesaba katar", () => {
   const cfg = json(sim, `${D}.war.WAR_CFG`);
   // Saldıran savunanın savunma avantajlı gücüne eşitse yazı tura.
   assert.ok(Math.abs(f(cfg.DEFENSE_BONUS, 1) - 0.5) < 1e-9);
-  // Eşit güçte saldıran dezavantajlı.
-  assert.ok(f(1, 1) < 0.2, `eşit güç ${f(1, 1)}`);
+  // Eşit güçte saldıran dezavantajlı ama umutsuz değil (0.60.0: ~%31).
+  assert.ok(f(1, 1) > 0.25 && f(1, 1) < 0.35, `eşit güç ${f(1, 1)}`);
   // Talihin bile kurtaramayacağı fark: en düşük / en yüksek sınır.
   assert.equal(f(1, 10), 0.05);
   assert.equal(f(10, 1), 0.95);
