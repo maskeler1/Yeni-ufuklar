@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.64.0 — ajan incelemesi, 12. aşama (kararlar 1, 2, 6)
+
+- Vergi önizlemesi meclis desteğinin ne zaman 50'nin altına ineceğini önceden söylüyor (Mehmet'in 1. kararı). Vergi indirimi yine meclis kuralına bağlı; önizleme "bu gidişle meclis desteği N gün sonra 50'nin altına iner" diye uyarıyor.
+- Ekonomi politikası (büyüme, dengeli, kemer sıkma) meclise gitmiyor ama her değişiklikten sonra 30 gün bekleniyor (2. karar). Seçim kutusu bu sürede kapalı ve kaç gün kaldığını yazıyor.
+- Telefonda öğretici ince bir şerit (6. karar). Ekranın üçte birini kaplamıyor; "adım · başlık" yazan şeride dokununca açılıyor.
+
 ## 0.63.0 — ajan incelemesi, 11. aşama (telefon dokunma)
 
 - Telefonda dokunulan her şey en az 44 piksel (madde 25). Harita kartının kapatma düğmesi, diplomasi kartındaki "Daha fazla" düğmesi, sekmeler ve ayar düğmeleri parmakla rahat basılıyor. Kurulum ekranının "Başla" çubuğu ekranın altında sabit kalıyor.
