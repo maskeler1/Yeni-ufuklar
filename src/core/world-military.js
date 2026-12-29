@@ -225,26 +225,24 @@
       10,
       100,
     );
-    // Moral hedefe doğru yürür: istikrar iyiyken 70, kötüyken 40.
-    // 0.52.0 — eskiden istikrar 45'in altındayken moral her gün −0,3
-    // düşüyordu; kaybedilen savaştan sonra ordu hiç toparlanmıyor, sonraki
-    // her savaş teslimiyetle bitiyordu. Bugün çökmüş bir ordu (moral 12)
-    // iyi istikrarla yaklaşık bir yılda 60'ın üstüne çıkar.
-    const moraleTarget = (state.stability ?? 60) < 45 ? 40 : 70;
-    const step =
-      mil.morale < moraleTarget
-        ? (state.stability ?? 60) < 45
-          ? 0.05
-          : 0.15
-        : -0.1;
-    const next = mil.morale + step + (rnd() - 0.5) * 0.4;
-    mil.morale = clamp(
-      step > 0
-        ? Math.min(next, moraleTarget + 0.2)
-        : Math.max(next, moraleTarget - 0.2),
-      10,
-      100,
-    );
+    // Moral: istikrar iyiyken her gün +0,15 artar (en çok 100); istikrar
+    // 45'in altındayken 40'a doğru yürür. 0.52.0 — eskiden düşük istikrarda
+    // her gün −0,3 düşüyordu; kaybedilen savaştan sonra ordu hiç
+    // toparlanmıyor, sonraki her savaş teslimiyetle bitiyordu. Bugün çökmüş
+    // bir ordu (moral 12) iyi istikrarla yaklaşık bir yılda 60'ı geçer.
+    const noise = (rnd() - 0.5) * 0.4;
+    if ((state.stability ?? 60) >= 45) {
+      mil.morale = clamp(mil.morale + 0.15 + noise, 10, 100);
+    } else {
+      const floor = 40;
+      const step = mil.morale < floor ? 0.05 : -0.1;
+      const next = mil.morale + step + noise;
+      mil.morale = clamp(
+        step > 0 ? Math.min(next, floor + 0.2) : Math.max(next, floor - 0.2),
+        10,
+        100,
+      );
+    }
     // Yedek de yaklaşık bir yılda dolar (seferberlik onu eritiyordu).
     const base = Math.max(0, Number(playerTemplate(state).reserve) || 0);
     if (Number.isFinite(mil.reserve) && mil.reserve < base)

@@ -18,7 +18,7 @@ test("çökmüş ordunun morali iyi istikrarla bir yılda 60'ı geçer", () => {
   for (let i = 0; i < 365; i += 1)
     sim.run(`state.stability = 70; ${D}.worldMil.tickPlayer(state);`);
   const morale = Number(sim.read("state.military.morale"));
-  assert.ok(morale > 60 && morale <= 71, `moral ${morale}`);
+  assert.ok(morale > 60, `moral ${morale}`);
 });
 
 test("düşük istikrar morali 40'ın altına itmez", () => {
