@@ -62,6 +62,8 @@ function startGame() {
     lawChangedDay: {},
     pendingDecisions: [],
     decisionsBuiltDay: 0,
+    // 0.58.0 — açık olayın adı (yüklemede pencere yeniden açılır).
+    pendingEvent: null,
     // Ülke parası (fiyat seviyesi + kur kayması); normalizeState kurar
     currency: null,
     // 1. aşama — merkez bankası defteri, piyasalar, ürün stokları
@@ -1480,6 +1482,18 @@ function triggerRandomEvent() {
   );
   recentEventTitles = [picked.title.tr, ...recentEventTitles].slice(0, memory);
   state.recentEvents = recentEventTitles.slice();
+  state.eventWasPaused = state.paused;
+  // 0.36.0 — olay penceresi 10–15 günde bir (eskiden 6–9; yüksek hızda bile
+  // oyun birkaç günde bir duruyordu).
+  state.nextEventDay = state.day + 10 + Math.floor(Math.random() * 6);
+  showEvent(picked);
+}
+
+// 0.58.0 — açık olay kayda yazılır (`state.pendingEvent`), yüklemede pencere
+// yeniden açılır. Eskiden sayfayı yenilemek ya da L'ye basmak açık olayı
+// bedelsiz siliyordu.
+function showEvent(picked) {
+  state.pendingEvent = picked.title.tr;
   const severity =
     (1 + state.day / EVENT_SEVERITY_DAY_FACTOR) *
     (difficultySettings[state.difficulty]?.eventSeverity ?? 1);
@@ -1515,11 +1529,7 @@ function triggerRandomEvent() {
           }),
         };
   currentEvent = event;
-  state.eventWasPaused = state.paused;
   state.paused = true;
-  // 0.36.0 — olay penceresi 10–15 günde bir (eskiden 6–9; yüksek hızda bile
-  // oyun birkaç günde bir duruyordu).
-  state.nextEventDay = state.day + 10 + Math.floor(Math.random() * 6);
   const pick = globalThis.YeniUfuklarData.i18n.pick;
   elements.eventTitle.textContent = pick(event.title);
   elements.eventDescription.textContent = pick(event.description);
@@ -1593,6 +1603,7 @@ function resolveEvent(choiceIndex) {
     globalThis.YeniUfuklarData.i18n.pick(choice.title),
   );
   currentEvent = null;
+  state.pendingEvent = null;
   elements.eventDialog.close();
   state.paused = state.eventWasPaused;
   syncAchievements();
@@ -3215,7 +3226,7 @@ async function persistGame(showNotice = true) {
     elements.saveIndicator.textContent = `✓ ${tl("GÜN", "DAY")} ${String(state.day).padStart(2, "0")} · ${saveClock()}`;
     if (showNotice) {
       playSfx("success");
-      showToast("Oyunun bu cihazda kaydedildi.");
+      showToast(globalThis.YeniUfuklarData.i18n.t("save.savedHere"));
     }
     return true;
   } catch (error) {
@@ -3244,6 +3255,7 @@ function parseSave(raw) {
     return { error: "verify" };
   if (!globalThis.YeniUfuklarData.validateSave(saved))
     return { error: "shape" };
+  globalThis.YeniUfuklarData.clampLegacyV1?.(saved);
   // v1/v2 kayıtlarını v3'e dönüştür (kronik tohumu dâhil).
   saved = globalThis.YeniUfuklarData.chronicle.migrate(saved);
   return { saved };
@@ -3353,6 +3365,13 @@ function applyLoadedGame(saved) {
   startTicker();
   persistGame(false);
   if (state.ended) showResultScreen();
+  // 0.58.0 — kayıtta açık bir olay varsa pencere yeniden açılır.
+  const pendingEvent =
+    !state.ended && typeof state.pendingEvent === "string"
+      ? randomEvents.find((entry) => entry.title.tr === state.pendingEvent)
+      : null;
+  if (pendingEvent) showEvent(pendingEvent);
+  else state.pendingEvent = null;
   showToast(
     tl(
       "Kayıt yüklendi. Devam etmek için oynat düğmesine bas.",
@@ -3586,6 +3605,7 @@ function exportGame() {
 }
 
 // Madde10 — dosya ve yapıştırılan kod aynı doğrulama yolundan geçer.
+let pendingForeignSave = null;
 async function applySaveText(raw, origin) {
   const i18n = globalThis.YeniUfuklarData.i18n;
   if (typeof raw !== "string" || !raw.trim()) {
@@ -3602,10 +3622,33 @@ async function applySaveText(raw, origin) {
     let json = saveCode ? await saveCode.toJson(raw) : raw;
     let saved = JSON.parse(json);
     const integrity = globalThis.YeniUfuklarData.saveIntegrity;
-    if (!integrity.verifyPayload(saved)) {
+    // 0.58.0 — başka cihazdan gelen kod: imza bu cihazın anahtarıyla
+    // tutmaz. Mehmet'in kararı: onay sorusuyla açılsın (ikinci basış).
+    const trust = integrity.verifyDetail?.(saved) ?? "bad";
+    if (trust === "bad") {
       showToast(i18n.t("save.codeInvalid"), true);
       return false;
     }
+    if (trust === "foreign" || trust === "unknown") {
+      const key = `${raw.length}:${raw.slice(0, 40)}:${raw.slice(-40)}`;
+      if (
+        !pendingForeignSave ||
+        pendingForeignSave.key !== key ||
+        Date.now() - pendingForeignSave.at > 20000
+      ) {
+        pendingForeignSave = { key, at: Date.now() };
+        showToast(
+          i18n.t(trust === "foreign" ? "save.foreignAsk" : "save.unknownAsk"),
+          true,
+        );
+        return false;
+      }
+      pendingForeignSave = null;
+      // Onaylanan kod bu cihazın anahtarıyla yeniden imzalanır.
+      saved = integrity.signPayload(saved);
+      json = JSON.stringify(saved);
+    }
+    globalThis.YeniUfuklarData.clampLegacyV1?.(saved);
     // 0.31.0: sıkıştırılmış dünya blokları açılır ve kayıt yeniden imzalanır.
     if (saveCode?.isPacked?.(saved)) {
       saved = integrity.signPayload(saveCode.unpackWorld(saved));
@@ -3712,6 +3755,14 @@ async function shareSaveCode() {
 
 async function loadSaveCode() {
   const area = getSaveCodeArea();
+  // 0.58.0 — kutu gizliyse önce açılır ("Önce bir kod yapıştır" diyip
+  // yapıştıracak yer göstermiyordu).
+  if (area?.hidden) {
+    area.hidden = false;
+    area.focus();
+    showToast(globalThis.YeniUfuklarData.i18n.t("save.codePasteHere"));
+    return;
+  }
   const raw = area ? area.value : "";
   const ok = await applySaveText(raw, "code");
   if (ok && area) area.value = "";
@@ -3722,6 +3773,13 @@ document.getElementById("save-code-get")?.addEventListener("click", () => {
 });
 document.getElementById("save-code-load")?.addEventListener("click", () => {
   void loadSaveCode();
+});
+// 0.58.0 — yeni bir cihazda ilk iş: kurulum ekranından koddan yükleme.
+document.getElementById("setup-code-load")?.addEventListener("click", () => {
+  const area = document.getElementById("setup-code-area");
+  void applySaveText(area ? area.value : "", "code").then((ok) => {
+    if (ok && area) area.value = "";
+  });
 });
 document.getElementById("save-code-share")?.addEventListener("click", () => {
   void shareSaveCode();
@@ -4234,6 +4292,7 @@ elements.pauseButton.addEventListener("click", () => {
   render();
 });
 
+let pendingLoadKey = 0;
 function applyShortcut(action) {
   if (!action) return;
   if (action === "toggle-pause") {
@@ -4274,6 +4333,13 @@ function applyShortcut(action) {
     return;
   }
   if (action === "load") {
+    // 0.58.0 — L kısayolu iki basışla onaylanır (son kayda geri sarar).
+    if (!pendingLoadKey || Date.now() - pendingLoadKey > 6000) {
+      pendingLoadKey = Date.now();
+      showToast(globalThis.YeniUfuklarData.i18n.t("save.loadAsk"), true);
+      return;
+    }
+    pendingLoadKey = 0;
     loadGame();
   }
 }
