@@ -1302,11 +1302,13 @@
             tr: "Kılavuz kaptanlığı zorunlu yap",
             en: "Make pilotage mandatory",
           },
+          // 0.67.0 — eskiden "10 bilim kazan" diyordu; kılavuz kaptanlık bilim
+          // getirmez, kazayı önler (madde 46).
           detail: {
-            tr: "60 hazine harca, 10 bilim kazan, 2 istikrar kazan.",
-            en: "Spend 60 treasury, gain 10 science, gain 2 stability.",
+            tr: "60 hazine harca, 4 istikrar kazan.",
+            en: "Spend 60 treasury, gain 4 stability.",
           },
-          effect: { money: -60, science: 10, stability: 2 },
+          effect: { money: -60, stability: 4 },
         },
         {
           title: { tr: "Geçiş ücretini artır", en: "Raise the transit fee" },

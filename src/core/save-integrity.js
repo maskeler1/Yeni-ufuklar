@@ -76,10 +76,14 @@
   }
 
   function signPayload(payload) {
+    // 0.67.0 — gövde bir kez metne çevrilir (eskiden iki imza için iki kez;
+    // 300 KB'lık geç oyun kaydında telefonda gün dönümünü uzatıyordu).
+    const body = bodyOf(payload);
+    const text = JSON.stringify(body);
     return {
-      ...bodyOf(payload),
-      checksum: checksum(signatureOf(payload)),
-      portable: portableOf(payload),
+      ...body,
+      checksum: checksum(`${text}\u0000${getSecret()}`),
+      portable: checksum(`${text}\u0000${FALLBACK_SECRET}`),
     };
   }
 

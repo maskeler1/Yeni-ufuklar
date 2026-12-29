@@ -67,8 +67,10 @@
       ),
       share: 0.03,
       gain: 7,
-      effect: {},
-      effectText: L("ilişki daha çok artar", "relations rise more"),
+      // 0.67.0 — eskiden etkisi yoktu, metin "ilişki +7 · ilişki daha çok
+      // artar" diye aynı şeyi iki kez söylüyordu (madde 45).
+      effect: { factions: { ordu: 3 } },
+      effectText: L("ordu memnuniyeti +3", "army satisfaction +3"),
     },
     {
       id: "ortak-proje",
@@ -164,6 +166,10 @@
     if (e.science) m.science = num(m.science, 1) * (1 + e.science / 100);
     if (e.stability)
       state.stability = Math.min(100, num(state.stability) + e.stability);
+    if (e.factions && state.factions)
+      for (const [id, v] of Object.entries(e.factions))
+        if (Number.isFinite(state.factions[id]))
+          state.factions[id] = clamp(state.factions[id] + v);
     if (bonus) state.stability = Math.min(100, num(state.stability) + 1);
     state.summits.joined += 1;
   }
