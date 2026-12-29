@@ -235,13 +235,25 @@
 
   // Günlük/aylık/yıllık gelir tahmini (vergi gelirinin toplam içindeki
   // payı ekonomi büyüklüğüyle ölçeklenir).
+  // 0.59.0 — oyun yüklüyken (core.js) gerçek gelir hesabı kullanılır: aynı
+  // ratesFor, yalnız vergi oranları taslakla değişir. Eskiden ayrı bir
+  // formül araştırma, hizip, tempo ve politika çarpanlarını bilmiyordu ve
+  // gelir ×2,6 düşük görünüyordu. Yedek formül yalnız oyun dışı kullanım
+  // (birim testleri) içindir.
   function incomeEstimate(state, rates) {
     if (!isRecord(state)) return { daily: 0, monthly: 0, yearly: 0 };
-    const population = Number(state.population) || 1_000_000;
-    const industry = Number(state.industry) || 0;
-    const base = 18 + industry * 6 + population / 250_000;
-    const multiplier = revenueMultiplier(rates ?? state.taxRates);
-    const daily = Math.max(0, Math.round(base * multiplier * 4));
+    const real = data.taxes?.realIncome;
+    let daily;
+    if (typeof real === "function") {
+      const value = Number(real(state, rates ?? state.taxRates));
+      daily = Math.max(0, Math.round(Number.isFinite(value) ? value : 0));
+    } else {
+      const population = Number(state.population) || 1_000_000;
+      const industry = Number(state.industry) || 0;
+      const base = 18 + industry * 6 + population / 250_000;
+      const multiplier = revenueMultiplier(rates ?? state.taxRates);
+      daily = Math.max(0, Math.round(base * multiplier * 4));
+    }
     return {
       daily,
       monthly: daily * 30,
@@ -347,7 +359,13 @@
     normalizeState(state);
     const ind = indicators(state.taxRates);
     const fx = dailyImpact(ind, state.taxRates);
-    return { money: Math.round(fx.money), stability: round1(fx.stability) };
+    // 0.59.0 — istikrar yuvarlanmadan uygulanır (yalnız kayan nokta
+    // gürültüsü atılır). Eskiden 0,1'e yuvarlanıyordu: günde −0,05'ten küçük
+    // kayıp sıfır oluyor, neden-sonuç satırındaki "ayda" sayısı tutmuyordu.
+    return {
+      money: Math.round(fx.money),
+      stability: Math.round(fx.stability * 10000) / 10000,
+    };
   }
 
   // 0.41.0 — neden-sonuç görünümü (B12): taslak oranların zincirleme

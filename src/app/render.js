@@ -280,9 +280,15 @@ function renderResearch() {
   }
   // 0.24.0 — sayaç araştırma sayısıdır; teknoloji seviyesi ayrı yazılır
   // (eskiden ikisi de "Seviye" diyordu: Araştırma 7/12, Devlet 346).
+  // 0.59.0 — payda alınabilecek konulardır (kapalı dal ve gelmemiş çağ
+  // sayılmaz).
+  const progress = globalThis.YeniUfuklarData.research?.progressCount?.(
+    state,
+    (topic) => researchEraOpen(state, topic),
+  ) ?? { done: state.researched.length, total: researchTopics.length };
   elements.researchLevel.textContent = i18nLevel(
-    state.researched.length,
-    researchTopics.length,
+    progress.done,
+    progress.total,
   ).replace("{t}", String(Math.round(Number(state.tech) || 0)));
   const researchApi = globalThis.YeniUfuklarData.research;
   const i18n = globalThis.YeniUfuklarData.i18n;

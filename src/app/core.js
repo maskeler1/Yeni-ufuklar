@@ -474,6 +474,16 @@ function ratesFor(game) {
   return rates;
 }
 
+// 0.59.0 — vergi ekranı gerçek geliri gösterir: aynı hesap, yalnız vergi
+// oranları taslakla değişir (yasa ve diğer eklemeler iki tarafta da aynı).
+if (globalThis.YeniUfuklarData.taxes) {
+  globalThis.YeniUfuklarData.taxes.realIncome = (game, taxRates) => {
+    if (!game || typeof game !== "object") return 0;
+    const copy = { ...game, taxRates: { ...(taxRates ?? game.taxRates) } };
+    return Math.max(0, Number(ratesFor(copy).money) || 0);
+  };
+}
+
 function scoreFor(game) {
   return Math.floor(
     game.industry * 10 +
