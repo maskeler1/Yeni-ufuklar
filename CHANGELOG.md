@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.56.0 — ajan incelemesi, 5. aşama (yenilgi sarmalı)
+
+- Kaybedilen savaştan sonra ordu bir yılda toparlanıyor (madde 6, karar 7). Seferberlikle çağrılan yedekler barışta, kayıpların yarısı düşülerek yedeğe dönüyor; eskiden bir daha dönmüyordu. Yedek her gün ülkenin yedek gücünün 1/365'i kadar yenileniyor. İstikrar 45'in altındayken moral 40'a doğru yürüyor, 0'a çakılmıyor.
+- Toprak kaybının gelir cezası kalıcı değil: savaşsız geçen her 180 günde bir adım siliniyor ve haber veriliyor. Kazanılan toprak kalıcı.
+- Akın kazancının tavanı gelirle büyüyor.
+- Savaş penceresindeki "Seferberlik" satırının adı "İlan bedeli" oldu; o satır ilan bedelini gösteriyordu.
+- Oyuncu ajanı savaşçı, kazanma şansı en az %50 olmadıkça savaş ilan etmiyor.
+
 ## 0.55.0 — ajan incelemesi, 4. aşama (savaş altyapısı ve kazanma şansı)
 
 - Kazanma şansı artık doğru (madde 5, B2). İstihbarat penceresi savunanın cephedeki ×1,3 avantajını hesaba katıyor. Her savaşın bir "talihi" var: saldıranın gücü savaş başında bir kez çekilen ×0,74 ile ×1,35 arasındaki bir çarpanla değişiyor. Gösterilen şans bu talihin olasılığı. Eskiden sonuç baştan belliydi: "%50" gösterilen savaşların hepsi kaybediliyor, "%70" gösterilenlerin hepsi kazanılıyordu. 6 ülkenin birbirine karşı 240 savaşında gösterilen şans ile sonuç birebir tuttu.

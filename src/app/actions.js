@@ -661,7 +661,7 @@ function advanceDay() {
     }
   }
 
-  // 0.52.0 — savaşsız geçen her 180 günde ganimet ya da toprak kaybının
+  // 0.56.0 — savaşsız geçen her 180 günde ganimet ya da toprak kaybının
   // gelir etkisi bir adım (%2) sıfıra yaklaşır.
   if (globalThis.YeniUfuklarData.war?.decaySpoils?.(state)) {
     const i18nSp = globalThis.YeniUfuklarData.i18n;

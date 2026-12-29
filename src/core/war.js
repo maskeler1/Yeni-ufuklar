@@ -91,7 +91,7 @@
       const rivalMoney = Number.isFinite(rival.money)
         ? Math.max(0, rival.money)
         : 0;
-      // 0.52.0 — akın kazancının tavanı da gelirle büyür (bedel gibi);
+      // 0.56.0 — akın kazancının tavanı da gelirle büyür (bedel gibi);
       // eskiden 46. günde 1.718'lik akın en çok 300 getiriyordu.
       const gain = Math.min(
         Math.round(price(player, MAX_GAIN)),
@@ -1171,7 +1171,7 @@
 
     // Oyuncunun kendi ordusu: cephedeki moral orduya geçer; seferberlikle
     // çağrılan yedeklerin sağ kalanları yedeğe döner, kayıpların yarısı
-    // yedekten karşılanır. 0.52.0 — eskiden yedek bir daha dönmüyordu;
+    // yedekten karşılanır. 0.56.0 — eskiden yedek bir daha dönmüyordu;
     // yedek ve moral yaklaşık bir yılda toparlanır (worldMil.tickPlayer).
     if (playerIso === aIso || playerIso === dIso) {
       const pSide = war.sides[playerIso];
@@ -1237,7 +1237,7 @@
 
   const SPOILS_MAX = 5;
   const SPOILS_DECAY_DAYS = 180;
-  // 0.52.0 — toprak kaybının gelir cezası kalıcı değil: savaşsız geçen her
+  // 0.56.0 — toprak kaybının gelir cezası kalıcı değil: savaşsız geçen her
   // 180 günde bir adım (%2) geri gelir. Eskiden −5'te (gelir −%10) sonsuza
   // dek kalıyordu. Kazanılan toprağın getirisi kalır.
   function decaySpoils(state) {

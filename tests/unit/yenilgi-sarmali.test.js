@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.52.0 — yenilgi sarmalı: kaybedilen savaştan sonra moral, yedek ve gelir
+// 0.56.0 — yenilgi sarmalı: kaybedilen savaştan sonra moral, yedek ve gelir
 // hiç toparlanmıyordu. Mehmet'in kararı: ordu yaklaşık bir yılda yeniden
 // savaşabilir hâle gelsin.
 

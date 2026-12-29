@@ -226,7 +226,7 @@
       100,
     );
     // Moral: istikrar iyiyken her gün +0,15 artar (en çok 100); istikrar
-    // 45'in altındayken 40'a doğru yürür. 0.52.0 — eskiden düşük istikrarda
+    // 45'in altındayken 40'a doğru yürür. 0.56.0 — eskiden düşük istikrarda
     // her gün −0,3 düşüyordu; kaybedilen savaştan sonra ordu hiç
     // toparlanmıyor, sonraki her savaş teslimiyetle bitiyordu. Bugün çökmüş
     // bir ordu (moral 12) iyi istikrarla yaklaşık bir yılda 60'ı geçer.
