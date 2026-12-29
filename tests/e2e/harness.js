@@ -15,7 +15,14 @@ const { chromium } = require("playwright");
 const BASE_URL = process.env.GAME_URL || "http://localhost:8080/index.html";
 
 async function openGame(url = BASE_URL) {
-  const browser = await chromium.launch({ headless: true });
+  // NOVA_CHROMIUM: Playwright'ın kendi Chromium'u kurulamayan ortamlar
+  // (ör. oyuncu ajanlarının kutusu) için başka bir Chromium yolu.
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.NOVA_CHROMIUM
+      ? { executablePath: process.env.NOVA_CHROMIUM, args: ["--no-sandbox"] }
+      : {}),
+  });
   const page = await browser.newPage({
     viewport: { width: 1440, height: 960 },
   });

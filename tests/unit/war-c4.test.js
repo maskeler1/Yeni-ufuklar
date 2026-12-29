@@ -508,6 +508,8 @@ test("makePeace tazminat, toprak, esir ve toparlanmayı uygular", () => {
     "cephe ilerleyince işgal oluştu: " + occupied.length,
   );
 
+  state.day += W.WAR_CFG.PEACE_MIN_DAYS; // 0.52.0: erken barış yok
+  const maxRep = W.peaceOptions(state, war.id).maxReparations;
   const moneyBefore = state.money;
   const res = W.makePeace(state, war.id, {
     reparations: 400,
@@ -518,9 +520,11 @@ test("makePeace tazminat, toprak, esir ve toparlanmayı uygular", () => {
 
   assert.equal(res.ok, true, JSON.stringify(res));
   assert.equal(res.noTroopTakeover, true, "asker devralınmadı");
-  assert.equal(res.reparations, 400, "tazminat işlendi");
+  // 0.52.0 — istenen 400, pencerede gösterilen azamiyle sınırlanır.
+  const cap = Math.min(400, maxRep);
+  assert.equal(res.reparations, cap, "tazminat azamiyle sınırlı işlendi");
   // Cephe80 → oyuncu kazanan tarafta: tazminat ALIR.
-  assert.equal(state.money, moneyBefore + 400, "hazine kazanan tarafa yazıldı");
+  assert.equal(state.money, moneyBefore + cap, "hazine kazanan tarafa yazıldı");
   assert.deepEqual(
     plain(res.ceded),
     plain(occupied),
@@ -542,6 +546,7 @@ test("makePeace toprakları yalnız işgal edilenlerle sınırlar", () => {
   const state = warReadyState();
   declareWarApproved(state, "abd", seeded(6), state.day);
   const war = state.wars[0];
+  state.day += W.WAR_CFG.PEACE_MIN_DAYS; // 0.52.0: erken barış yok
   const res = W.makePeace(state, war.id, {
     reparations: 0,
     territory: ["USA-99"], // işgal edilmemiş
@@ -559,6 +564,7 @@ test("makePeace toprakları yalnız işgal edilenlerle sınırlar", () => {
 test("toparlanma süresi gün ilerledikçe azalır ve biter", () => {
   const state = warReadyState();
   declareWarApproved(state, "abd", seeded(7), state.day);
+  state.day += W.WAR_CFG.PEACE_MIN_DAYS;
   W.makePeace(state, state.wars[0].id, {
     reparations: 0,
     territory: [],

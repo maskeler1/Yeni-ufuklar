@@ -226,7 +226,7 @@ test("uzun saldırı savaşı yaptırım getirir; ticaret kesilir, sonra kalkar"
   assert.ok(json(sim, `${A}.tradeFactor(state)`) < 0.8);
   // Barış yapılır, süre dolunca yaptırım kalkar.
   sim.run(
-    `${W}.makePeace(state, ${W}.activeWars(state)[0].id, {}, () => 0.5);`,
+    `state.day += 14; ${W}.makePeace(state, ${W}.activeWars(state)[0].id, {}, () => 0.5);`,
   );
   const later = advance(sim, 50, "() => 0.99");
   assert.ok(later.includes("sanctionsEnd"));
@@ -284,7 +284,7 @@ test("barıştan sonra esir değişimi ve teçhizat kaybı işlenir", () => {
     `(() => { const w = ${W}.activeWars(state)[0]; const s = w.sides[w.attacker.iso]; s.equip = s.equipStart * 0.5; s.ground *= 0.6; w.pow[w.defender.iso] = 300; })();`,
   );
   sim.run(
-    `${W}.makePeace(state, ${W}.activeWars(state)[0].id, {}, () => 0.5);`,
+    `state.day += 14; ${W}.makePeace(state, ${W}.activeWars(state)[0].id, {}, () => 0.5);`,
   );
   const ev = json(sim, `${A}.tickDaily(state, () => 0.99).events`);
   const pow = ev.find((e) => e.kind === "pow");

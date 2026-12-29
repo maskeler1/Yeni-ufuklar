@@ -704,6 +704,15 @@
       "war.repYouGet": "Cephe senin lehine: {m} tazminat alırsın",
       "war.repYouPay":
         "Cephe rakibin lehine: barışta {m} tazminatı sen ödersin",
+      "war.repTie":
+        "Cephe dengede: kimse kazanmıyor, tazminatsız ve topraksız barış olur",
+      "war.peaceEarly":
+        "Rakip barış masasına {n} gün sonra oturur. Teslim olmak her zaman mümkün.",
+      "war.ceasefire":
+        "Bu ülkeyle ateşkes sürüyor: {n} gün daha savaş ilan edemezsin.",
+      "war.surrenderConfirm":
+        "Teslim olursan {m} tazminat ödersin ve işgal edilen toprağı kaybedersin. Onaylamak için Teslim Ol'a bir kez daha bas.",
+      "war.whitePeace": "Beyaz barış imzalandı: tazminat ve toprak yok.",
       "world.oil": "PETROL",
       "world.oilUnit": "$/varil",
       "world.growth": "Büyüme",
@@ -2431,6 +2440,15 @@
       "war.repYouGet": "The front favours you: you receive {m} in reparations",
       "war.repYouPay":
         "The front favours your enemy: you pay {m} in reparations",
+      "war.repTie":
+        "The front is even: nobody wins, so peace comes without reparations or land",
+      "war.peaceEarly":
+        "The enemy will negotiate in {n} days. You can always surrender.",
+      "war.ceasefire":
+        "A ceasefire is in force with this country: you can't declare war for {n} more days.",
+      "war.surrenderConfirm":
+        "If you surrender you pay {m} in reparations and lose the occupied land. Press Surrender once more to confirm.",
+      "war.whitePeace": "White peace signed: no reparations, no land.",
       "world.oil": "OIL",
       "world.oilUnit": "$/bbl",
       "world.growth": "Growth",

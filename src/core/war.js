@@ -178,6 +178,10 @@
     // sefer kuvvetini yollar: cephe gücü en çok savunanınkinin 1,4 katı.
     // ABD 939 bin askeri Türkiye'nin 38 bin askerine sürüyordu.
     AI_EXPEDITION: 1.4,
+    // 0.52.0 — barış kuralları. Eskiden savaş ilan edip aynı gün barış
+    // imzalamak (5.000'lik tazminatla) bedava para basıyordu.
+    PEACE_MIN_DAYS: 14, // bu süreden önce rakip barış masasına oturmaz
+    CEASEFIRE_DAYS: 180, // barış ya da teslimiyetten sonra yeniden savaş yok
   };
 
   function clamp(v, lo, hi) {
@@ -580,6 +584,21 @@
     return { ok: true, cost };
   }
 
+  // 0.52.0 — ateşkes: oyuncuyla bu ülke arasında biten son savaştan beri
+  // CEASEFIRE_DAYS geçmediyse kalan gün sayısı (yoksa 0).
+  function ceasefireRemaining(state, countryId) {
+    if (!state || !countryId || !Array.isArray(state.wars)) return 0;
+    const today = day0(state);
+    let left = 0;
+    for (const w of state.wars) {
+      if (w?.phase !== "ended" || !Number.isFinite(w.endedDay)) continue;
+      const ids = [w.attacker?.countryId, w.defender?.countryId];
+      if (!ids.includes(countryId) || !ids.includes(state.countryId)) continue;
+      left = Math.max(left, w.endedDay + WAR_CFG.CEASEFIRE_DAYS - today);
+    }
+    return Math.max(0, left);
+  }
+
   function declareWar(
     state,
     countryId,
@@ -599,6 +618,8 @@
     if (existing) return { ok: false, error: "already-at-war" };
     if (activeWars(state).length >= WAR_CFG.MAX_ACTIVE_WARS)
       return { ok: false, error: "too-many-wars" };
+    const truce = ceasefireRemaining(state, countryId);
+    if (truce > 0) return { ok: false, error: "ceasefire", days: truce };
 
     const cost = { money: declareCost(state) };
     if (!Number.isFinite(state.money) || state.money < cost.money)
@@ -662,6 +683,8 @@
     const relation = state.diplomacy?.find((d) => d.countryId === rivalId);
     if (relation && (relation.pact || relation.alliance))
       return { ok: false, error: "treaty" };
+    if (ceasefireRemaining(state, rivalId) > 0)
+      return { ok: false, error: "ceasefire" };
     if (!isoFor(rivalId) || !isoFor(state.countryId))
       return { ok: false, error: "no-iso" };
     const war = buildWar(state, rivalId, state.countryId, day, rng);
@@ -954,9 +977,13 @@
     const playerSide = war.sides[playerIso];
     const isPlayerAttacker = playerIso === aIso;
 
-    const winnerIso = war.front >= 50 ? aIso : dIso;
+    // 0.52.0 — cephe tam 50'deyse kimse kazanmıyor: tazminatsız barış.
+    const winnerIso = war.front > 50 ? aIso : war.front < 50 ? dIso : null;
+    const tie = winnerIso === null;
     const playerWinning = winnerIso === playerIso;
     const foeSide = war.sides[isPlayerAttacker ? dIso : aIso];
+    const duration = day0(state) - war.startDay;
+    const earlyDays = Math.max(0, WAR_CFG.PEACE_MIN_DAYS - duration);
     return {
       ok: true,
       warId,
@@ -964,16 +991,23 @@
       // 0.26.0: kaybeden taraf tazminat öder. Eskiden oyuncu ezilse bile
       // tazminat alanı "isteyeceğin" gibi duruyordu ve bedeli oyuncu ödüyordu.
       playerWinning,
-      reparationsDue: playerWinning
-        ? 0
-        : Math.max(0, r0((foeSide?.spent || 0) * 0.8 + 200)),
+      tie,
+      // 0.52.0 — rakip ilk PEACE_MIN_DAYS gün barışa yanaşmaz (teslim olmak
+      // her zaman mümkün). Tazminatın taban payı gelirle büyür.
+      earlyDays,
+      reparationsDue:
+        playerWinning || tie
+          ? 0
+          : Math.max(0, r0((foeSide?.spent || 0) * 0.8 + price(state, 200))),
       front: war.front,
-      duration: (war.lastDay ?? war.startDay) - war.startDay,
+      duration,
       powHeld: war.pow[playerIso] || 0, // oyuncunun tuttuğu esir
       powAgainst: war.pow[isPlayerAttacker ? dIso : aIso] || 0,
       occupied: [...war.occupied],
       canOffer: Boolean(playerSide),
-      maxReparations: Math.max(0, r0((playerSide?.spent || 0) * 1.2 + 200)),
+      maxReparations: playerWinning
+        ? Math.max(0, r0((playerSide?.spent || 0) * 1.2 + price(state, 200)))
+        : 0,
       sides: {
         [aIso]: {
           ground: aSide.ground,
@@ -1006,9 +1040,18 @@
       (w) => w.id === warId && w.phase === "active",
     );
     if (!war) return { ok: false, error: "no-war" };
+    const opts = peaceOptions(state, warId);
+    if (!opts.ok) return opts;
+    if (opts.earlyDays > 0)
+      return { ok: false, error: "too-early", days: opts.earlyDays };
     const terms = {
       kind: "peace",
-      reparations: clamp(r0(Number(termsIn.reparations) || 0), 0, 5000),
+      // 0.52.0 — tazminat pencerede gösterilen azamiyle sınırlı.
+      reparations: clamp(
+        r0(Number(termsIn.reparations) || 0),
+        0,
+        opts.maxReparations,
+      ),
       territory: Array.isArray(termsIn.territory)
         ? termsIn.territory.filter((t) => war.occupied.includes(t))
         : [],
@@ -1019,8 +1062,13 @@
         180,
       ),
     };
-    const opts = peaceOptions(state, warId);
-    if (opts.ok && !opts.playerWinning) terms.reparations = opts.reparationsDue;
+    if (!opts.playerWinning) terms.reparations = opts.reparationsDue;
+    if (opts.tie) {
+      // Beyaz barış: kimse tazminat ödemez, toprak el değiştirmez.
+      terms.reparations = 0;
+      terms.territory = [];
+      terms.white = true;
+    }
     const result = settlePeace(state, war, terms, rng, day0(state));
     data.markets?.shock?.(state, "peace", {});
     return result;
@@ -1031,7 +1079,7 @@
     const aIso = war.attacker.iso;
     const dIso = war.defender.iso;
     const playerIso = isoFor(state.countryId);
-    const winnerIso = terms.winner || (war.front >= 50 ? aIso : dIso);
+    const winnerIso = terms.winner || (war.front > 50 ? aIso : dIso);
     const loserIso = winnerIso === aIso ? dIso : aIso;
 
     // --- Tazminat -------------------------------------------------------
@@ -1118,13 +1166,14 @@
     });
 
     // İlişkiler: barış sonrası kısmi normalleşme.
-    const rel = state.diplomacy?.find(
-      (d) =>
-        d.countryId ===
-        (loserIso === playerIso
-          ? war.attacker.countryId
-          : war.defender.countryId),
-    );
+    // 0.52.0 — karşı taraf her zaman oyuncu olmayan ülkedir. Eskiden
+    // kaybeden tarafa göre seçiliyordu; oyuncu saldırıp kaybedince kendi
+    // ülkesini arıyor ve ilişki hiç düzelmiyordu.
+    const foeId =
+      war.attacker.countryId === state.countryId
+        ? war.defender.countryId
+        : war.attacker.countryId;
+    const rel = state.diplomacy?.find((d) => d.countryId === foeId);
     if (rel) {
       rel.relation = clamp(rel.relation + 25, 0, 100);
       rel.lastAttackDay = undefined;
@@ -1227,5 +1276,6 @@
     normalizeState,
     inRecovery,
     recoveryRemaining,
+    ceasefireRemaining,
   };
 })(globalThis);

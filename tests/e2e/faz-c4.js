@@ -173,7 +173,8 @@ const { openGame, report } = require("./harness");
       front: war.front,
       spent: me.spent || 0,
     };
-    for (let i = 0; i < 12; i++) advanceDay();
+    // 0.52.0 — rakip ilk 14 gün barışa yanaşmaz.
+    for (let i = 0; i < 14; i++) advanceDay();
     return {
       before,
       after: {

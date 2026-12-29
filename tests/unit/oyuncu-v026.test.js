@@ -62,7 +62,7 @@ test("savaşta taraflar oyunun ülke adıyla yazılır, kaybeden tazminatı öde
   assert.equal(war.attacker.name, "Brezilya");
   assert.equal(war.defender.name, "ABD");
   sim.run(
-    "state.wars[0].front = 20; state.wars[0].sides[state.wars[0].defender.iso].spent = 500;",
+    "state.day += 14; state.wars[0].front = 20; state.wars[0].sides[state.wars[0].defender.iso].spent = 500;",
   );
   const opts = sim.read(
     "JSON.parse(JSON.stringify(globalThis.YeniUfuklarData.war.peaceOptions(state, state.wars[0].id)))",
