@@ -4049,9 +4049,22 @@ document.getElementById("save-code-share")?.addEventListener("click", () => {
 
 // 0.68.0 — B24: kod kutusu açıkken "Kopyala" düğmesi. Tauri kabuğunda
 // paylaşım sayfası olmayabilir; pano yoksa eski seç-kopyala yolu denenir.
+// 0.69.0 — düğme kutu ilk açıldığında kurulur (kapalıyken sayfaya düğüm
+// eklemez).
 function showCopyButton() {
-  const button = document.getElementById("save-code-copy");
-  if (button) button.hidden = false;
+  if (document.getElementById("save-code-copy")) return;
+  const share = document.getElementById("save-code-share");
+  if (!share) return;
+  const button = document.createElement("button");
+  button.className = "small-action";
+  button.id = "save-code-copy";
+  button.type = "button";
+  button.dataset.i18n = "save.copy";
+  button.textContent = globalThis.YeniUfuklarData.i18n.t("save.copy");
+  button.addEventListener("click", () => {
+    void copySaveCode();
+  });
+  share.after(button);
 }
 async function copySaveCode() {
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -4072,9 +4085,6 @@ async function copySaveCode() {
     typeof document.execCommand === "function" && document.execCommand("copy");
   showToast(i18n.t(ok ? "save.copyDone" : "save.copyFail"), !ok);
 }
-document.getElementById("save-code-copy")?.addEventListener("click", () => {
-  void copySaveCode();
-});
 
 // Denetim P1-1: yenilgi metinleri i18n'den okunur (TR/EN).
 const DEFEAT_KEYS = {

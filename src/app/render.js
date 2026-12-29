@@ -4600,8 +4600,7 @@ function ledgerTotals() {
 function renderStabilityLedger() {
   const box = document.getElementById("stability-ledger");
   const sum = document.getElementById("stability-ledger-sum");
-  const body = document.getElementById("stability-ledger-body");
-  if (!box || !sum || !body || !state) return;
+  if (!box || !sum || !state) return;
   const i18n = globalThis.YeniUfuklarData.i18n;
   const totals = ledgerTotals();
   const fmt = (v) =>
@@ -4616,22 +4615,24 @@ function renderStabilityLedger() {
     .t("ledger.sum")
     .replace("{p}", fmt(plus))
     .replace("{m}", fmt(minus));
-  if (!box.open) {
-    if (body.firstChild) body.textContent = "";
-    return;
-  }
+  // Döküm özetten sonra tek düğüm olarak durur; kapalıyken kaldırılır.
+  box.querySelector(".ledger-body")?.remove();
+  if (!box.open) return;
   const rows = Object.entries(totals)
     .filter(([, v]) => Math.abs(v) >= 0.05)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, 8);
-  body.innerHTML = rows.length
-    ? `<ul class="ledger-list">${rows
-        .map(
-          ([k, v]) =>
-            `<li class="${v < 0 ? "is-minus" : "is-plus"}"><span>${escapeHtml(i18n.t(`ledger.${k}`))}</span><b>${escapeHtml(fmt(v))}</b></li>`,
-        )
-        .join("")}</ul>`
-    : `<small>${escapeHtml(i18n.t("ledger.empty"))}</small>`;
+  sum.insertAdjacentHTML(
+    "afterend",
+    rows.length
+      ? `<ul class="ledger-list ledger-body">${rows
+          .map(
+            ([k, v]) =>
+              `<li class="${v < 0 ? "is-minus" : "is-plus"}"><span>${escapeHtml(i18n.t(`ledger.${k}`))}</span><b>${escapeHtml(fmt(v))}</b></li>`,
+          )
+          .join("")}</ul>`
+      : `<small class="ledger-body">${escapeHtml(i18n.t("ledger.empty"))}</small>`,
+  );
 }
 document
   .getElementById("stability-ledger")
