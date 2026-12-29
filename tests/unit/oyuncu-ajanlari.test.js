@@ -136,3 +136,19 @@ test("denge aracı ölçer ve rapor yazar", async () => {
   assert.match(md, /\[B\] Uçta/);
   assert.match(md, /\| %0–10 \| 4 \| 0 \|/);
 });
+
+test("her ajanın bir adı var ve adlar belgede yazılı", () => {
+  const doc = fs.readFileSync(path.join(root, "docs/AJANLAR.md"), "utf8");
+  const adlar = new Set();
+  for (const file of fs
+    .readdirSync(agentsDir)
+    .filter((f) => f.endsWith(".md"))) {
+    const text = fs.readFileSync(path.join(agentsDir, file), "utf8");
+    const m = text.match(/Ekipteki adın \*\*([^*]+)\*\*/);
+    assert.ok(m, `${file}: ad yok`);
+    assert.ok(!adlar.has(m[1]), `${m[1]} iki kez kullanılmış`);
+    adlar.add(m[1]);
+    const id = file.replace(/\.md$/, "");
+    assert.match(doc, new RegExp(`\\| \`${id}\` \\| ${m[1]} \\|`));
+  }
+});
