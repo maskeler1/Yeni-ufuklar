@@ -345,6 +345,8 @@
     },
   ];
   const REPEAT_STEP = 1.12;
+  const REPEAT_MONEY_STEP = 1.04;
+  const REPEAT_MONEY_SHARE = 0.6;
   // Bilim bedeli 190'da kalır (fazla bilim her gün teknolojiye çevrilir,
   // stok bunun üstüne çıkamaz); para bedeli seviyeyle büyümeye devam eder.
   // 0.27.0: Almanya 4 yılda "Verimlilik programı"nı 74. seviyeye taşıyor,
@@ -359,11 +361,24 @@
   // Teknoloji seviyesine yalnız ilk 10 seviye sayılır.
   const REPEAT_TECH_LEVELS = 10;
 
-  function repeatCost(item, level) {
-    const step = Math.pow(REPEAT_STEP, Math.max(0, Math.floor(level) || 0));
+  // 0.61.0 — para bedeli gelirle de büyür (state verilirse) ve seviyeyle
+  // daha yavaş artar. Eskiden sabit tabandı: ekonomist 450 günde 115 seviye
+  // alıyordu, sonra bedel 1,12^seviye yüzünden ilerleme durdu. Şimdi
+  // ekonomist ve tüccar 450. günden sonra da her 5–6 haftada bir seviye
+  // alıyor.
+  function repeatCost(item, level, state) {
+    const n = Math.max(0, Math.floor(level) || 0);
+    const step = Math.pow(REPEAT_STEP, n);
+    // Gelirle ölçeklenen bedel daha yavaş büyür (seviye başına ×1,04).
+    const money =
+      state && data.config?.price
+        ? item.money * REPEAT_MONEY_SHARE * Math.pow(REPEAT_MONEY_STEP, n)
+        : item.money * step;
     return {
       science: Math.min(REPEAT_SCIENCE_CAP, Math.round(item.cost * step)),
-      money: Math.round(item.money * step),
+      money: Math.round(
+        state && data.config?.price ? data.config.price(state, money) : money,
+      ),
     };
   }
 

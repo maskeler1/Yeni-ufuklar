@@ -1824,7 +1824,7 @@ function researchRepeat(itemId) {
     0,
     Math.floor(Number(state.researchLevels[itemId]) || 0),
   );
-  const cost = data.research.repeatCost(item, level);
+  const cost = data.research.repeatCost(item, level, state);
   if (state.science < cost.science || state.money < cost.money) {
     showToast(data.i18n.t("sci.repeatShort"), true);
     return;

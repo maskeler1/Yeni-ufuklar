@@ -359,11 +359,13 @@
     normalizeState(state);
     const ind = indicators(state.taxRates);
     const fx = dailyImpact(ind, state.taxRates);
+    // 0.61.0 — göstergelerin para etkisi gelirle büyür (eskiden −1…−4 birim).
+    const scale = data.config?.costScale?.(state) ?? 1;
     // 0.59.0 — istikrar yuvarlanmadan uygulanır (yalnız kayan nokta
     // gürültüsü atılır). Eskiden 0,1'e yuvarlanıyordu: günde −0,05'ten küçük
     // kayıp sıfır oluyor, neden-sonuç satırındaki "ayda" sayısı tutmuyordu.
     return {
-      money: Math.round(fx.money),
+      money: Math.round(fx.money * scale),
       stability: Math.round(fx.stability * 10000) / 10000,
     };
   }
@@ -384,7 +386,9 @@
       changed: p.changed,
       dailyDelta: p.dailyDelta,
       deltas: p.deltas,
-      impactMoney: Math.round(b.money - a.money),
+      impactMoney: Math.round(
+        (b.money - a.money) * (data.config?.costScale?.(state) ?? 1),
+      ),
       impactStability: round1((b.stability - a.stability) * 30),
       passes: vote.ok,
       support: data.politics?.parliamentSupport?.(state) ?? null,

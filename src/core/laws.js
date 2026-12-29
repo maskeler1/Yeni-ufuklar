@@ -203,6 +203,11 @@
       for (const key of Object.keys(total))
         total[key] += option.effects[key] ?? 0;
     }
+    // 0.61.0 — yasaların günlük parası gelirle büyür. Eskiden ±5–8 birim
+    // sabitti: geç oyunda gelirin binde ikisiydi, refah yasaları bedava
+    // istikrar veriyordu.
+    if (total.money)
+      total.money = data.config?.price?.(state, total.money) ?? total.money;
     return total;
   }
 

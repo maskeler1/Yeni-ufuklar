@@ -103,7 +103,11 @@
   function applyEffects(state, effects) {
     const result = {
       stabilityDelta: effects.stability ?? 0,
-      moneyDelta: effects.money ?? 0,
+      // 0.61.0 — krizin hazine kaybı gelirle büyür (eskiden sabit −150,
+      // geç oyunda günlük gelirin %2'si).
+      moneyDelta: effects.money
+        ? (data.config?.price?.(state, effects.money) ?? effects.money)
+        : 0,
       foodDelta: effects.food ?? 0,
       scienceDelta: effects.science ?? 0,
       buildings: {},
