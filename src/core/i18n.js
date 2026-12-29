@@ -719,6 +719,7 @@
         "Rakip barış masasına {n} gün sonra oturur. Teslim olmak her zaman mümkün.",
       "war.ceasefire":
         "Bu ülkeyle ateşkes sürüyor: {n} gün daha savaş ilan edemezsin.",
+      "war.confirmAgain": "Emin misin? Bir daha bas",
       "war.surrenderConfirm":
         "Teslim olursan {m} tazminat ödersin ve işgal edilen toprağı kaybedersin. Onaylamak için Teslim Ol'a bir kez daha bas.",
       "war.whitePeace": "Beyaz barış imzalandı: tazminat ve toprak yok.",
@@ -2469,6 +2470,7 @@
         "The enemy will negotiate in {n} days. You can always surrender.",
       "war.ceasefire":
         "A ceasefire is in force with this country: you can't declare war for {n} more days.",
+      "war.confirmAgain": "Are you sure? Press again",
       "war.surrenderConfirm":
         "If you surrender you pay {m} in reparations and lose the occupied land. Press Surrender once more to confirm.",
       "war.whitePeace": "White peace signed: no reparations, no land.",

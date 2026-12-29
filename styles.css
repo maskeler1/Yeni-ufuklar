@@ -4343,3 +4343,45 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .setup-code[open] summary { color: var(--text); }
 .setup-code .save-code-area { width: 100%; margin: 6px 0; }
 .setup-code .small-action { min-height: 44px; }
+
+/* ——— 0.63.0 · Telefonda dokunma hedefleri, yazı boyu ———
+   360 px'te düğmeler 20–37 px'e, yazılar 5–9,5 px'e iniyordu (eski 380 px
+   kuralı). Dokunma hedefleri en az 44×44 px, yazılar en az 10 px. */
+@media (max-width: 600px) {
+  .icon-button,
+  #pause-button { width: 44px; height: 44px; }
+  .speed-control select,
+  #speed-select { min-height: 44px; min-width: 56px; }
+  .topbar .country-pill { min-width: 44px; min-height: 44px; }
+  .oil-readout small { font-size: 10px; }
+  .small-action,
+  .tools-toggle,
+  #tools-button { min-height: 44px; min-width: 44px; font-size: 11px; }
+  .map-zoom-controls button { width: 44px; height: 44px; font-size: 16px; }
+  .map-card-close { width: 44px; height: 44px; top: 0; right: 0; font-size: 16px; border-color: transparent; }
+  .map-card-head { padding-right: 44px; }
+  .map-card-grid dt { font-size: 10px; letter-spacing: 0.04em; }
+  .map-card-grid dd,
+  .map-country-card.is-docked .map-card-grid dd { font-size: 11px; }
+  .marker-label { font-size: 10px; }
+  .mil-field select,
+  .mil-field input { min-height: 44px; }
+  .mil-recruit .ghost-button { min-height: 44px; min-width: 88px; }
+  .mil-recruit .ghost-button small { font-size: 10px; }
+  .diplomacy-more > summary { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--text); font-size: 12px; font-weight: 600; }
+  #kronik-day { min-height: 44px; }
+  /* Kurulum: Başla düğmesi ilk ekranda, altta sabit. */
+  .setup-dialog .setup-footer { position: sticky; bottom: 0; z-index: 2; margin-bottom: -17px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--panel, #0b1220); }
+}
+/* İlişki puanı adın yanında kalır (360 px'te alt satıra düşüyordu). */
+.diplomacy-card .diplomacy-score { display: inline; white-space: nowrap; }
+/* Kronik listesi telefonda soldan 40 px boşluk bırakıyordu (ol girintisi). */
+.chronicle-list { padding-left: 0; margin-left: 0; }
+@media (max-width: 600px) {
+  /* Alt sekme adları 360 px'te sığsın ("Diplom…", "Araştır…" kesiliyordu). */
+  .side-tab { padding-left: 0; padding-right: 0; }
+  .side-tab-label { letter-spacing: -.045em; text-overflow: clip; }
+  /* Uzun adlı sekme (Diplomasi, Araştırma) gerektiği kadar genişler; geniş
+     harfli yazı tiplerinde (ör. DejaVu Sans) eşit sütunlara sığmıyordu. */
+  .side-tabs { grid-template-columns: repeat(7, minmax(min-content, 1fr)); }
+}
