@@ -6,6 +6,10 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.53.0 — ajan incelemesi, 2. aşama (para basma)
+
+- Para basmanın etkisi artık önizlemenin söylediği kadar (madde 2). Merkez bankası basılan tutarı bir kez ölçekleyip önizlemeye bir kez daha ölçekletiyordu; geç oyunda en küçük basım bile enflasyonu %2'den %97'ye çıkarıyordu. Hazineye giren para, enflasyon artışı, kur kaybı ve fiyat etkisi önizlemedekiyle aynı.
+
 ## 0.52.0 — ajan incelemesi, 1. aşama (barış istismarı)
 
 - Savaş ilan edip hemen barış imzalamak artık para basmıyor (madde 1). Barış penceresinde yazılan tazminat, pencerenin gösterdiği azamiyi geçemiyor; eskiden pencere 200 deyip 5.000'i kabul ediyordu. Rakip savaşın ilk 14 gününde barış masasına oturmuyor; teslim olmak her zaman mümkün.
