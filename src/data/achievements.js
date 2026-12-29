@@ -97,10 +97,12 @@
       icon: "🕊️",
       title: { tr: "Huzur Ülkesi", en: "Nation of Peace" },
       description: {
-        tr: "İstikrarı 95 seviyesine çıkar.",
-        en: "Raise stability to 95.",
+        tr: "90. günden sonra istikrarı 95 seviyesine çıkar.",
+        en: "Raise stability to 95 after day 90.",
       },
-      check: (state) => state.stability >= 95,
+      // 0.69.0 — birçok ülke oyuna 95+ istikrarla başlıyor; başarım 1. günde
+      // kendiliğinden açılıyordu (madde 10).
+      check: (state) => state.day >= 90 && state.stability >= 95,
     },
     {
       id: "zengin-hazine",
@@ -138,12 +140,18 @@
       icon: "🤝",
       title: { tr: "Ticaret Ustası", en: "Trade Master" },
       description: {
-        tr: "3 ticaret anlaşması yap.",
-        en: "Sign 3 trade agreements.",
+        tr: "3 ticaret anlaşmasını 180 gün sürdür.",
+        en: "Keep 3 trade agreements for 180 days.",
       },
+      // 0.69.0 — 1. günde üç tıkla açılıyordu (madde 10); anlaşmanın başlangıç
+      // günü tradeDeals'tan okunur.
       check: (state) =>
         Array.isArray(state.diplomacy) &&
-        state.diplomacy.filter((entry) => entry && entry.trade).length >= 3,
+        state.diplomacy.filter((entry) => {
+          if (!entry?.trade) return false;
+          const since = Number(state.tradeDeals?.[entry.countryId]?.since);
+          return Number.isFinite(since) && state.day - since >= 180;
+        }).length >= 3,
     },
     {
       id: "ittifak-ustasi",

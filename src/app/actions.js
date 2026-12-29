@@ -55,6 +55,7 @@ function startGame() {
     taxPolicyDay: null,
     autoFoodDay: null,
     allyRequest: null,
+    stabilityLedger: [],
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
     taxHistory: [],
@@ -462,8 +463,40 @@ function showWarReports() {
   }
 }
 
+// 0.69.0 — B18: istikrar defteri. Gün içinde istikrarın her değişimi
+// kaynağına yazılır (son 30 gün); Devlet sekmesinde "nereden geldi, nereye
+// gitti" dökümü. ledgerMark(label) bir önceki işaretten bu yana olan farkı
+// o kaynağa yazar.
+const LEDGER_DAYS = 30;
+let ledgerOwner = null;
+let ledgerLast = 0;
+function ledgerMark(label) {
+  if (!state) return;
+  const s = Number(state.stability);
+  if (!Number.isFinite(s)) return;
+  if (ledgerOwner !== state) {
+    ledgerOwner = state;
+    ledgerLast = s;
+    return;
+  }
+  const delta = s - ledgerLast;
+  ledgerLast = s;
+  if (Math.abs(delta) < 1e-6) return;
+  if (!Array.isArray(state.stabilityLedger)) state.stabilityLedger = [];
+  const list = state.stabilityLedger;
+  const day = Number(state.day) || 1;
+  let entry = list[list.length - 1];
+  if (!entry || entry.day !== day) {
+    entry = { day, by: {} };
+    list.push(entry);
+  }
+  entry.by[label] = Math.round(((entry.by[label] || 0) + delta) * 100) / 100;
+  while (list.length && list[0].day <= day - LEDGER_DAYS) list.shift();
+}
+
 function advanceDay() {
   if (!state || state.ended) return;
+  ledgerMark("decision");
   globalThis.YeniUfuklarData.sanitizeState(state);
   const moneyAtStart = state.money;
   const stabilityAtStart = state.stability;
@@ -572,6 +605,7 @@ function advanceDay() {
     globalThis.YeniUfuklarData.laws?.dailyEffects?.(state)?.money ?? 0,
   );
   state.food = Math.max(0, Math.min(999, state.food + rates.food));
+  ledgerMark("milestone");
   // Denge: bilim tavanı yok (rakiplerde de yok) — 999 tavanı toplu
   // teknoloji dönüşümünü her gün 999'a sıkıştırıp yarışı kırıyordu.
   state.science += rates.science;
@@ -620,6 +654,7 @@ function advanceDay() {
   if (taxImpact.stability)
     state.stability = clampStability(state.stability + taxImpact.stability);
 
+  ledgerMark("tax");
   // FAZ B3 — bakan performansı: günlük rapor, itibar kayması ve büyük
   // proje/önemli politika önerileri (oyuncu onayına sunulur).
   const cabinetOutcome =
@@ -656,6 +691,7 @@ function advanceDay() {
   bank?.tickDaily(state);
   advanceEconomyCore();
 
+  ledgerMark("economy");
   // FAZ C4 — savaş turu: kayıp · maliyet · moral · lojistik · cephe ·
   // uluslararası tepki · teslimiyet · savaş yorgunluğu.
   const warTick = trackMoney("savas", () =>
@@ -777,6 +813,7 @@ function advanceDay() {
 
   showWarReports();
 
+  ledgerMark("war");
   // 0.56.0 — savaşsız geçen her 180 günde ganimet ya da toprak kaybının
   // gelir etkisi bir adım (%2) sıfıra yaklaşır.
   if (globalThis.YeniUfuklarData.war?.decaySpoils?.(state)) {
@@ -810,6 +847,7 @@ function advanceDay() {
   if (incident) announceIncident(incident);
   announceRelationChanges();
 
+  ledgerMark("diplomacy");
   // FAZ C7 — din/kültür: hoşgörü ve uyum günlük sürüklenir.
   const faithTick = globalThis.YeniUfuklarData.faith?.tickDaily?.(
     state,
@@ -826,6 +864,7 @@ function advanceDay() {
     );
   }
 
+  ledgerMark("culture");
   // FAZ C8 — İsyan/protesto: çözülmeyen hareket günlük büyür, yenisi tetiklenir.
   const unrestTick = globalThis.YeniUfuklarData.unrest?.tickDaily?.(
     state,
@@ -908,6 +947,7 @@ function advanceDay() {
     // ve testleri kilitleyebilirdi.
   }
 
+  ledgerMark("unrest");
   // FAZ C9 — doğal afet: yeniden yapılanma ilerler, yeni afet tetiklenir.
   const disasterTick = trackMoney("afet", () =>
     globalThis.YeniUfuklarData.disaster?.tickDaily?.(state, Math.random),
@@ -969,6 +1009,7 @@ function advanceDay() {
     if (seasonal.severity >= 2) showToast(seasonal.title, true);
   }
 
+  ledgerMark("disaster");
   // 3. aşama — madenler: sondaj sonucu, günlük üretim ve maden olayları.
   advanceMines();
 
@@ -1039,12 +1080,14 @@ function advanceDay() {
     }
   }
 
+  ledgerMark("admin");
   // 0.66.0 — Kolay: gıda biterse kabine kendiliğinden acil ithalat yapar
   // (hazine yetiyorsa, 30 günde bir). Eskiden hiçbir şey yapmayan oyuncu
   // hazinesi dolu olsa da aç kalıp düşüyordu (karar 5).
   if (state.food <= 0) emergencyFoodImport();
   if (state.food <= 0) {
     state.stability = clampStability(state.stability - 2);
+    ledgerMark("food");
     addEvent(
       "!",
       tl("Gıda stokları kritik", "Food stocks critical"),
@@ -1064,12 +1107,14 @@ function advanceDay() {
     // istikrarı her 12 günde bir 100'e doğru itiyordu).
     state.stability = Math.min(100, state.stability + 1);
   }
+  ledgerMark("recovery");
   // 0.36.0 — senaryo ilk 3 yıl istikrara günlük baskı yapar.
   const scenarioPressure =
     globalThis.YeniUfuklarData.scenarios?.stabilityPressure?.(state) ?? 0;
   if (scenarioPressure)
     state.stability = clampStability(state.stability + scenarioPressure);
 
+  ledgerMark("scenario");
   // Oyun düz ve sonsuzdur: zafer puanı, sıralama ya da gün sınırıyla biten
   // dönem yoktur. Yalnız yenilgi koşulları (iflas, çöküş, isyan) oyunu bitirir.
   // Rekor: ulaşılan en yüksek ulusal güç.
@@ -1101,6 +1146,7 @@ function advanceDay() {
       }
     }
   }
+  ledgerMark("other");
   if (!state.ended) {
     for (const crisis of globalThis.YeniUfuklarData.factions.advance(state)) {
       const beforeFaction = state.stability;
@@ -1113,6 +1159,7 @@ function advanceDay() {
       renderFactions();
     }
   }
+  ledgerMark("factions");
   // 0.29.0 — hizip talepleri.
   if (!state.ended) {
     const demandEvent = globalThis.YeniUfuklarData.factions.tickDemand?.(
@@ -1184,6 +1231,7 @@ function advanceDay() {
     const offer = globalThis.YeniUfuklarData.summits?.tick(state, Math.random);
     if (offer) offerSummit(offer);
   }
+  ledgerMark("other");
   if (!state.ended) {
     const beforeCrisis = state.stability;
     const crisis = globalThis.YeniUfuklarData.crises.advance(state);
@@ -1194,6 +1242,7 @@ function advanceDay() {
       playSfx("error");
     }
   }
+  ledgerMark("crisis");
   if (!state.ended) {
     for (const outcome of globalThis.YeniUfuklarData.espionage.resolveDue(
       state,
@@ -1261,6 +1310,7 @@ function advanceDay() {
     createHistoryEntry(state, scoreFor(state)),
   );
   globalThis.YeniUfuklarData.history.pushLong?.(state);
+  ledgerMark("other");
   syncAchievements();
   if (state.ended) showResultScreen();
 }
@@ -1721,6 +1771,7 @@ function canAffordEffects(effect) {
 
 function resolveEvent(choiceIndex) {
   if (!state || !currentEvent) return;
+  ledgerMark("decision");
   const choice = currentChoices[choiceIndex];
   if (!choice) return;
   const effect = choice.effect;
@@ -1764,6 +1815,7 @@ function resolveEvent(choiceIndex) {
   state.pendingEvent = null;
   elements.eventDialog.close();
   state.paused = state.eventWasPaused;
+  ledgerMark("event");
   syncAchievements();
   render();
   persistGame(false);

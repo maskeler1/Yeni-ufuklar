@@ -77,7 +77,16 @@
   // ilişki ortalaması kaydedilir; 240 kayıt = 20 yıl.
   const LONG_STEP = 30;
   const LONG_LIMIT = 240;
-  const LONG_KEYS = ["money", "stability", "factions", "relations"];
+  // 0.69.0 — B19: ordu morali ve yedek de kaydedilir. Eski kayıtlarda bu
+  // iki çizgi yüklemeden sonraki ilk kayıtla başlar.
+  const LONG_KEYS = [
+    "money",
+    "stability",
+    "factions",
+    "relations",
+    "morale",
+    "reserve",
+  ];
   const avg = (list) =>
     list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0;
 
@@ -95,6 +104,12 @@
       stability: Math.round(Number(state.stability) || 0),
       factions: Math.round(avg(factions)),
       relations: Math.round(avg(relations)),
+      ...(state.military && typeof state.military === "object"
+        ? {
+            morale: Math.round(Number(state.military.morale) || 0),
+            reserve: Math.round(Number(state.military.reserve) || 0),
+          }
+        : {}),
     };
   }
 
