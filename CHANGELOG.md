@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.62.0 — ajan incelemesi, 10. aşama (geç oyun)
+
+- Çağ araştırmaları (Dijital, Uzay) alınabiliyor (madde 12). Açık bir çağ konusu varsa bilim onun bedeline kadar birikiyor, teknolojiye çevrilmiyor; konu kartı "bilim bu araştırma için birikiyor" diyor. Eskiden stok bedelin üçte birinde takılıyordu ve 7 oyunun hiçbirinde, 1.500. güne kadar da, çağ konusu alınamadı.
+- Sanayi yatırımı en çok 300 günde kendini ödüyor (madde 16, B14). Bedeli artık getirisine bağlı: sanayi çoğaldıkça bedel "4 günlük gelir"e doğru büyüyüp geri dönüşü 1.000 günün üstüne çıkarmıyor. Erken oyunda bedel aynı.
+- Sanayi kartı kendini kaç günde ödediğini yazıyor (B13).
+- Oyuncu ajanları bilimi hazır çağ konusunun parasını ayırıyor; sürekli araştırmaya harcamıyor.
+
 ## 0.61.0 — ajan incelemesi, 9. aşama (ekonomi ölçeği)
 
 - Ekonomideki sabit sayılar gelirle büyüyor (madde 13). Yasaların günlük parası (eskiden ±5–8 birim, geç oyunda gelirin binde ikisi), vergi göstergelerinin para etkisi (−1…−4 birim) ve deprem ile krizin hazine kaybı (−150) artık fiyat ölçeğiyle çarpılıyor. Refah yasaları geç oyunda bedava istikrar vermiyor.
