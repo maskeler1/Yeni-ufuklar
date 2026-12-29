@@ -4412,3 +4412,9 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   .tutorial-panel.is-open .tutorial-strip { margin-bottom: 4px; padding: 0; }
   .tutorial-panel.is-open .tutorial-strip-arrow { transform: rotate(90deg); }
 }
+
+/* ——— 0.65.0 · Müttefik yardım isteği ——— */
+.ally-request { display: grid; gap: 6px; margin-bottom: 10px; padding: 10px 12px; border: 1px solid rgba(240, 164, 96, 0.55); border-radius: 10px; background: rgba(240, 164, 96, 0.08); }
+.ally-request small { color: var(--muted); font-size: 11px; }
+.ally-request-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ally-request-actions button { min-height: 44px; }

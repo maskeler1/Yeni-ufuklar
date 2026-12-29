@@ -23,7 +23,7 @@ test("0.41.0 · kongre: dost katılımcılarla desteklenen karar geçer ve gelir
   const base = sim.read("ratesFor(state).money");
   const res = json(
     sim,
-    `${D}.congress.vote(state, "serbest-ticaret", "karbon-vergisi", globalThis.__guests)`,
+    `${D}.congress.vote(state, "serbest-ticaret", "karbon-vergisi", globalThis.__guests, () => 0)`,
   );
   assert.equal(res.won, true);
   assert.equal(sim.read(`${D}.congress.active(state).id`), "serbest-ticaret");
@@ -41,7 +41,7 @@ test("0.41.0 · kongre: soğuk katılımcılarla öteki karar geçer; ambargo sa
   sim.ctx.__guests = json(sim, "state.diplomacy.map((d) => d.countryId)");
   const res = json(
     sim,
-    `${D}.congress.vote(state, "bilim-fonu", "silah-ambargosu", globalThis.__guests)`,
+    `${D}.congress.vote(state, "bilim-fonu", "silah-ambargosu", globalThis.__guests, () => 0.99)`,
   );
   assert.equal(res.won, false);
   assert.equal(res.passed.id, "silah-ambargosu");

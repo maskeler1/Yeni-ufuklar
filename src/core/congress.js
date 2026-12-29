@@ -14,9 +14,11 @@
   const L = (tr, en) => ({ tr, en });
 
   const DURATION = 180;
-  const PASS_RELATION = 50;
   // 0.44.0 — oy: ilişkisi 60 ve üstü olan ülke seninle oy verir; 5 ülkeden
-  // 3'ü gerekir.
+  // 3'ü gerekir. 0.65.0 — oy artık kesin değil: ilişki ne kadar iyiyse
+  // olasılık o kadar yüksek (40'ta %5, 60'ta %50, 78'de %95); saldırgan lider
+  // daha az, diplomat lider daha çok destekler. Eskiden barışçı oyuncu 5
+  // oylamanın 5'ini kazanıyordu ve pencere sonucu önceden söylüyordu.
   const VOTE_RELATION = 60;
   const PASS_VOTES = 3;
   const VOTE_COST = 2;
@@ -132,22 +134,37 @@
     }).length;
   }
 
-  function guestRelation(state, guests) {
-    const list = (state.diplomacy ?? []).filter((d) =>
-      guests.includes(d.countryId),
+  // 0.65.0 — bir ülkenin seninle oy verme olasılığı.
+  function voteChance(state, d) {
+    if (!d) return 0;
+    if (data.war?.warWith?.(state, d.countryId)) return 0;
+    if (data.diplomacy?.inCoalition?.(state, d.countryId)) return 0;
+    const persona = (state.rivals ?? []).find(
+      (r) => r?.id === d.countryId,
+    )?.personality;
+    const lean =
+      persona === "aggressive" ? -0.15 : persona === "diplomatic" ? 0.1 : 0;
+    const p = 0.05 + ((num(d.relation) - 40) / 40) * 0.9 + lean;
+    return Math.min(0.95, Math.max(0.05, p));
+  }
+
+  // Beklenen oy sayısı (pencerede gösterilir).
+  function expectedVotes(state) {
+    return (state?.diplomacy ?? []).reduce(
+      (t, d) => t + voteChance(state, d),
+      0,
     );
-    if (!list.length) return 0;
-    return list.reduce((t, d) => t + num(d.relation), 0) / list.length;
   }
 
   // Oy: backed desteklenen, other öteki karar. guests: zirve katılımcıları.
-  function vote(state, backedId, otherId, guests = []) {
+  function vote(state, backedId, otherId, guests = [], rng = Math.random) {
     const c = ensure(state);
     const backed = byId(backedId);
     const other = byId(otherId);
     if (!c || !backed || !other) return { ok: false, error: "resolution" };
-    const avg = guestRelation(state, guests);
-    const votes = supporters(state);
+    let votes = 0;
+    for (const d of state.diplomacy ?? [])
+      if (rng() < voteChance(state, d)) votes += 1;
     const voters = (state.diplomacy ?? []).length;
     for (const d of state.diplomacy ?? [])
       if (guests.includes(d.countryId))
@@ -161,7 +178,6 @@
       ok: true,
       passed,
       won: passed.id === backed.id,
-      avg,
       votes,
       voters,
     };
@@ -184,10 +200,11 @@
   data.congress = {
     RESOLUTIONS,
     DURATION,
-    PASS_RELATION,
     VOTE_RELATION,
     PASS_VOTES,
     supporters,
+    voteChance,
+    expectedVotes,
     normalizeState,
     active,
     propose,

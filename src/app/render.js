@@ -678,7 +678,21 @@ function renderDiplomacy() {
     return;
   }
   const worldLine = renderWorldConflicts();
+  // 0.65.0 — müttefikin bekleyen yardım isteği listenin en üstünde.
+  const allyReq = globalThis.YeniUfuklarData.diplomacy?.allyRequest?.(state);
+  const allyLine = allyReq
+    ? (() => {
+        const rw = globalThis.YeniUfuklarData.rivalWars;
+        const ally =
+          countryById(allyReq.countryId)?.shortName ?? allyReq.countryId;
+        const enemy = countryById(allyReq.enemy)?.shortName ?? allyReq.enemy;
+        const cost = rw?.supportCost?.(state) ?? 0;
+        const left = Math.max(0, allyReq.until - state.day);
+        return `<div class="ally-request" role="group" aria-label="${escapeHtml(tl("Müttefik yardım isteği", "Ally request"))}"><strong>🆘 ${escapeHtml(tl(`${ally}, ${enemy} ile savaşta yardım istiyor`, `${ally} asks for help in its war with ${enemy}`))}</strong><small>${escapeHtml(tl(`${left} gün içinde cevap ver. Reddetmek ya da cevapsız bırakmak ilişkiyi düşürür.`, `Answer within ${left} days. Refusing or not answering lowers relations.`))}</small><div class="ally-request-actions"><button type="button" class="small-action" data-ally-answer="help" ${state.money < cost ? "disabled" : ""}>${escapeHtml(tl(`Yardım et (${formatMoney(cost)})`, `Help (${formatMoney(cost)})`))}</button><button type="button" class="ghost-button" data-ally-answer="refuse">${escapeHtml(tl("Reddet", "Refuse"))}</button></div></div>`;
+      })()
+    : "";
   elements.diplomacyList.innerHTML =
+    allyLine +
     worldLine +
     state.diplomacy
       .map((relation) => {
