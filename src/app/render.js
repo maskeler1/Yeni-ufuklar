@@ -704,7 +704,8 @@ function renderDiplomacy() {
           relation.alliance ? t("dip.flagAlliance") : null,
           relation.pact ? t("dip.flagPact") : null,
           relation.trade ? t("dip.flagTrade") : null,
-          relation.embassy ? t("dip.flagEmbassy") : null,
+          relation.embassy ? embassyFlag(relation) : null,
+          tenseFlag(relation),
         ]
           .filter(Boolean)
           .join(" · ");
@@ -713,6 +714,7 @@ function renderDiplomacy() {
               t(lvl.key),
             )}</span>${flags ? ` <small class="dip-flags">${escapeHtml(flags)}</small>` : ""}`
           : escapeHtml(t("dip.lvlNeutral"));
+        const why = relationWhy(country.id);
         const intel = state.intel?.[country.id];
         // FAZ C5 — detaylı casus raporu: doğruluk, yanlış bilgi riski,
         // güvenilirlik, tarih ve askerî derinlik (C3).
@@ -799,7 +801,7 @@ function renderDiplomacy() {
           : "";
         return `<article class="diplomacy-card">
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
-      <span><strong>${escapeHtml(country.shortName)} <small class="diplomacy-score">· ${Math.round(relation.relation)}/100</small>${persBadge}</strong><small class="diplomacy-status">${status}</small>${leaderLine}${dealLine}${intelLine}</span>
+      <span><strong>${escapeHtml(country.shortName)} <small class="diplomacy-score">· ${Math.round(relation.relation)}/100</small>${persBadge}</strong><small class="diplomacy-status">${status}${why ? ` <span class="dip-why">${escapeHtml(why)}</span>` : ""}</small>${leaderLine}${dealLine}${intelLine}</span>
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(relation.trade ? t("dip.tradeTitle") : tradeTitle(country.id), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? `${tl("Ticaret", "Trade")} ✓` : `${tl("Ticaret", "Trade")}${tradeGainLabel(country.id)}`}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(t("dip.pactTitle"), dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
@@ -3517,10 +3519,26 @@ function lawEffectText(option) {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const e = option.effects ?? {};
   const parts = [];
-  if (e.money)
+  if (e.money) {
+    // 0.70.0 — B15: tutarın yanında günlük gelire oranı da yazılır; geç
+    // oyunda "₺1,2 milyar/gün" tek başına büyük mü küçük mü belli değildi.
+    const amount = price(e.money);
+    const income = state ? Math.max(0, Number(ratesFor(state).money) || 0) : 0;
+    const share =
+      income > 0 ? (Math.abs(amount) / income) * 100 * Math.sign(amount) : null;
+    const pct =
+      share === null
+        ? ""
+        : formatPercent(
+            (Math.round(share * 10) / 10).toLocaleString(tl("tr-TR", "en-US")),
+          );
+    const shareText = pct
+      ? tl(` (gelire oranı ${pct})`, ` (${pct} of income)`)
+      : "";
     parts.push(
-      `${t("laws.fx.money")} ${formatMoney(price(e.money), { signed: true })}/${t("laws.fx.day")}`,
+      `${t("laws.fx.money")} ${formatMoney(amount, { signed: true })}/${t("laws.fx.day")}${shareText}`,
     );
+  }
   for (const key of ["food", "science"]) {
     if (e[key])
       parts.push(
@@ -4637,3 +4655,45 @@ function renderStabilityLedger() {
 document
   .getElementById("stability-ledger")
   ?.addEventListener("toggle", () => renderStabilityLedger());
+
+// 0.70.0 — B9: ilişki kartında neden satırı. Son 30 günün toplamı ve en
+// büyük üç kaynağı; büyükelçinin ve gerginliğin kalan günü bayrakta.
+function relationWhy(countryId) {
+  const day = Number(state?.day) || 1;
+  const totals = {};
+  for (const entry of state?.relationLedger ?? []) {
+    if (!entry || entry.day <= day - 30) continue;
+    for (const [k, v] of Object.entries(entry.by?.[countryId] ?? {}))
+      totals[k] = (totals[k] || 0) + v;
+  }
+  // Küçük sürüklenme gürültüsü yazılmaz; en az 1 puanlık kaynak gerekir.
+  const rows = Object.entries(totals).filter(([, v]) => Math.abs(v) >= 1);
+  if (!rows.length) return "";
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const fmt = (v) => `${v >= 0 ? "+" : "−"}${Math.round(Math.abs(v))}`;
+  const total = rows.reduce((a, [, v]) => a + v, 0);
+  const top = rows
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .slice(0, 3)
+    .map(([k, v]) => `${i18n.t(`ledger.${k}`)} ${fmt(v)}`)
+    .join(", ");
+  return tl(
+    `Son 30 gün ${fmt(total)}: ${top}`,
+    `Last 30 days ${fmt(total)}: ${top}`,
+  );
+}
+function embassyFlag(relation) {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const left = Number.isFinite(relation.embassyDay)
+    ? 90 - (state.day - relation.embassyDay)
+    : 0;
+  return left > 0
+    ? `${t("dip.flagEmbassy")} ${tl(`${left} gün`, `${left} days`)}`
+    : t("dip.flagEmbassy");
+}
+function tenseFlag(relation) {
+  const left = Number.isFinite(relation.tenseUntil)
+    ? relation.tenseUntil - state.day
+    : 0;
+  return left > 0 ? tl(`Gergin ${left} gün`, `Tense ${left} days`) : null;
+}

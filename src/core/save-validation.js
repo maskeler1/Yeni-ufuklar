@@ -383,6 +383,8 @@
     "allyRequest",
     // 0.69.0 — istikrar defteri: son 30 günün istikrar değişimi, kaynağına göre.
     "stabilityLedger",
+    // 0.70.0 — ülke başına son 30 günün ilişki değişimi, kaynağına göre.
+    "relationLedger",
     "taxRates",
     "taxHistory",
     "cabinet",
@@ -576,6 +578,32 @@
       )
     )
       state.allyRequest = null;
+    if (state.relationLedger !== undefined) {
+      const list = Array.isArray(state.relationLedger)
+        ? state.relationLedger
+        : [];
+      state.relationLedger = list
+        .filter(
+          (e) =>
+            isRecord(e) &&
+            Number.isInteger(e.day) &&
+            e.day >= 0 &&
+            isRecord(e.by),
+        )
+        .slice(-30)
+        .map((e) => {
+          const by = {};
+          for (const [id, row] of Object.entries(e.by)) {
+            if (!/^[a-z0-9-]{2,24}$/.test(id) || !isRecord(row)) continue;
+            const clean = {};
+            for (const [k, v] of Object.entries(row))
+              if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(v))
+                clean[k] = Math.max(-100, Math.min(100, v));
+            by[id] = clean;
+          }
+          return { day: e.day, by };
+        });
+    }
     if (state.stabilityLedger !== undefined) {
       const list = Array.isArray(state.stabilityLedger)
         ? state.stabilityLedger

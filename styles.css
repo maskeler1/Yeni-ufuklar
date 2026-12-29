@@ -4453,3 +4453,6 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 @media (max-width: 600px) {
   .stability-ledger > summary { min-height: 44px; }
 }
+/* 0.70.0 · B9: ilişki kartında neden satırı */
+.diplomacy-status .dip-why { display: block; color: var(--muted); font-size: 11px; }
+@media (max-width: 600px) { .diplomacy-status .dip-why { font-size: 10px; } }

@@ -56,6 +56,7 @@ function startGame() {
     autoFoodDay: null,
     allyRequest: null,
     stabilityLedger: [],
+    relationLedger: [],
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
     taxHistory: [],
@@ -470,6 +471,37 @@ function showWarReports() {
 const LEDGER_DAYS = 30;
 let ledgerOwner = null;
 let ledgerLast = 0;
+// 0.70.0 — B9: aynı işaretlerle ülke başına ilişki değişimi de yazılır.
+let relationLast = new Map();
+function relationSnapshot() {
+  const out = new Map();
+  for (const rel of state.diplomacy ?? [])
+    if (rel && Number.isFinite(rel.relation))
+      out.set(rel.countryId, rel.relation);
+  return out;
+}
+function relationMark(label) {
+  const now = relationSnapshot();
+  const day = Number(state.day) || 1;
+  for (const [id, value] of now) {
+    const before = relationLast.get(id);
+    if (!Number.isFinite(before)) continue;
+    const delta = value - before;
+    if (Math.abs(delta) < 1e-6) continue;
+    if (!Array.isArray(state.relationLedger)) state.relationLedger = [];
+    const list = state.relationLedger;
+    let entry = list[list.length - 1];
+    if (!entry || entry.day !== day) {
+      entry = { day, by: {} };
+      list.push(entry);
+    }
+    const row = entry.by[id] ?? (entry.by[id] = {});
+    row[label] = Math.round(((row[label] || 0) + delta) * 100) / 100;
+  }
+  relationLast = now;
+  const list = state.relationLedger;
+  while (list?.length && list[0].day <= day - LEDGER_DAYS) list.shift();
+}
 function ledgerMark(label) {
   if (!state) return;
   const s = Number(state.stability);
@@ -477,8 +509,10 @@ function ledgerMark(label) {
   if (ledgerOwner !== state) {
     ledgerOwner = state;
     ledgerLast = s;
+    relationLast = relationSnapshot();
     return;
   }
+  relationMark(label);
   const delta = s - ledgerLast;
   ledgerLast = s;
   if (Math.abs(delta) < 1e-6) return;
@@ -1120,6 +1154,7 @@ function advanceDay() {
   // Rekor: ulaşılan en yüksek ulusal güç.
   state.recordScore = Math.max(state.recordScore ?? 0, scoreFor(state));
   softenStabilityLoss(stabilityAtStart);
+  ledgerMark("easy");
   state.treasuryZeroDays =
     moneyAtStart <= 0 ? (state.treasuryZeroDays ?? 0) + 1 : 0;
   state.unrestDays = state.stability <= 20 ? (state.unrestDays ?? 0) + 1 : 0;
