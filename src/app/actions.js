@@ -53,6 +53,7 @@ function startGame() {
     mode: DEFAULT_MODE,
     taxPolicy: "balanced",
     taxPolicyDay: null,
+    autoFoodDay: null,
     allyRequest: null,
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
@@ -353,10 +354,55 @@ function updateMusicMood() {
   globalThis.YeniUfuklarData.sfx?.setMusicMood?.(musicMoodFor(state));
 }
 
+// 0.66.0 — Kolay: istikrar kaybı yumuşar (Mehmet'in 5. kararı: hiçbir şey
+// yapmayan oyuncu en az 3 yıl dayanır). Eskiden zorluk yalnız huzursuzluğun
+// sıklığını değiştiriyordu; Kolay'da oyuncu 159–567. günde düşüyordu.
+function softenStabilityLoss(before) {
+  const loss = difficultySettings[state.difficulty]?.stabilityLoss ?? 1;
+  if (loss < 1 && Number.isFinite(before) && state.stability < before)
+    state.stability = clampStability(
+      before - (before - state.stability) * loss,
+    );
+}
+
+// Kabine 30 günlük açığı (en az 80 gıda) getirtir; bedel 80 gıda için 150.
+const AUTO_FOOD = { food: 80, money: 150, days: 30, everyDays: 20 };
+function emergencyFoodImport() {
+  if (!difficultySettings[state.difficulty]?.autoFoodImport) return false;
+  if (
+    Number.isFinite(state.autoFoodDay) &&
+    state.day - state.autoFoodDay < AUTO_FOOD.everyDays
+  )
+    return false;
+  const deficit = Math.max(0, -(Number(ratesFor(state).food) || 0));
+  const amount = Math.min(
+    999,
+    Math.max(AUTO_FOOD.food, Math.ceil(deficit * AUTO_FOOD.days)),
+  );
+  const base = (AUTO_FOOD.money * amount) / AUTO_FOOD.food;
+  const cost = Math.round(
+    globalThis.YeniUfuklarData.config.price?.(state, base) ?? base,
+  );
+  if (state.money < cost) return false;
+  state.money -= cost;
+  state.food = Math.min(999, (Number(state.food) || 0) + amount);
+  state.autoFoodDay = state.day;
+  addEvent(
+    "🌾",
+    tl("Acil gıda ithalatı yapıldı", "Emergency food imported"),
+    tl(
+      `Stoklar bitti; kabine ${formatMoney(cost)} ödeyip ${amount} gıda getirtti. Çiftlik yatırımı bunu önler.`,
+      `Stocks ran out; the cabinet paid ${formatMoney(cost)} for ${amount} food. Investing in farms prevents this.`,
+    ),
+  );
+  return true;
+}
+
 function advanceDay() {
   if (!state || state.ended) return;
   globalThis.YeniUfuklarData.sanitizeState(state);
   const moneyAtStart = state.money;
+  const stabilityAtStart = state.stability;
   state.day += 1;
   updateMusicMood();
   flushDigest();
@@ -728,23 +774,47 @@ function advanceDay() {
       "isyan",
     );
     showToast(
-      tl(
-        "İsyan büyüdü: sert müdahale uygulandı.",
-        "The unrest grew: a hard crackdown was used.",
-      ),
+      sol.id === "army"
+        ? tl(
+            "İsyan büyüdü: sert müdahale uygulandı.",
+            "The unrest grew: a hard crackdown was used.",
+          )
+        : tl(
+            "Protesto cevapsız kaldı: hükümet müzakereye oturdu.",
+            "The protest went unanswered: the government opened talks.",
+          ),
       true,
     );
     playSfx("error");
   } else if (unrestTick && !unrestTick.forced) {
+    const limit = globalThis.YeniUfuklarData.unrest.daysLimit?.(state) ?? 7;
     addEvent(
       "⚠",
       tl("Protesto sürüyor", "Protest continues"),
       tl(
-        `Çözülmedi: istikrar ${unrestTick.stabilityHit}. Gün ${unrestTick.days}/7.`,
-        `Unresolved: stability ${unrestTick.stabilityHit}. Day ${unrestTick.days}/7.`,
+        `Çözülmedi: istikrar ${unrestTick.stabilityHit}. Gün ${unrestTick.days}/${limit}.`,
+        `Unresolved: stability ${unrestTick.stabilityHit}. Day ${unrestTick.days}/${limit}.`,
       ),
       "isyan",
     );
+    // 0.66.0 — B25: Kolay'da istikrar 40'ın altındayken protesto cevapsızsa
+    // danışman bir kez uyarır.
+    const active = state.unrest?.active;
+    if (
+      difficultySettings[state.difficulty]?.advisorWarnings &&
+      active &&
+      !active.warned &&
+      state.stability < 40
+    ) {
+      active.warned = true;
+      showToast(
+        tl(
+          "Danışman: protesto sürüyor ve istikrar düşük. Üst çubuktaki protesto uyarısına dokunup bir çözüm seç.",
+          "Advisor: a protest is going on and stability is low. Tap the protest warning in the top bar and pick a solution.",
+        ),
+        true,
+      );
+    }
   }
   const unrestNew = globalThis.YeniUfuklarData.unrest?.advance?.(
     state,
@@ -903,6 +973,10 @@ function advanceDay() {
     }
   }
 
+  // 0.66.0 — Kolay: gıda biterse kabine kendiliğinden acil ithalat yapar
+  // (hazine yetiyorsa, 30 günde bir). Eskiden hiçbir şey yapmayan oyuncu
+  // hazinesi dolu olsa da aç kalıp düşüyordu (karar 5).
+  if (state.food <= 0) emergencyFoodImport();
   if (state.food <= 0) {
     state.stability = clampStability(state.stability - 2);
     addEvent(
@@ -913,7 +987,11 @@ function advanceDay() {
         "Raising food output protects stability.",
       ),
     );
-  } else if (state.day % 12 === 0 && state.stability < 70) {
+  } else if (
+    state.day % (difficultySettings[state.difficulty]?.recoveryEvery ?? 12) ===
+      0 &&
+    state.stability < 70
+  ) {
     // 0.36.0 — sessiz: "Ulusal istikrar yükseldi" haberi 12 günde bir, çöküş
     // günlerinde bile çıkıyordu.
     // 0.47.0 — kendiliğinden toparlanma yalnız 70'in altında (eskiden
@@ -930,6 +1008,7 @@ function advanceDay() {
   // dönem yoktur. Yalnız yenilgi koşulları (iflas, çöküş, isyan) oyunu bitirir.
   // Rekor: ulaşılan en yüksek ulusal güç.
   state.recordScore = Math.max(state.recordScore ?? 0, scoreFor(state));
+  softenStabilityLoss(stabilityAtStart);
   state.treasuryZeroDays =
     moneyAtStart <= 0 ? (state.treasuryZeroDays ?? 0) + 1 : 0;
   state.unrestDays = state.stability <= 20 ? (state.unrestDays ?? 0) + 1 : 0;
@@ -958,7 +1037,9 @@ function advanceDay() {
   }
   if (!state.ended) {
     for (const crisis of globalThis.YeniUfuklarData.factions.advance(state)) {
+      const beforeFaction = state.stability;
       state.stability = clampStability(state.stability + crisis.stabilityDelta);
+      softenStabilityLoss(beforeFaction);
       state.money = Math.max(0, state.money + crisis.moneyDelta);
       addEvent("⚠", crisis.title, crisis.detail, "hizip");
       showToast(crisis.toast, true);
@@ -1038,7 +1119,9 @@ function advanceDay() {
     if (offer) offerSummit(offer);
   }
   if (!state.ended) {
+    const beforeCrisis = state.stability;
     const crisis = globalThis.YeniUfuklarData.crises.advance(state);
+    softenStabilityLoss(beforeCrisis);
     if (crisis) {
       addEvent(crisis.icon, crisis.title, crisis.detail, "kriz");
       showToast(crisis.toast, true);
