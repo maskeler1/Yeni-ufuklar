@@ -330,7 +330,7 @@ function startTicker() {
     for (let step = 0; step < steps && !state.paused && !state.ended; step += 1)
       advanceDay();
     render();
-    persistGame(false);
+    queueSave();
   }, CHECK_MS);
 }
 
@@ -3329,6 +3329,22 @@ function startAutoSave() {
     if (!state) return;
     persistGame(false);
   }, AUTO_SAVE_MS);
+}
+
+// 0.67.0 — gün dönümündeki kayıt boşta kalan zamana ertelenir (madde 41).
+// Eskiden hesap, çizim ve kayıt tek görevde yapılıyordu; orta sınıf telefonda
+// gün dönümü 150–250 ms takılıyordu. Arka arkaya istekler tek kayda iner.
+let saveQueued = false;
+function queueSave() {
+  if (saveQueued) return;
+  saveQueued = true;
+  const run = () => {
+    saveQueued = false;
+    persistGame(false);
+  };
+  if (typeof window.requestIdleCallback === "function")
+    window.requestIdleCallback(run, { timeout: 1500 });
+  else setTimeout(run, 0);
 }
 
 async function persistGame(showNotice = true) {
