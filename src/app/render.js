@@ -2213,12 +2213,24 @@ function renderLongHistory() {
       label: tl("İlişkiler (ort.)", "Relations (avg)"),
       fmt: (v) => `${v}`,
     },
+    {
+      key: "morale",
+      label: tl("Ordu morali", "Army morale"),
+      fmt: (v) => `${v}`,
+    },
+    {
+      key: "reserve",
+      label: tl("Yedek", "Reserve"),
+      fmt: (v) => Number(v).toLocaleString(tl("tr-TR", "en-US")),
+    },
   ];
   grid.innerHTML =
     `<small class="long-history-span">${escapeHtml(span)}</small>` +
     rows
       .map((row) => {
         const series = api.longSeries(state, row.key);
+        // Eski kayıtta moral ve yedek henüz yoksa satır çizilmez.
+        if (series.length < 2) return "";
         const first = series[0];
         const now = series[series.length - 1];
         const rising = now >= first;
@@ -2916,6 +2928,7 @@ function render() {
     elements.population.textContent = popText;
   elements.stability.textContent = formatPercent(state.stability);
   elements.stabilityMeter.style.width = `${state.stability}%`;
+  renderStabilityLedger();
   elements.tech.textContent = tl(
     `Seviye ${state.tech} · ${state.labs} araştırma merkezi`,
     `Level ${state.tech} · ${state.labs} research centers`,
@@ -4571,3 +4584,56 @@ function renderMines() {
   const btn = document.getElementById("mine-drill");
   if (btn) btn.disabled = Boolean(drill) || !options.length || state.ended;
 }
+
+// 0.69.0 — B18: istikrar defteri. Özet satırı her çizimde, döküm yalnız
+// açıkken yazılır (kapalıyken sayfaya düğüm eklemez).
+function ledgerTotals() {
+  const days = Number(state?.day) || 1;
+  const totals = {};
+  for (const entry of state?.stabilityLedger ?? []) {
+    if (!entry || entry.day <= days - 30) continue;
+    for (const [k, v] of Object.entries(entry.by ?? {}))
+      totals[k] = (totals[k] || 0) + v;
+  }
+  return totals;
+}
+function renderStabilityLedger() {
+  const box = document.getElementById("stability-ledger");
+  const sum = document.getElementById("stability-ledger-sum");
+  if (!box || !sum || !state) return;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const totals = ledgerTotals();
+  const fmt = (v) =>
+    `${v >= 0 ? "+" : "−"}${Math.abs(v).toLocaleString(tl("tr-TR", "en-US"), { maximumFractionDigits: 1 })}`;
+  let plus = 0;
+  let minus = 0;
+  for (const v of Object.values(totals)) {
+    if (v > 0) plus += v;
+    else minus += v;
+  }
+  sum.textContent = i18n
+    .t("ledger.sum")
+    .replace("{p}", fmt(plus))
+    .replace("{m}", fmt(minus));
+  // Döküm özetten sonra tek düğüm olarak durur; kapalıyken kaldırılır.
+  box.querySelector(".ledger-body")?.remove();
+  if (!box.open) return;
+  const rows = Object.entries(totals)
+    .filter(([, v]) => Math.abs(v) >= 0.05)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .slice(0, 8);
+  sum.insertAdjacentHTML(
+    "afterend",
+    rows.length
+      ? `<ul class="ledger-list ledger-body">${rows
+          .map(
+            ([k, v]) =>
+              `<li class="${v < 0 ? "is-minus" : "is-plus"}"><span>${escapeHtml(i18n.t(`ledger.${k}`))}</span><b>${escapeHtml(fmt(v))}</b></li>`,
+          )
+          .join("")}</ul>`
+      : `<small class="ledger-body">${escapeHtml(i18n.t("ledger.empty"))}</small>`,
+  );
+}
+document
+  .getElementById("stability-ledger")
+  ?.addEventListener("toggle", () => renderStabilityLedger());

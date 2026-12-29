@@ -381,6 +381,8 @@
     "autoFoodDay",
     // 0.65.0 — müttefikin bekleyen yardım isteği.
     "allyRequest",
+    // 0.69.0 — istikrar defteri: son 30 günün istikrar değişimi, kaynağına göre.
+    "stabilityLedger",
     "taxRates",
     "taxHistory",
     "cabinet",
@@ -574,6 +576,27 @@
       )
     )
       state.allyRequest = null;
+    if (state.stabilityLedger !== undefined) {
+      const list = Array.isArray(state.stabilityLedger)
+        ? state.stabilityLedger
+        : [];
+      state.stabilityLedger = list
+        .filter(
+          (e) =>
+            isRecord(e) &&
+            Number.isInteger(e.day) &&
+            e.day >= 0 &&
+            isRecord(e.by),
+        )
+        .slice(-30)
+        .map((e) => {
+          const by = {};
+          for (const [k, v] of Object.entries(e.by))
+            if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(v))
+              by[k] = Math.max(-100, Math.min(100, v));
+          return { day: e.day, by };
+        });
+    }
     state.science = clampNumber(state.science, 0, SCIENCE_CAP);
     rescaleTech(state);
     if (

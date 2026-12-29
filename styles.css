@@ -4443,3 +4443,13 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
     border-color: rgba(15, 23, 42, .18);
   }
 }
+/* ——— 0.69.0 · B18: istikrar defteri ——— */
+.stability-ledger { margin-top: 8px; }
+.stability-ledger > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--muted); font-size: 12px; }
+.ledger-list { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.ledger-list li { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.ledger-list li.is-minus b { color: var(--red, #f87171); }
+.ledger-list li.is-plus b { color: var(--green, #4ade80); }
+@media (max-width: 600px) {
+  .stability-ledger > summary { min-height: 44px; }
+}

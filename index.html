@@ -166,7 +166,6 @@
               <button class="small-action" id="save-code-get" type="button" data-i18n="save.codeGet">Kayıt kodunu al</button>
               <button class="small-action" id="save-code-load" type="button" data-i18n="save.codeLoad">Koddan yükle</button>
               <button class="small-action" id="save-code-share" type="button" data-i18n="save.share">Paylaş</button>
-              <button class="small-action" id="save-code-copy" type="button" data-i18n="save.copy" hidden>Kopyala</button>
               <button class="small-action" id="slots-button" type="button" data-i18n="slots.open">Kayıt yuvaları</button>
               <textarea id="save-code-area" class="save-code-area" rows="4" spellcheck="false" hidden data-i18n-attr="placeholder:save.codeArea;aria-label:save.codeArea" placeholder="Kayıt kodu buraya yapıştırılır" aria-label="Kayıt kodu"></textarea>
             </div>
@@ -706,6 +705,7 @@
               <div><span data-i18n="stat.tech">Teknoloji seviyesi</span><strong id="tech-value">—</strong></div>
             </div>
             <div class="stability-meter"><span id="stability-meter"></span></div>
+            <details class="stability-ledger" id="stability-ledger"><summary id="stability-ledger-sum" data-i18n="ledger.title">Son 30 günde istikrar</summary></details>
             <div class="identity-box" id="identity-box">
               <span class="eyebrow" data-i18n="identity.label">ÜLKE KİMLİĞİ</span>
               <strong id="identity-label">—</strong>
@@ -993,7 +993,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.68.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.69.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.69.0 — ajan incelemesi, 14. aşama (özellikler 2)
+
+- İstikrar defteri (B18). Devlet sekmesinde, istikrar çubuğunun altında "Son 30 günde istikrar: +x / −y" satırı var; açınca istikrarın nereden geldiği ve nereye gittiği kaynağa göre sıralanıyor: kararların, olay seçimleri, protesto, krizler, hizipler, vergi, savaş, afet, gıda, kendiliğinden toparlanma ve diğerleri. Toplam, istikrarın 30 günlük gerçek değişimiyle birebir tutuyor.
+- Uzun dönem grafiklerinde ordu morali ve yedek çizgisi var (B19). Eski kayıtlarda bu iki çizgi yüklemeden sonraki ilk kayıtla başlıyor.
+- "Huzur Ülkesi" ve "Ticaret Ustası" başarımları 1. günde kendiliğinden açılmıyor (madde 10). Huzur Ülkesi 90. günden sonra istikrar 95 ister; Ticaret Ustası 3 ticaret anlaşmasının 180 gün sürmesini ister. Önceden alınmış başarımlar kalıyor.
+
 ## 0.68.0 — ajan incelemesi, 14. aşama (özellikler 1)
 
 - Savaş raporu kartı (B5). Barıştan sonra Kayıtlar'a "Savaş raporu" düşüyor: kaç gün sürdü, kaç asker kaybedildi, ödenen ya da alınan tazminat, toprak, ordu morali, yedek ve istikrar değişimi.
