@@ -471,7 +471,7 @@ function renderRepeatables() {
   const cards = items
     .map((item) => {
       const level = Math.max(0, Math.floor(Number(levels[item.id]) || 0));
-      const cost = data.research.repeatCost(item, level);
+      const cost = data.research.repeatCost(item, level, state);
       const missingScience = Math.max(0, cost.science - state.science);
       const missingMoney = Math.max(0, cost.money - state.money);
       const disabled = missingScience > 0 || missingMoney > 0 || state.ended;
@@ -3422,7 +3422,7 @@ function lawEffectText(option) {
   const parts = [];
   if (e.money)
     parts.push(
-      `${t("laws.fx.money")} ${formatMoney(e.money, { signed: true })}/${t("laws.fx.day")}`,
+      `${t("laws.fx.money")} ${formatMoney(price(e.money), { signed: true })}/${t("laws.fx.day")}`,
     );
   for (const key of ["food", "science"]) {
     if (e[key])

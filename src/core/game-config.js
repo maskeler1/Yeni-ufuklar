@@ -99,6 +99,9 @@
   const PRICE_BASE_INCOME = 60;
   let incomeProvider = null;
   let priceCache = { state: null, day: null, value: 1 };
+  // 0.60.0 — gelir hesabının içinden (yasa parası gibi) ölçek sorulursa
+  // sonsuz döngüye girmez: o an bilinen ölçek (ya da 1) döner.
+  let computing = false;
   function setIncomeProvider(fn) {
     incomeProvider = typeof fn === "function" ? fn : null;
     priceCache = { state: null, day: null, value: 1 };
@@ -107,11 +110,15 @@
     if (!state || !incomeProvider) return 1;
     if (priceCache.state === state && priceCache.day === state.day)
       return priceCache.value;
+    if (computing) return priceCache.state === state ? priceCache.value : 1;
     let income;
+    computing = true;
     try {
       income = Number(incomeProvider(state)) || 0;
     } catch {
       income = 0;
+    } finally {
+      computing = false;
     }
     const value = Math.max(1, income / PRICE_BASE_INCOME);
     priceCache = { state, day: state.day, value };
