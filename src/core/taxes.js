@@ -382,7 +382,20 @@
     const a = dailyImpact(now, state.taxRates);
     const b = dailyImpact(next, p.rates);
     const vote = data.politics?.gate?.(state) ?? { ok: true };
+    // 0.64.0 — B20, Mehmet'in 1. kararı: indirim meclis kuralında kalır,
+    // önizleme önceden uyarır. Bu oranların günlük istikrar etkisi meclis
+    // desteğini (istikrarın çeyreği kadar) aşındırırsa destek kaç günde
+    // %50'nin altına iner? Bir yıldan uzunsa ya da aşınma yoksa null.
+    const support = data.politics?.parliamentSupport?.(state) ?? null;
+    const pass = data.politics?.PARLIAMENT_PASS ?? 50;
+    let supportDropDays = null;
+    if (Number.isFinite(support) && support >= pass && b.stability < 0) {
+      const perDay = 0.25 * -b.stability;
+      const days = Math.ceil((support - pass + 0.5) / perDay);
+      if (days <= 365) supportDropDays = days;
+    }
     return {
+      supportDropDays,
       changed: p.changed,
       dailyDelta: p.dailyDelta,
       deltas: p.deltas,

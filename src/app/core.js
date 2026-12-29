@@ -84,6 +84,8 @@ const elements = {
   routesList: document.querySelector("#routes-list"),
   themeButton: document.querySelector("#theme-button"),
   tutPanel: document.querySelector("#tutorial-panel"),
+  tutStrip: document.querySelector("#tut-strip"),
+  tutStripText: document.querySelector("#tut-strip-text"),
   profileButton: document.querySelector("#profile-button"),
   scenarioPicker: document.querySelector("#scenario-picker"),
   profileDialog: document.querySelector("#profile-dialog"),

@@ -1031,6 +1031,13 @@ function renderTutorial() {
   elements.tutIcon.textContent = step.icon;
   elements.tutStepTitle.textContent = t(`tut.s${state.tutorialStep}.title`);
   elements.tutStepDetail.textContent = t(`tut.s${state.tutorialStep}.detail`);
+  // 0.64.0 — Mehmet'in 6. kararı: telefonda öğretici ince bir şerittir
+  // ("1/5 · Yönetime başla ▸"); dokununca açılır.
+  if (elements.tutStripText) {
+    const stripText = `${state.tutorialStep + 1}/${tut.STEPS.length} · ${t(`tut.s${state.tutorialStep}.title`)}`;
+    if (elements.tutStripText.textContent !== stripText)
+      elements.tutStripText.textContent = stripText;
+  }
   // 0.19.0: her adımda bir düğme: Başla / Sekmeye git / Şimdi kaydet.
   const primaryKey =
     state.tutorialStep === 0
@@ -1558,6 +1565,13 @@ function syncTaxPanel() {
           `Meclis → destek %${ce.support}: ${ce.passes ? "geçer" : "geçmez (%50 gerekir)"}`,
           `Parliament → support ${ce.support}%: ${ce.passes ? "passes" : "fails (50% needed)"}`,
         ),
+        // 0.64.0 — B20: bu oranlarla destek erirse geri dönüş kapanır.
+        ce.supportDropDays
+          ? tl(
+              `Uyarı → bu oranlarla meclis desteği yaklaşık ${ce.supportDropDays} günde %50'nin altına iner; o zaman vergi indirimi de meclisten geçmez.`,
+              `Warning → at these rates parliament support falls below 50% in about ${ce.supportDropDays} days; then a tax cut will not pass either.`,
+            )
+          : null,
       ].filter(Boolean);
     }
     const html = lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
@@ -2868,8 +2882,16 @@ function render() {
   elements.taxPolicy.value = fiscalPolicies[state.taxPolicy]
     ? state.taxPolicy
     : "balanced";
+  // 0.64.0 — değişiklikten sonra 30 gün bekleme: seçici kapanır, kaç gün
+  // kaldığı açıklamada yazar.
+  const policyWait =
+    typeof policyDaysLeft === "function" ? policyDaysLeft() : 0;
+  elements.taxPolicy.disabled = state.ended || policyWait > 0;
   elements.policyDescription.textContent =
-    fiscalPolicies[elements.taxPolicy.value].description;
+    fiscalPolicies[elements.taxPolicy.value].description +
+    (policyWait > 0
+      ? ` ${globalThis.YeniUfuklarData.i18n.t("policy.wait").replace("{n}", String(policyWait))}`
+      : "");
   // Madde-B — ihracat payı seçicileri kayıttaki değeri gösterir.
   const exportTrade = globalThis.YeniUfuklarData.resourceTrade;
   if (exportTrade && elements.exportFood) {
