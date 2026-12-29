@@ -6,6 +6,15 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.52.0 — ajan incelemesi, 1. aşama (barış istismarı)
+
+- Savaş ilan edip hemen barış imzalamak artık para basmıyor (madde 1). Barış penceresinde yazılan tazminat, pencerenin gösterdiği azamiyi geçemiyor; eskiden pencere 200 deyip 5.000'i kabul ediyordu. Rakip savaşın ilk 14 gününde barış masasına oturmuyor; teslim olmak her zaman mümkün.
+- Ateşkes: bir savaş barışla ya da teslimiyetle bitince iki ülke 180 gün birbirine savaş açamıyor (sen de rakip de). Savaş ilan penceresi kalan günü söylüyor.
+- Cephe tam 50'deyken kimse kazanmış sayılmıyor: "beyaz barış" imzalanıyor, tazminat ve toprak el değiştirmiyor (madde 27). Eskiden 50 saldıranın lehine sayılıyordu.
+- Kaybeden tarafın ödediği tazminatın taban payı gelirle büyüyor; eskiden geç oyunda bir savaş 200 birime kapanıyordu.
+- Teslim Ol iki basışla onaylanıyor; ilk basış ödeyeceğin tazminatı söylüyor. Bildirim gerçekten ödenen tutarı yazıyor ve teslimiyette zafer sesi çalmıyor (madde 28).
+- Oyuncunun saldırıp kaybettiği savaşın barışı da rakiple ilişkiyi düzeltiyor; eskiden bu durumda ilişki hiç düzelmiyordu.
+
 - Oyun ajanları (oyunu değiştirmez): `.claude/agents/` altında beş oyuncu ajanı (savaşçı, barışçı tüccar, ekonomi ustası, kaotik tıklayıcı, telefon oyuncusu) ve üç kişilik geliştirme ekibi (tasarımcı, kodcu, testçi). `/oyun-testi` bütün oyuncu ajanlarını oynatıp tek bir A'dan Z'ye liste çıkarıyor, `/gelistir` bir isteği aşama aşama koda döküp PR açıyor. Ajanların araçları `tools/oyuncu/` altında: tarayıcısız uzun oyun ve her gün değişmez denetimi (`oyna.mjs`), telefon ve masaüstü ekran denetimi (`telefon.mjs`). Ortak kurallar `docs/NOVA-KURALLARI.md`, kullanım `docs/AJANLAR.md`.
 
 ## 0.51.0 — 0.42.0 incelemesi, 6. sürüm 2. bölüm (müzik, haftalık özet, uzun dönem grafikleri)

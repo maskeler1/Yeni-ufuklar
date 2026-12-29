@@ -158,6 +158,7 @@ test("aktif savaş varsa seviye ne olursa olsun 'war'", () => {
   assert.equal(D.levelOf(st, "abd").id, "war");
   assert.equal(D.levelIndex(st, "abd"), 0);
   // Savaş bitince skora döner
+  st.day += W.WAR_CFG.PEACE_MIN_DAYS; // 0.52.0: erken barış yok
   W.makePeace(st, st.wars[0].id, {
     reparations: 0,
     territory: [],

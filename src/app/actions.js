@@ -592,7 +592,7 @@ function advanceDay() {
           const text = i18nWar
             .t("war.foeSurrender")
             .replace("{n}", foe.name)
-            .replace("{m}", formatMoney(res.terms.reparations));
+            .replace("{m}", formatMoney(res.reparations));
           addEvent("🏳", text, warSpoilsLine(i18nWar), "savas");
           showToast(text);
           // 0.35.0 — zafer ülkeyi toparlar (eskiden kazanılan savaş bile
@@ -2241,15 +2241,21 @@ function confirmDeclareWar() {
       "already-at-war": "war.already",
       "too-many-wars": "war.tooMany",
       "no-money": "war.noMoney",
+      ceasefire: "war.ceasefire",
       self: "war.self",
     }[result.error];
     showToast(
       i18n
         .t(msgKey || "war.self")
-        .replace("{m}", formatMoney(result.cost?.money ?? 250)),
+        .replace("{m}", formatMoney(result.cost?.money ?? 250))
+        .replace("{n}", String(result.days ?? 0)),
       true,
     );
-    if (result.error === "already-at-war" || result.error === "too-many-wars")
+    if (
+      result.error === "already-at-war" ||
+      result.error === "too-many-wars" ||
+      result.error === "ceasefire"
+    )
       closeWarIntel();
     return;
   }
@@ -2292,21 +2298,28 @@ function openPeace(warId) {
   if (title)
     title.textContent = `${warSideLabel(war.attacker)} × ${warSideLabel(war.defender)}`;
   // 0.26.0: kazanan tazminat ister, kaybeden öder. Tutar ülke parasıyla.
+  // 0.52.0 — tazminat pencerede gösterilen azamiyi geçemez; cephe tam
+  // 50'deyse kimse kazanmaz (beyaz barış).
   if (repInput) {
     repInput.disabled = !opts.playerWinning;
+    repInput.max = String(opts.playerWinning ? opts.maxReparations : 0);
     repInput.value = String(
-      opts.playerWinning
-        ? Math.min(5000, opts.maxReparations)
-        : opts.reparationsDue,
+      opts.playerWinning ? opts.maxReparations : opts.reparationsDue,
     );
   }
   const showRep = () => {
     if (!maxRep) return;
-    maxRep.textContent = opts.playerWinning
-      ? `${i18n.t("war.repYouGet").replace("{m}", formatMoney(Number(repInput?.value) || 0))} · ${i18n.t("war.maxRep")}: ${formatMoney(Math.min(5000, opts.maxReparations))}`
-      : i18n
-          .t("war.repYouPay")
-          .replace("{m}", formatMoney(opts.reparationsDue));
+    const asked = Math.max(
+      0,
+      Math.min(opts.maxReparations, Number(repInput?.value) || 0),
+    );
+    maxRep.textContent = opts.tie
+      ? i18n.t("war.repTie")
+      : opts.playerWinning
+        ? `${i18n.t("war.repYouGet").replace("{m}", formatMoney(asked))} · ${i18n.t("war.maxRep")}: ${formatMoney(opts.maxReparations)}`
+        : i18n
+            .t("war.repYouPay")
+            .replace("{m}", formatMoney(opts.reparationsDue));
   };
   showRep();
   if (repInput) repInput.oninput = showRep;
@@ -2322,9 +2335,16 @@ function openPeace(warId) {
       : `<small>${escapeHtml(i18n.t("war.territory"))}: —</small>`;
   }
   if (note) {
-    note.textContent = `${i18n.t("war.powHeld")}: ${opts.powHeld} · ${i18n.t("war.powAgainst")}: ${opts.powAgainst}`;
+    const early =
+      opts.earlyDays > 0
+        ? ` · ${i18n.t("war.peaceEarly").replace("{n}", String(opts.earlyDays))}`
+        : "";
+    note.textContent = `${i18n.t("war.powHeld")}: ${opts.powHeld} · ${i18n.t("war.powAgainst")}: ${opts.powAgainst}${early}`;
     note.className = "war-intel-note";
   }
+  const sign = document.getElementById("peace-confirm");
+  if (sign) sign.disabled = opts.earlyDays > 0;
+  pendingSurrender = null;
 
   if (typeof dialog.showModal === "function") dialog.showModal();
   else dialog.setAttribute("open", "");
@@ -2355,11 +2375,19 @@ function confirmPeace() {
   const i18n = globalThis.YeniUfuklarData.i18n;
   if (!warApi || !state || !peaceTargetWarId) return;
   const res = warApi.makePeace(state, peaceTargetWarId, collectPeaceTerms());
-  if (!res.ok) return showToast(i18n.t("war.noTerms"), true);
+  if (!res.ok)
+    return showToast(
+      res.error === "too-early"
+        ? i18n.t("war.peaceEarly").replace("{n}", String(res.days))
+        : i18n.t("war.noTerms"),
+      true,
+    );
   closePeace();
   addEvent(
     "☮",
-    i18n.t("war.peaceDone").replace("{n}", formatMoney(res.reparations)),
+    res.terms?.white
+      ? i18n.t("war.whitePeace")
+      : i18n.t("war.peaceDone").replace("{n}", formatMoney(res.reparations)),
     `${i18n.t("war.noTroop")} ${i18n.t("war.recoveryLeft").replace("{n}", String(res.terms.recoveryDays))}`,
     "savas",
   );
@@ -2371,29 +2399,49 @@ function confirmPeace() {
   persistGame(false);
 }
 
-function confirmSurrender() {
+// 0.52.0 — teslim olmak iki basışla onaylanır (ilk basış bedeli söyler),
+// bildirim gerçekten ödenen tutarı yazar ve zafer sesi çalmaz.
+let pendingSurrender = null;
+function surrenderWar(warId) {
   const warApi = globalThis.YeniUfuklarData.war;
   const i18n = globalThis.YeniUfuklarData.i18n;
-  if (!warApi || !state || !peaceTargetWarId) return;
-  const res = warApi.surrender(state, peaceTargetWarId, state.countryId);
-  if (!res.ok) return showToast(i18n.t("war.noTerms"), true);
-  closePeace();
-  addEvent(
-    "🏳",
-    i18n
-      .t("war.surrenderDone")
-      .replace("{n}", formatMoney(res.terms.reparations)),
-    i18n.t("war.noTroop"),
-    "savas",
-  );
-  playSfx("achievement");
-  showToast(
-    i18n
-      .t("war.surrenderDone")
-      .replace("{n}", formatMoney(res.terms.reparations)),
-  );
+  if (!warApi || !state || !warId) return false;
+  if (
+    !pendingSurrender ||
+    pendingSurrender.warId !== warId ||
+    Date.now() - pendingSurrender.at >= 8000
+  ) {
+    pendingSurrender = { warId, at: Date.now() };
+    const war = state.wars?.find((w) => w.id === warId);
+    const side = war?.sides?.[warApi.isoFor(state.countryId)];
+    const due = Math.max(0, Math.round((side?.spent || 0) * 1.5 + 150));
+    showToast(
+      i18n
+        .t("war.surrenderConfirm")
+        .replace("{m}", formatMoney(Math.min(due, Math.max(0, state.money)))),
+      true,
+    );
+    return false;
+  }
+  pendingSurrender = null;
+  const res = warApi.surrender(state, warId, state.countryId);
+  if (!res.ok) {
+    showToast(i18n.t("war.noTerms"), true);
+    return false;
+  }
+  const text = i18n
+    .t("war.surrenderDone")
+    .replace("{n}", formatMoney(res.reparations));
+  addEvent("🏳", text, i18n.t("war.noTroop"), "savas");
+  showToast(text);
   render();
   persistGame(false);
+  return true;
+}
+
+function confirmSurrender() {
+  if (!peaceTargetWarId) return;
+  if (surrenderWar(peaceTargetWarId)) closePeace();
 }
 
 // ---- FAZ C7 — din görevlisi dialogu ---------------------------------------
@@ -4987,27 +5035,7 @@ document.getElementById("war-list")?.addEventListener("click", (event) => {
   }
   if (btn.dataset.warAction === "peace") openPeace(warId);
   else if (btn.dataset.warAction === "surrender") {
-    const warApi = globalThis.YeniUfuklarData.war;
-    const res = warApi?.surrender?.(state, warId, state?.countryId);
-    if (res?.ok) {
-      const i18n = globalThis.YeniUfuklarData.i18n;
-      addEvent(
-        "🏳",
-        i18n
-          .t("war.surrenderDone")
-          .replace("{n}", formatMoney(res.terms.reparations)),
-        i18n.t("war.noTroop"),
-        "savas",
-      );
-      playSfx("achievement");
-      showToast(
-        i18n
-          .t("war.surrenderDone")
-          .replace("{n}", formatMoney(res.terms.reparations)),
-      );
-      render();
-      persistGame(false);
-    }
+    surrenderWar(warId);
   }
 });
 
