@@ -6,6 +6,15 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.66.0 — ajan incelemesi, 12. aşama (karar 5: Kolay affediyor)
+
+- Kolay'da hiçbir şey yapmayan oyuncu en az 3 yıl dayanıyor (Mehmet'in 5. kararı, madde 22). Ölçüm: 6 ülke × 3 tohumda 18 oyunun 18'i 1.100. günü geçti; eskiden 159–567. günde düşüyordu. Normal ve Zor değişmedi.
+  - Kolay'da günün istikrar kaybı ×0,4; 70'in altındaki istikrar 6 günde bir +1 toparlanıyor (Normal'de 12).
+  - Cevapsız protesto Kolay'da 3 günde kendiliğinden müzakereyle çözülüyor (Normal ve Zor'da 7 günde orduyla). Geri sayım ve haber metni bunu söylüyor.
+  - Hizip krizleri (grev, ayaklanma, darbe) Kolay'da daha seyrek.
+  - Gıda bitince kabine, hazine yetiyorsa, 30 günlük açığı kendiliğinden ithal ediyor (20 günde bir) ve haber düşüyor.
+- Kolay'da danışman uyarısı (B25): protesto sürerken istikrar 40'ın altına inerse bir kez "üst çubuktaki protesto uyarısına dokunup bir çözüm seç" diyor.
+
 ## 0.65.0 — ajan incelemesi, 12. aşama (karar 4: diplomasi riski)
 
 - Barışçı oyunda hafif risk var (Mehmet'in 4. kararı). İlişki 60 gün boyunca 40'ın altında kalırsa ittifak çözülüyor (saldırmazlık paktı sürüyor). Savaştaki müttefik ara sıra yardım istiyor: yardım etmek savaşa destek veriyor, reddetmek ilişkiyi 12, 14 gün cevapsız bırakmak 8 düşürüyor. İstek diplomasi listesinin başında "Yardım et / Reddet" düğmeleriyle çıkıyor.
