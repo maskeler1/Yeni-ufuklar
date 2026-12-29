@@ -173,7 +173,8 @@ const { openGame, report } = require("./harness");
       front: war.front,
       spent: me.spent || 0,
     };
-    for (let i = 0; i < 12; i++) advanceDay();
+    // 0.52.0 — rakip ilk 14 gün barışa yanaşmaz.
+    for (let i = 0; i < 14; i++) advanceDay();
     return {
       before,
       after: {
@@ -366,7 +367,7 @@ const { openGame, report } = require("./harness");
       approved: true, // FAZ C6: izinsiz savaş ilanı reddedilir
     });
     if (!res.ok) return { error: res.error };
-    // 0.52.0 — savaşın talihi rastgele; kararlılık ölçümü talihsiz koşar.
+    // 0.55.0 — savaşın talihi rastgele; kararlılık ölçümü talihsiz koşar.
     res.war.luck = 1;
     for (let i = 0; i < 60; i++) advanceDay();
     const w = state.wars.find((x) => x.phase === "active");
@@ -400,7 +401,7 @@ const { openGame, report } = require("./harness");
   });
   add(
     "60 günlük savaş koşusu kararlı (sınırlar korunuyor)",
-    // 0.52.0 — denk güçlerde savaş 60 günden önce teslimiyetle bitebilir;
+    // 0.55.0 — denk güçlerde savaş 60 günden önce teslimiyetle bitebilir;
     // o zaman da sonuç ve cephe geçerli olmalı.
     (longRun.ended === true &&
       ["surrender", "peace"].includes(longRun.last?.result) &&
