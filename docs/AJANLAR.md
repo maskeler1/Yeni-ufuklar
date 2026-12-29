@@ -32,6 +32,7 @@ girmez.
 | `oyuncu-ekonomist` | En verimli ekonomi, vergi ve yasa ayarı, 10 yıllık oyun | Tavanlar, enflasyon, araştırma, çağlar |
 | `oyuncu-kaotik` | Rastgele düğmeler, uç değerler, kaydet/yükle, bozuk kayıt | Çökme, NaN, kayıt sistemi |
 | `oyuncu-telefon` | 360 ve 412 px telefon, 1366×768 masaüstü, gerçek tarayıcı | Yerleşim, taşma, dokunma hedefleri |
+| `oyuncu-denge` | Oynamaz, ölçer: bütün tarzların uzun oyunlarını ve savaşlarını sayılarla izler | Kazanma şansı, gelir eğrisi, yatırımın geri dönüşü, sürekli araştırma, çağlar, hayatta kalma süresi |
 
 Ajanlar iki araç kullanır:
 
@@ -42,6 +43,13 @@ Ajanlar iki araç kullanır:
   yıldan uzun savaş, 60 gün donan hazine, bir yıl 100'de kalan istikrar,
   kaydın geri okunması ve boyutu. Tarzlar `tools/oyuncu/personalar.mjs`
   içinde; ayrıca kıyas için hiçbir şey yapmayan `acemi` tarzı var.
+- `tools/oyuncu/denge.mjs` — denge ajanının ölçüm aracı. Her ülke çifti
+  için gösterilen kazanma şansını savaşın gerçek sonucuyla karşılaştırır;
+  ekonomist ve tüccarın uzun oyununda 30 günde bir gelir, fiyat ölçeği,
+  sanayinin geri dönüş süresi, sürekli araştırma ve çağ konularını okur;
+  hiçbir şey yapmayan oyuncunun her zorlukta kaç gün yaşadığını ölçer.
+  Eşikler (`ESIKLER`) dosyanın başında; eşik dışı değerler `denge.md`
+  raporunun başına bulgu olarak yazılır.
 - `tools/oyuncu/telefon.mjs` — oyunu Chromium'da açar, her sekmenin ekran
   görüntüsünü alır; yatay taşmayı, ekran dışı düğmeleri, 44 px'ten küçük
   dokunma hedeflerini, boş paneli ve tarayıcı hatalarını yazar.
@@ -68,6 +76,7 @@ npm ci
 node tools/oyuncu/oyna.mjs --yardim
 node tools/oyuncu/oyna.mjs --hepsi                       # bütün tarzlar, varsayılan günlerle
 node tools/oyuncu/oyna.mjs --persona savasci --ulke almanya --zorluk zor --gun 730 --tohum 1,2,3
+node tools/oyuncu/denge.mjs --hizli                      # denge ölçümü, kısa deneme (tam koşu: seçeneksiz)
 npx playwright install chromium                          # telefon için bir kez
 node tools/oyuncu/telefon.mjs --genislik 360,412,1366
 ```

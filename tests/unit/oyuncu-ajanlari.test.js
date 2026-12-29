@@ -70,6 +70,7 @@ test("ajan dosyaları geçerli ve kurallara bağlı", () => {
     "nova-kodcu",
     "nova-tasarimci",
     "nova-testci",
+    "oyuncu-denge",
     "oyuncu-ekonomist",
     "oyuncu-kaotik",
     "oyuncu-savasci",
@@ -102,4 +103,36 @@ test("ajan dosyaları geçerli ve kurallara bağlı", () => {
   );
   for (const karar of ["Sonsuz oyun", "Seçim yok", "Yalnız iki hız"])
     assert.ok(kurallar.includes(karar), `kural eksik: ${karar}`);
+});
+
+test("denge aracı ölçer ve rapor yazar", async () => {
+  const { oyna } = await import("../../tools/oyuncu/surucu.mjs");
+  const { personalar } = await import("../../tools/oyuncu/personalar.mjs");
+  const { ESIKLER, raporYaz } = await import("../../tools/oyuncu/denge.mjs");
+  assert.ok(ESIKLER.kolayHayatta >= 1095);
+  // Sürücünün ölçüm kancası 30 günde bir çağrılır.
+  const r = oyna(personalar.acemi, {
+    gun: 61,
+    tohum: 3,
+    kayitAraligi: 0,
+    olc: (sim) => ({ gelir: sim.read("Math.max(0, ratesFor(state).money)") }),
+  });
+  assert.deepEqual(
+    r.olcumler.map((o) => o.gun),
+    [30, 60],
+  );
+  assert.ok(r.olcumler.every((o) => Number.isFinite(o.gelir)));
+  const md = raporYaz({
+    surum: "0.0.0",
+    tarih: "2026-12-29",
+    savas: {
+      ucPay: 1,
+      kutular: [
+        { aralik: "0–10", n: 4, kazanilan: 0, oran: 0, beklenen: 0.05 },
+      ],
+      bulgular: [{ onem: "B", baslik: "Uçta", ayrinti: "hepsi %5" }],
+    },
+  });
+  assert.match(md, /\[B\] Uçta/);
+  assert.match(md, /\| %0–10 \| 4 \| 0 \|/);
 });

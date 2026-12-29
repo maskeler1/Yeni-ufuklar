@@ -225,6 +225,8 @@ export function oyna(persona, secenek = {}) {
     gun = persona.gun ?? 1095,
     tohum = 1,
     kayitAraligi = 180,
+    // Denge ajanı için: 30 günde bir sim'den ek sayılar okuyan işlev.
+    olc = null,
   } = secenek;
   const zorlukKodu = { kolay: "easy", zor: "hard" }[zorluk] ?? zorluk;
   const baslangic = Date.now();
@@ -249,6 +251,7 @@ export function oyna(persona, secenek = {}) {
   sim.ctx.console = { ...console, error: yaz("error"), warn: yaz("warn") };
   const oyun = oyunYuzu(sim, gunluk, konsol);
   const ornekler = [];
+  const olcumler = [];
   let son = oyun.durum();
   denetci.gun(son);
 
@@ -266,7 +269,16 @@ export function oyna(persona, secenek = {}) {
     }
     son = oyun.durum();
     denetci.gun(son);
-    if (son.day % 30 === 0) ornekler.push(ozetSatiri(son));
+    if (son.day % 30 === 0) {
+      ornekler.push(ozetSatiri(son));
+      if (olc && !son.ended) {
+        try {
+          olcumler.push({ gun: son.day, ...olc(sim) });
+        } catch (error) {
+          denetci.hata("olcum", son.day, error);
+        }
+      }
+    }
     // Kayıt turu: 30. günde, sonra her `kayitAraligi` günde bir.
     if (
       kayitAraligi &&
@@ -293,6 +305,7 @@ export function oyna(persona, secenek = {}) {
     sureMs: Date.now() - baslangic,
     son: ozetSatiri(son),
     ornekler,
+    ...(olc ? { olcumler } : {}),
     gunluk: gunluk.slice(-200),
     ...sonuc,
   };
