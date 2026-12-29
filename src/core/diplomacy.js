@@ -449,6 +449,8 @@
       const embassyAge = Number.isFinite(rel.embassyDay)
         ? today - rel.embassyDay
         : 0;
+      // 0.52.0 — ısısı biten büyükelçinin bayrağı düşer (kartta sürüyordu).
+      if (rel.embassy && embassyAge >= EMBASSY_DAYS) rel.embassy = false;
       const warm =
         rel.embassy && embassyAge < EMBASSY_DAYS && !isTense(rel, today);
       if (warm) delta += EMBASSY;
