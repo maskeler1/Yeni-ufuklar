@@ -13,6 +13,7 @@ _Yeni değişiklikler bu başlık altında birikir._
 - Harita işaretçileri ve araçlar menüsü ekran okuyucuya adını söylüyor (Türkçe ve İngilizce).
 - Telefonda savaş iki adımda açılıyor: ilk dokunuş "Bir daha dokun, savaş başlasın" diyor, ikincisi savaşı başlatıyor. Yanlışlıkla savaş açılmıyor.
 - Diplomasi kartında ilişki puanı ülke adının yanında, satır kırılmadan duruyor. İttifak düğmesi ilişki 55'in altındayken kapalı (eskiden 30'da açık görünüp sonra reddediliyordu).
+- Telefonun alt sekme çubuğunda uzun adlı sekmeler (Diplomasi, Araştırma) adına göre genişliyor; geniş harfli yazı tiplerinde de kesilmiyor.
 - 360 piksel genişlikte telefon testi eklendi (tests/e2e/telefon-dokunma.js).
 
 ## 0.62.0 — ajan incelemesi, 10. aşama (geç oyun)

@@ -4381,4 +4381,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   /* Alt sekme adları 360 px'te sığsın ("Diplom…", "Araştır…" kesiliyordu). */
   .side-tab { padding-left: 0; padding-right: 0; }
   .side-tab-label { letter-spacing: -.045em; text-overflow: clip; }
+  /* Uzun adlı sekme (Diplomasi, Araştırma) gerektiği kadar genişler; geniş
+     harfli yazı tiplerinde (ör. DejaVu Sans) eşit sütunlara sığmıyordu. */
+  .side-tabs { grid-template-columns: repeat(7, minmax(min-content, 1fr)); }
 }
