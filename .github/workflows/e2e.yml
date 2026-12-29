@@ -79,6 +79,7 @@ jobs:
           node tests/e2e/ozellikler.js
           node tests/e2e/a11y.js
           node tests/e2e/telefon-menu.js
+          node tests/e2e/telefon-dokunma.js
           node tests/e2e/electron-smoke.js
           node tests/e2e/final.js
 

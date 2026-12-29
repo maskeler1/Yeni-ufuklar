@@ -2177,6 +2177,8 @@ let warIntelTarget = null;
 let peaceTargetWarId = null;
 
 function openWarIntel(countryId) {
+  pendingWarConfirm = null;
+  setWarConfirmLabel(false);
   const warApi = globalThis.YeniUfuklarData.war;
   const i18n = globalThis.YeniUfuklarData.i18n;
   if (!warApi || !state) return;
@@ -2260,11 +2262,41 @@ function closeWarIntel() {
   warIntelTarget = null;
 }
 
+// 0.63.0 — dokunmatik ekranda savaş ilanı iki basış ister (B6): ilk basış
+// düğmeyi "Emin misin?" yapar, 8 saniye içinde ikinci basış ilan eder.
+// Başparmak "Savaşı Başlat"ın üstündeyken yanlışlıkla savaş açılıyordu.
+let pendingWarConfirm = null;
+function coarsePointer() {
+  return Boolean(globalThis.matchMedia?.("(pointer: coarse)")?.matches);
+}
+function setWarConfirmLabel(asking) {
+  const label = document.querySelector(
+    '#war-intel-confirm [data-i18n="war.confirm"], #war-intel-confirm [data-i18n="war.confirmAgain"]',
+  );
+  if (!label) return;
+  const key = asking ? "war.confirmAgain" : "war.confirm";
+  label.dataset.i18n = key;
+  label.textContent = globalThis.YeniUfuklarData.i18n.t(key);
+}
+
 function confirmDeclareWar() {
   const warApi = globalThis.YeniUfuklarData.war;
   const i18n = globalThis.YeniUfuklarData.i18n;
   if (!warApi || !state || !warIntelTarget) return;
   const target = warIntelTarget;
+  if (coarsePointer()) {
+    const fresh =
+      pendingWarConfirm &&
+      pendingWarConfirm.target === target &&
+      Date.now() - pendingWarConfirm.at < 8000;
+    if (!fresh) {
+      pendingWarConfirm = { target, at: Date.now() };
+      setWarConfirmLabel(true);
+      return;
+    }
+  }
+  pendingWarConfirm = null;
+  setWarConfirmLabel(false);
   // FAZ C6 — İZİNSİZ SAVAŞ İLANI YOK: yalnız bu onaydialogu onaylı çağırır.
   const result = warApi.declareWar(state, target, Math.random, state.day, {
     approved: true,
