@@ -871,7 +871,11 @@ function advanceDay() {
   // SCIENCE_RESERVE kadar stok korunur; yoksa stok 100'ü hiç geçemiyor ve
   // Nükleer enerji (120), Mavi ekonomi (170), Kuantum (180) alınamıyordu.
   // 0.24.0 — ağaç bitince de yedek korunur: sürekli araştırmalar bilim ister.
-  const scienceReserve = globalThis.YeniUfuklarData.config.SCIENCE_RESERVE;
+  // 0.61.0 — açık çağ konusu varsa yedek onun bilim bedeline yükselir.
+  const scienceReserve = Math.max(
+    globalThis.YeniUfuklarData.config.SCIENCE_RESERVE,
+    eraScienceTarget(state),
+  );
   // Her teknoloji seviyesi bir öncekinden pahalı (100 + seviye bilim):
   // teknoloji yıllar içinde yüzlerde kalır, 10.000 sınırına dayanmaz.
   if (state.science >= scienceReserve + techLevelCost(state.tech)) {

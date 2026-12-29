@@ -364,6 +364,9 @@ function renderResearch() {
     } else if (missingScience > 0) {
       reasonKey = "sci.needScience";
       reasonText = fill("sci.needScience", missingScience);
+      // 0.61.0 — çağ konusu için bilim biriktiriliyor.
+      if (topic.era && price.science === eraScienceTarget(state))
+        reasonText += ` · ${i18n.t("sci.saving")}`;
     } else if (missingMoney > 0) {
       reasonKey = "sci.needMoney";
       reasonText = fill("sci.needMoney", formatMoney(missingMoney));
@@ -2951,6 +2954,24 @@ function render() {
     if (costEl) {
       const text = formatMoney(projectCost(state, button.dataset.project));
       if (costEl.textContent !== text) costEl.textContent = text;
+    }
+    // 0.61.0 — sanayi kartı kendini kaç günde ödediğini söyler (B13).
+    if (button.dataset.project === "industry" && costEl) {
+      let pay = button.querySelector(".project-payback");
+      if (!pay) {
+        pay = document.createElement("small");
+        pay.className = "project-payback";
+        costEl.after(pay);
+      }
+      const ret = industryReturn(state);
+      const days =
+        ret > 0 ? Math.round(projectCost(state, "industry") / ret) : 0;
+      const text = days
+        ? globalThis.YeniUfuklarData.i18n
+            .t("proj.payback")
+            .replace("{n}", String(days))
+        : "";
+      if (pay.textContent !== text) pay.textContent = text;
     }
     button.disabled =
       state.ended || state.money < projectCost(state, button.dataset.project);
