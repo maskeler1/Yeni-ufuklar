@@ -375,6 +375,8 @@
     "science",
     "stability",
     "taxPolicy",
+    // 0.64.0 — ekonomi politikasının son değiştiği gün (30 gün bekleme).
+    "taxPolicyDay",
     "taxRates",
     "taxHistory",
     "cabinet",
@@ -545,6 +547,12 @@
       )
     )
       state.pendingEvent = null;
+    if (
+      state.taxPolicyDay !== undefined &&
+      state.taxPolicyDay !== null &&
+      !(Number.isInteger(state.taxPolicyDay) && state.taxPolicyDay >= 0)
+    )
+      state.taxPolicyDay = null;
     state.science = clampNumber(state.science, 0, SCIENCE_CAP);
     rescaleTech(state);
     if (

@@ -1148,6 +1148,8 @@
       "taxrate.applied": "{n} vergi oranı güncellendi.",
       "taxrate.errEnded": "Dönem sona erdi.",
       "taxrate.errNoChange": "Değişiklik yok.",
+      "policy.wait":
+        "Ekonomi politikası {n} gün sonra yeniden değiştirilebilir.",
       "taxrate.kdv": "KDV",
       "taxrate.gelir": "Gelir vergisi",
       "taxrate.kurumlar": "Kurumlar vergisi",
@@ -2899,6 +2901,7 @@
       "taxrate.applied": "{n} tax rates updated.",
       "taxrate.errEnded": "The term has ended.",
       "taxrate.errNoChange": "No change.",
+      "policy.wait": "You can change the economic policy again in {n} days.",
       "taxrate.kdv": "VAT",
       "taxrate.gelir": "Income tax",
       "taxrate.kurumlar": "Corporate tax",

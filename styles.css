@@ -4385,3 +4385,30 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
      harfli yazı tiplerinde (ör. DejaVu Sans) eşit sütunlara sığmıyordu. */
   .side-tabs { grid-template-columns: repeat(7, minmax(min-content, 1fr)); }
 }
+/* ——— 0.64.0 · Telefonda öğretici şeridi (Mehmet'in 6. kararı) ———
+   780 px'lik ekranda öğretici 264 px tutuyor, içerik y≈400'den
+   başlıyordu. Telefonda tek satırlık bir şerit; dokununca açılır. */
+.tutorial-strip { display: none; }
+@media (max-width: 600px) {
+  .stage > .tutorial-panel[data-group]:not([hidden]):not(.is-open) { padding: 0; }
+  .tutorial-panel:not(.is-open) > :not(.tutorial-strip) { display: none !important; }
+  .tutorial-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--text);
+    font: 600 12px var(--body, inherit);
+    text-align: left;
+    cursor: pointer;
+  }
+  .tutorial-strip > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tutorial-panel.is-open .tutorial-strip { margin-bottom: 4px; padding: 0; }
+  .tutorial-panel.is-open .tutorial-strip-arrow { transform: rotate(90deg); }
+}

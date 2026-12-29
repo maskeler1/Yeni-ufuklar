@@ -52,6 +52,7 @@ function startGame() {
     // Tek mod: sonsuz (mod seçimi yok).
     mode: DEFAULT_MODE,
     taxPolicy: "balanced",
+    taxPolicyDay: null,
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
     taxHistory: [],
@@ -4270,14 +4271,40 @@ elements.diplomacyList.addEventListener("click", (event) => {
       tariff: button.dataset.tariff,
     });
 });
-elements.taxPolicy.addEventListener("change", () => {
+// 0.64.0 — Mehmet'in 2. kararı: ekonomi politikası meclise gitmez ama her
+// değişiklikten sonra 30 gün beklenir. Eskiden her gün bedelsiz
+// değiştirilebiliyordu.
+const POLICY_COOLDOWN_DAYS = 30;
+function policyDaysLeft() {
+  if (!state || !Number.isInteger(state.taxPolicyDay)) return 0;
+  return Math.max(0, state.taxPolicyDay + POLICY_COOLDOWN_DAYS - state.day);
+}
+elements.taxPolicy.addEventListener("change", () =>
+  changeTaxPolicy(elements.taxPolicy.value),
+);
+function changeTaxPolicy(value) {
   if (!state || state.ended) {
     elements.taxPolicy.value = state?.taxPolicy ?? "balanced";
     return;
   }
-  state.taxPolicy = fiscalPolicies[elements.taxPolicy.value]
+  elements.taxPolicy.value = value;
+  const left = policyDaysLeft();
+  if (left > 0) {
+    elements.taxPolicy.value = state.taxPolicy;
+    showToast(
+      globalThis.YeniUfuklarData.i18n
+        .t("policy.wait")
+        .replace("{n}", String(left)),
+      true,
+    );
+    return;
+  }
+  const next = fiscalPolicies[elements.taxPolicy.value]
     ? elements.taxPolicy.value
     : "balanced";
+  if (next === state.taxPolicy) return;
+  state.taxPolicy = next;
+  state.taxPolicyDay = state.day;
   elements.policyDescription.textContent =
     fiscalPolicies[state.taxPolicy].description;
   addEvent(
@@ -4289,7 +4316,7 @@ elements.taxPolicy.addEventListener("change", () => {
   syncAchievements();
   render();
   persistGame(false);
-});
+}
 
 // Madde-B — oyuncu gıda fazlasının ne kadarını satacağını seçer.
 function changeExportShare(resource, select) {
@@ -4903,6 +4930,12 @@ elements.themeButton.addEventListener("click", () => {
 
 syncThemeButton();
 
+// 0.64.0 — telefonda öğretici şeridi açılır/kapanır.
+elements.tutStrip?.addEventListener("click", () => {
+  const open = !elements.tutPanel.classList.contains("is-open");
+  elements.tutPanel.classList.toggle("is-open", open);
+  elements.tutStrip.setAttribute("aria-expanded", String(open));
+});
 elements.tutPrimary.addEventListener("click", () => {
   if (!state) return;
   const tut = globalThis.YeniUfuklarData.tutorial;
