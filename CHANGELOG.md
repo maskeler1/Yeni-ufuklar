@@ -6,6 +6,8 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+- Denge ajanı (oyunu değiştirmez): `oyuncu-denge` bütün tarzların uzun oyunlarını ve savaşlarını sayılarla izliyor. Ölçüm aracı `tools/oyuncu/denge.mjs`: gösterilen kazanma şansını savaşın gerçek sonucuyla karşılaştırıyor, uzun oyunda gelir, fiyat ölçeği, yatırımın geri dönüşü, sürekli araştırma ve çağ konularını okuyor, hiçbir şey yapmayan oyuncunun her zorlukta kaç gün yaşadığını ölçüyor ve eşik dışı değerleri `denge.md` raporuna yazıyor. `/oyun-testi` artık denge ajanını da çalıştırıyor.
+
 ## 0.57.0 — ajan incelemesi, 6. aşama (diplomasi tutarlılığı)
 
 - Paktı olan ülkenin ültimatomu artık sessizce kaybolmuyor (madde 9). Süre dolunca istek karşılanmamışsa ve ittifak yoksa rakip paktı bozuyor, haber çıkıyor ve savaş ilan ediyor. Savaş ilan edemezse ültimatomun bittiği haber olarak yazılıyor.

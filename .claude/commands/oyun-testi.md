@@ -14,7 +14,8 @@ Kurallar: `docs/NOVA-KURALLARI.md`. Bu komut oyunun koduna dokunmaz; bütün
    `node tools/oyuncu/oyna.mjs --hepsi --cikti $D` → `$D/ozet.md`.
 3. Oyuncu ajanlarını **aynı anda** başlat (Agent aracı, her biri ayrı
    çağrı, hepsi tek mesajda): `oyuncu-savasci`, `oyuncu-tuccar`,
-   `oyuncu-ekonomist`, `oyuncu-kaotik`, `oyuncu-telefon`. Her birine klasör
+   `oyuncu-ekonomist`, `oyuncu-kaotik`, `oyuncu-telefon`, `oyuncu-denge`.
+   Her birine klasör
    yolunu (`$D`), sürümü ve varsa odağı ver. Her biri
    `$D/bulgular-<tarz>.md` yazar.
 4. Hepsi bitince `nova-tasarimci` ajanını başlat: Görev 1 (tam inceleme
