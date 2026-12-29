@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.67.0 — ajan incelemesi, 13. aşama (küçük metin ve performans)
+
+- Güvenlik zirvesine katılmak ordu memnuniyetini 3 artırıyor (madde 45). Eskiden etkisi yoktu ve seçenek "ilişki +7 · ilişki daha çok artar" diye aynı şeyi iki kez söylüyordu.
+- Boğaz'da tanker trafiği olayında "Kılavuz kaptanlığı zorunlu yap" artık 4 istikrar veriyor (madde 46). Eskiden kılavuz kaptanlık 10 bilim veriyordu.
+- Gün dönümündeki kayıt boş zamana erteleniyor (madde 41). Orta sınıf telefon benzetiminde (işlemci 4 kat yavaş) gün dönümündeki en uzun takılma yaklaşık 240 ms'den 140 ms'ye indi. Kayıt imzası metni bir kez hazırlıyor; geç oyun kaydı %20 daha hızlı.
+
 ## 0.66.0 — ajan incelemesi, 12. aşama (karar 5: Kolay affediyor)
 
 - Kolay'da hiçbir şey yapmayan oyuncu en az 3 yıl dayanıyor (Mehmet'in 5. kararı, madde 22). Ölçüm: 6 ülke × 3 tohumda 18 oyunun 18'i 1.100. günü geçti; eskiden 159–567. günde düşüyordu. Normal ve Zor değişmedi.
