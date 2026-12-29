@@ -452,6 +452,8 @@
 
     const war = {
       id: `war-${day}-${Math.floor(rng() * 1e6)}`,
+      // 0.68.0 — B5: savaş raporu için başlangıçtaki istikrar.
+      stabilityStart: Number.isFinite(state.stability) ? state.stability : null,
       luck: Math.exp((rng() * 2 - 1) * Math.log(WAR_CFG.LUCK)),
       startDay: day,
       lastDay: day,
@@ -1191,6 +1193,23 @@
         );
         mil.morale = clamp(pSide.morale, 0, 100);
       }
+      // 0.68.0 — B5: barıştan sonra Kayıtlar'a "bu savaş sana neye mal
+      // oldu" kartı düşer (actions.js warReports).
+      war.report = {
+        days: Math.max(1, day - (Number(war.startDay) || day)),
+        won: winnerIso === playerIso,
+        casualties: r0(Number(pSide?.casualties) || 0),
+        initial: r0(Number(pSide?.initial) || 0),
+        repPaid: loserIso === playerIso ? repPaid : 0,
+        repGot: winnerIso === playerIso ? repPaid : 0,
+        territory: ceded.length * (winnerIso === playerIso ? 1 : -1),
+        morale: mil ? r0(mil.morale) : null,
+        reserve: mil ? r0(mil.reserve) : null,
+        stability: Number.isFinite(war.stabilityStart)
+          ? Math.round(state.stability - war.stabilityStart)
+          : null,
+        shown: false,
+      };
     }
 
     war.phase = "ended";

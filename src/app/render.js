@@ -766,11 +766,23 @@ function renderDiplomacy() {
                 orta: tl("Orta", "Medium"),
                 yuksek: tl("Yüksek", "High"),
               };
+              // 0.68.0 — B11: seçili olmayan gümrüğün gerçek günlük farkı.
               const tariffs = Object.keys(D.tradeDeals.TARIFFS)
-                .map(
-                  (id) =>
-                    `<button type="button" class="deal-chip${deal.tariff === id ? " active" : ""}" data-diplomacy="${cid}" data-action="tariff" data-tariff="${id}" aria-pressed="${deal.tariff === id}" ${state.ended ? "disabled" : ""}>${escapeHtml(tariffName[id])}</button>`,
-                )
+                .map((id) => {
+                  const gain =
+                    deal.tariff === id ? 0 : tradeGain(state, country.id, id);
+                  const rel = D.tradeDeals.TARIFFS[id].relation;
+                  const relText = rel
+                    ? tl(
+                        ` · ilişki ayda ${rel > 0 ? "+" : "−"}${Math.abs(rel)}`,
+                        ` · relations ${rel > 0 ? "+" : "−"}${Math.abs(rel)} a month`,
+                      )
+                    : "";
+                  const gainText = gain
+                    ? ` ${formatMoney(gain, { signed: true, short: true })}${tl("/gün", "/day")}`
+                    : "";
+                  return `<button type="button" class="deal-chip${deal.tariff === id ? " active" : ""}" data-diplomacy="${cid}" data-action="tariff" data-tariff="${id}" aria-pressed="${deal.tariff === id}" title="${escapeHtml(`${tariffName[id]}${gainText}${relText}`)}" ${state.ended ? "disabled" : ""}>${escapeHtml(tariffName[id])}${gainText ? `<small>${escapeHtml(gainText)}</small>` : ""}</button>`;
+                })
                 .join("");
               const terms = D.tradeDeals.renewTerms(state, country.id);
               const renew = over
@@ -789,7 +801,7 @@ function renderDiplomacy() {
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span><strong>${escapeHtml(country.shortName)} <small class="diplomacy-score">· ${Math.round(relation.relation)}/100</small>${persBadge}</strong><small class="diplomacy-status">${status}</small>${leaderLine}${dealLine}${intelLine}</span>
       <div class="diplomacy-actions">
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(t("dip.tradeTitle"), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(relation.trade ? t("dip.tradeTitle") : tradeTitle(country.id), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? `${tl("Ticaret", "Trade")} ✓` : `${tl("Ticaret", "Trade")}${tradeGainLabel(country.id)}`}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(t("dip.pactTitle"), dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(t("dip.allianceTitle"), dip, country.id, "alliance", price(180)))}" ${relation.alliance || !relation.pact || relation.relation < 55 || state.money < price(180) || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidNote"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
@@ -809,6 +821,21 @@ function renderDiplomacy() {
       .join("");
   renderSpyStrip();
   renderRoutes();
+}
+
+// 0.68.0 — B11: ticaret düğmesi gerçek kazancı yazar ("+₺4,2 Mr/gün").
+function tradeGainLabel(countryId) {
+  const gain = tradeGain(state, countryId);
+  return gain > 0
+    ? `<small> ${escapeHtml(formatMoney(gain, { signed: true, short: true }))}${escapeHtml(tl("/gün", "/day"))}</small>`
+    : "";
+}
+function tradeTitle(countryId) {
+  const gain = tradeGain(state, countryId);
+  return tl(
+    `Ticaret anlaşması: günde ${formatMoney(gain, { signed: true })} gelir, bir kerelik ${formatMoney(price(70))}, ilişki +10.`,
+    `Trade deal: ${formatMoney(gain, { signed: true })} income a day, ${formatMoney(price(70))} once, relations +10.`,
+  );
 }
 
 // 0.20.0: Diplomasi satırında 6 düğme görünür; baskı, istihbarat ve savaş

@@ -166,6 +166,7 @@
               <button class="small-action" id="save-code-get" type="button" data-i18n="save.codeGet">Kayıt kodunu al</button>
               <button class="small-action" id="save-code-load" type="button" data-i18n="save.codeLoad">Koddan yükle</button>
               <button class="small-action" id="save-code-share" type="button" data-i18n="save.share">Paylaş</button>
+              <button class="small-action" id="save-code-copy" type="button" data-i18n="save.copy" hidden>Kopyala</button>
               <button class="small-action" id="slots-button" type="button" data-i18n="slots.open">Kayıt yuvaları</button>
               <textarea id="save-code-area" class="save-code-area" rows="4" spellcheck="false" hidden data-i18n-attr="placeholder:save.codeArea;aria-label:save.codeArea" placeholder="Kayıt kodu buraya yapıştırılır" aria-label="Kayıt kodu"></textarea>
             </div>
@@ -256,7 +257,7 @@
                   data-iso="USA"
                   role="button"
                   tabindex="0"
-                  data-i18n-attr="aria-label:marker.abd" aria-label="ABD">
+                  data-short="ABD" data-i18n-attr="aria-label:marker.abd;data-short:marker.abdShort" aria-label="ABD">
                   <span class="marker-pulse"></span
                   ><span class="marker-label" data-i18n="marker.abd">ABD</span>
                 </div>
@@ -266,7 +267,7 @@
                   data-iso="BRA"
                   role="button"
                   tabindex="0"
-                  data-i18n-attr="aria-label:marker.brezilya" aria-label="BREZİLYA">
+                  data-short="BRE" data-i18n-attr="aria-label:marker.brezilya;data-short:marker.brezilyaShort" aria-label="BREZİLYA">
                   <span class="marker-pulse"></span
                   ><span class="marker-label" data-i18n="marker.brezilya">BREZİLYA</span>
                 </div>
@@ -276,7 +277,7 @@
                   data-iso="DEU"
                   role="button"
                   tabindex="0"
-                  data-i18n-attr="aria-label:marker.almanya" aria-label="ALMANYA">
+                  data-short="ALM" data-i18n-attr="aria-label:marker.almanya;data-short:marker.almanyaShort" aria-label="ALMANYA">
                   <span class="marker-pulse"></span
                   ><span class="marker-label" data-i18n="marker.almanya">ALMANYA</span>
                 </div>
@@ -286,7 +287,7 @@
                   data-iso="TUR"
                   role="button"
                   tabindex="0"
-                  data-i18n-attr="aria-label:marker.turkiye" aria-label="TÜRKİYE">
+                  data-short="TÜR" data-i18n-attr="aria-label:marker.turkiye;data-short:marker.turkiyeShort" aria-label="TÜRKİYE">
                   <span class="marker-pulse"></span
                   ><span class="marker-label" data-i18n="marker.turkiye">TÜRKİYE</span>
                 </div>
@@ -296,7 +297,7 @@
                   data-iso="IND"
                   role="button"
                   tabindex="0"
-                  data-i18n-attr="aria-label:marker.hindistan" aria-label="HİNDİSTAN">
+                  data-short="HİN" data-i18n-attr="aria-label:marker.hindistan;data-short:marker.hindistanShort" aria-label="HİNDİSTAN">
                   <span class="marker-pulse"></span
                   ><span class="marker-label" data-i18n="marker.hindistan">HİNDİSTAN</span>
                 </div>
@@ -306,7 +307,7 @@
                   data-iso="JPN"
                   role="button"
                   tabindex="0"
-                  data-i18n-attr="aria-label:marker.japonya" aria-label="JAPONYA">
+                  data-short="JAP" data-i18n-attr="aria-label:marker.japonya;data-short:marker.japonyaShort" aria-label="JAPONYA">
                   <span class="marker-pulse"></span
                   ><span class="marker-label" data-i18n="marker.japonya">JAPONYA</span>
                 </div>
@@ -992,7 +993,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.67.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.68.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

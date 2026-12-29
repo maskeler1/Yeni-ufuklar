@@ -398,6 +398,70 @@ function emergencyFoodImport() {
   return true;
 }
 
+// 0.68.0 — B5: barıştan sonra Kayıtlar'a savaş raporu düşer: süre, kayıp,
+// ödenen ya da alınan tazminat, toprak, moral, yedek ve istikrar.
+function showWarReports() {
+  for (const war of state.wars ?? []) {
+    const r = war.report;
+    if (!r || r.shown) continue;
+    r.shown = true;
+    const foe =
+      war.attacker?.countryId === state.countryId ? war.defender : war.attacker;
+    const name = countryById(foe?.countryId)?.shortName ?? foe?.name ?? "";
+    const num = (v) => Number(v).toLocaleString(tl("tr-TR", "en-US"));
+    const parts = [
+      tl(`${r.days} gün sürdü`, `lasted ${r.days} days`),
+      tl(
+        `kayıp ${num(r.casualties)} asker (%${r.initial > 0 ? Math.round((r.casualties / r.initial) * 100) : 0})`,
+        `lost ${num(r.casualties)} troops (${r.initial > 0 ? Math.round((r.casualties / r.initial) * 100) : 0}%)`,
+      ),
+    ];
+    if (r.repPaid > 0)
+      parts.push(
+        tl(
+          `ödenen tazminat ${formatMoney(r.repPaid)}`,
+          `reparations paid ${formatMoney(r.repPaid)}`,
+        ),
+      );
+    if (r.repGot > 0)
+      parts.push(
+        tl(
+          `alınan tazminat ${formatMoney(r.repGot)}`,
+          `reparations received ${formatMoney(r.repGot)}`,
+        ),
+      );
+    if (r.territory)
+      parts.push(
+        tl(
+          `toprak ${r.territory > 0 ? "+" : "−"}${Math.abs(r.territory)} bölge`,
+          `territory ${r.territory > 0 ? "+" : "−"}${Math.abs(r.territory)} regions`,
+        ),
+      );
+    if (Number.isFinite(r.morale))
+      parts.push(tl(`ordu morali ${r.morale}`, `army morale ${r.morale}`));
+    if (Number.isFinite(r.reserve))
+      parts.push(tl(`yedek ${num(r.reserve)}`, `reserve ${num(r.reserve)}`));
+    if (Number.isFinite(r.stability) && r.stability !== 0)
+      parts.push(
+        tl(
+          `istikrar ${r.stability >= 0 ? "+" : "−"}${Math.abs(r.stability)}`,
+          `stability ${r.stability >= 0 ? "+" : "−"}${Math.abs(r.stability)}`,
+        ),
+      );
+    addEvent(
+      "📜",
+      r.won
+        ? tl(`Savaş raporu: ${name} (kazanıldı)`, `War report: ${name} (won)`)
+        : tl(
+            `Savaş raporu: ${name} (kaybedildi)`,
+            `War report: ${name} (lost)`,
+          ),
+      `${parts.join(" · ")}.`,
+      "savas",
+    );
+  }
+}
+
 function advanceDay() {
   if (!state || state.ended) return;
   globalThis.YeniUfuklarData.sanitizeState(state);
@@ -710,6 +774,8 @@ function advanceDay() {
       }
     }
   }
+
+  showWarReports();
 
   // 0.56.0 — savaşsız geçen her 180 günde ganimet ya da toprak kaybının
   // gelir etkisi bir adım (%2) sıfıra yaklaşır.
@@ -2552,6 +2618,7 @@ function confirmPeace() {
   showToast(
     i18n.t("war.peaceDone").replace("{n}", formatMoney(res.reparations)),
   );
+  showWarReports();
   render();
   persistGame(false);
 }
@@ -2591,6 +2658,7 @@ function surrenderWar(warId) {
     .replace("{n}", formatMoney(res.reparations));
   addEvent("🏳", text, i18n.t("war.noTroop"), "savas");
   showToast(text);
+  showWarReports();
   render();
   persistGame(false);
   return true;
@@ -3845,6 +3913,7 @@ async function showSaveCode() {
     area.value = payload;
     area.focus();
     area.select();
+    showCopyButton();
   }
   if (
     navigator.clipboard &&
@@ -3899,6 +3968,7 @@ async function loadSaveCode() {
   // yapıştıracak yer göstermiyordu).
   if (area?.hidden) {
     area.hidden = false;
+    showCopyButton();
     area.focus();
     showToast(globalThis.YeniUfuklarData.i18n.t("save.codePasteHere"));
     return;
@@ -3923,6 +3993,35 @@ document.getElementById("setup-code-load")?.addEventListener("click", () => {
 });
 document.getElementById("save-code-share")?.addEventListener("click", () => {
   void shareSaveCode();
+});
+
+// 0.68.0 — B24: kod kutusu açıkken "Kopyala" düğmesi. Tauri kabuğunda
+// paylaşım sayfası olmayabilir; pano yoksa eski seç-kopyala yolu denenir.
+function showCopyButton() {
+  const button = document.getElementById("save-code-copy");
+  if (button) button.hidden = false;
+}
+async function copySaveCode() {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const area = getSaveCodeArea();
+  const text = area?.value ?? "";
+  if (!text) return showToast(i18n.t("save.codeNoGame"), true);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return showToast(i18n.t("save.copyDone"));
+    }
+  } catch {
+    /* pano izni yok: aşağıdaki yol denenir */
+  }
+  area.focus();
+  area.select();
+  const ok =
+    typeof document.execCommand === "function" && document.execCommand("copy");
+  showToast(i18n.t(ok ? "save.copyDone" : "save.copyFail"), !ok);
+}
+document.getElementById("save-code-copy")?.addEventListener("click", () => {
+  void copySaveCode();
 });
 
 // Denetim P1-1: yenilgi metinleri i18n'den okunur (TR/EN).
