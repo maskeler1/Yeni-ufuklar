@@ -110,6 +110,14 @@ function oyunYuzu(sim, gunluk, konsol) {
       json(
         `${data}.researchTopics.filter((t) => { const c = researchCostOf(state, t); return !state.researched.includes(t.id) && (!t.prerequisite || state.researched.includes(t.prerequisite)) && !${data}.research.branchLocked(t.id, state.researched) && (typeof researchEraOpen !== "function" || researchEraOpen(state, t)) && state.science >= c.science && state.money >= c.money; }).map((t) => t.id)`,
       ),
+    // Bilimi hazır bir çağ konusunun para bedeli (yoksa 0): akıllı oyuncu
+    // bu kadar parayı yatırıma harcamaz.
+    cagParasi: () =>
+      Number(
+        sim.read(
+          `Math.min(Infinity, ...${data}.researchTopics.filter((t) => t.era && !state.researched.includes(t.id) && (!t.prerequisite || state.researched.includes(t.prerequisite)) && !${data}.research.branchLocked(t.id, state.researched) && (typeof researchEraOpen !== "function" || researchEraOpen(state, t)) && state.science >= researchCostOf(state, t).science).map((t) => researchCostOf(state, t).money))`,
+        ),
+      ) || 0,
     agacBitti: () => sim.read("researchTreeDone()"),
     // Ağaç bitince sürekli araştırmalar (seviye seviye).
     tekrarArastir(id) {

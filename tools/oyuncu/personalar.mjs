@@ -53,7 +53,10 @@ function arastirHepsini(oyun, limit = 3) {
     if (oyun.arastir(id)) n += 1;
   }
   // Ağaç bitince bilim sürekli araştırmalara gider (boşa birikmesin).
-  if (n === 0 && oyun.agacBitti()) {
+  // Bilimi hazır çağ konusu para bekliyorsa para sürekli araştırmaya gitmez.
+  const cag = oyun.cagParasi?.() ?? 0;
+  const cagBekliyor = Number.isFinite(cag) && cag > 0;
+  if (n === 0 && oyun.agacBitti() && !cagBekliyor) {
     for (const id of oyun.tekrarlar()) {
       if (n >= limit) break;
       if (oyun.tekrarArastir(id)) n += 1;
@@ -74,6 +77,9 @@ function enZayif(oyun, d) {
 
 function yatir(oyun, sira, tampon, enFazla = 3) {
   let n = 0;
+  // Bilimi hazır çağ araştırması varsa parası ayrılır.
+  const cag = oyun.cagParasi?.() ?? 0;
+  if (Number.isFinite(cag) && cag > 0) tampon = Math.max(tampon, cag);
   for (const id of sira) {
     if (n >= enFazla) break;
     if (oyun.read("state.money") < tampon) break;

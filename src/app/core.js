@@ -351,6 +351,35 @@ function dailyIncomeForCost(game) {
   return value;
 }
 
+// 0.62.0 — bir sanayi bölgesi daha kurulursa günlük gelir ne kadar artar.
+// Gün başına bir kez hesaplanır (yatırım kartı ve bedel aynı sayıyı kullanır).
+const industryReturnCache = new WeakMap();
+function industryReturn(game) {
+  if (!game || typeof game !== "object") return 0;
+  const hit = industryReturnCache.get(game);
+  if (hit && hit.day === game.day && hit.industry === game.industry)
+    return hit.value;
+  const industry = Number(game.industry) || 0;
+  let value;
+  try {
+    const before = Math.max(0, Number(ratesFor(game).money) || 0);
+    game.industry = industry + 1;
+    value = Math.max(0, (Number(ratesFor(game).money) || 0) - before);
+  } catch {
+    value = 0;
+  } finally {
+    game.industry = industry;
+  }
+  industryReturnCache.set(game, { day: game.day, industry, value });
+  return value;
+}
+
+// 0.62.0 — sanayinin bedeli getirisinin en çok bu kadar günü olur. Eskiden
+// bedel "4 günlük gelir" idi ama bir bölgenin getirisi sanayi çoğaldıkça
+// payı küçülüyordu: ABD zor 750. günde geri dönüş ~1.050 gündü ve 300.
+// günden sonra yatırım duruyordu.
+const INDUSTRY_PAYBACK_MAX = 300;
+
 function projectCost(game, projectId) {
   const project = globalThis.YeniUfuklarData.projects?.[projectId];
   if (!project) return Infinity;
@@ -371,10 +400,15 @@ function projectCost(game, projectId) {
     config.projectCostMultiplier(builtCount(game, projectId));
   const days = config.PROJECT_INCOME_DAYS?.[projectId] ?? 0;
   const ramp = game ? (config.projectIncomeRamp?.(game.day) ?? 0) : 0;
-  const floor =
+  let floor =
     days > 0 && ramp > 0
       ? days * ramp * dailyIncomeForCost(game) * factor * regionFactor
       : 0;
+  if (projectId === "industry" && floor > base) {
+    const cap =
+      industryReturn(game) * INDUSTRY_PAYBACK_MAX * factor * regionFactor;
+    if (cap > 0) floor = Math.min(floor, cap);
+  }
   return Math.floor(Math.max(base, floor));
 }
 
@@ -389,6 +423,26 @@ function researchCostOf(game, topic) {
     science: Math.max(topic.cost, Math.round(daily * (topic.costDays || 0))),
     money: Math.round(price ? price(game, topic.money) : topic.money),
   };
+}
+
+// 0.62.0 — açık bir çağ konusu varsa bilim onun bedeline kadar birikir,
+// teknolojiye çevrilmez. Eskiden stok her gün yedek + seviye bedelinin
+// üstünde teknolojiye çevriliyordu; çağ konusu (45–80 günlük bilim) hiçbir
+// oyunda alınamadı. En ucuz açık çağ konusunun bilim bedeli döner, yoksa 0.
+function eraScienceTarget(game) {
+  if (!game || !Array.isArray(game.researched)) return 0;
+  const researchApi = globalThis.YeniUfuklarData.research;
+  let best = 0;
+  for (const topic of researchTopics) {
+    if (!topic.era || game.researched.includes(topic.id)) continue;
+    if (!researchEraOpen(game, topic)) continue;
+    if (topic.prerequisite && !game.researched.includes(topic.prerequisite))
+      continue;
+    if (researchApi?.branchLocked?.(topic.id, game.researched)) continue;
+    const need = researchCostOf(game, topic).science;
+    if (need > 0 && (best === 0 || need < best)) best = need;
+  }
+  return best;
 }
 
 function researchEraOpen(game, topic) {
