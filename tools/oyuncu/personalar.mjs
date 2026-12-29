@@ -94,6 +94,7 @@ const savasci = {
     olayCoz(oyun, (e) => (e.money ?? 0) / 50 + (e.stability ?? 0) * agirlik);
     yatir(oyun, ["industry", "power", "farm"], 400, 2);
     if (d.day % 7 === 0) arastirHepsini(oyun, 2);
+    // Savaşacak gücü yoksa yatırımla ve orduyla büyür.
     // Ordu: haftada bir silah alımı.
     if (d.day % 7 === 3 && d.money > 1500) {
       for (const id of oyun.silahlar().slice(0, 3)) {
@@ -127,14 +128,15 @@ const savasci = {
     // Barıştaysa her 90 günde bir kazanma şansı en yüksek ülkeye savaş aç.
     if (!savaslar.length && d.day > 60 && d.day % 90 === 0) {
       const hedef = enZayif(oyun, d);
-      if (hedef) {
+      // Savaşçı da gözü kara değil: istihbarat yarıdan azsa savaş açmaz.
+      if (hedef && hedef.sans >= 0.5) {
         const sonuc = oyun.savasIlan(hedef.id);
         if (!sonuc.ok) oyun.not("savas", `İlan reddedildi: ${sonuc.error}`);
       }
     }
     if (d.day % 20 === 0) {
       const hedef = enZayif(oyun, d);
-      if (hedef) oyun.akin(hedef.id);
+      if (hedef && hedef.sans >= 0.5 && d.stability > 50) oyun.akin(hedef.id);
     }
   },
 };

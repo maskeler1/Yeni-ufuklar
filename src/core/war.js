@@ -91,7 +91,12 @@
       const rivalMoney = Number.isFinite(rival.money)
         ? Math.max(0, rival.money)
         : 0;
-      const gain = Math.min(MAX_GAIN, Math.round(rivalMoney * GAIN_RATIO));
+      // 0.52.0 — akın kazancının tavanı da gelirle büyür (bedel gibi);
+      // eskiden 46. günde 1.718'lik akın en çok 300 getiriyordu.
+      const gain = Math.min(
+        Math.round(price(player, MAX_GAIN)),
+        Math.round(rivalMoney * GAIN_RATIO),
+      );
       rival.money = rivalMoney - gain;
       rival.stability = Math.max(
         0,
@@ -569,6 +574,8 @@
     state.money -= cost;
     if (mil) mil.reserve = reserve - troops;
     side.ground += troops;
+    // Barışta sağ kalan yedekler evlerine (yedeğe) döner.
+    war.mobilizedTroops = troops;
     side.morale = clamp((side.morale || 0) + 6, 0, 100);
     state.stability = Math.max(
       0,
@@ -1162,14 +1169,23 @@
       state.warRecovery[iso] = recoveryEndDay;
     }
 
-    // Oyuncunun kendi ordusu (state.military) savaşta erimiş olabilir —
-    // geri çekilen kuvvet cephe kuvvetinden oyuncu ordusuna yazılır.
+    // Oyuncunun kendi ordusu: cephedeki moral orduya geçer; seferberlikle
+    // çağrılan yedeklerin sağ kalanları yedeğe döner, kayıpların yarısı
+    // yedekten karşılanır. 0.52.0 — eskiden yedek bir daha dönmüyordu;
+    // yedek ve moral yaklaşık bir yılda toparlanır (worldMil.tickPlayer).
     if (playerIso === aIso || playerIso === dIso) {
       const pSide = war.sides[playerIso];
       const mil = data.worldMil?.ensure?.(state);
       if (pSide && mil) {
-        // Cepheye sürülen kuvvet geri döner (kayıplar düşülmüş halde).
-        mil.ground = Math.max(0, mil.ground - 0); // zaten ayrı sayılır
+        const start =
+          (Number(pSide.initial) || 0) + (Number(war.mobilizedTroops) || 0);
+        const lost = Number(pSide.casualties) || 0;
+        const survival = start > 0 ? clamp(1 - lost / start, 0.3, 1) : 1;
+        const home = r0((Number(war.mobilizedTroops) || 0) * survival);
+        mil.reserve = Math.max(
+          0,
+          (Number(mil.reserve) || 0) + home - r0(lost * 0.5),
+        );
         mil.morale = clamp(pSide.morale, 0, 100);
       }
     }
@@ -1220,6 +1236,22 @@
   }
 
   const SPOILS_MAX = 5;
+  const SPOILS_DECAY_DAYS = 180;
+  // 0.52.0 — toprak kaybının gelir cezası kalıcı değil: savaşsız geçen her
+  // 180 günde bir adım (%2) geri gelir. Eskiden −5'te (gelir −%10) sonsuza
+  // dek kalıyordu. Kazanılan toprağın getirisi kalır.
+  function decaySpoils(state) {
+    const n = Number(state?.warSpoils) || 0;
+    if (n >= 0 || activeWars(state).length) return false;
+    let last = 0;
+    for (const w of state.wars || [])
+      if (w?.phase === "ended" && Number.isFinite(w.endedDay))
+        last = Math.max(last, w.endedDay);
+    const since = day0(state) - last;
+    if (since <= 0 || since % SPOILS_DECAY_DAYS !== 0) return false;
+    state.warSpoils = n + 1;
+    return true;
+  }
   const SPOILS_STEP = 0.02;
   function spoilsFactor(state) {
     const n = clamp(Number(state?.warSpoils) || 0, -SPOILS_MAX, SPOILS_MAX);
@@ -1296,6 +1328,7 @@
     fortifyCost,
     syncMapWar,
     tickWar,
+    decaySpoils,
     surrender,
     peaceOptions,
     makePeace,
