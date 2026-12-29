@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.57.0 — ajan incelemesi, 6. aşama (diplomasi tutarlılığı)
+
+- Paktı olan ülkenin ültimatomu artık sessizce kaybolmuyor (madde 9). Süre dolunca istek karşılanmamışsa ve ittifak yoksa rakip paktı bozuyor, haber çıkıyor ve savaş ilan ediyor. Savaş ilan edemezse ültimatomun bittiği haber olarak yazılıyor.
+- Ticaret, pakt ve ittifak da diplomasi kurallarından geçiyor (madde 10): savaştaki ülkeyle pakt ya da ittifak kurulamıyor. Ticaret anlaşmasının ödülü gelirle büyüyor.
+- İttifak için ilişki eşiği 55; ipucu ve düzey adı ("Yakın dost") buna uydu.
+- Süresi dolan büyükelçinin bayrağı kartta kalmıyor.
+
 ## 0.56.0 — ajan incelemesi, 5. aşama (yenilgi sarmalı)
 
 - Kaybedilen savaştan sonra ordu bir yılda toparlanıyor (madde 6, karar 7). Seferberlikle çağrılan yedekler barışta, kayıpların yarısı düşülerek yedeğe dönüyor; eskiden bir daha dönmüyordu. Yedek her gün ülkenin yedek gücünün 1/365'i kadar yenileniyor. İstikrar 45'in altındayken moral 40'a doğru yürüyor, 0'a çakılmıyor.

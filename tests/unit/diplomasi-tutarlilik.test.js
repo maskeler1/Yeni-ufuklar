@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.52.0 — diplomasi tutarlılığı: pakt ültimatomu sessizce yutmuyor, ittifak
+// 0.57.0 — diplomasi tutarlılığı: pakt ültimatomu sessizce yutmuyor, ittifak
 // eşiği her yerde 55, savaştaki ülkeyle pakt yok, büyükelçi bayrağı ısısı
 // bitince düşüyor, ticaret ödülü ve pakt bedeli gelirle büyüyor.
 

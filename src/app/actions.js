@@ -1922,7 +1922,7 @@ function conductDiplomacy(countryId, action, extra = {}) {
     render();
     return;
   }
-  // 0.52.0 — ticaret, pakt ve ittifak da diplomasi kapısından geçer
+  // 0.57.0 — ticaret, pakt ve ittifak da diplomasi kapısından geçer
   // (savaştaki ülkeyle pakt imzalanabiliyordu); ödül ve bedeller gelirle
   // büyür, ittifak eşiği her yerde aynı (ilişki 55+).
   if (["trade", "pact", "alliance"].includes(action)) {

@@ -764,7 +764,7 @@
         );
         out.events.push({ kind: "ultimatumEnd", rid, name });
       } else {
-        // 0.52.0 — ültimatom "pakt varsa ittifak, yoksa savaş" diyor; eski
+        // 0.57.0 — ültimatom "pakt varsa ittifak, yoksa savaş" diyor; eski
         // pakt korumuyor: rakip paktı bozup savaş açar. Eskiden paktı gören
         // savaş ilanı reddediliyor ve ültimatom sessizce kayboluyordu.
         if (rel?.pact && !rel.alliance) {
