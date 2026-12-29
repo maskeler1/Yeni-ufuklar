@@ -6,6 +6,11 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.60.0 — savaş talihi
+
+- Savaşın talih payı büyüdü (Mehmet'in kararı, 29 Aralık). Eşit ordularda saldıranın kazanma şansı yaklaşık %6 iken yaklaşık %31 oldu; ordusu üçte bir büyük olan saldıran yarı yarıya kazanıyor. Gösterilen şans yine savaşın gerçek sonucuyla tutuyor. Ordular arasındaki büyük farklar (ör. Türkiye ile ABD) hâlâ belirleyici; bu fark ordu büyütülerek kapanır.
+- Ajanların adları var (oyunu değiştirmez): Kartal (savaşçı), Deniz (tüccar), Ekin (ekonomist), Tufan (kaotik), Ada (telefon), Mizan (denge), Defne (tasarımcı), Bora (kodcu), Ilgaz (testçi). `/gelistir` ve `/oyun-testi` çalışırken adım listesinin her satırı işi yapan ajanın adıyla başlıyor.
+
 ## 0.59.0 — ajan incelemesi, 8. aşama (ekonomi göstergeleri)
 
 - Vergi ekranı gerçek geliri gösteriyor (madde 14). Günlük, aylık ve yıllık gelir ile "+X/gün" farkı artık oyunun kendi gelir hesabından geliyor; eskiden ayrı bir formül geliri yaklaşık 2,6 kat düşük gösteriyordu ve vergi geçmişine de bu yanlış fark yazılıyordu.
