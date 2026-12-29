@@ -1922,19 +1922,30 @@ function conductDiplomacy(countryId, action, extra = {}) {
     render();
     return;
   }
+  // 0.57.0 — ticaret, pakt ve ittifak da diplomasi kapısından geçer
+  // (savaştaki ülkeyle pakt imzalanabiliyordu); ödül ve bedeller gelirle
+  // büyür, ittifak eşiği her yerde aynı (ilişki 55+).
+  if (["trade", "pact", "alliance"].includes(action)) {
+    const gate = globalThis.YeniUfuklarData.diplomacy?.canOperate?.(
+      state,
+      countryId,
+      action,
+    );
+    if (gate && !gate.ok) return showToast(dipError(gate.error), true);
+  }
   if (action === "trade") {
     if (relation.trade) return;
-    state.money += 70;
+    state.money += price(70);
     relation.trade = true;
     relation.relation = Math.min(100, relation.relation + 10);
     globalThis.YeniUfuklarData.routes.ensure(state, countryId);
   } else if (action === "pact") {
     if (relation.pact) return;
-    if (state.money < 100)
+    if (state.money < price(100))
       return showToast(
         tl(
-          `Saldırmazlık paktı için ${formatMoney(100)} gerekli.`,
-          `A non-aggression pact needs ${formatMoney(100)}.`,
+          `Saldırmazlık paktı için ${formatMoney(price(100))} gerekli.`,
+          `A non-aggression pact needs ${formatMoney(price(100))}.`,
         ),
         true,
       );
@@ -1944,7 +1955,7 @@ function conductDiplomacy(countryId, action, extra = {}) {
     state.stability = Math.min(100, state.stability + 2);
   } else if (action === "alliance") {
     if (relation.alliance) return;
-    if (!relation.pact || relation.relation < 30)
+    if (!relation.pact || relation.relation < 55)
       return showToast(
         tl(
           "İttifak için önce pakt kurup ilişkileri geliştirmelisin.",

@@ -688,6 +688,12 @@
       en: (c, p) =>
         `${c} eased tension with ${p}; the ultimatum was withdrawn.`,
     },
+    pactBroken: {
+      tr: (c, p) =>
+        `${c}, ültimatom dolunca ${p} ile saldırmazlık paktını bozdu.`,
+      en: (c, p) =>
+        `${c} broke its non-aggression pact with ${p} as the ultimatum ran out.`,
+    },
     declared: {
       tr: (c, p) => `${c} savaş ilan etti; ${p} saldırı altında.`,
       en: (c, p) => `${c} declared war on ${p}.`,
@@ -758,7 +764,34 @@
         );
         out.events.push({ kind: "ultimatumEnd", rid, name });
       } else {
+        // 0.57.0 — ültimatom "pakt varsa ittifak, yoksa savaş" diyor; eski
+        // pakt korumuyor: rakip paktı bozup savaş açar. Eskiden paktı gören
+        // savaş ilanı reddediliyor ve ültimatom sessizce kayboluyordu.
+        if (rel?.pact && !rel.alliance) {
+          rel.pact = false;
+          postNews(
+            state,
+            `p-${rid}`,
+            "diplomasi",
+            "📜",
+            rid,
+            newsText("pactBroken", name, me),
+          );
+        }
         const res = data.war?.rivalDeclaresWar?.(state, rid, rng, day);
+        if (!res?.ok) {
+          // Savaş açılamadıysa (ateşkes, iki savaş sınırı) ültimatom geri
+          // çekilir ve bu söylenir.
+          postNews(
+            state,
+            `u-${rid}`,
+            "siyaset",
+            "🕊",
+            rid,
+            newsText("ultimatumEnd", name, me),
+          );
+          out.events.push({ kind: "ultimatumEnd", rid, name });
+        }
         if (res?.ok) {
           a.lastAiWar = day;
           postNews(

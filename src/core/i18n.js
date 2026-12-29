@@ -653,7 +653,7 @@
       "dip.tradeTitle": "Ticaret anlaşması: her gün ek gelir, ilişki +",
       "dip.pactTitle": "Saldırmazlık paktı: güven artar, İttifak için gerekir",
       "dip.allianceTitle":
-        "İttifak: bilim ortaklığı ve ortak savunma (Pakt ve ilişki 30+ gerekir)",
+        "İttifak: bilim ortaklığı ve ortak savunma (Pakt ve ilişki 55+ gerekir)",
       "war.front": "Cephe",
       "war.casualties": "Kayıp",
       "war.morale": "Moral",
@@ -1362,7 +1362,7 @@
       "dip.lvlTense": "Gergin",
       "dip.lvlNeutral": "Nötr",
       "dip.lvlFriendly": "Dost",
-      "dip.lvlAlly": "Müttefik",
+      "dip.lvlAlly": "Yakın dost",
       "dip.flagAlliance": "İttifak",
       "dip.flagPact": "Pakt",
       "dip.flagTrade": "Ticaret",
@@ -1401,7 +1401,7 @@
       "dip.errNoRelation": "Bu ülkeyle ilişki kaydı yok.",
       "dip.errAtWar": "Savaş halinde bu işlem yapılamaz.",
       "dip.errNeedPact": "İttifak için önce pakt gerekli.",
-      "dip.errNeedRelation": "İttifak için ilişki55+ olmalı (Dost seviyesi).",
+      "dip.errNeedRelation": "İttifak için ilişki 55+ olmalı (Dost seviyesi).",
       "dip.errTooClose": "Müttefike ambargo uygulanamaz.",
       "dip.errAlreadyGood": "İlişkiler zaten iyi durumda.",
       "dip.errCooldown": "Bu ülkeyle ilişkileri 60 günde bir onarabilirsin.",
@@ -2391,7 +2391,7 @@
       "dip.pactTitle":
         "Non-aggression pact: more trust, needed for an alliance",
       "dip.allianceTitle":
-        "Alliance: science partnership and joint defence (needs a pact and relations 30+)",
+        "Alliance: science partnership and joint defence (needs a pact and relations 55+)",
       "war.front": "Front",
       "war.casualties": "Losses",
       "war.morale": "Morale",
@@ -3098,7 +3098,7 @@
       "dip.lvlTense": "Tense",
       "dip.lvlNeutral": "Neutral",
       "dip.lvlFriendly": "Friendly",
-      "dip.lvlAlly": "Allied",
+      "dip.lvlAlly": "Close friend",
       "dip.flagAlliance": "Alliance",
       "dip.flagPact": "Pact",
       "dip.flagTrade": "Trade",
@@ -3138,7 +3138,8 @@
       "dip.errNoRelation": "No relation record with this country.",
       "dip.errAtWar": "Cannot do this while at war.",
       "dip.errNeedPact": "A pact is required before an alliance.",
-      "dip.errNeedRelation": "Alliance needs relation55+ (Friendly level).",
+      "dip.errNeedRelation":
+        "Alliance needs relations of 55+ (Friendly level).",
       "dip.errTooClose": "You cannot sanction an ally.",
       "dip.errAlreadyGood": "Relations are already good.",
       "dip.errCooldown":
