@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.59.0 — ajan incelemesi, 8. aşama (ekonomi göstergeleri)
+
+- Vergi ekranı gerçek geliri gösteriyor (madde 14). Günlük, aylık ve yıllık gelir ile "+X/gün" farkı artık oyunun kendi gelir hesabından geliyor; eskiden ayrı bir formül geliri yaklaşık 2,6 kat düşük gösteriyordu ve vergi geçmişine de bu yanlış fark yazılıyordu.
+- Küçük vergi artışları istikrarı her gün biraz aşındırıyor (madde 15). Etki artık 0,1'e yuvarlanmadan uygulanıyor; neden-sonuç satırındaki "ayda" sayısı oyunda olanla tutuyor.
+- ABD'de doların kuru hep 1 (madde 34). Eskiden dolar dolara karşı değer kaybediyor, dolar tutarları %8'e kadar şişik görünüyordu. Eski kayıtlardaki kayma da düzeliyor.
+- Araştırma sayacı yalnız alınabilecek konuları sayıyor (madde 35): karşı dalı seçildiği için kapanan konu ve çağı gelmemiş konu paydaya girmiyor.
+
 ## 0.58.0 — ajan incelemesi, 7. aşama (kayıt ve olay akışı)
 
 - Açık bir olay penceresi kayda giriyor (madde 19): kaydedip yükleyince olay yeniden açılıyor. Eskiden F5, L ya da yuva yükleme olayı bedelsiz siliyordu.

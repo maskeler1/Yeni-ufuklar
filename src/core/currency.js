@@ -94,7 +94,10 @@
       code: info.code,
       priceLevel:
         current.code === info.code ? finite(current.priceLevel, 1) : 1,
-      fxDrift: current.code === info.code ? finite(current.fxDrift, 1) : 1,
+      fxDrift:
+        info.code !== "USD" && current.code === info.code
+          ? finite(current.fxDrift, 1)
+          : 1,
     };
     return state;
   }
@@ -129,7 +132,11 @@
     const daily = inflation / 100 / DAYS_PER_YEAR;
     const gap = (inflation - US_INFLATION) / 100 / DAYS_PER_YEAR;
     state.currency.priceLevel = state.currency.priceLevel * (1 + daily);
-    state.currency.fxDrift = Math.max(0.05, state.currency.fxDrift * (1 + gap));
+    // 0.59.0 — doların dolara karşı kuru hep 1'dir; ABD'de kayma olmaz.
+    state.currency.fxDrift =
+      state.currency.code === "USD"
+        ? 1
+        : Math.max(0.05, state.currency.fxDrift * (1 + gap));
     return state;
   }
 
@@ -149,6 +156,7 @@
   // Güncel piyasa kuru: 1 ABD doları kaç yerel para.
   function usdRate(state) {
     const info = infoFor(state?.countryId);
+    if (info.code === "USD") return 1;
     return info.usdRate * finite(state?.currency?.fxDrift, 1);
   }
 

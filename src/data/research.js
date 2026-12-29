@@ -367,11 +367,41 @@
     };
   }
 
+  // 0.59.0 — araştırma sayacı: payda yalnız alınabilecek konuları sayar.
+  // Karşı dal seçildiği için kapanan konu (ve ona bağlı olanlar) ile çağı
+  // henüz gelmemiş konu dışarıda kalır; eskiden sayaç yıllarca "7/18"de
+  // duruyordu.
+  function progressCount(state, eraOpen) {
+    const topics = Array.isArray(data.researchTopics)
+      ? data.researchTopics
+      : [];
+    const done = Array.isArray(state?.researched) ? state.researched : [];
+    const byId = new Map(topics.map((t) => [t.id, t]));
+    const open = typeof eraOpen === "function" ? eraOpen : () => true;
+    const unreachable = (id, seen = new Set()) => {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      if (branchLocked(id, done)) return true;
+      const pre = byId.get(id)?.prerequisite;
+      return pre ? unreachable(pre, seen) : false;
+    };
+    let total = 0;
+    let finished = 0;
+    for (const topic of topics) {
+      if (done.includes(topic.id)) {
+        total += 1;
+        finished += 1;
+      } else if (!unreachable(topic.id) && open(topic)) total += 1;
+    }
+    return { done: finished, total };
+  }
+
   data.researchBranches = researchBranches;
   data.researchRepeatables = researchRepeatables;
   data.research = {
     branchPartner,
     branchLocked,
+    progressCount,
     repeatCost,
     repeatFactor,
     REPEAT_TECH_LEVELS,
