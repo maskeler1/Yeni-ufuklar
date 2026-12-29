@@ -5,6 +5,11 @@ argument-hint: "<istek> | <ajan-ciktilari/.../tam-inceleme.md yolu ve madde numa
 
 NOVA geliştirme ekibini şu iş için çalıştır: $ARGUMENTS
 
+Canlı durum: işin adım listesini (görev sayfasındaki durum) her adımda
+güncelle. Her satır işi yapan ajanın adıyla başlar: Defne (tasarımcı), Bora
+(kodcu), Ilgaz (testçi), ör. "Bora (kodcu): 3. aşama yazılıyor". Adlar
+`docs/AJANLAR.md` içinde.
+
 Kurallar: `docs/NOVA-KURALLARI.md`. Oyunun yönünü değiştiren ya da kurallarla
 çelişen bir seçim çıkarsa dur ve kullanıcıya sor.
 

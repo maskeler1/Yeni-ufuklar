@@ -5,6 +5,11 @@ argument-hint: "[gün sayısı ya da odak, ör. 'savaş' — boş bırakılabili
 
 NOVA'nın tam oyun testini yap. İstenen odak ya da not: $ARGUMENTS
 
+Canlı durum: koşu boyunca adım listesinde her ajan için bir satır tut ve
+satırı ajanın adıyla başlat: Kartal (savaşçı), Deniz (tüccar), Ekin
+(ekonomist), Tufan (kaotik), Ada (telefon), Mizan (denge), Defne
+(tasarımcı). Ajan bitince satırı ✓ yap ve kaç bulgu çıktığını yaz.
+
 Kurallar: `docs/NOVA-KURALLARI.md`. Bu komut oyunun koduna dokunmaz; bütün
 çıktılar `ajan-ciktilari/<bugünün tarihi>/` altına gider (git'e girmez).
 

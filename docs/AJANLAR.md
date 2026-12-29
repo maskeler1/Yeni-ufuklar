@@ -25,14 +25,14 @@ girmez.
 
 ## Oyuncu ajanları
 
-| Ajan | Tarzı | En çok baktığı yer |
-|---|---|---|
-| `oyuncu-savasci` | Ordusunu büyütür, savaş açar, akın yapar, ağır barış şartı ister | Savaş, koalisyon, ordu, barış |
-| `oyuncu-tuccar` | Hiç savaş açmaz; ticaret, pakt, ittifak, elçi, yardım | Diplomasi, ticaret anlaşmaları, zirve |
-| `oyuncu-ekonomist` | En verimli ekonomi, vergi ve yasa ayarı, 10 yıllık oyun | Tavanlar, enflasyon, araştırma, çağlar |
-| `oyuncu-kaotik` | Rastgele düğmeler, uç değerler, kaydet/yükle, bozuk kayıt | Çökme, NaN, kayıt sistemi |
-| `oyuncu-telefon` | 360 ve 412 px telefon, 1366×768 masaüstü, gerçek tarayıcı | Yerleşim, taşma, dokunma hedefleri |
-| `oyuncu-denge` | Oynamaz, ölçer: bütün tarzların uzun oyunlarını ve savaşlarını sayılarla izler | Kazanma şansı, gelir eğrisi, yatırımın geri dönüşü, sürekli araştırma, çağlar, hayatta kalma süresi |
+| Ajan | Adı | Tarzı | En çok baktığı yer |
+|---|---|---|---|
+| `oyuncu-savasci` | Kartal | Ordusunu büyütür, savaş açar, akın yapar, ağır barış şartı ister | Savaş, koalisyon, ordu, barış |
+| `oyuncu-tuccar` | Deniz | Hiç savaş açmaz; ticaret, pakt, ittifak, elçi, yardım | Diplomasi, ticaret anlaşmaları, zirve |
+| `oyuncu-ekonomist` | Ekin | En verimli ekonomi, vergi ve yasa ayarı, 10 yıllık oyun | Tavanlar, enflasyon, araştırma, çağlar |
+| `oyuncu-kaotik` | Tufan | Rastgele düğmeler, uç değerler, kaydet/yükle, bozuk kayıt | Çökme, NaN, kayıt sistemi |
+| `oyuncu-telefon` | Ada | 360 ve 412 px telefon, 1366×768 masaüstü, gerçek tarayıcı | Yerleşim, taşma, dokunma hedefleri |
+| `oyuncu-denge` | Mizan | Oynamaz, ölçer: bütün tarzların uzun oyunlarını ve savaşlarını sayılarla izler | Kazanma şansı, gelir eğrisi, yatırımın geri dönüşü, sürekli araştırma, çağlar, hayatta kalma süresi |
 
 Ajanlar iki araç kullanır:
 
@@ -59,11 +59,19 @@ doğrular, kendi gözlemlerini ve özellik önerilerini ekler.
 
 ## Geliştirme ekibi
 
-| Ajan | Görevi | Kod yazar mı |
-|---|---|---|
-| `nova-tasarimci` | Bulguları tek listede birleştirir, özellik önerir, aşamalı tasarım notu ve kabul ölçütleri yazar | Hayır |
-| `nova-kodcu` | Bir aşamayı `feature/<ad>` dalında yazar, kapıları geçirir, yerel commit atar | Evet |
-| `nova-testci` | Kabul ölçütlerini dener, eksik testleri yazar, kapıları koşar, oyuncu ajanlarıyla önce/sonra ölçer | Yalnız test |
+| Ajan | Adı | Görevi | Kod yazar mı |
+|---|---|---|---|
+| `nova-tasarimci` | Defne | Bulguları tek listede birleştirir, özellik önerir, aşamalı tasarım notu ve kabul ölçütleri yazar | Hayır |
+| `nova-kodcu` | Bora | Bir aşamayı `feature/<ad>` dalında yazar, kapıları geçirir, yerel commit atar | Evet |
+| `nova-testci` | Ilgaz | Kabul ölçütlerini dener, eksik testleri yazar, kapıları koşar, oyuncu ajanlarıyla önce/sonra ölçer | Yalnız test |
+
+## Canlı durum
+
+Ekip çalışırken ana Claude oturumu görevin adım listesinde her satıra o işi
+yapan ajanın adını ve ne yaptığını yazar, ör. "Bora (kodcu): vergi ekranı
+gerçek geliri kullanıyor" ya da "Mizan (denge): 1.500 günlük ölçüm
+koşuyor". Bir adım bitince satır ✓ olur ve sonucu yazılır. Ajanlar da
+raporlarında ve notlarında kendilerini adlarıyla anar.
 
 Push, PR ve birleştirme ana Claude oturumundadır. Her aşama ayrı bir PR'dır;
 CI yeşil olunca birleştirilir ve sonraki aşamaya geçilir. Oyunun yönünü
