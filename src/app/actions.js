@@ -53,6 +53,7 @@ function startGame() {
     mode: DEFAULT_MODE,
     taxPolicy: "balanced",
     taxPolicyDay: null,
+    allyRequest: null,
     // FAZ B1 — vergi sistemi başlangıç değerleri
     taxRates: globalThis.YeniUfuklarData.taxes.defaultRates(),
     taxHistory: [],
@@ -673,6 +674,9 @@ function advanceDay() {
 
   // FAZ C6 —6 seviyeli günlük ilişki sürüklemesi (seviye ↔ ilişki döngüsü).
   globalThis.YeniUfuklarData.diplomacy?.driftDaily?.(state, Math.random);
+  // 0.65.0 — ittifak ilişki uzun süre düşük kalırsa çözülür; savaştaki
+  // müttefik yardım ister (Mehmet'in 4. kararı).
+  allyNews();
   // 0.35.0 — güç dengesi (koalisyon) ve rakipler arası savaşlar.
   const balance = globalThis.YeniUfuklarData.diplomacy?.balanceTick?.(
     state,
@@ -4461,6 +4465,103 @@ document.addEventListener("click", (event) => {
   persistGame(false);
 });
 
+function allyNews() {
+  const dip = globalThis.YeniUfuklarData.diplomacy;
+  if (!dip?.allianceTick) return;
+  const name = (id) => countryById(id)?.shortName ?? id;
+  for (const ev of dip.allianceTick(state)) {
+    const title = tl(
+      `${name(ev.countryId)} ile ittifak çözüldü`,
+      `The alliance with ${name(ev.countryId)} has ended`,
+    );
+    addEvent(
+      "💔",
+      title,
+      tl(
+        `İlişki ${dip.ALLY.BREAK_DAYS} gün boyunca ${dip.ALLY.BREAK_RELATION}'ın altında kaldı. Pakt sürüyor; ittifak için ilişkiyi yeniden ısıtman gerekir.`,
+        `Relations stayed below ${dip.ALLY.BREAK_RELATION} for ${dip.ALLY.BREAK_DAYS} days. The pact remains; warm relations again to renew the alliance.`,
+      ),
+      "diplomasi",
+    );
+    showToast(title, true);
+  }
+  const ev = dip.allyRequestTick(state, Math.random);
+  if (ev?.kind === "asked") {
+    const title = tl(
+      `Müttefikin ${name(ev.countryId)} yardım istiyor`,
+      `Your ally ${name(ev.countryId)} asks for help`,
+    );
+    addEvent(
+      "🆘",
+      title,
+      tl(
+        `${name(ev.request.enemy)} ile savaşta. ${dip.ALLY.ANSWER_DAYS} gün içinde Diplomasi'den cevap ver; reddetmek ya da cevapsız bırakmak ilişkiyi düşürür.`,
+        `It is at war with ${name(ev.request.enemy)}. Answer in Diplomacy within ${dip.ALLY.ANSWER_DAYS} days; refusing or not answering lowers relations.`,
+      ),
+      "diplomasi",
+    );
+    showToast(title);
+  } else if (ev?.kind === "ignored") {
+    addEvent(
+      "😠",
+      tl(
+        `${name(ev.countryId)} cevapsız kalan yardım isteğine kırgın`,
+        `${name(ev.countryId)} resents its unanswered request`,
+      ),
+      tl(
+        `İlişki −${dip.ALLY.IGNORE_COST}.`,
+        `Relations −${dip.ALLY.IGNORE_COST}.`,
+      ),
+      "diplomasi",
+    );
+  }
+}
+
+function answerAllyRequest(help) {
+  const dip = globalThis.YeniUfuklarData.diplomacy;
+  if (!state || state.ended || !dip?.answerAlly) return;
+  const res = dip.answerAlly(state, help);
+  const name = countryById(res.countryId)?.shortName ?? res.countryId;
+  if (!res.ok) {
+    showToast(
+      res.error === "money"
+        ? tl(
+            `Hazine yetmiyor (${formatMoney(res.cost)}).`,
+            `Not enough treasury (${formatMoney(res.cost)}).`,
+          )
+        : tl("Bu adım şimdi yapılamıyor.", "This step is not possible now."),
+      true,
+    );
+    return;
+  }
+  if (res.help)
+    addEvent(
+      "🤝",
+      tl(`${name} destekleniyor`, `Backing ${name}`),
+      tl(
+        `Müttefikine yardım ettin (−${formatMoney(res.cost)}); ilişkin ısındı, öteki tarafla soğudu.`,
+        `You helped your ally (−${formatMoney(res.cost)}); relations warmed, and cooled with the other side.`,
+      ),
+      "diplomasi",
+    );
+  else
+    addEvent(
+      "✋",
+      tl(`Yardım isteği reddedildi: ${name}`, `You turned down ${name}`),
+      tl(
+        `İlişki −${dip.ALLY.REFUSE_COST}.`,
+        `Relations −${dip.ALLY.REFUSE_COST}.`,
+      ),
+      "diplomasi",
+    );
+  render();
+  persistGame(false);
+}
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-ally-answer]");
+  if (button) answerAllyRequest(button.dataset.allyAnswer === "help");
+});
+
 function announceCoalition(balance) {
   const rw = globalThis.YeniUfuklarData.rivalWars;
   if (balance.kind === "formed") {
@@ -6605,8 +6706,8 @@ function offerCongress() {
   currentEvent = {
     title: { tr: "🏛 Dünya kongresi oylaması", en: "🏛 World congress vote" },
     description: {
-      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. İlişkin ${C.VOTE_RELATION} ve üstü olan, seninle savaşta ya da sana karşı koalisyonda olmayan her ülke seninle oy verir; ${C.PASS_VOTES} oy gerekir. Şu an seninle: ${C.supporters(state)}/${state.diplomacy.length}. Geçmezse öteki karar geçer. Karar ${C.DURATION} gün geçerli.`,
-      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. Every country with relations of ${C.VOTE_RELATION}+ that is not at war with you or in a coalition against you votes with you; ${C.PASS_VOTES} votes are needed. With you now: ${C.supporters(state)}/${state.diplomacy.length}. If it fails, the other one passes. It lasts ${C.DURATION} days.`,
+      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. İlişkin ne kadar iyiyse bir ülkenin seninle oy verme olasılığı o kadar yüksek (ilişki ${C.VOTE_RELATION}'ta yarı yarıya); seninle savaşta ya da sana karşı koalisyonda olan ülke oy vermez. ${C.PASS_VOTES} oy gerekir. Beklenen destek: ${C.expectedVotes(state).toFixed(1).replace(".", ",")}/${state.diplomacy.length}. Geçmezse öteki karar geçer. Karar ${C.DURATION} gün geçerli.`,
+      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. The better your relations, the likelier a country votes with you (even odds at ${C.VOTE_RELATION}); countries at war with you or in a coalition against you do not. ${C.PASS_VOTES} votes are needed. Expected support: ${C.expectedVotes(state).toFixed(1)}/${state.diplomacy.length}. If it fails, the other one passes. It lasts ${C.DURATION} days.`,
     },
   };
   currentChoices = [a, b].map((r, i) => {

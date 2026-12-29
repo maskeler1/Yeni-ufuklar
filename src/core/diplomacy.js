@@ -503,6 +503,106 @@
     return changes;
   }
 
+  // ---- 0.65.0 — Mehmet'in 4. kararı: barışçı oyunda hafif risk ----------
+  // İttifak artık kalıcı değil: ilişki 60 gün boyunca 40'ın altında kalırsa
+  // ittifak çözülür (pakt sürer). Savaştaki müttefik ara sıra yardım ister;
+  // reddetmek ya da cevapsız bırakmak ilişkiyi düşürür. Eskiden ittifakı
+  // yalnız oyuncunun savaş ilanı siliyordu.
+  const ALLY = {
+    BREAK_RELATION: 40,
+    BREAK_DAYS: 60,
+    ASK_CHANCE: 0.06, // savaştaki müttefik her gün bu olasılıkla yardım ister
+    ANSWER_DAYS: 14,
+    REFUSE_COST: 12,
+    IGNORE_COST: 8,
+  };
+
+  function allianceTick(state) {
+    if (!state || !Array.isArray(state.diplomacy)) return [];
+    const day = Number.isInteger(state.day) ? state.day : 0;
+    const out = [];
+    for (const rel of state.diplomacy) {
+      if (!rel.alliance) {
+        delete rel.allyLowSince;
+        continue;
+      }
+      if (rel.relation >= ALLY.BREAK_RELATION) {
+        delete rel.allyLowSince;
+        continue;
+      }
+      if (!Number.isInteger(rel.allyLowSince)) rel.allyLowSince = day;
+      else if (day - rel.allyLowSince >= ALLY.BREAK_DAYS) {
+        rel.alliance = false;
+        delete rel.allyLowSince;
+        out.push({ kind: "broken", countryId: rel.countryId });
+      }
+    }
+    return out;
+  }
+
+  // Bekleyen yardım isteği: { warId, countryId, side, day, until }.
+  function allyRequest(state) {
+    const req = state?.allyRequest;
+    if (!req || typeof req !== "object") return null;
+    return req;
+  }
+
+  function allyRequestTick(state, rng = Math.random) {
+    if (!state || !Array.isArray(state.diplomacy)) return null;
+    const day = Number.isInteger(state.day) ? state.day : 0;
+    const rw = data.rivalWars;
+    const req = allyRequest(state);
+    if (req) {
+      const war = rw?.active?.(state).find((w) => w.id === req.warId);
+      if (!war) {
+        state.allyRequest = null;
+        return null;
+      }
+      if (day > req.until) {
+        state.allyRequest = null;
+        const rel = relationOf(state, req.countryId);
+        if (rel) rel.relation = clamp(rel.relation - ALLY.IGNORE_COST, 0, 100);
+        return { kind: "ignored", countryId: req.countryId };
+      }
+      return null;
+    }
+    for (const war of rw?.active?.(state) ?? []) {
+      if (war.askedPlayer || war.support) continue;
+      for (const side of [war.a, war.b]) {
+        const rel = relationOf(state, side);
+        if (!rel?.alliance) continue;
+        if (rng() >= ALLY.ASK_CHANCE) continue;
+        war.askedPlayer = true;
+        state.allyRequest = {
+          warId: war.id,
+          countryId: side,
+          enemy: side === war.a ? war.b : war.a,
+          day,
+          until: day + ALLY.ANSWER_DAYS,
+        };
+        return { kind: "asked", countryId: side, request: state.allyRequest };
+      }
+    }
+    return null;
+  }
+
+  // Oyuncunun cevabı: help → rakipler arası savaşta müttefiki destekler
+  // (bedeli ve etkisi Destek düğmesiyle aynı); refuse → ilişki düşer.
+  function answerAlly(state, help) {
+    const req = allyRequest(state);
+    if (!req) return { ok: false, error: "none" };
+    if (help) {
+      const res = data.rivalWars?.support?.(state, req.warId, req.countryId);
+      if (!res?.ok) return res ?? { ok: false, error: "war" };
+      state.allyRequest = null;
+      return { ok: true, help: true, cost: res.cost, countryId: req.countryId };
+    }
+    state.allyRequest = null;
+    const rel = relationOf(state, req.countryId);
+    if (rel) rel.relation = clamp(rel.relation - ALLY.REFUSE_COST, 0, 100);
+    return { ok: true, help: false, countryId: req.countryId };
+  }
+
   // ---- Seviye değişimi bildirimi (0.20.0) ---------------------------------
   // Her ilişki son bildirilen seviyesini (notedLevel) tutar. Seviye
   // değişince bir kez döner; arayüz kötüleşmeyi bildirim ve kronikle
@@ -678,6 +778,11 @@
     COALITION,
     normalize,
     driftDaily,
+    ALLY,
+    allianceTick,
+    allyRequest,
+    allyRequestTick,
+    answerAlly,
     incidentTick,
     INCIDENTS,
     normalizeState,

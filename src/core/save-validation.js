@@ -377,6 +377,8 @@
     "taxPolicy",
     // 0.64.0 — ekonomi politikasının son değiştiği gün (30 gün bekleme).
     "taxPolicyDay",
+    // 0.65.0 — müttefikin bekleyen yardım isteği.
+    "allyRequest",
     "taxRates",
     "taxHistory",
     "cabinet",
@@ -553,6 +555,17 @@
       !(Number.isInteger(state.taxPolicyDay) && state.taxPolicyDay >= 0)
     )
       state.taxPolicyDay = null;
+    if (
+      state.allyRequest !== undefined &&
+      state.allyRequest !== null &&
+      !(
+        isRecord(state.allyRequest) &&
+        typeof state.allyRequest.warId === "string" &&
+        typeof state.allyRequest.countryId === "string" &&
+        Number.isInteger(state.allyRequest.until)
+      )
+    )
+      state.allyRequest = null;
     state.science = clampNumber(state.science, 0, SCIENCE_CAP);
     rescaleTech(state);
     if (

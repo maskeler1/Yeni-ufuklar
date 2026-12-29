@@ -45,6 +45,7 @@ test("0.44.0 · sürekli araştırma Aydınlar'ın araştırma talebine sayılı
 test("0.44.0 · kongre: oy çoğunluğu gerekir, dost olmayan dünya kararı düşürür", () => {
   const { sim } = createSimulation({ days: 1 });
   // Konukların ilişkisi 45 (zirveye gelebilir), kimse 60'ın üstünde değil.
+  // 0.65.0 — oy olasılıklı; zar 0,5 sabit: 45'te olasılık ~%16, 70'te ~%72.
   sim.run(
     `${D}.congress.normalizeState(state); for (const d of state.diplomacy) d.relation = 45;`,
   );
@@ -54,7 +55,7 @@ test("0.44.0 · kongre: oy çoğunluğu gerekir, dost olmayan dünya kararı dü
   );
   const lost = json(
     sim,
-    `${D}.congress.vote(state, "serbest-ticaret", "karbon-vergisi", globalThis.__guests)`,
+    `${D}.congress.vote(state, "serbest-ticaret", "karbon-vergisi", globalThis.__guests, () => 0.5)`,
   );
   assert.equal(lost.won, false);
   assert.equal(lost.votes, 0);
@@ -69,7 +70,7 @@ test("0.44.0 · kongre: oy çoğunluğu gerekir, dost olmayan dünya kararı dü
   );
   const won = json(
     sim2,
-    `${D}.congress.vote(state, "serbest-ticaret", "karbon-vergisi", globalThis.__guests)`,
+    `${D}.congress.vote(state, "serbest-ticaret", "karbon-vergisi", globalThis.__guests, () => 0.5)`,
   );
   assert.equal(won.won, true);
   assert.equal(won.votes, 3);
