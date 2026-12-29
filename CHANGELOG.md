@@ -6,6 +6,11 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.61.0 — ajan incelemesi, 9. aşama (ekonomi ölçeği)
+
+- Ekonomideki sabit sayılar gelirle büyüyor (madde 13). Yasaların günlük parası (eskiden ±5–8 birim, geç oyunda gelirin binde ikisi), vergi göstergelerinin para etkisi (−1…−4 birim) ve deprem ile krizin hazine kaybı (−150) artık fiyat ölçeğiyle çarpılıyor. Refah yasaları geç oyunda bedava istikrar vermiyor.
+- Sürekli araştırmanın para bedeli gelirle büyüyor ve seviye başına ×1,12 yerine ×1,04 artıyor. Eskiden ekonomi ustası 450 günde 115 seviye alıyor, sonra ilerleme duruyordu; şimdi 450. günden sonra da her 5–6 haftada bir seviye alınıyor.
+
 ## 0.60.0 — savaş talihi
 
 - Savaşın talih payı büyüdü (Mehmet'in kararı, 29 Aralık). Eşit ordularda saldıranın kazanma şansı yaklaşık %6 iken yaklaşık %31 oldu; ordusu üçte bir büyük olan saldıran yarı yarıya kazanıyor. Gösterilen şans yine savaşın gerçek sonucuyla tutuyor. Ordular arasındaki büyük farklar (ör. Türkiye ile ABD) hâlâ belirleyici; bu fark ordu büyütülerek kapanır.
