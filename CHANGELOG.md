@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.68.0 — ajan incelemesi, 14. aşama (özellikler 1)
+
+- Savaş raporu kartı (B5). Barıştan sonra Kayıtlar'a "Savaş raporu" düşüyor: kaç gün sürdü, kaç asker kaybedildi, ödenen ya da alınan tazminat, toprak, ordu morali, yedek ve istikrar değişimi.
+- Ticaret ve gümrük düğmeleri gerçek rakamı yazıyor (B11). "Ticaret" düğmesi açılırsa günlük gelirin ne kadar artacağını, gümrük seçenekleri geçişte günlük gelirin ne kadar değişeceğini ve ilişki etkisini gösteriyor.
+- Kayıt kodu için "Kopyala" düğmesi (B24). Kod kutusu açılınca görünüyor; pano izni yoksa seçip kopyalama yolu deneniyor (Tauri kabuğu için).
+- Telefonda harita işaretçilerinde kısa ülke adı (B28). Seçili olmayan işaretçiler eskiden adsızdı; artık "ABD, BRE, ALM, HİN, JAP" gibi 3 harflik, en az 10 piksellik ad görünüyor. Ekran okuyucu tam adı okuyor.
+
 ## 0.67.0 — ajan incelemesi, 13. aşama (küçük metin ve performans)
 
 - Güvenlik zirvesine katılmak ordu memnuniyetini 3 artırıyor (madde 45). Eskiden etkisi yoktu ve seçenek "ilişki +7 · ilişki daha çok artar" diye aynı şeyi iki kez söylüyordu.
