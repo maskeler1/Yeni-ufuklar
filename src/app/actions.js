@@ -4703,11 +4703,25 @@ const toolsMenu = document.getElementById("tools-menu");
 const toolsButton = document.getElementById("tools-button");
 const toolsPanel = document.getElementById("tools-panel");
 
+// 0.52.0 — telefonda (≤600 px) üst çubuk yatay kaydığı için içindeki kutu
+// kırpılıyordu. Açılınca kutu <body>'ye taşınıp alt sayfa olur, kapanınca
+// yerine döner (düğmelerin olayları kimliğe bağlı, taşımak onları bozmaz).
+function toolsSheetMode() {
+  return Boolean(window.matchMedia?.("(max-width: 600px)")?.matches);
+}
+
 function setToolsMenuOpen(open) {
   if (!toolsPanel || !toolsButton) return;
+  const sheet = open && toolsSheetMode();
+  if (sheet && toolsPanel.parentElement !== document.body)
+    document.body.appendChild(toolsPanel);
+  if (!sheet && toolsMenu && toolsPanel.parentElement !== toolsMenu)
+    toolsMenu.appendChild(toolsPanel);
+  toolsPanel.classList.toggle("tools-sheet", sheet);
   toolsPanel.hidden = !open;
   toolsButton.setAttribute("aria-expanded", String(open));
-  if (open) keepToolsPanelOnScreen();
+  if (open && !sheet) keepToolsPanelOnScreen();
+  else toolsPanel.style.right = "";
 }
 
 // 0.26.0: telefonda Menü düğmesi solda; sağa hizalı kutu ekranın soluna
@@ -4733,7 +4747,7 @@ if (toolsButton && toolsPanel) {
   // Not: hover/focus ile açılma bilinçli olarak yoktur — Playwright ve
   // klavye odağı menüyü açar, hemen ardından gelen click onu tekrar kapatırdı.
   document.addEventListener("click", (event) => {
-    if (toolsMenu && event.target.closest("#tools-menu")) return;
+    if (event.target.closest?.("#tools-menu, #tools-panel")) return;
     setToolsMenuOpen(false);
   });
   document.addEventListener("keydown", (event) => {
