@@ -103,7 +103,9 @@ const { openGame, report } = require("./harness");
   );
   add(
     "Araştırma rozeti güncelleniyor",
-    researched.badge.includes("1/18"),
+    // 0.59.0 — payda yalnız alınabilecek konular: 18 konunun 6'sı çağ
+    // konusu, 1. günde sayılmaz.
+    researched.badge.includes("1/12"),
     researched.badge,
   );
 
