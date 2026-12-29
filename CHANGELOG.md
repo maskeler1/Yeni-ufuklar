@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.70.0 — ajan incelemesi, 14. aşama (özellikler 3)
+
+- İlişki kartında neden satırı (B9). Diplomasi kartında ilişkinin son 30 günde neden değiştiği yazıyor, örneğin "Son 30 gün +8: Kararların +12, Diplomasi −4". 1 puandan küçük kendiliğinden kıpırdamalar yazılmıyor. Büyükelçi bayrağı kalan günü ("Büyükelçi 34 gün"), olaydan sonraki gergin dönem de kalan günü ("Gergin 12 gün") gösteriyor.
+- Yasaların para etkisi günlük gelire oranla da yazılıyor (B15): "Hazine +₺190 milyon/gün (gelire oranı %10,3)". Geç oyunda tutarın büyük mü küçük mü olduğu artık belli.
+- Kolay'daki yumuşatma istikrar defterinde ayrı kaynak olarak görünüyor.
+
 ## 0.69.0 — ajan incelemesi, 14. aşama (özellikler 2)
 
 - İstikrar defteri (B18). Devlet sekmesinde, istikrar çubuğunun altında "Son 30 günde istikrar: +x / −y" satırı var; açınca istikrarın nereden geldiği ve nereye gittiği kaynağa göre sıralanıyor: kararların, olay seçimleri, protesto, krizler, hizipler, vergi, savaş, afet, gıda, kendiliğinden toparlanma ve diğerleri. Toplam, istikrarın 30 günlük gerçek değişimiyle birebir tutuyor.
