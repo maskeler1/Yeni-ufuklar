@@ -361,7 +361,7 @@
   // Teknoloji seviyesine yalnız ilk 10 seviye sayılır.
   const REPEAT_TECH_LEVELS = 10;
 
-  // 0.60.0 — para bedeli gelirle de büyür (state verilirse) ve seviyeyle
+  // 0.61.0 — para bedeli gelirle de büyür (state verilirse) ve seviyeyle
   // daha yavaş artar. Eskiden sabit tabandı: ekonomist 450 günde 115 seviye
   // alıyordu, sonra bedel 1,12^seviye yüzünden ilerleme durdu. Şimdi
   // ekonomist ve tüccar 450. günden sonra da her 5–6 haftada bir seviye

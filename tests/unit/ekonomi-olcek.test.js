@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.60.0 — ekonomideki sabit sayılar gelirle büyür: yasaların günlük
+// 0.61.0 — ekonomideki sabit sayılar gelirle büyür: yasaların günlük
 // parası, vergi göstergelerinin para etkisi, krizin hazine kaybı ve sürekli
 // araştırmanın para bedeli.
 

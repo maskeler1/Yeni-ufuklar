@@ -359,7 +359,7 @@
     normalizeState(state);
     const ind = indicators(state.taxRates);
     const fx = dailyImpact(ind, state.taxRates);
-    // 0.60.0 — göstergelerin para etkisi gelirle büyür (eskiden −1…−4 birim).
+    // 0.61.0 — göstergelerin para etkisi gelirle büyür (eskiden −1…−4 birim).
     const scale = data.config?.costScale?.(state) ?? 1;
     // 0.59.0 — istikrar yuvarlanmadan uygulanır (yalnız kayan nokta
     // gürültüsü atılır). Eskiden 0,1'e yuvarlanıyordu: günde −0,05'ten küçük

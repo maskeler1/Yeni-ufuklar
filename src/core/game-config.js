@@ -99,7 +99,7 @@
   const PRICE_BASE_INCOME = 60;
   let incomeProvider = null;
   let priceCache = { state: null, day: null, value: 1 };
-  // 0.60.0 — gelir hesabının içinden (yasa parası gibi) ölçek sorulursa
+  // 0.61.0 — gelir hesabının içinden (yasa parası gibi) ölçek sorulursa
   // sonsuz döngüye girmez: o an bilinen ölçek (ya da 1) döner.
   let computing = false;
   function setIncomeProvider(fn) {
