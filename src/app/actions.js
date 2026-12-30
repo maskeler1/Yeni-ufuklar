@@ -6998,11 +6998,21 @@ function offerCongress() {
   const guests = pendingCongress.guests;
   pendingCongress = null;
   const [a, b] = C.propose(state, Math.random);
+  // 0.71.0 — B10: arabuluculuk itibarı metinde yazılır.
+  const rep = globalThis.YeniUfuklarData.rivalWars?.reputation?.(state);
+  const repVotes = rep?.votes ?? 0;
+  const repText = repVotes
+    ? {
+        tr: ` Arabuluculuk itibarın (son 3 yılda ${rep.count} arabuluculuk) desteğine +${String(repVotes).replace(".", ",")} oy ekliyor.`,
+        en: ` Your mediation reputation (${rep.count} mediations in the last 3 years) adds +${repVotes} votes.`,
+      }
+    : { tr: "", en: "" };
+  const fmtVotes = (v, tr) => (tr ? String(v).replace(".", ",") : String(v));
   currentEvent = {
     title: { tr: "🏛 Dünya kongresi oylaması", en: "🏛 World congress vote" },
     description: {
-      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. İlişkin ne kadar iyiyse bir ülkenin seninle oy verme olasılığı o kadar yüksek (ilişki ${C.VOTE_RELATION}'ta yarı yarıya); seninle savaşta ya da sana karşı koalisyonda olan ülke oy vermez. ${C.PASS_VOTES} oy gerekir. Beklenen destek: ${C.expectedVotes(state).toFixed(1).replace(".", ",")}/${state.diplomacy.length}. Geçmezse öteki karar geçer. Karar ${C.DURATION} gün geçerli.`,
-      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. The better your relations, the likelier a country votes with you (even odds at ${C.VOTE_RELATION}); countries at war with you or in a coalition against you do not. ${C.PASS_VOTES} votes are needed. Expected support: ${C.expectedVotes(state).toFixed(1)}/${state.diplomacy.length}. If it fails, the other one passes. It lasts ${C.DURATION} days.`,
+      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. İlişkin ne kadar iyiyse bir ülkenin seninle oy verme olasılığı o kadar yüksek (ilişki ${C.VOTE_RELATION}'ta yarı yarıya); seninle savaşta ya da sana karşı koalisyonda olan ülke oy vermez. ${C.PASS_VOTES} oy gerekir. Beklenen destek: ${C.expectedVotes(state).toFixed(1).replace(".", ",")}/${state.diplomacy.length}.${repText.tr} Geçmezse öteki karar geçer. Karar ${C.DURATION} gün geçerli.`,
+      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. The better your relations, the likelier a country votes with you (even odds at ${C.VOTE_RELATION}); countries at war with you or in a coalition against you do not. ${C.PASS_VOTES} votes are needed. Expected support: ${C.expectedVotes(state).toFixed(1)}/${state.diplomacy.length}.${repText.en} If it fails, the other one passes. It lasts ${C.DURATION} days.`,
     },
   };
   currentChoices = [a, b].map((r, i) => {
@@ -7020,7 +7030,7 @@ function offerCongress() {
               `Kongre kararı: ${res.passed.name.tr}`,
               `Congress resolution: ${res.passed.name.en}`,
             ),
-            `${pick(res.passed.text)} ${res.won ? tl(`Desteklediğin karar geçti (${res.votes}/${res.voters} oy).`, `Your pick passed (${res.votes}/${res.voters} votes).`) : tl(`Desteklediğin karar geçmedi (${res.votes}/${res.voters} oy).`, `Your pick failed (${res.votes}/${res.voters} votes).`)}`,
+            `${pick(res.passed.text)} ${res.won ? tl(`Desteklediğin karar geçti (${fmtVotes(res.votes, true)}/${res.voters} oy).`, `Your pick passed (${fmtVotes(res.votes)}/${res.voters} votes).`) : tl(`Desteklediğin karar geçmedi (${fmtVotes(res.votes, true)}/${res.voters} oy).`, `Your pick failed (${fmtVotes(res.votes)}/${res.voters} votes).`)}`,
             "diplomasi",
           );
       },

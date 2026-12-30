@@ -34,6 +34,12 @@
   const en = () => data.i18n?.getLang?.() === "en";
   const tl = (tr, e) => (en() ? e : tr);
 
+  const REPUTATION = {
+    VOTE: 0.5,
+    MAX_VOTES: 1.5,
+    MAX: 6,
+    WINDOW_DAYS: 1095,
+  };
   function ensure(state) {
     if (!isRecord(state)) return null;
     if (!isRecord(state.rivalWars))
@@ -49,6 +55,15 @@
         Number.isFinite(w.start),
     );
     if (rw.wars.length > 8) rw.wars = rw.wars.slice(-8);
+    // 0.71.0 — B10: başarılı arabuluculukların günleri (itibar). Eski
+    // kayıtta listede duran arabuluculuklardan kurulur.
+    if (!Array.isArray(rw.mediations))
+      rw.mediations = rw.wars
+        .filter((w) => w.mediated === true && Number.isFinite(w.end))
+        .map((w) => w.end);
+    rw.mediations = rw.mediations
+      .filter((d) => Number.isFinite(d) && d >= 0)
+      .slice(-REPUTATION.MAX);
     for (const w of rw.wars) {
       w.front = clamp(num(w.front, 50), 0, 100);
       if (w.phase !== "ended") w.phase = "active";
@@ -233,6 +248,22 @@
     return Math.max(1, num(globalThis.ratesFor?.(state)?.money, 60));
   }
 
+  // 0.71.0 — B10: arabuluculuk itibarı. Son 3 yılda rakipler arası savaşı
+  // bitiren her arabuluculuk, dünya kongresinde oyuncuya yarım oy ekler
+  // (en çok 1,5 oy). Sıralama ya da zafer değil; yalnız kongre ağırlığı.
+  function reputation(state) {
+    const rw = ensure(state);
+    if (!rw) return { count: 0, votes: 0 };
+    const day = num(state.day, 1);
+    const count = rw.mediations.filter(
+      (d) => day - d < REPUTATION.WINDOW_DAYS,
+    ).length;
+    return {
+      count,
+      votes: Math.min(REPUTATION.MAX_VOTES, count * REPUTATION.VOTE),
+    };
+  }
+
   function mediateCost(state) {
     return Math.round(dailyIncome(state) * CFG.MEDIATE_DAYS);
   }
@@ -251,6 +282,9 @@
       if (rel) rel.relation = clamp(num(rel.relation) + 6, 0, 100);
     }
     war.mediated = true;
+    const rw = ensure(state);
+    rw.mediations.push(num(state.day, 1));
+    rw.mediations = rw.mediations.slice(-REPUTATION.MAX);
     const res = finish(state, war, "peace", num(state.day, 1));
     return { ok: true, cost, ...res };
   }
@@ -285,6 +319,8 @@
     involving,
     tick,
     mediate,
+    reputation,
+    REPUTATION,
     support,
     mediateCost,
     supportCost,
