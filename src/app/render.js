@@ -3620,7 +3620,7 @@ function renderGoal() {
   if (v && !v.done && !v.failed) {
     html = `<p><strong>${escapeHtml(`${v.goal.icon} ${pick(v.goal.name)}`)}</strong></p>
       <p class="goal-text">${escapeHtml(pick(v.goal.text))}</p>
-      <p class="goal-progress">${escapeHtml(tl(`İlerleme: ${v.progress.now}/${v.progress.of} · ${v.daysLeft} gün kaldı`, `Progress: ${v.progress.now}/${v.progress.of} · ${v.daysLeft} days left`))}</p>
+      <p class="goal-progress">${escapeHtml(goalProgressText(v))}</p>
       <button type="button" class="small-action" data-goal-drop>${escapeHtml(tl("Hedeften vazgeç", "Drop the goal"))}</button>`;
   } else {
     const done = v?.done
@@ -4696,4 +4696,23 @@ function tenseFlag(relation) {
     ? relation.tenseUntil - state.day
     : 0;
   return left > 0 ? tl(`Gergin ${left} gün`, `Tense ${left} days`) : null;
+}
+
+// 0.72.0 — B17: ekonomi hedeflerinde ilerleme parayla ve enflasyon hedefiyle
+// yazılır.
+function goalProgressText(v) {
+  const p = v.progress;
+  const now = p.money ? formatMoney(p.now) : p.now;
+  const of = p.money ? formatMoney(p.of) : p.of;
+  const extra =
+    v.goal.id === "fiyat" && Number.isFinite(v.target)
+      ? tl(
+          ` · hedef: enflasyon ${formatPercent(v.target.toLocaleString("tr-TR"))} altı, şu an ${formatPercent((Math.round((globalThis.YeniUfuklarData.currency?.inflationOf?.(state) ?? 0) * 10) / 10).toLocaleString("tr-TR"))}`,
+          ` · target: inflation below ${formatPercent(v.target)}, now ${formatPercent(Math.round((globalThis.YeniUfuklarData.currency?.inflationOf?.(state) ?? 0) * 10) / 10)}`,
+        )
+      : "";
+  return tl(
+    `İlerleme: ${now}/${of}${extra} · ${v.daysLeft} gün kaldı`,
+    `Progress: ${now}/${of}${extra} · ${v.daysLeft} days left`,
+  );
 }
