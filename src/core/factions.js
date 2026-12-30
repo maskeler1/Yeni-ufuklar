@@ -253,11 +253,39 @@
     return outcomes;
   }
 
+  // 0.0.0-a1 — hizip etkisi bakanlık başına 60 günde bir. Eskiden her
+  // atama etki veriyordu; iki aday arasında 60 tıkla bütün hizipler 90'ın
+  // üstüne, meclis desteği %55'ten %88'e çıkıyordu. Son etkinin günü kayıtta
+  // (`cabinet.factionGainDay[bakanlık]`); görevden alma etkiyi geri almaz.
+  const APPOINT_COOLDOWN = 60;
+
+  function gainDays(state) {
+    if (!isRecord(state)) return {};
+    if (!isRecord(state.cabinet)) state.cabinet = {};
+    if (!isRecord(state.cabinet.factionGainDay))
+      state.cabinet.factionGainDay = {};
+    return state.cabinet.factionGainDay;
+  }
+
+  /** Bakanlığa yapılacak atamanın hizip etkisi için kalan gün (0 = hazır). */
+  function appointmentWait(state, ministryId) {
+    if (!isRecord(state) || !MINISTRY_FACTION[ministryId]) return 0;
+    const last = isRecord(state.cabinet?.factionGainDay)
+      ? state.cabinet.factionGainDay[ministryId]
+      : undefined;
+    if (!Number.isFinite(last)) return 0;
+    const day = Number(state.day) || 0;
+    return Math.max(0, last + APPOINT_COOLDOWN - day);
+  }
+
   // Kabineye bakan atandığında çağrılır: bağlı hizip +6, diğerleri −1.
+  // Bekleme dolmadıysa hiçbir hizip değişmez ve null döner.
   function applyAppointment(state, ministryId) {
     const factionId = MINISTRY_FACTION[ministryId];
     if (!isRecord(state) || !factionId) return null;
     normalizeState(state);
+    if (appointmentWait(state, ministryId) > 0) return null;
+    gainDays(state)[ministryId] = Number.isInteger(state.day) ? state.day : 0;
     state.factions[factionId] = clamp(state.factions[factionId] + APPOINT_GAIN);
     for (const { id } of FACTIONS) {
       if (id !== factionId)
@@ -450,6 +478,8 @@
     INVESTMENT_EFFECTS,
     APPOINT_GAIN,
     APPOINT_LOSS,
+    APPOINT_COOLDOWN,
+    appointmentWait,
     normalizeState,
     applyInvestment,
     applyResearch,

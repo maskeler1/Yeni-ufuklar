@@ -1777,11 +1777,33 @@ function ministerReport(candidate) {
 // 0.22.0 — öneri faydası metni; istikrar zaten doluysa bunu söyler.
 function proposalBenefitText(proposal) {
   const i18n = globalThis.YeniUfuklarData.i18n;
-  const parts = Object.entries(proposal.benefit ?? {}).map(([key, value]) =>
-    key.endsWith("Pct")
-      ? `+%${value} ${i18n.t(`benefit.${key}`)}`
-      : `+${value} ${i18n.t(`benefit.${key}`)}`,
-  );
+  const ministers = globalThis.YeniUfuklarData.ministers;
+  // 0.0.0-a1 — kalıcı gelir/bilim katkısı azalan ve tavanlı: bugün
+  // onaylanınca gerçekten eklenecek yüzde ve tavana kalan pay yazılır.
+  const room = ministers.proposalRoom?.(state);
+  const pctText = (value) => {
+    const rounded = Math.round(value * 10) / 10;
+    const text = new Intl.NumberFormat(
+      i18n.getLang?.() === "en" ? "en-US" : "tr-TR",
+      { maximumFractionDigits: 1 },
+    ).format(rounded);
+    return formatPercent(text);
+  };
+  const parts = Object.entries(proposal.benefit ?? {}).map(([key, value]) => {
+    if (!key.endsWith("Pct")) return `+${value} ${i18n.t(`benefit.${key}`)}`;
+    const effective = ministers.effectivePct
+      ? ministers.effectivePct(state, key, value)
+      : value;
+    const left =
+      room?.[{ incomePct: "money", sciencePct: "science" }[key]] ?? null;
+    const note =
+      left === null
+        ? ""
+        : left < 0.05
+          ? ` (${i18n.t("benefit.capped")})`
+          : ` (${i18n.t("benefit.room").replace("{n}", pctText(left))})`;
+    return `+${pctText(effective)} ${i18n.t(`benefit.${key}`)}${note}`;
+  });
   const stab = Number(proposal.benefit?.stability) || 0;
   const full = stab > 0 && (Number(state?.stability) || 0) + stab > 100;
   return parts.join(" · ") + (full ? ` ${i18n.t("benefit.full")}` : "");

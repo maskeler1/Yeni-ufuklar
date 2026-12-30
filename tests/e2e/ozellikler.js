@@ -1014,6 +1014,34 @@ const { openGame, report } = require("./harness");
     JSON.stringify(appoint),
   );
 
+  // 0.0.0-a1 — aynı bakanlığa 60 gün dolmadan yeni atama hizbi değiştirmez;
+  // haber satırı kalan günü yazar.
+  const reappoint = await page.evaluate(() => {
+    if (activeSideTab !== "devlet") setSideTab("devlet");
+    const row = document.querySelector("#ministry-list .ministry-row");
+    const ministryId = row.dataset.ministry;
+    const body = row.querySelector('[data-role="body"]');
+    const before = JSON.stringify(state.factions);
+    body
+      .querySelector('.candidate-list .candidate-card [data-action="appoint"]')
+      .click();
+    return {
+      same: JSON.stringify(state.factions) === before,
+      wait: globalThis.YeniUfuklarData.factions.appointmentWait(
+        state,
+        ministryId,
+      ),
+      news: document.querySelector("#event-list")?.textContent ?? "",
+    };
+  });
+  add(
+    "0.0.0-a1 Kabine: 60 gün dolmadan yeniden atama hizbi değiştirmez",
+    reappoint.same &&
+      reappoint.wait === 60 &&
+      reappoint.news.includes("Hizip etkisi 60 gün sonra"),
+    JSON.stringify(reappoint).slice(0, 300),
+  );
+
   // Görevden alma: rozet boşalır, geçmişe yazar
   const dismiss = await page.evaluate(() => {
     if (activeSideTab !== "devlet") setSideTab("devlet");
