@@ -150,9 +150,9 @@
 
   // Beklenen oy sayısı (pencerede gösterilir).
   function expectedVotes(state) {
-    return (state?.diplomacy ?? []).reduce(
-      (t, d) => t + voteChance(state, d),
-      0,
+    return (
+      (state?.diplomacy ?? []).reduce((t, d) => t + voteChance(state, d), 0) +
+      (data.rivalWars?.reputation?.(state).votes ?? 0)
     );
   }
 
@@ -165,6 +165,9 @@
     let votes = 0;
     for (const d of state.diplomacy ?? [])
       if (rng() < voteChance(state, d)) votes += 1;
+    // 0.71.0 — B10: arabuluculuk itibarı oy ekler (en çok 1,5).
+    const bonus = data.rivalWars?.reputation?.(state).votes ?? 0;
+    votes += bonus;
     const voters = (state.diplomacy ?? []).length;
     for (const d of state.diplomacy ?? [])
       if (guests.includes(d.countryId))

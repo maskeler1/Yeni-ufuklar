@@ -6,6 +6,10 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.71.0 — arabuluculuk itibarı
+
+- Arabuluculuk itibarı (B10, Mehmet'in kararı, 30 Aralık). Rakip iki ülke arasındaki savaşı arabuluculukla bitirmek dünya kongresinde desteğine yarım oy ekliyor. İtibar son 3 yılın arabuluculuklarından gelir ve en çok 1,5 oy olur. Kongre penceresi itibarın kaç oy kattığını, "Arabulucu ol" düğmesi de bu kazancı yazıyor. Sıralama ya da zafer koşulu değil.
+
 ## 0.70.0 — ajan incelemesi, 14. aşama (özellikler 3)
 
 - İlişki kartında neden satırı (B9). Diplomasi kartında ilişkinin son 30 günde neden değiştiği yazıyor, örneğin "Son 30 gün +8: Kararların +12, Diplomasi −4". 1 puandan küçük kendiliğinden kıpırdamalar yazılmıyor. Büyükelçi bayrağı kalan günü ("Büyükelçi 34 gün"), olaydan sonraki gergin dönem de kalan günü ("Gergin 12 gün") gösteriyor.
