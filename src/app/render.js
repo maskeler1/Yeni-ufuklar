@@ -3141,8 +3141,35 @@ function renderMilitary() {
       Number(document.getElementById("mil-count")?.value) || 1000,
     ),
   );
-  const cost = Math.ceil(count * (api.RECRUIT_COST[branch] ?? 0.5));
+  // 0.0.0-a2 — bedel fiyat ölçeğiyle büyür (worldMil.recruitCost); kolun
+  // tavanı ve hazinenin yettiği asker "en çok N asker" satırında.
+  const cost = api.recruitCost
+    ? api.recruitCost(state, branch, count)
+    : Math.ceil(count * (api.RECRUIT_COST[branch] ?? 0.5));
   put("mil-cost", formatMoney(cost));
+  const limit = api.recruitLimit?.(state, branch);
+  const capEl = document.getElementById("mil-cap");
+  if (capEl && limit) {
+    const dict = globalThis.YeniUfuklarData.i18n;
+    const en = dict.getLang?.() === "en";
+    const num = (v) =>
+      new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+        maximumFractionDigits: 0,
+      }).format(Math.max(0, Math.round(Number(v) || 0)));
+    const name = dict.t(`mil.${branch}`);
+    const lower = en ? name.toLowerCase() : name.toLocaleLowerCase("tr-TR");
+    capEl.textContent =
+      limit.room > 0
+        ? dict
+            .t("mil.capLine")
+            .replace("{n}", num(limit.max))
+            .replace("{branch}", lower)
+            .replace("{cap}", num(limit.cap))
+        : dict
+            .t("mil.capFull")
+            .replace("{branch}", name)
+            .replace("{cap}", num(limit.cap));
+  }
 }
 
 // ---- FAZ C4 — savaş cephesi paneli ---------------------------------------

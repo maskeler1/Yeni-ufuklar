@@ -4455,10 +4455,20 @@ document
     const note = document.getElementById("mil-note");
     if (!outcome.ok) {
       if (note) {
+        // 0.0.0-a2 — kolun tavanı (gerçek ordunun %130'u) aşılıyorsa kalan yer.
+        const fmtInt = (v) =>
+          new Intl.NumberFormat(dict.getLang?.() === "en" ? "en-US" : "tr-TR", {
+            maximumFractionDigits: 0,
+          }).format(Math.max(0, Math.round(Number(v) || 0)));
         note.textContent =
           outcome.error === "no-money"
             ? dict.t("mil.noMoney")
-            : dict.t("mil.badCount");
+            : outcome.error === "cap"
+              ? dict
+                  .t("mil.capReached")
+                  .replace("{n}", fmtInt(outcome.room))
+                  .replace("{cap}", fmtInt(outcome.cap))
+              : dict.t("mil.badCount");
         note.className = "mil-note err";
         note.dataset.sticky = "1";
       }
