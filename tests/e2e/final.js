@@ -338,8 +338,11 @@ const fixtureSaveRaw = fs.readFileSync(
     // panelleri eklendi; bütçe 2000'den 2050'ye çıktı.
     // 0.15.0: her diplomasi kartına sabotaj düğmesi eklendi (5 düğme) ve
     // sonraki küçük eklemelere pay bırakmak için bütçe 2100'e çıktı.
-    "DOM makul boyutta (<2100 düğüm)",
-    perf.domNodes < 2100,
+    // 0.72.0: kişisel hedef listesine iki ekonomi hedefi eklendi (2 seçenek);
+    // 0.68–0.70'te istikrar defteri ve Kopyala düğmesi gerektiğinde
+    // kurulacak biçimde yazılıp bütçe korunmuştu. Bütçe 2150'ye çıktı.
+    "DOM makul boyutta (<2150 düğüm)",
+    perf.domNodes < 2150,
     `=${perf.domNodes}`,
   );
   add(

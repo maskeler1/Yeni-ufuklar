@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.72.0 — ekonomi hedefleri
+
+- İsteğe bağlı ekonomi hedefleri (B17, Mehmet'in kararı, 30 Aralık). Kayıtlar'daki kişisel hedef listesine iki hedef eklendi; hedef seçildiği günün değerine göre konuyor, sıralama yok ve oyun sürüyor.
+  - Fiyat istikrarı: enflasyonu 365 gün üst üste seçtiğin günkünün %60'ının altında tut (hedef en az %2). Kart hedefi ve bugünkü enflasyonu yazıyor.
+  - Büyüyen ekonomi: günlük gelirini seçtiğin günkünün 2 katına çıkar. İlerleme ülkenin parasıyla yazıyor.
+
 ## 0.71.0 — arabuluculuk itibarı
 
 - Arabuluculuk itibarı (B10, Mehmet'in kararı, 30 Aralık). Rakip iki ülke arasındaki savaşı arabuluculukla bitirmek dünya kongresinde desteğine yarım oy ekliyor. İtibar son 3 yılın arabuluculuklarından gelir ve en çok 1,5 oy olur. Kongre penceresi itibarın kaç oy kattığını, "Arabulucu ol" düğmesi de bu kazancı yazıyor. Sıralama ya da zafer koşulu değil.

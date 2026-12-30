@@ -17,6 +17,18 @@
   const BARIS_ALLIES = 4;
   const HUZUR_DAYS = 545;
   const HUZUR_MIN = 80;
+  // 0.72.0 — B17: isteğe bağlı ekonomi hedefleri (Mehmet'in kararı, 30
+  // Aralık). Hedef, seçildiği günün değerine göre konur; sıralama yok.
+  const FIYAT_DAYS = 365;
+  const FIYAT_SHARE = 0.6; // enflasyon seçildiği günün %60'ının altında
+  const FIYAT_FLOOR = 2; // ama hedef en az %2
+  const BUYUME_FACTOR = 2; // günlük gelir seçildiği günün 2 katı
+  const inflationNow = (state) => num(data.currency?.inflationOf?.(state), 0);
+  // Oyunun gelir hesabı (app/core.js ratesFor); yoksa 0.
+  const incomeNow = (state) =>
+    typeof global.ratesFor === "function"
+      ? num(global.ratesFor(state)?.money, 0)
+      : 0;
 
   const GOALS = [
     {
@@ -52,6 +64,30 @@
       ),
       progress: (state) => ({ now: num(state.goal?.streak), of: HUZUR_DAYS }),
     },
+    {
+      id: "fiyat",
+      icon: "💹",
+      name: L("Fiyat istikrarı", "Price stability"),
+      text: L(
+        "10 yıl içinde enflasyonu 365 gün üst üste seçtiğin günkünün %60'ının altında tut (hedef en az %2).",
+        "Within 10 years, keep inflation below 60% of its level on the day you chose this goal for 365 days in a row (target at least 2%).",
+      ),
+      progress: (state) => ({ now: num(state.goal?.streak), of: FIYAT_DAYS }),
+    },
+    {
+      id: "buyume",
+      icon: "📈",
+      name: L("Büyüyen ekonomi", "Growing economy"),
+      text: L(
+        "10 yıl içinde günlük gelirini seçtiğin günkünün 2 katına çıkar.",
+        "Within 10 years, double your daily income from the day you chose this goal.",
+      ),
+      progress: (state) => ({
+        now: Math.round(Math.max(0, incomeNow(state))),
+        of: Math.round(num(state.goal?.target)),
+        money: true,
+      }),
+    },
   ];
 
   function byId(id) {
@@ -78,6 +114,9 @@
       done: Boolean(g.done),
       doneDay: Number.isFinite(g.doneDay) ? Math.round(g.doneDay) : null,
       failed: Boolean(g.failed),
+      ...(Number.isFinite(g.target) && g.target >= 0
+        ? { target: g.target }
+        : {}),
     };
     return state;
   }
@@ -98,6 +137,15 @@
       doneDay: null,
       failed: false,
     };
+    if (goal.id === "fiyat")
+      state.goal.target =
+        Math.round(
+          Math.max(FIYAT_FLOOR, inflationNow(state) * FIYAT_SHARE) * 10,
+        ) / 10;
+    if (goal.id === "buyume")
+      state.goal.target = Math.round(
+        Math.max(1, incomeNow(state)) * BUYUME_FACTOR,
+      );
     return { ok: true, goal };
   }
 
@@ -128,6 +176,9 @@
     const day = num(state.day, 1);
     if (g.id === "huzur")
       g.streak = num(state.stability) > HUZUR_MIN ? g.streak + 1 : 0;
+    if (g.id === "fiyat")
+      g.streak =
+        inflationNow(state) < num(g.target, FIYAT_FLOOR) ? g.streak + 1 : 0;
     if (g.id === "baris")
       g.streak =
         (state.diplomacy ?? []).filter((d) => d.alliance).length >= BARIS_ALLIES
@@ -161,6 +212,7 @@
       done: g.done,
       failed: g.failed,
       peaceful: g.peaceful,
+      target: Number.isFinite(g.target) ? g.target : null,
     };
   }
 
