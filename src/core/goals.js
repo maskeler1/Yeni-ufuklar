@@ -42,6 +42,31 @@
   const BUYUME_MIN_DAY = 180;
   const BUYUME_FACTOR_V2 = 1.5;
   const POLICIES = ["balanced", "growth", "austerity"];
+  // 0.94.0 — Ö27: "Akıllı ülke" yalnız Yapay zekâ çağında seçilir;
+  // çağın üç konusu, Akıllı şehirler (1. aşama) ve 10 akıllı fabrika.
+  const AKILLI_ERA = "yapayzeka";
+  const AKILLI_FACTORIES = 10;
+  const AKILLI_MEGA = "smart-cities";
+  const eraDay = (id) =>
+    num(data.config?.ERAS?.find((e) => e.id === id)?.from, Infinity);
+  const akilliParts = (state) => {
+    const topics = (data.researchTopics ?? []).filter(
+      (t) => t.era === AKILLI_ERA,
+    );
+    const done = Array.isArray(state?.researched) ? state.researched : [];
+    const factories = (Array.isArray(state?.regions) ? state.regions : [])
+      .map((r) => num(r?.buildings?.smartfactory))
+      .reduce((a, b) => a + Math.max(0, b), 0);
+    const mega = num(data.ambitions?.stageOf?.(state, AKILLI_MEGA)) > 0;
+    return {
+      research: [
+        topics.filter((t) => done.includes(t.id)).length,
+        topics.length,
+      ],
+      mega: [mega ? 1 : 0, 1],
+      factory: [Math.min(AKILLI_FACTORIES, factories), AKILLI_FACTORIES],
+    };
+  };
   const inflationNow = (state) => num(data.currency?.inflationOf?.(state), 0);
   // Oyunun gelir hesabı (app/core.js ratesFor); yoksa 0.
   const incomeNow = (state) =>
@@ -111,6 +136,15 @@
         now: r1(inflationNow(state)),
         floor: r1(floorOf(state)),
       };
+    if (id === "akilli") {
+      const lockedDays = Math.max(0, Math.ceil(eraDay(AKILLI_ERA) - day));
+      return {
+        id,
+        lockedDays: Number.isFinite(lockedDays) ? lockedDays : 0,
+        day: eraDay(AKILLI_ERA),
+        parts: akilliParts(state),
+      };
+    }
     if (id === "buyume") {
       const lockedDays = Math.max(0, BUYUME_MIN_DAY - day);
       return {
@@ -199,6 +233,24 @@
         money: true,
       }),
     },
+    {
+      id: "akilli",
+      icon: "🤖",
+      name: L("Akıllı ülke", "Smart nation"),
+      text: L(
+        "Yapay zekâ çağında (1826. gün) seçilir. 10 yıl içinde çağın üç araştırmasını bitir, Akıllı şehirler projesini tamamla ve 10 akıllı fabrika kur.",
+        "Chosen in the AI era (day 1826). Within 10 years, finish the era's three research topics, complete the Smart cities project and build 10 smart factories.",
+      ),
+      progress: (state) => {
+        const parts = akilliParts(state);
+        const list = Object.values(parts);
+        return {
+          now: list.reduce((n, p) => n + p[0], 0),
+          of: list.reduce((n, p) => n + p[1], 0),
+          parts,
+        };
+      },
+    },
   ];
 
   function byId(id) {
@@ -263,6 +315,13 @@
     const day = Math.round(num(state.day, 1));
     if (goal.id === "buyume" && day < BUYUME_MIN_DAY)
       return { ok: false, error: "early", days: BUYUME_MIN_DAY - day };
+    if (goal.id === "akilli" && !data.config?.eraReached?.(day, AKILLI_ERA))
+      return {
+        ok: false,
+        error: "era",
+        days: Math.max(0, Math.ceil(eraDay(AKILLI_ERA) - day)),
+        day: eraDay(AKILLI_ERA),
+      };
     const target = targetFor(state, goal.id);
     state.goal = {
       id: goal.id,
@@ -379,6 +438,7 @@
     SPAN,
     RULE,
     BUYUME_MIN_DAY,
+    AKILLI_FACTORIES,
     targetFor,
     preview,
     textOf,

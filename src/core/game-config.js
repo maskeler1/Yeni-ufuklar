@@ -224,6 +224,8 @@
     port: 4,
     datacenter: 5,
     satellite: 6,
+    // 0.94.0 — Ö27: Akıllı fabrika (sanayi +2) iki sanayi bölgesi kadar.
+    smartfactory: 8,
   };
   // 0.29.0 — geç oyun çağları. Her çağ yeni bir yatırım türü ve yeni bir
   // mega proje açar; çağ değişince oyun durur ve haber verir. 3. yıldan
@@ -250,6 +252,19 @@
       unlocks: {
         tr: "Uydu üssü yatırımı ve Ay üssü mega projesi açıldı.",
         en: "Satellite base investment and the Moon base megaproject are open.",
+      },
+    },
+    // 0.94.0 — Ö27: 4. çağ, 5 yıl dolunca. Ağaç 1.440–1.800. günde
+    // bitiyor, Uzay çağı 1.096. günde açılıyordu; 5. yıldan sonra yeni iş
+    // kalmıyordu. Müzikte Dijital çağın parçası çalar (`mood`).
+    {
+      id: "yapayzeka",
+      from: 1826,
+      mood: "dijital",
+      name: { tr: "Yapay zekâ çağı", en: "AI era" },
+      unlocks: {
+        tr: "Akıllı fabrika yatırımı, Akıllı şehirler mega projesi, üç otonom araştırma ve Akıllı ülke hedefi açıldı.",
+        en: "The Smart factory investment, the Smart cities megaproject, three autonomous research topics and the Smart nation goal are open.",
       },
     },
   ];

@@ -16,7 +16,8 @@ test("0.47.0 · çağ araştırmaları çağına gelince açılır, bedeli üret
     sim,
     `${D}.researchTopics.filter((t) => t.era).map((t) => t.id + ":" + t.era)`,
   );
-  assert.equal(ids.length, 6);
+  // 0.94.0 — Yapay zekâ çağının 3 konusu da çağ konusu.
+  assert.equal(ids.length, 9);
   assert.equal(ids.filter((x) => x.endsWith(":dijital")).length, 3);
   sim.run("state.science = 1e9; state.money = 1e12;");
   sim.run('research("ai-economy");');

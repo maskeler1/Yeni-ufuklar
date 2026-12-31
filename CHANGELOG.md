@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.94.0 — yapay zekâ çağı
+
+- Yeni çağ: Yapay zekâ çağı (Ö27). 5 yıl dolunca (1826. gün) açılıyor; çağ haberi gelir ve oyun durur. Eskiden son çağ 1096. günde açılıyor, araştırma ağacı 4–5. yılda bitiyor ve 5. yıldan sonra yapılacak yeni bir şey kalmıyordu.
+- Yeni yatırım: Akıllı fabrika. İki sanayi bölgesi kadar üretim verir; bedeli gelirle büyür ve kartı "kendini ~N günde öder" yazar. Kendini en erken 60, en geç 180 günde öder (yatırımları bölgelere yayınca); sanayisi az ülkede sanayi bölgesi yine daha kârlıdır. Teknoloji vermez, teknoloji yine bilimle ilerler. Kart çağ gelince Yatırımlar listesine eklenir.
+- Yeni mega proje: Akıllı şehirler (240 gün). Gelir kalıcı +%8, gıda kalıcı +%5, istikrar +6. Bedeli herkese aynı ölçüde, yaklaşık 15 günlük gelir (hazine çok doluysa hazinenin %30'u); kendini yaklaşık 6–8 ayda öder. 2. ve 3. aşaması da yapılabilir.
+- Üç yeni araştırma: Otonom üretim (gelir +%15), Otonom tarım (gıda +%20), Otonom araştırma (bilim +%25). Bilim bedeli 80–100 günlük bilim üretimi, hazine bedeli gelirle büyür; Otonom üretim kendini 3–6 ayda (ortalama ~4,5 ay) öder. Araştırma sekmesinde "YAPAY ZEKÂ ÇAĞI" katmanında durur, çağ gelene dek kilitlidir.
+- Yeni isteğe bağlı kişisel hedef: Akıllı ülke. Yapay zekâ çağında seçilebilir; 10 yıl içinde çağın üç araştırmasını bitir, Akıllı şehirler projesini tamamla ve 10 akıllı fabrika kur. İlerleme parça parça yazılır (ör. "Çağ araştırması 2/3 · Akıllı şehirler 0/1 · Akıllı fabrika 6/10"). Çağdan önce seçmek istersen kaç gün kaldığını söyler. Sıralama ya da zorunlu zafer yok.
+- Fazla bilimi gelire ya da istikrara çeviren "Bilim kurumu" açıkken de çağ konuları alınabiliyor: açık bir çağ konusu varsa bilim onun bedeline kadar birikir. Eskiden kurum bilimi her gün çevirdiği için ağaç bittikten sonra açılan konular alınamazdı.
+- Müzikte Yapay zekâ çağında Dijital çağın parçası çalar.
+- Eski kayıtlar açılıyor: 1826. günü geçmiş bir kayıt açılınca çağ haberi bir kez gelir; başka bir şey değişmez.
+
 ## 0.93.0 — yatay telefon, tablet ve Tauri kabuğu
 
 - Dokunmatik ekranlarda (yatay telefon ve tablet dahil) bütün düğmeler,

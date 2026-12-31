@@ -47,7 +47,7 @@ const ALLOWED_EVENT_KEYS = ["money", "energy", "food", "science", "stability"];
 
 test("içerik hacmi genişletildi: 32 olay, 12 araştırma, 33 başarım", () => {
   assert.equal(data.randomEvents.length, 80); // 0.49.0
-  assert.equal(data.researchTopics.length, 18); // 0.47.0
+  assert.equal(data.researchTopics.length, 21); // 0.47.0; 0.94.0 — +3
   assert.equal(data.achievements.length, 40); // 0.47.0
 });
 

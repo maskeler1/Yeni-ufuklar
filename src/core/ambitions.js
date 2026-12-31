@@ -241,6 +241,30 @@
         state.stability = Math.min(100, num(state.stability) + 5);
       },
     },
+    // 0.94.0 — Ö27: Yapay zekâ çağının mega projesi. Tabanı sabit sayı
+    // değil, `price()` ile 15 günlük gelir (cost × 0,25 / 60): eski sabit
+    // tabanlar tüccar için 200, ekonomist için 15 günlük gelirdi. Gelir
+    // +%8 ile kendini ~190 günde öder; hazine payı da düşük (%30), dolu
+    // hazinede geri dönüş 1 yılı pek geçmez.
+    {
+      id: "smart-cities",
+      era: "yapayzeka",
+      share: 0.3,
+      icon: "🏙",
+      cost: 3600,
+      income: 1.08,
+      days: 240,
+      name: { tr: "Akıllı şehirler", en: "Smart cities" },
+      effect: {
+        tr: "gelir kalıcı +%8, gıda kalıcı +%5, istikrar +6",
+        en: "income +8%, food +5% for good, stability +6",
+      },
+      apply(state) {
+        state.multipliers.money *= 1.08;
+        state.multipliers.food *= 1.05;
+        state.stability = Math.min(100, num(state.stability) + 6);
+      },
+    },
   ];
 
   function megaById(id) {
