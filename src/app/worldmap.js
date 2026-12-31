@@ -280,7 +280,7 @@
     });
   }
 
-  // 0.0.0-a23 — yüzde işareti dile göre: TR "%3,2", EN "3.2%".
+  // 0.95.0 — yüzde işareti dile göre: TR "%3,2", EN "3.2%".
   function pctSign(text) {
     return isTr() ? `%${text}` : `${text}%`;
   }

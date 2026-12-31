@@ -6,6 +6,23 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.95.0 — metin, biçim ve dil
+
+- Türkçe ekler adın okunuşuna uyuyor (madde 51): "ABD'yi destekle", "Brezilya'yı destekle", "ABD, Hindistan'a savaş açtı", "Oyun Yuva B'ye kaydedildi". Kısaltmalar harf harf okunur gibi ek alıyor; görev metinlerindeki sayı ekleri de aynı kuralla ("115'e", "%40'ın").
+- Rakipler arası savaş satırındaki "Arabulucu ol" ve "X'i destekle" düğmeleri artık diplomasi kartındaki düğmelerle aynı görünüyor; kapalı olan açıkça soluk, telefonda 44 px (madde 52).
+- Üst çubuk 1366 px dizüstünde ve dikey tablette kesilmiyor (madde 54): 1281–1440 px'te kayıt saati gizleniyor ve hazinenin değişimi değerin altına iniyor, "ENFLASYON" başlığı ve Bilim kartındaki "Teknoloji 115 · %99" satırı tam okunuyor. 701–1180 px'te (dikey tablet) dört gösterge ikinci satırda tam genişlikte; hazine, gıda ve bilim değerleri artık "5." ya da "2." diye kesilmiyor.
+- Yüzdeler doğru yazılıyor (madde 55): eksi işareti başta ("gelire oranı −%13,3", eskiden "%-13,3"), ondalık Türkçede virgülle ("%1,8", eskiden "%1.8").
+- İngilizcede Türkçe kalanlar temizlendi (madde 56): sayılar İngilizce biçimde ("185,705", eskiden "185.705"), yüzde işareti sonda ("36.9%", eskiden "%36.9"; enflasyon, işsizlik, Merkez Bankası, harita, maden, toplum, karne ve ihracat payı seçicisi), din ve görevli unvanları İngilizce ("Rabbi", "Christian"), diplomasi kartında "Pact", oyun sonu nedenlerinde "Intellectuals (24%)", kurulum ekranında nüfus "1.43 billion". Kart aç/kapat düğmesinin ekran okuyucu etiketi ve "Devam et" satırı dil değişince hemen yeni dile geçiyor.
+- Para iki yerde ülkenin parasıyla yazılıyor (madde 88): casus raporundaki hazine (eskiden "💰64936.71") ve "Krizde ülke" senaryosunun satırı (eskiden "hazine 1000→800"). Senaryo satırı oyunun diliyle kuruluyor.
+- Dünya piyasasından alımda kronik "Dünya piyasasından 5 parti alındı" diyor (madde 94; eskiden "Dünya piyasası ülkesinden").
+- Yıl karnesinde çağ haberi tek noktayla bitiyor (madde 71; eskiden "… açıldı..").
+- Kişisel hedef seçimi kart listesi oldu (madde 72, Ö39): her hedefin adı, koşulu, bu ülkedeki önizlemesi ve kendi "Seç" düğmesi var; telefonda uzun cümleli seçici kesilmiyor.
+- "Kayıt kodun mu var? Buradan aç" ve istikrar defteri yeniden açılır kutu işaretini (▸/▾) gösteriyor (madde 69).
+- Uyarılar listesinde solda 40 px boşluk kalmadı; telefonda liste iç içe kaydırılmıyor, sayfayla birlikte kayıyor (madde 70).
+- Telefonda ürün ticareti formunda her etiket kendi kutusunun yanında ("Miktar" artık ayrı satırda değil); "Satın al" ve "Sat" tam genişlikte (madde 74).
+- Belgeler: `docs/ARCHITECTURE.md` para biriminin gerçek tanımını yazıyor (1 birim = 500.000 $, piyasa kuru ve fiyat seviyesiyle), madde 59.
+- Eski kayıtlar aynen açılıyor; kayıt şeması değişmedi.
+
 ## 0.94.0 — yapay zekâ çağı
 
 - Yeni çağ: Yapay zekâ çağı (Ö27). 5 yıl dolunca (1826. gün) açılıyor; çağ haberi gelir ve oyun durur. Eskiden son çağ 1096. günde açılıyor, araştırma ağacı 4–5. yılda bitiyor ve 5. yıldan sonra yapılacak yeni bir şey kalmıyordu.

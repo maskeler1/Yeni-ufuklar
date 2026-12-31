@@ -24,7 +24,7 @@
     v !== null && typeof v === "object" && !Array.isArray(v);
   const num = (v, fallback = 0) =>
     Number.isFinite(Number(v)) ? Number(v) : fallback;
-  // 0.0.0-a23 — yüzde işareti dile göre (EN "42%", TR "%42").
+  // 0.95.0 — yüzde işareti dile göre (EN "42%", TR "%42").
   const pctText = (n) => (data.i18n?.getLang?.() === "en" ? `${n}%` : `%${n}`);
   const YEAR = 365;
   const GOALS_PER_YEAR = 3;

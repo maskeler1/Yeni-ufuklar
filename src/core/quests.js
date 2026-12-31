@@ -18,7 +18,7 @@
   const START_DAY = 20;
 
   const L = (tr, en) => ({ tr, en });
-  // 0.0.0-a23 — madde 51: sayının okunuşuna uyan ek ("115'e", "%40'ın").
+  // 0.95.0 — madde 51: sayının okunuşuna uyan ek ("115'e", "%40'ın").
   const sx = (n, kind) =>
     data.i18n?.suffix ? data.i18n.suffix(String(n), kind) : `${n}'e`;
 

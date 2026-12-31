@@ -34,7 +34,7 @@ function countryStrength(country) {
   return best;
 }
 
-// 0.0.0-a23 — madde 56: nüfus verisi Türkçe yazılı ("1,43 milyar");
+// 0.95.0 — madde 56: nüfus verisi Türkçe yazılı ("1,43 milyar");
 // İngilizcede "1.43 billion".
 function populationText(text) {
   const raw = String(text ?? "");
@@ -736,7 +736,7 @@ function renderWorldConflicts() {
   return parts.join("");
 }
 
-// 0.0.0-a23 — madde 51: ada okunuşuna uyan Türkçe ek ("ABD'yi",
+// 0.95.0 — madde 51: ada okunuşuna uyan Türkçe ek ("ABD'yi",
 // "Hindistan'ı"); i18n yüklenmemişse eski düz biçim.
 function trSuffix(word, kind = "dat") {
   const fn = globalThis.YeniUfuklarData?.i18n?.suffix;
@@ -855,7 +855,7 @@ function renderDiplomacy() {
           ? (() => {
               const pct = (v) =>
                 formatPercent(Math.round((Number(v) || 0) * 100));
-              // 0.0.0-a23 — madde 88: hazine ülkenin parasıyla, sayılar
+              // 0.95.0 — madde 88: hazine ülkenin parasıyla, sayılar
               // dilin biçimiyle (eskiden "💰64936.71", EN "839.960").
               const intNum = (v) =>
                 Number.isFinite(Number(v))
@@ -1510,7 +1510,7 @@ function faithWord(word) {
   return FAITH_EN[word] ?? word;
 }
 globalThis.YeniUfuklarData.faithWord = faithWord;
-// 0.0.0-a23 — görevli unvanları İngilizcede ("Haham Miriam" → "Rabbi
+// 0.95.0 — görevli unvanları İngilizcede ("Haham Miriam" → "Rabbi
 // Miriam"). Kayıtta ad Türkçe kalır; yalnız görüntü çevrilir.
 const CLERIC_TITLE_EN = {
   İmam: "Imam",
@@ -4253,7 +4253,7 @@ function renderGoal() {
       : v?.failed
         ? `<p class="goal-text">${escapeHtml(tl(`Son hedefe ulaşılamadı: ${pick(v.goal.name)}`, `Last goal missed: ${pick(v.goal.name)}`))}</p>`
         : `<p class="goal-text">${escapeHtml(tl("Oyun sonsuz. İstersen kendine 10 yıllık bir hedef koy; ulaşınca zafer penceresi açılır ve oyun sürer.", "The game is endless. Set yourself a 10-year goal if you like; reaching it opens a victory window and the game goes on."))}</p>`;
-    // 0.0.0-a23 — madde 72 / Ö39: uzun cümleli <select> yerine kart
+    // 0.95.0 — madde 72 / Ö39: uzun cümleli <select> yerine kart
     // listesi: her hedefin adı, koşulu, bu ülkedeki önizlemesi ve "Seç"
     // (koşul düz metin: DOM bütçesi için hedef başına üç düğüm).
     const options = G.GOALS.map((g) => {
@@ -4484,7 +4484,7 @@ const BANK_LABEL_KEYS = {
   diger: "bank.src.diger",
 };
 
-// 0.0.0-a23 — yüzde işareti dile göre (EN "36.9%"; eskiden "%36.9").
+// 0.95.0 — yüzde işareti dile göre (EN "36.9%"; eskiden "%36.9").
 function pctText(value, digits = 1) {
   if (!Number.isFinite(value)) return "—";
   return formatPercent(
@@ -5565,7 +5565,7 @@ function goalPreviewText(p) {
   if (p.id === "buyume")
     return p.lockedDays > 0
       ? tl(
-          // 0.0.0-a23 — kartta hedef metni 180. gün kuralını zaten yazıyor.
+          // 0.95.0 — kartta hedef metni 180. gün kuralını zaten yazıyor.
           `Seçmek için 180. güne ${p.lockedDays} gün kaldı. Yapısal gelir bugün ${formatMoney(p.now)}.`,
           `${p.lockedDays} days left until day 180, when you can choose it. Structural income today ${formatMoney(p.now)}.`,
         )

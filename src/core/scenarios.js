@@ -8,7 +8,7 @@
 
   const clamp = (value, min, max) =>
     Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
-  // 0.0.0-a23 — madde 56 ve 88: senaryo satırı oyunun diliyle ve hazine
+  // 0.95.0 — madde 56 ve 88: senaryo satırı oyunun diliyle ve hazine
   // ülkenin parasıyla yazılır (eskiden EN'de de "İstikrar 86→61, hazine
   // 1000→800" çıkıyordu).
   const isEn = () => data.i18n?.getLang?.() === "en";

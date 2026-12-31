@@ -339,7 +339,7 @@ const { openGame, report } = require("./harness");
       tier: elements.researchList.innerHTML.includes(
         'data-tier="era-yapayzeka"',
       ),
-      // 0.0.0-a23 — hedefler seçici değil kart listesi (Ö39).
+      // 0.95.0 — hedefler seçici değil kart listesi (Ö39).
       goal: Boolean(document.querySelector('[data-goal-choose="akilli"]')),
     };
     const industry = state.industry;

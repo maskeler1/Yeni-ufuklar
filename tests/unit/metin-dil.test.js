@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a23 — aşama 23: metin, biçim ve dil (madde 51, 55, 56, 71, 88, 94).
+// 0.95.0 — aşama 23: metin, biçim ve dil (madde 51, 55, 56, 71, 88, 94).
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

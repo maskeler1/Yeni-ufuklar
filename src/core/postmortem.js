@@ -20,7 +20,7 @@
   const TURNING_LIMIT = 10;
   const RECENT_LIMIT = 5;
 
-  // 0.0.0-a23 — ad her iki dil için ayrı okunur; eskiden TR ve EN metne
+  // 0.95.0 — ad her iki dil için ayrı okunur; eskiden TR ve EN metne
   // oyunun o anki dilindeki ad giriyordu ("Intellectuals (%24)").
   function factionName(id, lang) {
     const key = `fac.${id}`;

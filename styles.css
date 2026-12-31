@@ -4084,7 +4084,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   gap: 6px;
   margin-top: 8px;
 }
-/* 0.0.0-a23 — madde 52: rakipler arası savaş düğmeleri diplomasi kartındaki
+/* 0.95.0 — madde 52: rakipler arası savaş düğmeleri diplomasi kartındaki
    düğmelerle aynı biçimde; kapalı olan açıkça soluk. */
 .world-conflict-actions button {
   min-height: 32px;
@@ -4786,7 +4786,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
    içerik boyuna göre ölçülür ki sabit yükseklikli çubukta düğmeler sığsın. */
 .topbar { box-sizing: content-box; border-top: env(safe-area-inset-top, 0px) solid transparent; }
 
-/* ——— 0.0.0-a23 — Aşama 23: metin ve biçim ——— */
+/* ——— 0.95.0 — Aşama 23: metin ve biçim ——— */
 /* Madde 69: açılır kutu işareti (display:flex ▸ işaretini siliyordu). */
 .setup-code summary,
 .stability-ledger > summary { list-style: none; gap: 6px; }

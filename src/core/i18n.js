@@ -4209,7 +4209,7 @@
     if (typeof renderCountryPicker === "function") {
       const setup = document.getElementById("setup-dialog");
       if (setup && setup.open) renderCountryPicker();
-      // 0.0.0-a23 — "Devam et" satırı da yeni dile geçer (madde 56).
+      // 0.95.0 — "Devam et" satırı da yeni dile geçer (madde 56).
       if (setup && setup.open && typeof renderContinueCard === "function")
         void renderContinueCard();
     }
@@ -4275,7 +4275,7 @@
     if (n % 1e9) return "milyon";
     return "milyar";
   }
-  // 0.0.0-a23 — madde 51: adların ve kısaltmaların ekleri de okunuşa göre.
+  // 0.95.0 — madde 51: adların ve kısaltmaların ekleri de okunuşa göre.
   // Kısaltma (en çok üç büyük harf) harf harf okunur: "ABD" → "de" → "ABD'ye",
   // "Yuva B" → "be" → "B'ye"; ad son ünlüsüne göre: "Hindistan'a",
   // "Almanya'ya", "Irak'ta". Son sözcüğü ön ünlülü okunan birkaç ad istisna.

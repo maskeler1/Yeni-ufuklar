@@ -7205,7 +7205,7 @@ function tradeGoods(kind) {
     addEvent(
       good.icon,
       data.i18n.t("goods.boughtTitle").replace("{g}", name),
-      // 0.0.0-a23 — madde 94: dünya piyasası "ülkesinden" yazılmaz.
+      // 0.95.0 — madde 94: dünya piyasası "ülkesinden" yazılmaz.
       data.i18n
         .t(
           seller === goods.WORLD
@@ -7703,7 +7703,7 @@ function showYearDialog(report) {
     "{y}",
     String(report.year),
   );
-  // 0.0.0-a23 — madde 71: metin zaten noktayla bitiyorsa ikinci nokta
+  // 0.95.0 — madde 71: metin zaten noktayla bitiyorsa ikinci nokta
   // eklenmez ("… açıldı..").
   const eraText = String(lastEraNews?.text ?? "").trim();
   const eraLine =
@@ -8658,7 +8658,7 @@ function setupPanelCollapse() {
       const closed = panel.classList.contains("is-collapsed");
       button.textContent = closed ? "▸" : "▾";
       button.setAttribute("aria-expanded", String(!closed));
-      // 0.0.0-a23 — dil değişince i18n.apply() etiketi yeniler (madde 56).
+      // 0.95.0 — dil değişince i18n.apply() etiketi yeniler (madde 56).
       const labelKey = closed ? "panel.expand" : "panel.collapse";
       button.dataset.i18nAttr = `aria-label:${labelKey}`;
       button.setAttribute("aria-label", i18n.t(labelKey));
