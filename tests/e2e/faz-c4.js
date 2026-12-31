@@ -101,6 +101,14 @@ const { openGame, report } = require("./harness");
       intel.vals.length >= 6,
     `${intel.title} · ${intel.rows.join(", ")}`,
   );
+  // 0.0.0-a14 — seferberlik, müttefik ve %31 için asker satırı (Ö1).
+  add(
+    "İstihbarat penceresi seferberlikli şansı ve %31 için askeri yazar",
+    /Hazırlıkla/.test(rowText) &&
+      intel.vals.some((v) => /seferberlikle %\d+/.test(v)) &&
+      intel.vals.some((v) => /%31 için \+[\d.]+ asker|güç eşit/.test(v)),
+    intel.vals.join(" / "),
+  );
   add(
     "İstihbarat raporunda sayısal değerler var",
     intel.vals.some((v) => /\d/.test(v)) && intel.confirmDisabled === false,
@@ -292,6 +300,7 @@ const { openGame, report } = require("./harness");
       phase: war.phase,
       result: war.result,
       terms: war.terms,
+      armyLost: war.report?.armyLost ?? null,
       recoveryTUR: state.warRecovery.TUR || null,
       recoveryUSA: state.warRecovery.USA || null,
       dialogOpen: document.getElementById("peace-dialog")?.open,
@@ -317,13 +326,24 @@ const { openGame, report } = require("./harness");
       active: peaceDone.activeWars,
     }),
   );
+  // 0.0.0-a14 — barışta cephedeki kayıplar ordudan düşer (madde 6); asker
+  // devralma yine yok: ordu büyümez, yalnız kendi kaybı kadar azalır, rakibin
+  // cephe kaydı değişmez, teçhizat aynı kalır.
+  const lostSum = peaceDone.armyLost
+    ? peaceDone.armyLost.ground +
+      peaceDone.armyLost.air +
+      peaceDone.armyLost.navy
+    : 0;
   add(
-    "Otomatik asker devralma YOK (ordu sayıları birebir aynı)",
-    JSON.stringify(peaceDone.milBefore) ===
-      JSON.stringify(peaceDone.milAfter) &&
+    "Otomatik asker devralma YOK (ordu yalnız kendi kaybı kadar azalır)",
+    peaceDone.milAfter.active <= peaceDone.milBefore.active &&
+      Math.abs(
+        peaceDone.milBefore.active - peaceDone.milAfter.active - lostSum,
+      ) <= 3 &&
+      peaceDone.milAfter.tanks === peaceDone.milBefore.tanks &&
       JSON.stringify(peaceDone.foeBefore) ===
         JSON.stringify(peaceDone.foeAfter),
-    `oyuncu ${peaceDone.milBefore.active}→${peaceDone.milAfter.active} · rakip ${peaceDone.foeBefore.active}→${peaceDone.foeAfter.active}`,
+    `oyuncu ${peaceDone.milBefore.active}→${peaceDone.milAfter.active} (kayıp ${lostSum}) · rakip ${peaceDone.foeBefore.active}→${peaceDone.foeAfter.active}`,
   );
   add(
     "Harita savaş vurgusu barıştan sonra kalkıyor",

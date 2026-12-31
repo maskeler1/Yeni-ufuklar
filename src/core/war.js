@@ -232,6 +232,9 @@
           tech: mil.techLevel,
           morale: mil.morale,
           equip: Number(army?.equipPower?.(state)) || 0,
+          // 0.0.0-a14 — oyuncunun kendi ordusu (paralı asker ve müttefik
+          // hariç): barışta kayıplar bundan düşer.
+          own: { ground: mil.ground, air: mil.air, navy: mil.navy },
           isPlayer: true,
           iso,
         };
@@ -339,16 +342,22 @@
     // riski belirleyici (FAZ C5 köprüsü).
     const spyIntel = state.intel?.[iso] || state.intel?.[countryId] || null;
     let confidence;
+    // 0.0.0-a14 — raporun güveni yaşla düşer (madde 87, V16): taze değerden
+    // 180 günde raporsuz değere doğrusal iner. Eskiden 900 günlük rapor da
+    // taze kadar güven veriyordu.
+    const reportAge = spyIntel ? spyReportAge(state, spyIntel) : null;
     if (spyIntel) {
       const acc = Number(spyIntel.accuracy);
       const dis = Number(spyIntel.disinfo);
-      confidence = Number.isFinite(acc)
+      const fresh = Number.isFinite(acc)
         ? 0.55 +
           Math.min(0.95, acc) * 0.35 -
           (Number.isFinite(dis) ? dis : 0) * 0.5
         : 0.8; // eski kayıt: doğruluk alanı yok → sabit yüksek güven
+      const t = clamp(reportAge / SPY_STALE_DAYS, 0, 1);
+      confidence = fresh + (OPEN_CONFIDENCE - fresh) * t;
     } else {
-      confidence = 0.45;
+      confidence = OPEN_CONFIDENCE;
     }
     // İlişki ne kadar iyiyse açık kaynak o kadar net.
     const rel = state.diplomacy?.find((d) => d.countryId === countryId);
@@ -370,7 +379,12 @@
     // Kazanma şansı: taraf kuvvetlerinin oranından (tahmini).
     // 0.55.0 — savunanın cephedeki avantajı ve savaşın talihi hesaba katılır.
     const mine = forcesOf(state, playerIso, state.countryId);
-    const winChance = winChanceOf(sidePower(mine), sidePower(real));
+    const bareChance = winChanceOf(sidePower(mine), sidePower(real));
+    // 0.0.0-a14 — pencere müttefikleri ve seferberliği de sayar (madde 8,
+    // Ö1): ilan edilince gelecek müttefik kuvveti hep sayılır, seferberlik
+    // ayrı satırda; "%31 için +N asker" eşit güce eksik kara askeri.
+    const outlook = attackOutlook(state, countryId);
+    const winChance = outlook ? outlook.allyChance : bareChance;
 
     const risk =
       winChance >= 0.65 ? "low" : winChance >= 0.45 ? "medium" : "high";
@@ -390,12 +404,119 @@
       low,
       high,
       winChance,
+      bareChance,
+      allyChance: outlook ? outlook.allyChance : bareChance,
+      mobChance: outlook ? outlook.mobChance : bareChance,
+      allies: outlook ? outlook.allies : [],
+      troopsFor31: outlook ? outlook.troopsFor31 : null,
+      recruitRoom: outlook ? outlook.recruitRoom : null,
       risk,
       logistics: logisticsEstimate,
       source: spyIntel ? "spy" : "open",
       hasSpyIntel: Boolean(spyIntel),
+      reportAge,
+      reportStale: reportAge !== null && reportAge >= SPY_STALE_DAYS,
       realForces: real, // yalnız test/ iç amaç; UI asla göstermez
       cost: { money: declareCost(state) },
+    };
+  }
+
+  // 0.0.0-a14 — casus raporunun yaşı (gün). Gün alanı olmayan eski rapor
+  // taze sayılır.
+  const SPY_STALE_DAYS = 180;
+  const OPEN_CONFIDENCE = 0.45;
+  function spyReportAge(state, report) {
+    const d = Number(report?.day);
+    if (!Number.isFinite(d)) return 0;
+    return Math.max(0, day0(state) - d);
+  }
+
+  // Seferberliğin cepheye katacağı (yedeğin %35'i, moral +6).
+  function withMobilization(state, side) {
+    const mil = data.worldMil?.ensure?.(state);
+    const reserve = Math.max(0, Number(mil?.reserve) || 0);
+    return {
+      ...side,
+      ground: side.ground + r0(reserve * WAR_CFG.MOBILIZE_SHARE),
+      morale: clamp((side.morale || 0) + 6, 0, 100),
+    };
+  }
+
+  // Savunma payı bir kez sayılsın: cephedeki savunanın gücü ×1,3 içerir,
+  // winChanceOf da ×1,3 uygular.
+  function noDefense(side) {
+    return {
+      ...side,
+      bonus: (Number(side?.bonus) || 1) / WAR_CFG.DEFENSE_BONUS,
+    };
+  }
+
+  // 0.0.0-a14 — oyuncu bu ülkeye saldırsa cephe nasıl kurulur (Ö1, madde 8):
+  // savaş kaydı denemeyle kurulur (state'e eklenmez), müttefikler
+  // addAllies'in kuralıyla gelir.
+  function attackOutlook(state, countryId) {
+    const playerIso = isoFor(state?.countryId);
+    const iso = isoFor(countryId);
+    if (!playerIso || !iso || playerIso === iso) return null;
+    const war = buildWar(
+      state,
+      state.countryId,
+      countryId,
+      day0(state),
+      () => 0.5,
+    );
+    const mine = war.sides[playerIso];
+    const foe = war.sides[iso];
+    if (!mine || !foe) return null;
+    const foePow = sidePower(noDefense(foe));
+    const allyChance = winChanceOf(sidePower(mine), foePow);
+    const mob = withMobilization(state, mine);
+    const mobPow = sidePower(mob);
+    const mobChance = winChanceOf(mobPow, foePow);
+    // Eşit güç (×1 → %31) için eksik kara askeri: alınan askerin cepheye
+    // sürülen payı (×0,75) ve kol başına güç çarpanı.
+    const perSoldier =
+      sidePower({ ...mob, ground: 1, air: 0, navy: 0, equip: 0 }) *
+      WAR_CFG.COMMIT_SHARE;
+    const gap = foePow - mobPow;
+    const troopsFor31 =
+      gap > 0 && perSoldier > 0 ? Math.ceil(gap / perSoldier / 100) * 100 : 0;
+    return {
+      allyChance,
+      mobChance,
+      troopsFor31,
+      recruitRoom: data.worldMil?.recruitRoom?.(state, "ground") ?? null,
+      allies: war.allies.map((a) => ({ ...a })),
+    };
+  }
+
+  // 0.0.0-a14 — savunma penceresi (Ö2): rakip ilan edince sefer kuvveti,
+  // bugünkü savunma şansı ve kalan seferberlik + tahkimle şans.
+  function defenseOutlook(state, warId) {
+    const war = state?.wars?.find(
+      (w) => w.id === warId && w.phase === "active",
+    );
+    const playerIso = isoFor(state?.countryId);
+    if (!war || war.defender.iso !== playerIso) return null;
+    const att = war.sides[war.attacker.iso];
+    const def = war.sides[playerIso];
+    if (!att || !def) return null;
+    const attPow = sidePower(att);
+    const chance = 1 - winChanceOf(attPow, sidePower(noDefense(def)));
+    let prep = { ...def };
+    if (!war.mobilized) prep = withMobilization(state, prep);
+    if (!war.fortified)
+      prep.bonus = (Number(prep.bonus) || 1) + WAR_CFG.FORTIFY_BONUS;
+    const prepChance = 1 - winChanceOf(attPow, sidePower(noDefense(prep)));
+    const full = forcesOf(state, war.attacker.iso, war.attacker.countryId);
+    return {
+      warId: war.id,
+      expedition: r0(att.ground + att.air + att.navy),
+      expeditionShare: Number.isFinite(war.expedition) ? war.expedition : 100,
+      foeTotal: r0((full.ground || 0) + (full.air || 0) + (full.navy || 0)),
+      chance,
+      prepChance,
+      canPrep: !war.mobilized || !war.fortified,
     };
   }
 
@@ -454,6 +575,12 @@
       // 4. aşama: alınan teçhizatın cepheye sürülen payı.
       equip: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
       equipStart: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
+      // 0.0.0-a14 — cepheye sürülen kendi kuvveti (kayıp payı için).
+      start: {
+        ground: r0((f.own ?? f).ground * WAR_CFG.COMMIT_SHARE),
+        air: r0((f.own ?? f).air * WAR_CFG.COMMIT_SHARE),
+        navy: r0((f.own ?? f).navy * WAR_CFG.COMMIT_SHARE),
+      },
       isPlayer: f.isPlayer,
       bonus: 1,
     });
@@ -499,12 +626,15 @@
     return war;
   }
 
+  // 0.0.0-a14 — sefer kuvveti oyuncunun bonussuz gücüne ayarlanır (madde 7).
+  // Eskiden savunma payı da (×1,3) çarpana giriyordu: rakip her zaman
+  // savunanın 1,82 katıyla geliyor, ordu büyütmek savunmada işe yaramıyordu.
   function capExpedition(state, war) {
     if (war.defender.countryId !== state?.countryId) return;
     const att = war.sides[war.attacker.iso];
     const def = war.sides[war.defender.iso];
     if (!att || !def || att.isPlayer) return;
-    const limit = sidePower(def) * WAR_CFG.AI_EXPEDITION;
+    const limit = sidePower({ ...def, bonus: 1 }) * WAR_CFG.AI_EXPEDITION;
     const now = sidePower(att);
     if (!(now > limit) || !(limit > 0)) return;
     const k = limit / now;
@@ -517,6 +647,9 @@
       "equipStart",
     ])
       if (Number.isFinite(att[key])) att[key] = r0(att[key] * k);
+    if (att.start)
+      for (const b of ["ground", "air", "navy"])
+        att.start[b] = r0((Number(att.start[b]) || 0) * k);
     war.expedition = Math.round(k * 100);
   }
 
@@ -862,6 +995,12 @@
         s.side.air = Math.max(0, s.side.air - aLoss);
         s.side.navy = Math.max(0, s.side.navy - nLoss);
         s.side.casualties = (s.side.casualties || 0) + loss;
+        // 0.0.0-a14 — kol başına kayıp (barışta ordudan düşer).
+        const lost =
+          s.side.lost || (s.side.lost = { ground: 0, air: 0, navy: 0 });
+        lost.ground += gLoss;
+        lost.air += aLoss;
+        lost.navy += nLoss;
         // Teçhizat da kayıp oranıyla aşınır.
         if (s.side.equip > 0)
           s.side.equip = Math.max(
@@ -1216,19 +1355,19 @@
     // çağrılan yedeklerin sağ kalanları yedeğe döner, kayıpların yarısı
     // yedekten karşılanır. 0.56.0 — eskiden yedek bir daha dönmüyordu;
     // yedek ve moral yaklaşık bir yılda toparlanır (worldMil.tickPlayer).
+    // 0.0.0-a14 — kayıplar iki tarafın ordusundan düşer (madde 6). Eskiden
+    // dünya ordusuna hiç dokunulmuyor, oyuncuda yalnız yedekten kaybın yarısı
+    // düşülüyordu. Cephedeki kayıp payı (kayıp ÷ sürülen kuvvet) sürülen
+    // kendi kuvvetine uygulanır; müttefik ve paralı asker payı oyuncunun
+    // ordusundan düşmez. Rakip kaybını bir yılda geri alır (worldMil).
+    const losses = applyLosses(state, war, day);
     if (playerIso === aIso || playerIso === dIso) {
       const pSide = war.sides[playerIso];
       const mil = data.worldMil?.ensure?.(state);
       if (pSide && mil) {
-        const start =
-          (Number(pSide.initial) || 0) + (Number(war.mobilizedTroops) || 0);
-        const lost = Number(pSide.casualties) || 0;
-        const survival = start > 0 ? clamp(1 - lost / start, 0.3, 1) : 1;
-        const home = r0((Number(war.mobilizedTroops) || 0) * survival);
-        mil.reserve = Math.max(
-          0,
-          (Number(mil.reserve) || 0) + home - r0(lost * 0.5),
-        );
+        const frac = lossFraction(war, pSide);
+        const home = r0((Number(war.mobilizedTroops) || 0) * (1 - frac));
+        mil.reserve = Math.max(0, (Number(mil.reserve) || 0) + home);
         mil.morale = clamp(pSide.morale, 0, 100);
       }
       // 0.68.0 — B5: barıştan sonra Kayıtlar'a "bu savaş sana neye mal
@@ -1243,6 +1382,7 @@
         territory: ceded.length * (winnerIso === playerIso ? 1 : -1),
         morale: mil ? r0(mil.morale) : null,
         reserve: mil ? r0(mil.reserve) : null,
+        armyLost: losses?.[playerIso] ?? null,
         stability: Number.isFinite(war.stabilityStart)
           ? Math.round(state.stability - war.stabilityStart)
           : null,
@@ -1293,6 +1433,60 @@
       recoveryEndDay,
       noTroopTakeover: true, // asker devralınmadı — sözleşme gereği
     };
+  }
+
+  // Cephedeki kayıp payı: kayıp ÷ (sürülen kuvvet + seferberlik).
+  function lossFraction(war, side) {
+    const isPlayer = Boolean(side?.isPlayer);
+    const base =
+      (Number(side?.initial) || 0) +
+      (isPlayer ? Number(war?.mobilizedTroops) || 0 : 0);
+    if (!(base > 0)) return 0;
+    return clamp((Number(side.casualties) || 0) / base, 0, 1);
+  }
+
+  // Sürülen kendi kuvveti (eski kayıttaki savaşta `start` yok: bugünkü
+  // ordunun sürülen payı sayılır).
+  function committedOwn(state, war, iso) {
+    const side = war.sides[iso];
+    if (side?.start) return side.start;
+    const f = forcesOf(
+      state,
+      iso,
+      iso === war.attacker.iso
+        ? war.attacker.countryId
+        : war.defender.countryId,
+    );
+    const src = f.own ?? f;
+    return {
+      ground: r0((Number(src.ground) || 0) * WAR_CFG.COMMIT_SHARE),
+      air: r0((Number(src.air) || 0) * WAR_CFG.COMMIT_SHARE),
+      navy: r0((Number(src.navy) || 0) * WAR_CFG.COMMIT_SHARE),
+    };
+  }
+
+  function applyLosses(state, war, day) {
+    const mil = data.worldMil;
+    if (!mil) return null;
+    const playerIso = isoFor(state.countryId);
+    const out = {};
+    for (const iso of [war.attacker.iso, war.defender.iso]) {
+      const side = war.sides[iso];
+      if (!side) continue;
+      const frac = lossFraction(war, side);
+      if (!(frac > 0)) continue;
+      const own = committedOwn(state, war, iso);
+      const loss = {
+        ground: own.ground * frac,
+        air: own.air * frac,
+        navy: own.navy * frac,
+      };
+      out[iso] =
+        iso === playerIso
+          ? mil.applyPlayerLosses?.(state, loss)
+          : mil.applyWorldLosses?.(state, iso, loss, day);
+    }
+    return out;
   }
 
   const SPOILS_MAX = 5;
@@ -1384,6 +1578,10 @@
     declareWar,
     mobilize,
     fortify,
+    attackOutlook,
+    defenseOutlook,
+    spyReportAge,
+    SPY_STALE_DAYS,
     mobilizeCost,
     fortifyCost,
     syncMapWar,

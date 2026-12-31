@@ -40,17 +40,68 @@ test("katalog gerçek modelleri ve gerçek referans fiyatları taşır", () => {
     assert.ok(m.power > 0 && m.batch > 0, m.id);
     assert.ok(m.ref.tr && m.ref.en && m.maker.tr, m.id);
   }
-  // Oyun fiyatı: 1 milyon $ = 2 birim; pahalı model pahalı kalır.
-  assert.equal(json(sim, `${A}.priceOf(state, "f35a")`), 184);
+  // 0.0.0-a14 — oyun fiyatı güç başına asker bedelinden: her model askerden
+  // %10–20 iyi; pahalı model pahalı kalır.
+  const soldier = json(
+    sim,
+    "globalThis.YeniUfuklarData.worldMil.RECRUIT_COST.ground",
+  );
+  for (const m of arms) {
+    const ratio =
+      json(sim, `${A}.priceOf(state, "${m.id}")`) / m.power / soldier;
+    assert.ok(ratio >= 0.8 && ratio <= 0.9, `${m.id}: ${ratio}`);
+  }
   assert.ok(
     json(sim, `${A}.priceOf(state, "f35a")`) >
       json(sim, `${A}.priceOf(state, "f16b70")`),
   );
-  // Türkiye'nin kendi ürünü (TB2) yerli indirimle gelir.
-  assert.equal(
-    json(sim, `${A}.priceOf(state, "tb2")`),
-    Math.round(16.7 * 2 * 0.85 * 100) / 100,
+  // Türkiye'nin kendi ürünü (TB2) yerli indirimle gelir (ölçek ayrı).
+  const jp = game({ countryId: "japonya" });
+  const per = (g) =>
+    json(g, `${A}.priceOf(state, "tb2")`) /
+    json(g, "globalThis.YeniUfuklarData.config.costScale(state)");
+  assert.ok(
+    Math.abs(per(sim) / per(jp) - 0.95) < 0.01,
+    `${per(sim)} / ${per(jp)}`,
   );
+});
+
+test("0.0.0-a14 · silah ve paralı asker fiyatı fiyat ölçeğiyle büyür", () => {
+  const sim = game();
+  const p1 = json(sim, `${A}.priceOf(state, "k2")`);
+  const m1 = json(sim, `${A}.mercUpfront(${A}.MERC_PACKS[1], state)`);
+  sim.run("globalThis.YeniUfuklarData.config.costScale = () => 20;");
+  assert.ok(Math.abs(json(sim, `${A}.priceOf(state, "k2")`) - p1 * 20) < 0.1);
+  assert.ok(
+    Math.abs(
+      json(sim, `${A}.mercUpfront(${A}.MERC_PACKS[1], state)`) - m1 * 20,
+    ) < 0.1,
+  );
+  // 90 günlük sözleşme güç başına askerin ×0,85'i.
+  const soldier =
+    json(sim, "globalThis.YeniUfuklarData.worldMil.RECRUIT_COST.ground") * 20;
+  const pack = json(sim, `${A}.MERC_PACKS[2]`);
+  const total =
+    json(sim, `${A}.mercUpfront(${A}.MERC_PACKS[2], state)`) +
+    90 * json(sim, `${A}.mercDaily(${pack.size}, state)`);
+  const ratio = total / (pack.size * json(sim, `${A}.MERC_QUALITY`)) / soldier;
+  assert.ok(ratio >= 0.8 && ratio <= 0.9, `paralı asker ${ratio}`);
+});
+
+test("0.0.0-a14 · teçhizat tavanı: silah gücü gerçek ordunun %30'unu geçmez", () => {
+  const sim = game({ countryId: "japonya" });
+  sim.run("state.money = 1e9;");
+  const cap = json(sim, `${A}.equipCap(state)`);
+  assert.ok(cap > 0);
+  let res = { ok: true };
+  let guard = 0;
+  while (res.ok && guard < 500) {
+    res = json(sim, `${A}.buy(state, "f35a", 20)`);
+    guard += 1;
+  }
+  assert.equal(res.error, "cap");
+  assert.ok(json(sim, `${A}.equipPower(state)`) <= cap);
+  assert.ok(res.room >= 0);
 });
 
 test("Türkiye F-35 alamaz; başka ülke alabilir", () => {
@@ -69,23 +120,25 @@ test("satın alma parayı düşer, envantere ve deftere yazar, bakım gideri get
   const res = json(sim, `${A}.buy(state, "leopard2a8", 1)`);
   assert.equal(res.ok, true);
   assert.equal(res.n, 10);
-  assert.equal(res.cost, 660);
+  const unit = json(sim, `${A}.priceOf(state, "leopard2a8")`);
+  assert.ok(Math.abs(res.cost - unit * 10) < 0.01);
   const after = json(
     sim,
     "({ money: state.money, tanks: state.military.tanks })",
   );
-  assert.ok(Math.abs(before.money - 660 - after.money) < 0.01);
+  assert.ok(Math.abs(before.money - res.cost - after.money) < 0.01);
   assert.ok(Math.abs(after.tanks - before.tanks - 10) < 0.01);
   assert.equal(json(sim, `${A}.equipPower(state)`), 2200);
   assert.ok(
     json(
       sim,
       "globalThis.YeniUfuklarData.centralBank.ensure(state).today.expense.ordu",
-    ) >= 660,
+    ) >=
+      res.cost - 0.01,
   );
   // Günlük bakım: fiyatın binde 0,8'i × adet.
   const upkeep = json(sim, `${A}.upkeepOf(state).arms`);
-  assert.ok(Math.abs(upkeep - 660 * 0.0008) < 0.01);
+  assert.ok(Math.abs(upkeep - res.cost * 0.0008) < 0.01);
   sim.run("state.money = 0;");
   assert.equal(json(sim, `${A}.buy(state, "k2", 1).error`), "money");
 });
@@ -98,16 +151,17 @@ test("teçhizat ve paralı asker savaş gücüne sayılır", () => {
     `(() => { const w = ${W}.activeWars(state)[0]; return ${W}.sidePower(w.sides[w.attacker.iso]); })()`,
   );
   const armed = game({ countryId: "turkiye" });
-  json(armed, `${A}.buy(state, "k2", 2)`);
+  json(armed, `${A}.buy(state, "k2", 4)`);
   json(armed, `${A}.hireMercs(state, "tabur")`);
   declare(armed, "almanya");
   const side = json(
     armed,
     `(() => { const w = ${W}.activeWars(state)[0]; return { ...w.sides[w.attacker.iso], power: ${W}.sidePower(w.sides[w.attacker.iso]) }; })()`,
   );
-  assert.equal(side.equip, Math.round(20 * 230 * 0.75));
-  // 0.55.0 — oyuncu artık gerçek ordusuyla başlıyor (Türkiye ~124 bin);
-  // 20 K2 ve bir tabur bu orduya göre daha küçük bir pay.
+  assert.equal(side.equip, Math.round(40 * 230 * 0.75));
+  // 0.55.0 — oyuncu artık gerçek ordusuyla başlıyor; 0.0.0-a14 — başlangıç
+  // payı %70 (Türkiye ~137 bin kara): 40 K2 ve bir tabur bu orduya göre
+  // küçük bir pay.
   assert.ok(side.power > base * 1.02, `${side.power} > ${base}`);
   // Savaşta alınan silah ve kiralanan asker cepheye eklenir.
   const before = json(
@@ -136,15 +190,21 @@ test("paralı asker: peşin bedel, yüksek günlük ücret, ödenmezse kaçar", 
   const sim = game();
   const res = json(sim, `${A}.hireMercs(state, "tabur")`);
   assert.equal(res.ok, true);
-  assert.equal(res.cost, 220);
-  assert.equal(res.daily, 11);
-  // Düzenli askerin günlük bakımından çok pahalı.
+  // 0.0.0-a14 — bedel ölçekli: peşin bedel 90 günlük ücretten az.
+  assert.equal(
+    res.cost,
+    json(sim, `${A}.mercUpfront(${A}.MERC_PACKS[1], state)`),
+  );
+  assert.ok(res.cost > 0 && res.cost < res.daily * 90);
+  // Düzenli askerin gerçek günlük bakımından (ölçekli) çok pahalı.
   const regular =
-    2000 * json(sim, "globalThis.YeniUfuklarData.worldMil.UPKEEP_PER_SOLDIER");
-  assert.ok(res.daily > regular * 20);
+    2000 *
+    json(sim, "globalThis.YeniUfuklarData.worldMil.UPKEEP_PER_SOLDIER") *
+    json(sim, "state.military.upkeepScale");
+  assert.ok(res.daily > regular * 5, `${res.daily} > ${regular} × 5`);
   const money = json(sim, "state.money");
   json(sim, `${A}.tickDaily(state, () => 0.99)`);
-  assert.ok(money - json(sim, "state.money") >= 11);
+  assert.ok(money - json(sim, "state.money") >= res.daily - 0.01);
   // Hazine boş: iki gün ödenmezse yarısı kaçar.
   sim.run("state.money = 0;");
   json(sim, `${A}.tickDaily(state, () => 0.99)`);

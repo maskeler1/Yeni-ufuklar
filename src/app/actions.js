@@ -2557,8 +2557,45 @@ function openWarIntel(countryId) {
         `${fmt(report.estimate.total)} (${fmt(report.estimate.ground)} / ${fmt(report.estimate.air)} / ${fmt(report.estimate.navy)})`,
       ],
       ["war.band", `${fmt(report.low)} – ${fmt(report.high)}`],
-      ["war.confidence", pct(report.confidence)],
+      [
+        "war.confidence",
+        // 0.0.0-a14 — casus raporunun yaşı (Ö50).
+        report.hasSpyIntel && Number.isFinite(report.reportAge)
+          ? `${pct(report.confidence)} · ${i18n
+              .t(report.reportStale ? "spy.stale" : "spy.age")
+              .replace("{n}", String(report.reportAge))}`
+          : pct(report.confidence),
+      ],
       ["war.winChance", pct(report.winChance)],
+      // 0.0.0-a14 — müttefik, seferberlik ve %31 için gereken asker (Ö1).
+      [
+        "war.chanceRow",
+        i18n
+          .t("war.chanceLine")
+          .replace(
+            "{a}",
+            report.allies?.length
+              ? i18n
+                  .t("war.chanceAllies")
+                  .replace("{a}", String(Math.round(report.allyChance * 100)))
+              : "",
+          )
+          .replace("{m}", String(Math.round(report.mobChance * 100)))
+          .replace(
+            "{t}",
+            report.troopsFor31 > 0
+              ? i18n
+                  .t(
+                    Number.isFinite(report.recruitRoom) &&
+                      report.recruitRoom < report.troopsFor31
+                      ? "war.chanceTroopsCap"
+                      : "war.chanceTroops",
+                  )
+                  .replace("{n}", fmt(report.troopsFor31))
+                  .replace("{r}", fmt(report.recruitRoom))
+              : i18n.t("war.chanceEven"),
+          ),
+      ],
       ["war.risk", i18n.t(riskKey)],
       ["war.logi", i18n.t(logiKey)],
       ["war.source", i18n.t(report.hasSpyIntel ? "war.srcSpy" : "war.srcOpen")],
@@ -6633,10 +6670,18 @@ function advanceArmy() {
         ? "army.ev.desertUnpaidDetail"
         : `army.ev.${ev.kind}Detail`;
     const title = fill(t(`army.ev.${ev.kind}Title`), values);
+    // 0.0.0-a14 — rakip ilan edince sefer kuvveti ve savunma şansı (Ö2).
+    const declaredWar =
+      ev.kind === "declared"
+        ? globalThis.YeniUfuklarData.war
+            ?.activeWars?.(state)
+            ?.find((w) => w.attacker.countryId === ev.rid)
+        : null;
     addEvent(
       ICON[ev.kind] ?? "⚔",
       title,
-      fill(t(detailKey), values),
+      fill(t(detailKey), values) +
+        (declaredWar ? ` ${defenseLine(declaredWar)}` : ""),
       TYPE[ev.kind] ?? "savas",
     );
     if (
@@ -6657,6 +6702,26 @@ function advanceArmy() {
   }
 }
 
+// 0.0.0-a14 — ikmal anahtarı (Ö6).
+document.getElementById("mil-supply-toggle")?.addEventListener("click", () => {
+  const api = globalThis.YeniUfuklarData.worldMil;
+  if (!api?.setSupply || !state || state.ended) return;
+  const on = api.setSupply(state, !(state.military?.supply !== false));
+  showToast(
+    on
+      ? tl(
+          "İkmal açıldı: eriyen asker yerine konacak.",
+          "Supply on: worn-down soldiers will be replaced.",
+        )
+      : tl(
+          "İkmal kapandı: ordu yılda ~%14 eriyecek.",
+          "Supply off: the army will wear down ~14% a year.",
+        ),
+  );
+  render();
+  persistGame(false);
+});
+
 document.getElementById("arms-buy")?.addEventListener("click", () => {
   const data = globalThis.YeniUfuklarData;
   const army = data.army;
@@ -6672,6 +6737,15 @@ document.getElementById("arms-buy")?.addEventListener("click", () => {
       );
     if (["restricted", "war", "sanction"].includes(result.error))
       return economyToast(`army.blocked.${result.error}`, {}, true);
+    if (result.error === "cap")
+      return economyToast(
+        "army.blocked.cap",
+        {
+          cap: new Intl.NumberFormat("tr-TR").format(result.cap),
+          n: String(result.room),
+        },
+        true,
+      );
     return;
   }
   const t = data.i18n.t;

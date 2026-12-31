@@ -34,7 +34,32 @@
   const RECRUIT_ORDER_MAX = 100000;
   const BRANCHES = ["ground", "air", "navy"];
   // Oyuncu gerçek ordunun bu payıyla başlar (playerTemplate).
-  const PLAYER_SHARE = 0.35;
+  // 0.0.0-a14 — %35'ten %70'e (V4). Eskiden oyuncu ordusu gerçeğin %35'iyle
+  // başlıyor ve yenilenmeden eriyordu, dünya orduları %115'e yenileniyordu:
+  // 3. günde gösterilen şansların %87'si %10 altında ya da %90 üstündeydi.
+  // V4'ün önerdiği %60 ile 3. gün şanslarının %30'u bantta kalıyordu
+  // (hedef %35–45); %70 ile %40.
+  // Eski kayıttaki ordu büyütülmez: payı kayda yazılır (`baseShare`), payı
+  // olmayan eski kayıt %35 sayılır.
+  const PLAYER_SHARE = 0.7;
+  const LEGACY_SHARE = 0.35;
+  // 0.0.0-a14 — ikmal (V4, Ö6): oyuncunun ordusu da rakiplerin formülüyle
+  // yenilenir (günde gerçek ordunun en çok binde 4'ü, gerçek ordunun
+  // %115'ine kadar). Bedel bakım bütçesine bağlıdır: yenilenen asker alım
+  // bedelinin yarısını öder, günlük ikmal harcaması en çok günlük bakımın
+  // yarısı (fiyat ölçeğiyle) kadardır; hazine 20 günlük ikmal bütçesinin
+  // altındaysa ikmal durur. Ordu sekmesindeki anahtarla kapatılabilir.
+  const SUPPLY_TARGET = 1.15;
+  const SUPPLY_COST_SHARE = 0.5;
+  const SUPPLY_BUDGET_SHARE = 0.5;
+  const SUPPLY_FLOOR_DAYS = 20;
+  // 0.0.0-a14 — savaşta kaybeden dünya ordusu kaybını bir yılda geri alır
+  // (eskiden savaş kayıpları rakip ordusundan hiç düşmüyordu).
+  const WAR_RECOVERY_DAYS = 365;
+  // 0.0.0-a14 — rakip kartındaki ordu eğilimi (Ö45): 30 günde bir örnek,
+  // %1'den büyük değişim büyüyor/eriyor sayılır.
+  const TREND_EVERY = 30;
+  const TREND_EPS = 0.01;
   const EQUIP_COST = { tank: 8, aircraft: 60, ship: 200 };
   // Günlük kişi başı bakım (oyun parası) — başlangıç ordusu ~5/gün gelirin ~%12'si
   const UPKEEP_PER_SOLDIER = 0.0002;
@@ -67,13 +92,14 @@
   }
 
   // ---- Oyuncu ordusu ------------------------------------------------------
-  function playerTemplate(state) {
+  function playerTemplate(state, shareIn) {
     const iso = playerIsoOf(state);
     const world = data.world?.COUNTRIES?.find((c) => c.id === iso);
     const m = world?.military;
     // Oyuncu gerçek ülkesinin ordusunun bir bölümünü devralır (başlangıç
     // dengesi: tamamı değil, ileride asker alımıyla büyür).
-    const share = PLAYER_SHARE;
+    const share =
+      Number.isFinite(shareIn) && shareIn > 0 ? shareIn : PLAYER_SHARE;
     const active = m ? Math.max(20000, r0(m.active * share)) : 60000;
     const ground = m ? r0(m.groundForces * share) : Math.round(active * 0.62);
     const air = m ? r0(m.airForce * share) : Math.round(active * 0.2);
@@ -132,19 +158,40 @@
     return target / total;
   }
 
+  // Başlangıç payı kayıttan (0.0.0-a14 öncesi kayıtta yok → %35).
+  function shareOf(mil) {
+    const s = Number(mil?.baseShare);
+    return Number.isFinite(s) && s > 0 && s <= 1 ? s : LEGACY_SHARE;
+  }
+
   function ensure(state) {
     if (!state) return null;
     if (!state.military || typeof state.military !== "object") {
       state.military = playerTemplate(state);
+      state.military.baseShare = PLAYER_SHARE;
+      // Bakım ölçeği eski paydaki ordunun bakımına göre kurulur: %70'lik
+      // başlangıç ordusu ilk gün eskisi kadar bakım öder, ikmalle büyüdükçe
+      // bakım da büyür.
+      state.military.upkeepScale =
+        upkeepScaleFor(playerTemplate(state, LEGACY_SHARE)) *
+        (rawTotal(playerTemplate(state, LEGACY_SHARE)) /
+          Math.max(1e-9, rawTotal(state.military)));
     }
     const mil = state.military;
-    const defaults = playerTemplate(state);
+    mil.baseShare = shareOf(mil);
+    if (typeof mil.supply !== "boolean") mil.supply = true;
+    const defaults = playerTemplate(state, mil.baseShare);
     for (const key of Object.keys(defaults)) {
       if (mil[key] === undefined) mil[key] = defaults[key];
     }
     if (!Number.isFinite(mil.upkeepScale) || mil.upkeepScale <= 0)
       mil.upkeepScale = upkeepScaleFor(defaults);
     return mil;
+  }
+
+  function rawTotal(mil) {
+    const raw = rawUpkeep(mil);
+    return raw.soldiers + raw.equipment;
   }
 
   function playerUpkeep(mil) {
@@ -203,9 +250,162 @@
     };
   }
 
+  // 0.0.0-a14 — tavan payı tek yerden: ileride nüfusun genç payına
+  // bağlanabilir (Ö48), çağıranlar değişmez.
+  function capShare(state, branch) {
+    void state;
+    void branch;
+    return RECRUIT_CAP_SHARE;
+  }
+
   function recruitCap(state, branch) {
     if (!BRANCHES.includes(branch)) return 0;
-    return r0((realForces(state)[branch] || 0) * RECRUIT_CAP_SHARE);
+    return r0((realForces(state)[branch] || 0) * capShare(state, branch));
+  }
+
+  // ---- İkmal (0.0.0-a14, V4 · Ö6) ------------------------------------------
+  // Rakiplerin yenilenme hızı: savunma bütçesinin GSYİH payına bağlı.
+  function replenishRate(spendShare) {
+    const spend = Number.isFinite(spendShare) ? spendShare : 0.02;
+    return clamp(spend * 8, 0.0002, 0.004);
+  }
+
+  function playerSpendShare(state) {
+    const iso = playerIsoOf(state);
+    const c = data.world?.COUNTRIES?.find((x) => x.id === iso);
+    const m = c?.military;
+    return c?.gdp > 0 && m?.defenseBudget > 0 ? m.defenseBudget / c.gdp : 0.02;
+  }
+
+  // Bugünkü ikmal planı (yapmaz, yalnız hesaplar): kol başına yenilenecek
+  // asker, toplam bedel, durum ("off" | "full" | "low-money" | "on").
+  function supplyPlan(state) {
+    const mil = ensure(state);
+    if (!mil) return null;
+    const real = realForces(state);
+    const rate = replenishRate(playerSpendShare(state));
+    const scale = costScale(state);
+    const budget = playerUpkeep(mil).total * scale * SUPPLY_BUDGET_SHARE;
+    const want = {};
+    let wantCost = 0;
+    for (const b of BRANCHES) {
+      const target = (real[b] || 0) * SUPPLY_TARGET;
+      const gap = Math.max(0, target - (Number(mil[b]) || 0));
+      want[b] = Math.min(gap, (real[b] || 0) * rate);
+      wantCost += want[b] * unitCost(state, b) * SUPPLY_COST_SHARE;
+    }
+    const wantTotal = want.ground + want.air + want.navy;
+    // Günlük yıpranma (asker): ikmal bunun altında kalırsa ordu yine erir.
+    let wear = 0;
+    for (const b of BRANCHES) wear += (Number(mil[b]) || 0) * ATTRITION;
+    const base = {
+      on: mil.supply !== false,
+      target: SUPPLY_TARGET,
+      budget: r1(budget),
+      wear: r0(wear),
+      // Kara kuvvetinin gerçek orduya oranı (%): başlangıç payıyla aynı
+      // ölçü (hava ve deniz şablonu gerçek veriden sapabiliyor).
+      share: r1(
+        ((real.ground > 0 ? (Number(mil.ground) || 0) / real.ground : 0) *
+          1000) /
+          10,
+      ),
+    };
+    if (mil.supply === false)
+      return { ...base, status: "off", n: 0, cost: 0, add: {} };
+    if (!(wantTotal >= 1))
+      return { ...base, status: "full", n: 0, cost: 0, add: {} };
+    // Hedefe %0,5'ten yakın: ordu dolu, ikmal yalnız günlük yıpranmayı
+    // karşılar.
+    const nearFull = BRANCHES.every(
+      (b) => (Number(mil[b]) || 0) >= (real[b] || 0) * SUPPLY_TARGET * 0.995,
+    );
+    const money = Number.isFinite(state.money) ? state.money : 0;
+    if (!(budget > 0) || money < budget * SUPPLY_FLOOR_DAYS)
+      return { ...base, status: "low-money", n: 0, cost: 0, add: {} };
+    const k = wantCost > budget ? budget / wantCost : 1;
+    const add = {};
+    let n = 0;
+    for (const b of BRANCHES) {
+      add[b] = want[b] * k;
+      n += add[b];
+    }
+    return {
+      ...base,
+      // Bütçe yıpranmaya yetmiyorsa ordu ikmale rağmen erir (büyük ordular).
+      status: nearFull ? "full" : k < 1 && n + 0.5 < wear ? "short" : "on",
+      n: r0(n),
+      cost: Math.round(wantCost * k * 100) / 100,
+      add,
+    };
+  }
+
+  function setSupply(state, on) {
+    const mil = ensure(state);
+    if (!mil) return null;
+    mil.supply = Boolean(on);
+    return mil.supply;
+  }
+
+  // Yıllık yıpranma payı (Ö6 satırı): günde ATTRITION, bir yılda bileşik.
+  function yearlyAttrition() {
+    return 1 - Math.pow(1 - ATTRITION, 365);
+  }
+
+  // ---- Savaş kayıpları (0.0.0-a14, madde 6) --------------------------------
+  // Barışta cephedeki kayıplar ordudan düşer. Oyuncu: kol başına.
+  function applyPlayerLosses(state, loss) {
+    const mil = ensure(state);
+    if (!mil || !loss) return null;
+    const out = {};
+    for (const b of BRANCHES) {
+      const n = Math.max(0, Number(loss[b]) || 0);
+      const before = Number(mil[b]) || 0;
+      mil[b] = Math.max(0, before - n);
+      out[b] = r0(before - mil[b]);
+    }
+    mil.active = totalForces(mil);
+    return out;
+  }
+
+  // Dünya ordusu: kayıp düşer, kayıp bir yılda (WAR_RECOVERY_DAYS) doğrusal
+  // geri gelir (tickWorld). Üst üste savaşta kalan kayıp toplanır.
+  function applyWorldLosses(state, iso, loss, day) {
+    const w = ensureWorld(state);
+    const c = w?.countries?.[iso];
+    if (!c || !loss) return null;
+    const today = Number.isFinite(day) ? day : (state.day ?? 0);
+    const prev =
+      c.recover && today < c.recover.until
+        ? c.recover
+        : { ground: 0, air: 0, navy: 0 };
+    const leftDays = prev.until ? Math.max(0, prev.until - today) : 0;
+    const out = {};
+    const rec = { until: today + WAR_RECOVERY_DAYS };
+    for (const b of BRANCHES) {
+      const n = Math.max(0, Number(loss[b]) || 0);
+      const before = Number(c[b]) || 0;
+      c[b] = Math.max(0, before - n);
+      out[b] = r0(before - c[b]);
+      // Günlük geri dönüş: yeni kayıp + önceki savaştan kalan kayıp.
+      const pending = (Number(prev[b]) || 0) * leftDays;
+      rec[b] = (out[b] + pending) / WAR_RECOVERY_DAYS;
+    }
+    c.active = Math.max(0, r0(c.ground + c.air + c.navy));
+    c.recover = rec;
+    return out;
+  }
+
+  // ---- Ordu eğilimi (0.0.0-a14, Ö45) ----------------------------------------
+  function trendOf(state, iso) {
+    const c = state?.worldMil?.countries?.[iso];
+    if (!c || !Number.isFinite(c.trendPrev) || !(c.trendPrev > 0)) return null;
+    const now = Number(c.active) || 0;
+    const change = (now - c.trendPrev) / c.trendPrev;
+    return {
+      dir: change > TREND_EPS ? "up" : change < -TREND_EPS ? "down" : "flat",
+      change: Math.round(change * 1000) / 10,
+    };
   }
 
   // Tavana kadar alınabilecek asker (eski kayıtta tavanı aşan ordu
@@ -290,6 +490,19 @@
     if (Number.isFinite(state.money)) {
       state.money = Math.max(0, state.money - upkeep.total);
     }
+    // 0.0.0-a14 — ikmal: yıpranmadan önce planlanır (bugünkü bütçeyle).
+    const supply = supplyPlan(state);
+    if (supply && supply.cost > 0) {
+      const pay = Math.min(supply.cost, Math.max(0, state.money));
+      const k = supply.cost > 0 ? pay / supply.cost : 0;
+      state.money = Math.max(0, state.money - pay);
+      for (const b of BRANCHES)
+        mil[b] = (mil[b] || 0) + (supply.add[b] || 0) * k;
+      supply.paid = Math.round(pay * 100) / 100;
+    }
+    mil.lastSupply = supply
+      ? { status: supply.status, n: r0(supply.n || 0), cost: supply.paid ?? 0 }
+      : null;
     // Yıpranma: aktif personel ve donanım yavaşça azalır
     mil.ground = Math.max(0, mil.ground - mil.ground * ATTRITION);
     mil.air = Math.max(0, mil.air - mil.air * ATTRITION);
@@ -328,11 +541,15 @@
       );
     }
     // Yedek de yaklaşık bir yılda dolar (seferberlik onu eritiyordu).
-    const base = Math.max(0, Number(playerTemplate(state).reserve) || 0);
+    const base = Math.max(
+      0,
+      Number(playerTemplate(state, shareOf(mil)).reserve) || 0,
+    );
     if (Number.isFinite(mil.reserve) && mil.reserve < base)
       mil.reserve = Math.min(base, mil.reserve + base / 365);
     return {
       upkeep,
+      supply: mil.lastSupply,
       active: mil.active,
       readiness: r1(mil.readiness),
       morale: r1(mil.morale),
@@ -412,9 +629,24 @@
       const groundCap = world?.military?.groundForces ?? c.ground;
       const airCap = world?.military?.airForce ?? c.air;
       const navyCap = world?.military?.navy ?? c.navy;
-      c.ground = Math.min(groundCap * 1.15, c.ground + groundCap * replenish);
-      c.air = Math.min(airCap * 1.15, c.air + airCap * replenish);
-      c.navy = Math.min(navyCap * 1.15, c.navy + navyCap * replenish);
+      // 0.0.0-a14 — savaştan sonraki yıl: yıpranma ve kaybın 1/365'i geri
+      // gelir (kayıp bir yılda döner); yıl dolunca olağan yenilenme.
+      const rec = c.recover;
+      if (rec && day < rec.until) {
+        const back = (b, cap) =>
+          Math.min(
+            cap * 1.15,
+            c[b] + c[b] * (ATTRITION / (1 - ATTRITION)) + (Number(rec[b]) || 0),
+          );
+        c.ground = back("ground", groundCap);
+        c.air = back("air", airCap);
+        c.navy = back("navy", navyCap);
+      } else {
+        if (rec) delete c.recover;
+        c.ground = Math.min(groundCap * 1.15, c.ground + groundCap * replenish);
+        c.air = Math.min(airCap * 1.15, c.air + airCap * replenish);
+        c.navy = Math.min(navyCap * 1.15, c.navy + navyCap * replenish);
+      }
       c.tanks = Math.min(
         (world?.military?.tanks ?? c.tanks) * 1.2,
         c.tanks + (world?.military?.tanks ?? c.tanks) * replenish * 1.5,
@@ -429,6 +661,12 @@
         c.ships + (world?.military?.ships ?? c.ships) * replenish * 1.5,
       );
       c.active = Math.max(0, r0(c.ground + c.air + c.navy));
+      // 0.0.0-a14 — ordu eğilimi örneği (Ö45).
+      if (!Number.isFinite(c.trendDay) || day - c.trendDay >= TREND_EVERY) {
+        c.trendPrev = Number.isFinite(c.trendNow) ? c.trendNow : c.active;
+        c.trendNow = c.active;
+        c.trendDay = day;
+      }
 
       // Hazırlık: savunma bütçesi payı + ekonomik durum + savaş baskısı
       const shock =
@@ -556,6 +794,19 @@
     recruitCap,
     recruitRoom,
     recruitLimit,
+    realForces,
+    capShare,
+    supplyPlan,
+    setSupply,
+    yearlyAttrition,
+    applyPlayerLosses,
+    applyWorldLosses,
+    trendOf,
+    PLAYER_SHARE,
+    LEGACY_SHARE,
+    SUPPLY_TARGET,
+    WAR_RECOVERY_DAYS,
+    ATTRITION,
     dismiss,
     tickPlayer,
     tickWorld,
