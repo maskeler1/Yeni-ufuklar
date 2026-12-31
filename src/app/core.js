@@ -378,7 +378,7 @@ function industryReturn(game) {
   return value;
 }
 
-// 0.0.0-a12 — Ö15: ihracat limanı ticaret ortağı başına kalıcı gelir verir.
+// 0.83.0 — Ö15: ihracat limanı ticaret ortağı başına kalıcı gelir verir.
 // Her liman, her ticaret akışı birimi (ortak; gümrük ve kesik rota akışı
 // değiştirir) için gelire PORT_TRADE_SHARE kadar pay katar; liman çoğaldıkça
 // katkı azalır (ports / (1 + ports / PORT_DIMINISH)), ortak başına toplam
@@ -395,7 +395,7 @@ function portTradeFactor(game, flow) {
   return 1 + (PORT_TRADE_SHARE * f * ports) / (1 + ports / PORT_DIMINISH);
 }
 
-// 0.0.0-a12 — bir liman daha kurulursa günlük gelir ne kadar artar (kartta
+// 0.83.0 — bir liman daha kurulursa günlük gelir ne kadar artar (kartta
 // geri dönüş). Liman payı gelirin çarpanı olduğundan fark çarpan oranından
 // hesaplanır (gelir hesabının tam sayıya yuvarlaması erken oyunda küçük
 // farkı sıfırlıyordu).
@@ -513,7 +513,7 @@ function projectCost(game, projectId) {
       ? days * ramp * dailyIncomeForCost(game) * factor * regionFactor
       : 0;
   let cost = Math.max(base, floor);
-  // 0.0.0-a12 — madde 60: tavan sonuca uygulanır. Eskiden yalnız gelir
+  // 0.83.0 — madde 60: tavan sonuca uygulanır. Eskiden yalnız gelir
   // tabanını kırpıyordu; taban bedel (240 × (1 + 0,03 × (n − 10))) tavanı
   // geçince ekonomistin sanayisi 412–476 günde kendini ödüyordu. Bölge ve
   // hizip indirimi tavanda da geçerli, pahalandırma tavanı aşamaz.

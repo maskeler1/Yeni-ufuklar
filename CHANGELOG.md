@@ -6,6 +6,20 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.83.0 — ölçek dışı bedeller I: yardım, zirve, liman, yatırım
+
+- Yardım artık gelirle birlikte pahalanıyor (madde 25, Ö11). Küçük, orta ve büyük yardım günlük gelirin yaklaşık 0,8, 2,5 ve 5 katı; ilişkiye +2, +6 ve +12 ekliyor. Önceden büyük yardım geç oyunda yarım günlük gelire +12 ilişki veriyordu. Aynı ülkeye 30 gün içinde ikinci yardım yarı etkili. Gıda yardımı gıda biriminde kaldı.
+- Yardım penceresi tutarı ülkenin parasıyla ve ilişki etkisiyle yazıyor ("₺12,0 milyar · +12"); onay uyarısı bir kez görünüyor, altındaki not seçilen tutarı ve 30 gün kuralını söylüyor (madde 50). Diplomasi kartındaki "Yardım" düğmesinin ipucu bedeli ve etkisi yazıyor; olay kaydı tutarı paranın adıyla veriyor.
+- Zirve bedelinin tabanı gelirle büyüyor: hazinesini harcamış oyuncu da en az ~0,8 günlük gelir ödüyor (önceden geç oyunda 0,01 gün).
+- Ambargonun rakibin hazinesinden götürdüğü pay gelirle büyüyor (önceden sabit, geç oyunda etkisizdi).
+- İhracat limanı ticarete bağlandı (madde 27, Ö15). Her liman, ticaret anlaşması olan ortak başına gelire küçük bir pay katıyor; liman çoğaldıkça katkı azalıyor (ortak başına en çok %4, beş ortakla en çok %20). Ticaret anlaşması yoksa liman gelir vermiyor. Kart "Kendini ~N günde öder", "Ticaret anlaşması olmadan gelir vermez" ya da "Liman çok: yenisi gelire çok az katar" yazıyor.
+- Limanın istikrarı haftada bir veriliyor ve liman sayısıyla azalıyor (ilk limanda +4, 20 limanda +2). Önceden her liman +4 veriyordu; 600. günde arka arkaya 10 liman istikrarı 40'tan 80'e çıkarıyordu, şimdi 45'e.
+- Limanın ilk ihracat ödülü gelirle büyüyor (en çok ~1,5 günlük gelir), ama ödenen bedelin üçte birini geçmiyor.
+- Sanayinin "en çok 300 günde kendini öder" sınırı artık bedelin tamamına uygulanıyor (madde 60). Çok sanayisi olan ekonomistte bedel 412–476 günlük getiriye çıkıyordu; şimdi 1. yıldan sonra en çok 300 gün.
+- "Zengin Hazine" ve "Milyoner" başarımları gelirle büyüyor: hazinede 60 ve 365 günlük gelir (en az eski tutarlar). Önceden geç oyunda 1 ve 8 günlük gelire kendiliğinden açılıyordu. Açılmış başarımlar korunuyor.
+- Olay seçenekleri para tutarının kaç günlük gelir olduğunu da yazıyor (Ö24), örneğin "₺615 milyon (≈2,3 günlük gelir) harca".
+- Eski kayıtlar açılıyor: yeni alanlar (limanın son istikrar günü, son yardım günü) olmayan kayıt sorunsuz yükleniyor, bozuk değer düşüyor.
+
 ## 0.82.0 — enflasyon araçları ve Merkez Bankası defteri
 
 ## 0.0.0-a11 — ajan incelemesi, 11. aşama (enflasyon araçları ve Merkez Bankası defteri)

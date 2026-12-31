@@ -3160,7 +3160,7 @@ function render() {
       if (costEl.textContent !== text) costEl.textContent = text;
     }
     // 0.62.0 — sanayi kartı kendini kaç günde ödediğini söyler (B13).
-    // 0.0.0-a12 — Ö15: liman kartı da geri dönüşü yazar; ticaret anlaşması
+    // 0.83.0 — Ö15: liman kartı da geri dönüşü yazar; ticaret anlaşması
     // yoksa gelir vermediğini söyler.
     const paying = button.dataset.project;
     if ((paying === "industry" || paying === "port") && costEl) {
@@ -3191,7 +3191,7 @@ function render() {
   perfStats.lastRenderMs = performance.now() - renderStartedAt;
 }
 
-// 0.0.0-a12 — liman kartında yazılan en uzun geri dönüş (gün).
+// 0.83.0 — liman kartında yazılan en uzun geri dönüş (gün).
 const PORT_PAYBACK_SHOW_MAX = 3650;
 
 // FAZ C3 — askerlik paneli: kuvvet dağılımı, envanter, hazırlık, moral,

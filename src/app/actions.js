@@ -1684,7 +1684,7 @@ function milestoneMessage(milestone) {
   return parts.join(", ");
 }
 
-// 0.0.0-a12 — Ö24: bir tutarın günlük gelir karşılığı (" (≈2,3 günlük
+// 0.83.0 — Ö24: bir tutarın günlük gelir karşılığı (" (≈2,3 günlük
 // gelir)"); gelir yoksa ya da tutar günün onda birinden küçükse boş.
 function incomeDaysText(amount) {
   if (!state) return "";
@@ -1709,7 +1709,7 @@ function describeEffect(effect) {
     // 0.24.0 — para oyun birimiyle ("120 hazine") değil, ülkenin parasıyla
     // yazılır ("₺615 milyon harca"); üst çubukla aynı ölçek.
     if (key === "money") {
-      // 0.0.0-a12 — Ö24: tutarın kaç günlük gelir olduğu da yazar
+      // 0.83.0 — Ö24: tutarın kaç günlük gelir olduğu da yazar
       // ("₺615 milyon (≈2,3 günlük gelir) harca"); geç oyunda büyüklük
       // anlaşılır.
       const amount = `${formatMoney(Math.abs(value))}${incomeDaysText(Math.abs(value))}`;
@@ -1959,7 +1959,7 @@ function researchTreeDone() {
   return topics.every((topic) => done.includes(topic.id) || closed(topic));
 }
 
-// 0.0.0-a12 — limanın haftalık istikrar katkısı (önceki liman sayısıyla).
+// 0.83.0 — limanın haftalık istikrar katkısı (önceki liman sayısıyla).
 const PORT_CALM_BASE = 4;
 function portCalm(ports) {
   const n = Math.max(0, Number(ports) || 0);
@@ -2026,7 +2026,7 @@ function invest(projectId) {
     state.investCalmDay = state.day;
     state.stability = Math.min(100, state.stability + 1);
   }
-  // 0.0.0-a12 — limanın istikrarı da haftada bir ve liman sayısıyla azalır:
+  // 0.83.0 — limanın istikrarı da haftada bir ve liman sayısıyla azalır:
   // 4 / (1 + liman / 20). Eskiden her liman +4 veriyordu; 600. günde 10
   // liman istikrarı 40'tan 80'e çıkarıyordu.
   if (projectId === "port") {
@@ -3264,7 +3264,7 @@ function openAid(countryId) {
   else dialog?.setAttribute("open", "");
 }
 
-// 0.0.0-a12 — yardım penceresi tutarı ülkenin parasıyla ve ilişki etkisiyle
+// 0.83.0 — yardım penceresi tutarı ülkenin parasıyla ve ilişki etkisiyle
 // yazar ("₺3,2 milyar · +12"). Eskiden kademeler birimsiz "50 / 150 / 300"
 // idi ve onay uyarısı iki kez görünüyordu.
 function aidAmountText(preview) {

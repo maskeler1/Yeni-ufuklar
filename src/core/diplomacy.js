@@ -175,7 +175,7 @@
     money: { field: "money", key: "dip.aidMoney", scale: 1 },
     food: { field: "food", key: "dip.aidFood", scale: 1 },
   };
-  // 0.0.0-a12 — kademeler fiyat ölçeğiyle (config.price) büyür: tutar
+  // 0.83.0 — kademeler fiyat ölçeğiyle (config.price) büyür: tutar
   // günlük gelirle aynı oranda artar, ilişki kazancı kademeye bağlıdır.
   // Eskiden sabit 50/150/300 idi; geç oyunda Büyük yardım 0,57 günlük
   // gelire +12 ilişki veriyordu (büyükelçiden 24 kat ucuz). Gıda yardımı
@@ -285,7 +285,7 @@
 
     const rival = state.rivals?.find((r) => r.id === countryId);
     if (rival) {
-      // 0.0.0-a12 — rakibin kaybı da fiyat ölçeğiyle (eskiden sabit 120).
+      // 0.83.0 — rakibin kaybı da fiyat ölçeğiyle (eskiden sabit 120).
       rival.money = Math.max(0, (rival.money || 0) - priced(state, 120));
       rival.stability = Math.max(20, (rival.stability || 50) - 3);
     }
@@ -786,7 +786,7 @@
         rel.relation = clamp(Math.round(rel.relation) || 10, 0, 100);
       rel.relation = clamp(rel.relation, 0, 100);
       if (rel.embassy !== true) rel.embassy = false;
-      // 0.0.0-a12 — son yardımın günü (eski kayıtta yok; bozuk değer düşer).
+      // 0.83.0 — son yardımın günü (eski kayıtta yok; bozuk değer düşer).
       if (rel.aidDay !== undefined && !Number.isInteger(rel.aidDay))
         delete rel.aidDay;
       for (const flag of ["trade", "pact", "alliance"]) {

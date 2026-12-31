@@ -18,7 +18,7 @@
     }, 0);
   }
 
-  // 0.0.0-a12 — hazine başarımlarının eşiği: `days` günlük gelir, en az
+  // 0.83.0 — hazine başarımlarının eşiği: `days` günlük gelir, en az
   // `floor` (eski sabit eşik). Günlük gelir fiyat ölçeğinden okunur
   // (config.price(state, 60) = en az 60 birim, gelir büyüdükçe gelirin
   // kendisi). Eskiden "Zengin Hazine" 600. günde 1, "Milyoner" ~8 günlük
@@ -125,7 +125,7 @@
         en: "Save 60 days of income in your treasury (at least the equivalent of $7.5 billion).",
       },
       // 0.47.0 — eşik 10 katına çıktı (ilk ayda geliyordu).
-      // 0.0.0-a12 — eşik günlük gelirle büyür; açılmış başarım korunur.
+      // 0.83.0 — eşik günlük gelirle büyür; açılmış başarım korunur.
       check: (state) => state.money >= treasuryGoal(state, 60, 15000),
     },
     {
@@ -199,7 +199,7 @@
         en: "Save a year (365 days) of income in your treasury (at least the equivalent of $50 billion).",
       },
       category: "genel",
-      // 0.0.0-a12 — eşik günlük gelirle büyür; açılmış başarım korunur.
+      // 0.83.0 — eşik günlük gelirle büyür; açılmış başarım korunur.
       check: (state) => state.money >= treasuryGoal(state, 365, 100000),
     },
     {

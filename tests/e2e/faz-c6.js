@@ -186,7 +186,7 @@ const { openGame, report } = require("./harness");
       open: Boolean(dialog && dialog.open),
       title: document.getElementById("aid-title")?.textContent || "",
       note: document.getElementById("aid-note")?.textContent || "",
-      // 0.0.0-a12 — onay uyarısı pencerede bir kez (sabit not); canlı not
+      // 0.83.0 — onay uyarısı pencerede bir kez (sabit not); canlı not
       // seçilen tutarı ve ilişki etkisini yazar.
       approval:
         document.querySelector("#aid-dialog .choice-note")?.textContent || "",

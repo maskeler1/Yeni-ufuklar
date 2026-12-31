@@ -2,7 +2,7 @@
 
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
-  // 0.0.0-a12 — limanın ilk ihracat ödülünün bedele oranı tavanı.
+  // 0.83.0 — limanın ilk ihracat ödülünün bedele oranı tavanı.
   const PORT_REWARD_SHARE = 90 / 260;
   const projects = {
     industry: {
@@ -52,7 +52,7 @@
       name: { tr: "İhracat limanı", en: "Export port" },
       symbol: "⚓",
       money: 260,
-      // 0.0.0-a12 — ilk ihracat ödülü fiyat ölçeğiyle (eskiden sabit +90).
+      // 0.83.0 — ilk ihracat ödülü fiyat ölçeğiyle (eskiden sabit +90).
       // İstikrar katkısı artık burada değil, yatırımın haftalık sınırında
       // ve liman sayısıyla azalarak verilir (actions.js invest); kalıcı
       // geliri ticaret ortağı başınadır (app/core.js portTradeFactor).

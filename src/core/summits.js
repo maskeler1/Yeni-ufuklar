@@ -129,7 +129,7 @@
   function costOf(state, summit) {
     const w = Number(data.centralBank?.wealth?.(state));
     const base = Number.isFinite(w) ? w : num(state?.money);
-    // 0.0.0-a12 — taban fiyat ölçeğiyle (eskiden sabit 50): hazinesini
+    // 0.83.0 — taban fiyat ölçeğiyle (eskiden sabit 50): hazinesini
     // harcayan oyuncu geç oyunda 0,12 günlük gelire katılıyordu.
     const floor = Number(data.config?.price?.(state, 50)) || 50;
     return Math.max(floor, Math.round(base * summit.share));

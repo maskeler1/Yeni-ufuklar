@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a12 — aşama 12: ölçek dışı bedeller I — yardım, zirve, ambargo,
+// 0.83.0 — aşama 12: ölçek dışı bedeller I — yardım, zirve, ambargo,
 // liman, sanayi tavanı, başarım eşikleri, olayda "N günlük gelir"
 // (madde 25, 27, 50, 60; Ö11, Ö15, Ö24).
 
