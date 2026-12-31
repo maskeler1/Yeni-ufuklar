@@ -13,7 +13,7 @@ function startGame() {
   elements.speed.value = "1";
   taxDraft = null;
   openMinistry = null;
-  // 0.0.0-a8 — yeni oyunun ilk kaydında yedek de bu oyuna yazılır (eski
+  // 0.79.0 — yeni oyunun ilk kaydında yedek de bu oyuna yazılır (eski
   // oyunun kaydı yedek olarak kalmaz).
   lastPersistedPayload = null;
   const country = countryById(selectedCountryId);
@@ -1825,7 +1825,7 @@ function canAffordEffects(effect) {
 function resolveEvent(choiceIndex) {
   if (!state || !currentEvent) return;
   ledgerMark("decision");
-  // 0.0.0-a8 — yalnız gerçek seçenek sırası ("__proto__" fırlatıyordu).
+  // 0.79.0 — yalnız gerçek seçenek sırası ("__proto__" fırlatıyordu).
   if (!Object.hasOwn(currentChoices, choiceIndex)) return;
   const choice = currentChoices[choiceIndex];
   if (!choice) return;
@@ -1924,7 +1924,7 @@ function invest(projectId) {
     );
     return;
   }
-  // 0.0.0-a8 — yalnız gerçek proje kimliği ("__proto__" hazineyi NaN
+  // 0.79.0 — yalnız gerçek proje kimliği ("__proto__" hazineyi NaN
   // yapıyordu, madde 75).
   if (typeof projectId !== "string" || !Object.hasOwn(projects, projectId))
     return;
@@ -2165,7 +2165,7 @@ function conductDiplomacy(countryId, action, extra = {}) {
     );
     showToast(outcome.toast);
     render();
-    // 0.0.0-a8 — casusun bedeli ödendi: hemen kaydedilir (madde 95).
+    // 0.79.0 — casusun bedeli ödendi: hemen kaydedilir (madde 95).
     persistGame(false);
     return;
   }
@@ -3269,7 +3269,7 @@ const LEGACY_SLOTS = ["2", "3", "auto"];
 const USER_SLOTS = ["a", "b", "c"];
 let slotConfirm = null;
 
-// 0.0.0-a8 — boş yuva null; içinde bir şey olan ama okunamayan yuva
+// 0.79.0 — boş yuva null; içinde bir şey olan ama okunamayan yuva
 // { broken: true } (madde 66): "Boş" görünüp sormadan üstüne yazılıyordu.
 function slotMeta(raw) {
   if (!raw) return null;
@@ -3570,7 +3570,7 @@ async function persistGame(showNotice = true) {
   }
   try {
     const payload = buildSavePayload();
-    // 0.0.0-a8 — yedek yuva bir kayıt geride (Ö33): birincile bu kayıt,
+    // 0.79.0 — yedek yuva bir kayıt geride (Ö33): birincile bu kayıt,
     // yedeğe bir önceki başarılı kayıt yazılır. Kayıt bozuk üretilirse ikisi
     // birden gitmez; oturumun ilk kaydında ikisi aynıdır.
     const previous = lastPersistedPayload;
@@ -3611,7 +3611,7 @@ function parseSave(raw) {
     return { error: "verify" };
   if (!globalThis.YeniUfuklarData.validateSave(saved))
     return { error: "shape" };
-  // 0.0.0-a8 — imzasız v1 kaydı: v1'de olmayan alanlar atılır, çarpan ve
+  // 0.79.0 — imzasız v1 kaydı: v1'de olmayan alanlar atılır, çarpan ve
   // araştırma kırpılır; yükleme bunu oyuncuya bildirir (Ö34).
   const legacy = saved.version === 1 && saved.checksum === undefined;
   const clamped = globalThis.YeniUfuklarData.clampLegacyV1?.(saved) === true;
@@ -3623,7 +3623,7 @@ function parseSave(raw) {
 // 0.77.0 — madde 65: `note` yüklemenin nereden yapıldığını söyler (yuva,
 // kod, yedek); "oynat'a bas" ile tek bildirimde birleşir. Eskiden iki
 // bildirim üst üste çıkıyor, ikincisi "oynat'a bas"ı örtüyordu.
-// 0.0.0-a8 — `notice`: { kind: "legacy" | "untrusted", clamped } ya da
+// 0.79.0 — `notice`: { kind: "legacy" | "untrusted", clamped } ya da
 // null. Güvenilmeyen kayıtta rezerv, gelir hesabı kurulduktan sonra V3
 // tavanına (365 günlük gelir) indirilir ve oyuncuya bildirilir.
 let lastLoadNotice = null;
@@ -3704,7 +3704,7 @@ function applyLoadedGame(saved, notice = null, note = null) {
   globalThis.YeniUfuklarData.goals?.normalizeState(state);
   // Günlük/haftalık meydan okumalar kaldırıldı; eski kayıttaki alan atılır.
   delete state.challenge;
-  // 0.0.0-a8 — "Özel" senaryo da tanınır (madde 83): eskiden listede
+  // 0.79.0 — "Özel" senaryo da tanınır (madde 83): eskiden listede
   // olmadığı için yüklemede "Yok"a dönüyor, kriz sıklığı ×2 → ×1 oluyordu.
   if (!globalThis.YeniUfuklarData.scenarios.isKnown(state))
     state.scenario = "none";
@@ -3996,7 +3996,7 @@ function exportGame() {
 
 // Madde10 — dosya ve yapıştırılan kod aynı doğrulama yolundan geçer.
 let pendingForeignSave = null;
-// 0.0.0-a8 — onaylanan "unknown" kodun bildirimi loadGame'e taşınır.
+// 0.79.0 — onaylanan "unknown" kodun bildirimi loadGame'e taşınır.
 let pendingUntrustedLoad = null;
 async function applySaveText(raw, origin) {
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -4026,7 +4026,7 @@ async function applySaveText(raw, origin) {
     // gövdeyle denetlendi; açılan kayıt aşağıda yeniden imzalanır).
     const packed = Boolean(saveCode?.isPacked?.(saved));
     const body = packed ? saveCode.unpackWorld(saved) : saved;
-    // 0.0.0-a8 — şekil denetimi onaydan önce (madde 63): açılmayacak bir
+    // 0.79.0 — şekil denetimi onaydan önce (madde 63): açılmayacak bir
     // kod için "bir kez daha bas" denmez.
     if (!globalThis.YeniUfuklarData.validateSave(body)) {
       showToast(i18n.t("save.codeInvalid"), true);
@@ -4048,7 +4048,7 @@ async function applySaveText(raw, origin) {
         return false;
       }
       pendingForeignSave = null;
-      // 0.0.0-a8 — V3: imzası hiç tutmayan ("unknown") kod oyun içi makul
+      // 0.79.0 — V3: imzası hiç tutmayan ("unknown") kod oyun içi makul
       // sınırlara kırpılır (çarpan 1–3, araştırma ağaçla tutarlı; rezerv
       // yüklemeden sonra 365 günlük gelire). "foreign" kod tam açılır.
       if (trust === "unknown")
@@ -4215,7 +4215,7 @@ async function copySaveCode() {
   const i18n = globalThis.YeniUfuklarData.i18n;
   const area = getSaveCodeArea();
   const text = area?.value ?? "";
-  // 0.0.0-a8 — boş kutu: oyun sürerken "önce oyuna başla" demez (madde 64).
+  // 0.79.0 — boş kutu: oyun sürerken "önce oyuna başla" demez (madde 64).
   if (!text.trim()) return showToast(i18n.t("save.copyEmpty"), true);
   try {
     if (navigator.clipboard?.writeText) {
@@ -4866,7 +4866,7 @@ elements.pauseButton.addEventListener("click", () => {
 
 let pendingLoadKey = 0;
 function applyShortcut(action) {
-  // 0.0.0-a8 — yalnız kısayol adı (madde 75).
+  // 0.79.0 — yalnız kısayol adı (madde 75).
   if (!action || typeof action !== "string") return;
   if (action === "toggle-pause") {
     if (!state || state.ended) {
@@ -5263,7 +5263,7 @@ window.addEventListener("pagehide", () => {
   if (!state) return;
   try {
     const payload = buildSavePayload();
-    // 0.0.0-a8 — yedek bir kayıt geride (persistGame ile aynı kural).
+    // 0.79.0 — yedek bir kayıt geride (persistGame ile aynı kural).
     const backup = lastPersistedPayload || payload;
     if (desktopSaveAvailable()) {
       window.yeniUfuklarStorage.saveSync(SINGLE_SLOT, payload);
@@ -5502,7 +5502,7 @@ function setToolsMenuOpen(open) {
   else toolsPanel.style.right = "";
 }
 
-// 0.0.0-a8 — Ö54: menüde süren oyunun senaryosu ("Senaryo: Özel (kriz ×2,
+// 0.79.0 — Ö54: menüde süren oyunun senaryosu ("Senaryo: Özel (kriz ×2,
 // rakip ×1,6)"). Satır yalnız senaryolu oyunda ve menü açılınca kurulur
 // (kapalı menüde ya da senaryosuz oyunda sayfaya düğüm eklemez).
 function renderToolsScenario() {
@@ -5875,7 +5875,7 @@ function buyCounterIntel() {
   const outcome = globalThis.YeniUfuklarData.espionage.buyCounter(state);
   showToast(outcome.toast ?? outcome.error, !outcome.ok);
   if (!outcome.ok) return;
-  // 0.0.0-a8 — karşı istihbaratın olay satırı ve kaydı (madde 95).
+  // 0.79.0 — karşı istihbaratın olay satırı ve kaydı (madde 95).
   addEvent(
     "🛡",
     globalThis.YeniUfuklarData.i18n.t("spy.counterTitle"),

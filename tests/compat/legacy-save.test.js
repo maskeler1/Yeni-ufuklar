@@ -206,7 +206,7 @@ test("eski kayıt biçimleri v1/v2/v3 kabul listesinde", () => {
   assert.equal(data.validateSave(v3), true);
 });
 
-// 0.0.0-a8 — imzasız v1 kırpması (madde 32): v1'de bulunabilecek alanlar
+// 0.79.0 — imzasız v1 kırpması (madde 32): v1'de bulunabilecek alanlar
 // kalır, sonradan gelen sistemler atılıp yüklemede varsayılandan kurulur.
 test("v1 kırpması eski fikstürün hiçbir alanını düşürmez, değerini değiştirmez", () => {
   for (const file of ["save-legacy-v1.json", "save-v1.json"]) {

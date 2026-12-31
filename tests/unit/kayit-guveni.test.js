@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a8 — kayıt güveni ve sağlamlık (inceleme listesi 8. aşama):
+// 0.79.0 — kayıt güveni ve sağlamlık (inceleme listesi 8. aşama):
 // imzasız v1 kırpması, "unknown" kodun V3 kırpması, rezerv ve borç
 // taksiti tavanı, "Özel" senaryonun kayıtta kalması (kural 9), şekil
 // denetiminin onaydan önce yapılması, boş kutuda Kopyala, bozuk yuva,

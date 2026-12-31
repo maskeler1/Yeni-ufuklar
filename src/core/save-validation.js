@@ -530,7 +530,7 @@
     return Math.min(max, Math.max(min, value));
   }
 
-  // 0.0.0-a8 — kayıttaki gelir tahmini: merkez bankası defterinin son
+  // 0.79.0 — kayıttaki gelir tahmini: merkez bankası defterinin son
   // günlerindeki ortalama toplam gelir, en az oyunun başlangıç geliri (60
   // birim/gün, config.PRICE_BASE_INCOME). Saf veri okur; config.costScale'i
   // çağırmaz (yükleme sırasında yarım kurulmuş durumla önbelleği bozardı).
@@ -889,7 +889,7 @@
       ];
     }
 
-    // 0.0.0-a8 — elle değiştirilmiş (ama imzası tutan) kayıtta merkez
+    // 0.79.0 — elle değiştirilmiş (ama imzası tutan) kayıtta merkez
     // bankası rezervi ve kabine borcunun taksiti de kırpılır (madde 96).
     clampReserves(state, null);
     clampTimedLoans(state);
@@ -927,7 +927,7 @@
     farms: 500,
     labs: 500,
   };
-  // 0.0.0-a8 — v1 kaydında bulunabilecek alanlar (imza 0.5.0'da geldi).
+  // 0.79.0 — v1 kaydında bulunabilecek alanlar (imza 0.5.0'da geldi).
   // Bunların dışındaki her alan (merkez bankası, ordu, madenler, kabine…)
   // atılır ve yüklemede varsayılanından kurulur (madde 32). Eskiden modern
   // bir kaydın sürümü 1 yapılıp imzası silinince çarpan 1000 ve rezerv
@@ -997,7 +997,7 @@
     "crisisLastDay",
   ]);
 
-  // 0.0.0-a8 — V3: güvenilmeyen kayıtta (imzası tutmayan kod ya da imzasız
+  // 0.79.0 — V3: güvenilmeyen kayıtta (imzası tutmayan kod ya da imzasız
   // v1 kaydı) gelir, gıda ve bilim çarpanı 1–3 arasında, rezervlerin
   // toplamı en çok 365 günlük gelir, araştırma listesi ağaçta gerçekten
   // açılabilecek konular.

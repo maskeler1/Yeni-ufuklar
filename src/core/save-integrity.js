@@ -65,7 +65,7 @@
   // 0.58.0 — cihazdan bağımsız ikinci imza: aynı oyunun başka bir cihazda
   // ürettiği kaydın bozulmadan geldiğini gösterir (yerel anahtar başka
   // cihazda bilinmez). Hile önlemi değildir; yalnız bozulmayı ayırır.
-  // 0.0.0-a8 — V3: taşınabilir imza açık bir sabitle (FALLBACK_SECRET)
+  // 0.79.0 — V3: taşınabilir imza açık bir sabitle (FALLBACK_SECRET)
   // atıldığı için "foreign" görünen bir kod elle de üretilebilir. Tek
   // oyunculu oyunda bu kabul edilen sınırdır: "foreign" kod onayla tam
   // açılır (karar 3); iki imzası da tutmayan "unknown" kod onayla açılır ama

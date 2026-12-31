@@ -160,7 +160,7 @@
     return SCENARIOS.find((scenario) => scenario.id === id) ?? null;
   }
 
-  // 0.0.0-a8 — yüklemede senaryo tanınıyor mu: listedekiler ve geçerli
+  // 0.79.0 — yüklemede senaryo tanınıyor mu: listedekiler ve geçerli
   // ayarı olan "ozel" (madde 83). Eskiden "ozel" listede olmadığı için
   // kayıt açılınca "none"a dönüyor, kriz sıklığı ×2 → ×1 oluyordu.
   function isKnown(state) {

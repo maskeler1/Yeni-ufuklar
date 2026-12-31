@@ -513,7 +513,7 @@ const { openGame, report } = require("./harness");
     // (day değiştirilmez: birikmiş olaylar event.day <= day şartını zorlar)
     state.money = 777;
     await persistGame(false);
-    // 0.0.0-a8 — yedek bir kayıt geride (Ö33): ikinci kayıtla yedek de
+    // 0.79.0 — yedek bir kayıt geride (Ö33): ikinci kayıtla yedek de
     // 777'li kayda geçer.
     await persistGame(false);
     state.money = 1;

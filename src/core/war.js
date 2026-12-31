@@ -141,7 +141,7 @@
   };
 
   function isoFor(countryId) {
-    // 0.0.0-a8 — yalnız kendi alanı ("__proto__" savaş açıyordu, madde 75).
+    // 0.79.0 — yalnız kendi alanı ("__proto__" savaş açıyordu, madde 75).
     if (typeof countryId !== "string" || !countryId) return null;
     if (Object.hasOwn(Object.prototype, countryId)) return null;
     const fromMap = data.worldMap?.playerIsoFor?.(countryId);
