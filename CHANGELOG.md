@@ -22,8 +22,6 @@ _Yeni değişiklikler bu başlık altında birikir._
 
 ## 0.84.0 — ordu dengesi
 
-## 0.0.0-a14 — ordu dengesi
-
 - Ordun oyuna gerçek ordunun %70'iyle başlıyor (eskiden %35). Oyunun başında rakiplere karşı gösterilen şansların çoğu artık %5 ya da %95'e yapışmıyor: 3. günde eşleşmelerin %40'ı %10–90 arasında (önce %13). Eşit ordularda saldıranın ~%31 şansı aynen duruyor. Başlangıç ordusu büyüdüğü hâlde ilk günün bakım gideri eskisi kadar.
 - İkmal: ordun artık rakiplerinki gibi yenileniyor. Yıpranan askerin yerine, gerçek ordunun %115'ine kadar, günde bakım bütçesinin en çok yarısı harcanarak yenisi konuyor; yenilenen asker alım bedelinin yarısını tutuyor. Hazine azalınca ikmal kendiliğinden duruyor.
 - Ordu sekmesinde yıpranma satırı ve ikmal anahtarı var: "Ordun yılda ~%14 eriyor. İkmal açık: bugün ~N asker, …". "İkmali kapat" ile ikmal kapatılabilir; kapalıyken satır eriyen askerin yerine konmadığını yazıyor. Çok büyük ordularda (Hindistan, ABD) bakım bütçesi yıpranmaya yetmeyebilir; satır bunu da söylüyor.
@@ -54,8 +52,6 @@ _Yeni değişiklikler bu başlık altında birikir._
 
 ## 0.82.0 — enflasyon araçları ve Merkez Bankası defteri
 
-## 0.0.0-a11 — ajan incelemesi, 11. aşama (enflasyon araçları ve Merkez Bankası defteri)
-
 - Merkez Bankası'nda faiz kararı (Ö21). "Faiz" satırından politika faizini taban faizin 1–5 puan üstüne çıkarabilirsin. Her puan yıllık enflasyonu 1 puan düşürür; etki yavaş gelir (yaklaşık iki haftada yarısı, 60 günde tamamı). Bedeli: pahalı kredi ekonomiyi yavaşlatır, her puan vergi gelirini %3 azaltır. Faiz enflasyonu sıfırın altına indirmez. Karar meclisten geçmez ama 30 günde bir verilebilir; satır seçtiğin faizin etkisini, gelir kaybını ve sonraki karara kalan günü önceden yazar. Eskiden enflasyonu düşürmenin tek yolu enflasyon %25'i geçince gelen danışman kartıydı.
 - Vergi ekranındaki "Enflasyon" göstergesi gerçek enflasyona katılıyor (madde 24). Göstergenin bir kısmı yıllık enflasyona eklenir, en çok ±1 puan: KDV ve ÖTV'yi %40'a çıkarmak enflasyonu 1 puan yükseltir, indirmek düşürür. Vergi önizlemesi bunu "yıllık enflasyon 0 → +1,0 puan" diye yazar. Eskiden gösterge yalnız günlük para ve istikrara giriyordu, enflasyon hiç değişmiyordu. Meclis kuralı aynen: vergi değişikliği yine %50 destekle geçer.
 - Sıcak para Ekonomi sekmesinde görünüyor (madde 24). Merkez Bankası kartında "Sıcak para" satırı hazinede kaç günlük gelir biriktiğini, 365 günlük gelirin üstüne çıkınca da enflasyona ne kadar eklediğini yazıyor. Eskiden bu enflasyon hiçbir yerde görünmüyordu.
@@ -67,8 +63,6 @@ _Yeni değişiklikler bu başlık altında birikir._
 
 ## 0.81.0 — yasa tuzağı ve istikrar defteri
 
-## 0.0.0-a10 — ajan incelemesi, 10. aşama (yasa tuzağı ve istikrar defteri)
-
 - Para yasalarının istikrar bedeli küçüldü (madde 21). Düşük asgari ücret, geç emeklilik, özel sağlık, uzun çalışma ve gevşek çevre yasası artık 15 günde bir 1 istikrar götürüyor; eskiden 10 günde bir 1–2 götürüyordu. Beşi birden ayda 18 yerine 10 istikrar ediyor. Refah yasalarının istikrar kazancı eskisi gibi 10 günde bir işliyor. Meclis kuralı aynen duruyor: yasa ve vergi değişikliği yine %50 destekle geçiyor.
 - Yasa kartı istikrarı ayda yazıyor ve meclisi önceden uyarıyor (Ö20). Her seçenekte "İstikrar −2/ay" ya da "+6/ay" yazıyor. Yasalar ayda istikrar götürüyorsa kartın başındaki meclis satırı "Yasalar ayda −8 istikrar; bu gidişle ~113 günde meclis desteği %50'nin altına iner ve istikrar yasasına dönüş geçmez" diyor; destek zaten %50'nin altındaysa dönüşün de geçmeyeceğini söylüyor. Bir seçeneğin üstüne gelince o seçeneğe geçilirse ne olacağı yazıyor; böyle bir yasaya geçince bildirim de uyarıyor.
 - Uyarılar'da meclis alarmı (Ö42). Meclis desteği %55'e inince "Meclis desteği %55: 6 puan daha düşerse yasa ve vergi değişikliği geçmez" uyarısı geliyor; %50'nin altında "geçmiyor" diyor. Öteki uyarılar gibi 10 günde bir gelir ve susturulabilir.
@@ -78,8 +72,6 @@ _Yeni değişiklikler bu başlık altında birikir._
 
 ## 0.80.0 — ekonomi çekirdeği
 
-## 0.0.0-a9 — ajan incelemesi, 9. aşama (ekonomi çekirdeği)
-
 - Fiyatlar artık gelirle sakin büyüyor (madde 20). Diplomasi, savaş ilanı, yasa, olay ve benzeri bedellerin ölçeği yasaların parası hariç gelirden ve son 30 günün ortalamasından hesaplanıyor. Eskiden yasa parası gelirin kendisinden ölçekleniyordu: dört refah yasası çıkınca gelir gün gün inip çıkıyordu (Almanya'da 5.967 → 3.355 → 4.664 …), şimdi 12 günde %1'den az oynuyor.
 - Yasa kartında yazan para gerçek etkiyle aynı. İki yasayı paraya çevirmek geliri tam kartta yazan kadar artırıyor; kart, Merkez Bankası defterindeki "Yasalar" satırı ve hazineye giren para aynı sayıyı gösteriyor.
 - Olayların para bedeli geç oyunda şişmiyor (madde 22). Olay parası yalnız gelirle büyüyor; oyunun gününe göre artan şiddet yalnız istikrara uygulanıyor (kayıp en çok 12, kazanç en çok 6 puan, eskisi gibi). Bir olayın bedeli 5. yılda da ilk yıldaki gibi yaklaşık 1–3 günlük gelir (eskiden 5. yılda 6–18 günlük gelirdi ve istikrarı koruyan seçenek çoğu zaman alınamıyordu).
@@ -87,8 +79,6 @@ _Yeni değişiklikler bu başlık altında birikir._
 - Eski kayıtlar açılıyor; fiyat ölçeği eski kayıtta o günün gelirinden başlıyor ve 30 günde ortalamaya oturuyor.
 
 ## 0.79.0 — kayıt güveni ve sağlamlık
-
-## 0.0.0-a8 — kayıt güveni ve sağlamlık
 
 - İmzasız eski (v1) kayıtlar yine açılıyor ama artık o sürümde olmayan sistemler (merkez bankası, ordu, madenler, kabine…) kayıttan atılıp varsayılanlarıyla kuruluyor (madde 32). Aralık dışı gelir, gıda ve bilim çarpanı 1'e dönüyor, araştırma listesi ağaca göre düzeltiliyor. Eskiden modern bir kaydın sürümü 1 yapılınca çarpan 1000 ve 1 trilyonluk rezerv sorgusuz açılıyordu.
 - Eski sürüm kaydı açılınca "Bu eski sürüm kaydı; bazı değerler o sürümün sınırlarına indirildi" bildirimi çıkıyor ve olay günlüğüne yazılıyor (Ö34).
@@ -120,8 +110,6 @@ _Yeni değişiklikler bu başlık altında birikir._
 
 ## 0.77.0 — haber, pencere sırası ve kısayollar
 
-## 0.0.0-a6 — ajan incelemesi, 6. aşama (haber, pencere sırası ve kısayollar)
-
 - "Savaş sürüyor: ? — ?" haberi gitti. Haber artık iki ülkenin adını ve savaşın başladığı günü yazıyor ("Savaş sürüyor: ABD — Almanya (200. günden beri)"), savaş bitince de hemen kesiliyor. Eskiden barıştan sonra da neredeyse her gün çıkıyordu.
 - Pencereler artık sıraya giriyor. Zirve daveti, dünya kongresi, hikâye ya da hedef penceresi açıkken çıkan rastgele olay onları silmiyor, ertesi güne kalıyor. Kendi ülkendeki afetin raporu da başka bir pencerenin (ör. kayıt yuvaları) üstüne açılmıyor; o pencereyi kapatınca geliyor.
 - Esc ile kapattığın olay, zirve, kongre ya da hikâye kararı artık bedelsiz silinmiyor. Üst çubukta "1 karar bekliyor" rozeti çıkıyor ve karar verene kadar oyun ilerlemiyor; rozete ya da oynat düğmesine (veya Boşluk'a) basınca pencere yeniden açılıyor. "Anladım" gibi tek düğmeli bilgi pencereleri Esc ile doğrudan kapanıyor.
@@ -129,8 +117,6 @@ _Yeni değişiklikler bu başlık altında birikir._
 - Yuvadan, koddan ya da yedekten yüklemede tek bildirim çıkıyor ("Yuva A yüklendi. Devam etmek için oynat düğmesine bas."); eskiden ikinci bildirim "oynat'a bas" yazısını örtüyordu.
 
 ## 0.76.0 — ekonomi hedefleri oyuncunun emeğine bağlı
-
-## 0.0.0-a4 — ajan incelemesi, 4. aşama (ekonomi hedefleri)
 
 - Ekonomi hedefleri artık kendiliğinden gelmiyor, oyuncunun eylemine bağlı (madde 3).
   - Fiyat istikrarı: hedef, ülkenin enflasyonunun beklemekle inebileceği düzeyin altında konuyor (bugünkü ya da 10 yıl sonra kendiliğinden ineceği düzey, hangisi düşükse, %85'i; en az %1,5). Türkiye'de enflasyonun kendiliğinden düşmesi hedefi artık getirmiyor; Japonya, Almanya ve ABD'de kemer sıkma politikasıyla 1–3 yılda ulaşılıyor.
