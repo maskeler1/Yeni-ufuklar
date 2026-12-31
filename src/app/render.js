@@ -743,14 +743,20 @@ function renderDiplomacy() {
         // karşı taraf da müttefikse "Tarafsız kal" (iki tarafla −4 ilişki).
         const war = rw?.active?.(state).find((w) => w.id === allyReq.warId);
         const both = dip.requestBothAllies?.(state, allyReq);
+        // Zorluğa göre ret ve cevapsızlık bedeli (aşama 19).
+        const rc = (v) => dip.refuseCost?.(state, v) ?? v;
+        const refuseRel = rc(dip.ALLY.REFUSE_COST);
+        const refuseTrust = rc(dip.TRUST.REFUSE);
+        const ignoreRel = rc(dip.ALLY.IGNORE_COST);
+        const ignoreTrust = rc(dip.TRUST.IGNORE);
         const note = both
           ? tl(
-              `${left} gün içinde cevap ver. İki taraf da müttefikin: tarafsız kalmak ikisiyle −${dip.ALLY.NEUTRAL_COST} ilişki; reddetmek ilişki −${dip.ALLY.REFUSE_COST}, güven −${dip.TRUST.REFUSE}.`,
-              `Answer within ${left} days. Both sides are your allies: staying neutral costs −${dip.ALLY.NEUTRAL_COST} relations with both; refusing costs −${dip.ALLY.REFUSE_COST} relations and −${dip.TRUST.REFUSE} trust.`,
+              `${left} gün içinde cevap ver. İki taraf da müttefikin: tarafsız kalmak ikisiyle −${dip.ALLY.NEUTRAL_COST} ilişki; reddetmek ilişki −${refuseRel}, güven −${refuseTrust}.`,
+              `Answer within ${left} days. Both sides are your allies: staying neutral costs −${dip.ALLY.NEUTRAL_COST} relations with both; refusing costs −${refuseRel} relations and −${refuseTrust} trust.`,
             )
           : tl(
-              `${left} gün içinde cevap ver. Yardım güveni +${dip.TRUST.HELP} artırır; reddetmek ilişki −${dip.ALLY.REFUSE_COST}, güven −${dip.TRUST.REFUSE}; cevapsız bırakmak ilişki −${dip.ALLY.IGNORE_COST}, güven −${dip.TRUST.IGNORE}.`,
-              `Answer within ${left} days. Helping adds +${dip.TRUST.HELP} trust; refusing costs −${dip.ALLY.REFUSE_COST} relations and −${dip.TRUST.REFUSE} trust; no answer costs −${dip.ALLY.IGNORE_COST} relations and −${dip.TRUST.IGNORE} trust.`,
+              `${left} gün içinde cevap ver. Yardım güveni +${dip.TRUST.HELP} artırır; reddetmek ilişki −${refuseRel}, güven −${refuseTrust}; cevapsız bırakmak ilişki −${ignoreRel}, güven −${ignoreTrust}.`,
+              `Answer within ${left} days. Helping adds +${dip.TRUST.HELP} trust; refusing costs −${refuseRel} relations and −${refuseTrust} trust; no answer costs −${ignoreRel} relations and −${ignoreTrust} trust.`,
             );
         const helpOff = state.money < cost || Boolean(war?.support) || !war;
         const neutralBtn = both
@@ -3737,7 +3743,10 @@ function renderUnrest() {
   }
   const type = U.TYPES.find((x) => x.id === active.type);
   const days = active.days ?? 0;
-  const left = Math.max(0, U.ESCALATION_DAYS - days);
+  // 0.0.0-a19 — cevapsız protestonun süresi zorluğa göre (Kolay 3, Normal 4,
+  // Zor 5 gün); eskiden hep 7 yazıyordu.
+  const limit = U.daysLimit?.(state) ?? U.ESCALATION_DAYS;
+  const left = Math.max(0, limit - days);
   panel.hidden = false;
   box.innerHTML = `
     <div class="faith-head">
@@ -3746,7 +3755,7 @@ function renderUnrest() {
         <strong>${escapeHtml(type?.title ?? t("unrest.title"))}</strong>
         <small>${escapeHtml(t("unrest.severity"))}: ${active.severity}/3 · ${escapeHtml(
           t("unrest.dayCount"),
-        )}: ${days}/${U.ESCALATION_DAYS}</small>
+        )}: ${days}/${limit}</small>
       </span>
     </div>
     <p class="faith-note">${escapeHtml(type?.cause(state) ?? "")}</p>
@@ -4200,19 +4209,38 @@ function decisionCardsHtml() {
     .join("");
 }
 
+// 0.0.0-a19 — Ö31: Normal'de danışmanın acil gıda ithalatı önerisi.
+function foodOfferCardHtml() {
+  if (typeof foodOfferOpen !== "function" || !foodOfferOpen()) return "";
+  const quote = foodImportQuote();
+  const left = foodDaysLeft();
+  const when =
+    left <= 0
+      ? tl("Gıda stokları bitti", "Food stocks have run out")
+      : tl(`Gıda ${left} gün içinde bitiyor`, `Food runs out in ${left} days`);
+  const short = state.money < quote.cost;
+  return `<article class="decision-card food-offer"><strong>🌾 ${escapeHtml(tl("Danışman: acil gıda ithalatı", "Advisor: emergency food import"))}</strong><p>${escapeHtml(`${when}. ${tl(`Kabine ${quote.amount} gıdayı ${formatMoney(quote.cost)} karşılığında getirtebilir; açlık her gün istikrar düşürür.`, `The cabinet can bring in ${quote.amount} food for ${formatMoney(quote.cost)}; hunger costs stability every day.`)}`)}</p><div class="decision-choices"><button type="button" class="small-action" data-food-offer="accept" ${short ? "disabled" : ""}>${escapeHtml(tl(`İthal et (${formatMoney(quote.cost)})`, `Import (${formatMoney(quote.cost)})`))}</button><button type="button" class="ghost-button" data-food-offer="dismiss">${escapeHtml(tl("Şimdilik değil", "Not now"))}</button></div></article>`;
+}
+
 function renderDecisions() {
   const list = document.getElementById("decisions-list");
   const count = document.getElementById("decisions-count");
   const html = decisionCardsHtml();
+  const offer = foodOfferCardHtml();
   // 0.20.0: Devlet rozeti bakan önerilerini, kabine kartını, teşvik önerisini
   // ve yardım isteklerini de sayar; panel "bekleyen karar yok" deyip rozetle
   // çelişmesin diye bunların nerede beklediği burada yazılır.
   const elsewhere = devletElsewhereText();
+  const cardsHtml =
+    offer && !state?.pendingDecisions?.length ? offer : `${offer}${html}`;
   const panelHtml = elsewhere
-    ? `${html}<p class="decisions-elsewhere">${escapeHtml(elsewhere)}</p>`
-    : html;
+    ? `${cardsHtml}<p class="decisions-elsewhere">${escapeHtml(elsewhere)}</p>`
+    : cardsHtml;
   if (list && list.innerHTML !== panelHtml) list.innerHTML = panelHtml;
-  if (count) count.textContent = String(state?.pendingDecisions?.length ?? 0);
+  if (count)
+    count.textContent = String(
+      (state?.pendingDecisions?.length ?? 0) + (offer ? 1 : 0),
+    );
   const dialogList = document.getElementById("return-list");
   if (dialogList && dialogList.innerHTML !== html) dialogList.innerHTML = html;
 }

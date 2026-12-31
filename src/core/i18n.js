@@ -76,7 +76,7 @@
       "ledger.scenario": "Senaryo baskısı",
       "ledger.crisis": "Krizler",
       "ledger.factions": "Hizip krizleri",
-      "ledger.easy": "Kolay yumuşatması",
+      "ledger.easy": "Zorluk ayarı",
       "ledger.other": "Diğer",
       // 0.88.0 — Ö14: ilişki defterinin diplomasiye özel kaynakları.
       "relLedger.decision": "Kararların",
@@ -2054,7 +2054,7 @@
       "ledger.scenario": "Scenario pressure",
       "ledger.crisis": "Crises",
       "ledger.factions": "Faction crises",
-      "ledger.easy": "Easy softening",
+      "ledger.easy": "Difficulty setting",
       "ledger.other": "Other",
       // 0.88.0 — Ö14: diplomacy-specific sources of the relation ledger.
       "relLedger.decision": "Your decisions",

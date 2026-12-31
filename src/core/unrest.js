@@ -448,7 +448,8 @@
     };
   }
 
-  // Cevapsız protestonun kendiliğinden çözüldüğü gün (Kolay'da 3, yoksa 7).
+  // Cevapsız protestonun kendiliğinden çözüldüğü gün (zorluk tablosundan:
+  // Kolay 3, Normal 4, Zor 5; tabloda yoksa 7).
   function daysLimit(state) {
     return (
       data.config?.difficultySettings?.[state?.difficulty]?.unrestDays ??

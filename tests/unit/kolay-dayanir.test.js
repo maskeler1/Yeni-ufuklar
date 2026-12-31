@@ -1,7 +1,8 @@
 "use strict";
 
 // 0.66.0 — Mehmet'in 5. kararı: Kolay'da hiçbir şey yapmayan oyuncu en az
-// 3 yıl dayanır. Normal ve Zor değişmez.
+// 3 yıl dayanır. 0.0.0-a19 — zorluk eğrisi (V2): Normal'de istikrar kaybı
+// ×0,6, Zor'da ×1,4.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -9,10 +10,11 @@ const { createSimulation } = require("../helpers/simulate.js");
 
 const D = "globalThis.YeniUfuklarData";
 
-test("Kolay'da günün istikrar kaybı yarıdan az; Normal'de aynen", () => {
+test("Günün istikrar kaybı Kolay ×0,35, Normal ×0,6, Zor ×1,4", () => {
   for (const [difficulty, expected] of [
-    ["easy", 90 - 10 * 0.4],
-    ["normal", 80],
+    ["easy", 90 - 10 * 0.35],
+    ["normal", 90 - 10 * 0.6],
+    ["hard", 90 - 10 * 1.4],
   ]) {
     const { sim } = createSimulation({
       countryId: "almanya",
@@ -20,7 +22,10 @@ test("Kolay'da günün istikrar kaybı yarıdan az; Normal'de aynen", () => {
       days: 1,
     });
     sim.run("state.stability = 80; softenStabilityLoss(90);");
-    assert.equal(sim.read("state.stability"), expected, difficulty);
+    assert.ok(
+      Math.abs(sim.read("state.stability") - expected) < 1e-9,
+      difficulty,
+    );
   }
 });
 
@@ -51,10 +56,13 @@ test("Kolay'da gıda biterse kabine 30 günlük açığı ithal eder, 20 günde 
   assert.equal(normal.read("emergencyFoodImport()"), false);
 });
 
-test("Kolay'da cevapsız protesto 3 günde müzakereyle, Normal'de 7 günde orduyla çözülür", () => {
+// 0.0.0-a19 — Normal 4, Zor 5 günde müzakereyle (eskiden ikisi de 7 günde
+// orduyla).
+test("Cevapsız protesto Kolay 3, Normal 4, Zor 5 günde müzakereyle çözülür", () => {
   for (const [difficulty, limit, solution] of [
     ["easy", 3, "negotiate"],
-    ["normal", 7, "army"],
+    ["normal", 4, "negotiate"],
+    ["hard", 5, "negotiate"],
   ]) {
     const { sim } = createSimulation({
       countryId: "turkiye",

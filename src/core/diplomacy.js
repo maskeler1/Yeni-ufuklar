@@ -635,6 +635,17 @@
     GRUDGE_DAYS: 180,
   };
 
+  // 0.0.0-a19 — zorluk tablosu (V5): ret ve cevapsızlığın ilişki bedeli
+  // Kolay ×0,7, Zor ×1,3 (0.88.0 aşama 16'nın güven bedeline de); diplomatik olay sıklığı Zor'da ×1,3. Bilinmeyen
+  // zorluk Normal (×1).
+  function difficultyFactor(state, key) {
+    const v = data.config?.difficultyOf?.(state)?.[key];
+    return Number.isFinite(v) && v > 0 ? v : 1;
+  }
+  function refuseCost(state, base) {
+    return Math.round(base * difficultyFactor(state, "refusalCost"));
+  }
+
   function trustOf(rel) {
     return Number.isFinite(rel?.trust)
       ? clamp(rel.trust, 0, TRUST.MAX)
@@ -756,8 +767,8 @@
       if (day > req.until) {
         state.allyRequest = null;
         const rel = relationOf(state, req.countryId);
-        adjustRelation(rel, -ALLY.IGNORE_COST);
-        hurtTrust(state, req.countryId, TRUST.IGNORE);
+        adjustRelation(rel, -refuseCost(state, ALLY.IGNORE_COST));
+        hurtTrust(state, req.countryId, refuseCost(state, TRUST.IGNORE));
         return { kind: "ignored", countryId: req.countryId };
       }
       return null;
@@ -826,8 +837,11 @@
       };
     }
     state.allyRequest = null;
-    adjustRelation(relationOf(state, req.countryId), -ALLY.REFUSE_COST);
-    hurtTrust(state, req.countryId, TRUST.REFUSE);
+    adjustRelation(
+      relationOf(state, req.countryId),
+      -refuseCost(state, ALLY.REFUSE_COST),
+    );
+    hurtTrust(state, req.countryId, refuseCost(state, TRUST.REFUSE));
     return { ok: true, help: false, countryId: req.countryId };
   }
 
@@ -948,7 +962,13 @@
       meta.nextDay =
         Math.max(INCIDENT_START, day) + 30 + Math.floor(rng() * 60);
     if (day < meta.nextDay) return null;
-    meta.nextDay = day + 70 + Math.floor(rng() * 60);
+    // 0.0.0-a19 — Zor'da aralık 54–100 gün (sıklık ×1,3); Kolay ve Normal
+    // 70–130.
+    meta.nextDay =
+      day +
+      Math.round(
+        (70 + Math.floor(rng() * 60)) / difficultyFactor(state, "incidentRate"),
+      );
     const pool = state.diplomacy.filter(
       (rel) =>
         isRecord(rel) && rel.relation >= 55 && !atWar(state, rel.countryId),
@@ -1065,6 +1085,7 @@
     trustOf,
     adjustTrust,
     hurtTrust,
+    refuseCost,
     allianceTick,
     allyRequest,
     requestBothAllies,
