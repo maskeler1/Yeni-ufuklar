@@ -213,8 +213,8 @@
     return Math.round(n * costScale(state));
   }
 
-  // 0.27.0 — yatırımın en düşük bedeli: bu kadar günlük gelir. 180. günden
-  // sonra 180 gün içinde yavaşça devreye girer (erken oyun aynı kalır).
+  // 0.27.0 — yatırımın en düşük bedeli: bu kadar günlük gelir.
+  // 0.0.0-a20 — 1. günden düşük payla başlar (projectIncomeRamp).
   const PROJECT_INCOME_DAYS = {
     industry: 4,
     power: 3,
@@ -265,9 +265,16 @@
     return !era || (Number(day) || 1) >= era.from;
   }
 
+  // 0.0.0-a20 — madde 30: taban 1. günden düşük bir payla başlar
+  // (sanayide ~1,5 günlük gelir) ve PROJECT_RAMP_FULL. günde tam değere
+  // çıkar. Eskiden 180. güne kadar taban yoktu: ilk 6 ayda sanayi kendini
+  // 10–17 günde ödüyor, gelir ilk yılda ×18–70 büyüyor, sonra duruyordu.
+  const PROJECT_RAMP_START = 0.375;
+  const PROJECT_RAMP_FULL = 180;
   function projectIncomeRamp(day) {
-    const d = Number(day) || 0;
-    return Math.max(0, Math.min(1, (d - 180) / 180));
+    const d = Math.max(1, Number(day) || 1);
+    const t = Math.min(1, (d - 1) / (PROJECT_RAMP_FULL - 1));
+    return PROJECT_RAMP_START + (1 - PROJECT_RAMP_START) * t;
   }
 
   // Rakiplerin büyüme/fren çarpanı: yavaşlayan tempo × oyuncu baskısı.

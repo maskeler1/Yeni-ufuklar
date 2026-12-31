@@ -192,6 +192,12 @@ function startGame() {
     routes: [],
     crisisLastDay: 0,
     crisisLastType: null,
+    // 0.0.0-a20 — Ö30 yarı fiyat hakkı, Yazılım vadisi beklemesi, Ö43
+    // araştırma kuyruğu, Ö29 fazla bilimin kullanımı.
+    crisisRebuild: null,
+    investTechDay: null,
+    autoResearch: false,
+    scienceUse: "tech",
     tutorialStep: 0,
     tutorialDone: false,
     tutorialSkipped: false,
@@ -1333,6 +1339,10 @@ function advanceDay() {
   // Nükleer enerji (120), Mavi ekonomi (170), Kuantum (180) alınamıyordu.
   // 0.24.0 — ağaç bitince de yedek korunur: sürekli araştırmalar bilim ister.
   // 0.62.0 — açık çağ konusu varsa yedek onun bilim bedeline yükselir.
+  // 0.0.0-a20 — Ö43 araştırma kuyruğu ve Ö29 bilim kurumu teknolojiye
+  // çevrimden önce çalışır.
+  autoResearchTick();
+  scienceInstitutionTick();
   const scienceReserve = Math.max(
     globalThis.YeniUfuklarData.config.SCIENCE_RESERVE,
     eraScienceTarget(state),
@@ -1523,7 +1533,18 @@ function advanceDay() {
     const crisis = globalThis.YeniUfuklarData.crises.advance(state);
     softenStabilityLoss(beforeCrisis);
     if (crisis) {
-      addEvent(crisis.icon, crisis.title, crisis.detail, "kriz");
+      // Ö30: yıkılan tesis varsa haberde "Yeniden kur" düğmesi çıkar.
+      const rebuildNote = crisis.rebuild
+        ? ` ${globalThis.YeniUfuklarData.i18n
+            .t("crisis.rebuildNote")
+            .replace(
+              "{n}",
+              String(globalThis.YeniUfuklarData.crises.REBUILD_DAYS),
+            )}`
+        : "";
+      addEvent(crisis.icon, crisis.title, crisis.detail + rebuildNote, "kriz", {
+        rebuild: Boolean(crisis.rebuild),
+      });
       showToast(crisis.toast, true);
       playSfx("error");
     }
@@ -2166,7 +2187,12 @@ function resolveEvent(choiceIndex) {
 // 0.34.0 — her seviye bir öncekinden %2,5 pahalı. Eskiden fiyat 100 +
 // seviye idi; bilim geliri büyüdükçe teknoloji 3. yılda 1.500'e, 7. yılda
 // 10.000 tavanına çıkıyordu. Şimdi 10 yılda birkaç yüzde kalır.
-const TECH_COST_GROWTH = 1.025;
+// 0.0.0-a20 — madde 31, V7: büyüme 1,025'ten 1,014'e indi. 420. seviyenin
+// bedeli 3,19 milyondan ~34 bine düştü; "Teknoloji öncüsü" bilimle de
+// alınabilir, geç oyunda bilim teknolojiye akmaya devam eder. V7'nin
+// önerdiği 1,012'de laboratuvara yatıran oyuncu 420'ye 5,2–5,7 yılda
+// varıyordu (hedef 6–9 yıl); 1,014'te 6,7–7,5 yıl.
+const TECH_COST_GROWTH = 1.014;
 function techLevelCost(tech) {
   const t = Math.max(0, Math.floor(Number(tech) || 0));
   return Math.round(100 * TECH_COST_GROWTH ** t);
@@ -2233,6 +2259,21 @@ function invest(projectId) {
     );
     return;
   }
+  // 0.0.0-a20 — madde 31, V7: yatırımların teknoloji katkısı 90 günde
+  // en çok +1; yalnız teknoloji veren Yazılım vadisi beklemede kurulmaz.
+  const wait = globalThis.YeniUfuklarData.projectRules?.waitLeft?.(
+    state,
+    projectId,
+  );
+  if (wait > 0) {
+    showToast(
+      globalThis.YeniUfuklarData.i18n
+        .t("proj.waitToast")
+        .replace("{n}", String(wait)),
+      true,
+    );
+    return;
+  }
   const cost = projectCost(state, projectId);
   if (state.money < cost) {
     showToast(
@@ -2246,6 +2287,8 @@ function invest(projectId) {
   }
   state.money -= cost;
   globalThis.YeniUfuklarData.centralBank?.record?.(state, "yatirim", -cost);
+  // Ö30: krizde yıkılanın yerine kurulduysa yarı fiyat hakkı kullanılır.
+  globalThis.YeniUfuklarData.crises?.useRebuild?.(state, projectId);
   project.apply(state, cost, builtCount(state, projectId));
   globalThis.YeniUfuklarData.factions.applyInvestment(state, projectId);
   const region = state.regions.find(
@@ -2300,6 +2343,38 @@ function invest(projectId) {
   renderTutorial();
 }
 
+// 0.0.0-a20 — Ö30: krizde yıkılan tesisleri yarı fiyatına, seçili bölgeye
+// yeniden kurar (hazine yettiği kadar). Kurulan sayıyı döndürür.
+function rebuildAfterCrisis() {
+  if (!state || state.ended) return 0;
+  const crises = globalThis.YeniUfuklarData.crises;
+  const items = crises?.rebuildItems?.(state) ?? {};
+  let built = 0;
+  let short = false;
+  for (const [id, count] of Object.entries(items)) {
+    for (let i = 0; i < count; i += 1) {
+      if (state.money < projectCost(state, id)) {
+        short = true;
+        break;
+      }
+      const before = state.money;
+      invest(id);
+      if (state.money < before) built += 1;
+      else break;
+    }
+  }
+  if (!built && (short || !Object.keys(items).length))
+    showToast(
+      globalThis.YeniUfuklarData.i18n.t(
+        Object.keys(items).length
+          ? "crisis.rebuildShort"
+          : "crisis.rebuildGone",
+      ),
+      true,
+    );
+  return built;
+}
+
 function research(topicId) {
   if (!state || state.ended) {
     showToast(
@@ -2345,29 +2420,7 @@ function research(topicId) {
     showToast(globalThis.YeniUfuklarData.i18n.t("sci.repeatShort"), true);
     return;
   }
-  state.science -= price.science;
-  state.money -= price.money;
-  globalThis.YeniUfuklarData.centralBank?.record(
-    state,
-    "arastirma",
-    -price.money,
-  );
-  state.researched.push(topicId);
-  const multiplierKey = topic.effect.replace("Multiplier", "");
-  state.multipliers[multiplierKey] *= Number.isFinite(topic.factor)
-    ? topic.factor
-    : 1.2;
-  state.tech += 1;
-  globalThis.YeniUfuklarData.factions.applyResearch(state);
-  addEvent(
-    topic.icon,
-    tl(
-      `Araştırma tamamlandı: ${globalThis.YeniUfuklarData.i18n.pick(topic.name)}`,
-      `Research complete: ${globalThis.YeniUfuklarData.i18n.pick(topic.name)}`,
-    ),
-    globalThis.YeniUfuklarData.i18n.pick(topic.description),
-    "arastirma",
-  );
+  completeResearch(topic, price);
   syncAchievements();
   render();
   persistGame(false);
@@ -2378,6 +2431,144 @@ function research(topicId) {
   globalThis.YeniUfuklarData.ambitions?.note(state, "research");
   globalThis.YeniUfuklarData.tutorial.advance(state, "research");
   renderTutorial();
+}
+
+// Araştırmanın kendisi (düğme ve araştırma kuyruğu aynı yolu kullanır).
+function completeResearch(topic, price, queued = false) {
+  state.science -= price.science;
+  state.money -= price.money;
+  globalThis.YeniUfuklarData.centralBank?.record(
+    state,
+    "arastirma",
+    -price.money,
+  );
+  state.researched.push(topic.id);
+  const multiplierKey = topic.effect.replace("Multiplier", "");
+  state.multipliers[multiplierKey] *= Number.isFinite(topic.factor)
+    ? topic.factor
+    : 1.2;
+  state.tech += 1;
+  globalThis.YeniUfuklarData.factions.applyResearch(state);
+  const name = globalThis.YeniUfuklarData.i18n.pick(topic.name);
+  addEvent(
+    topic.icon,
+    queued
+      ? globalThis.YeniUfuklarData.i18n.t("sci.queueDone").replace("{n}", name)
+      : tl(`Araştırma tamamlandı: ${name}`, `Research complete: ${name}`),
+    globalThis.YeniUfuklarData.i18n.pick(topic.description),
+    "arastirma",
+  );
+}
+
+// 0.0.0-a20 — Ö43: araştırma kuyruğu. Açıkken bilim ve hazine yetince
+// sıradaki konu kendiliğinden alınır (günde en çok bir konu): önce ağacın
+// sırası, sonra çağ konuları, ağaç bitince en düşük seviyeli sürekli
+// araştırma. Dal seçimi oyuncuda kalır: iki yollu konu kuyruktan geçmez.
+// Hazinede en az AUTO_RESEARCH_BUFFER_DAYS günlük gelir kalır.
+const AUTO_RESEARCH_BUFFER_DAYS = 5;
+function autoResearchPick(game) {
+  const researchApi = globalThis.YeniUfuklarData.research;
+  const done = Array.isArray(game.researched) ? game.researched : [];
+  for (const topic of researchTopics) {
+    if (done.includes(topic.id)) continue;
+    if (researchApi.branchPartner(topic.id) !== null) continue;
+    if (researchApi.branchLocked(topic.id, done)) continue;
+    if (topic.prerequisite && !done.includes(topic.prerequisite)) continue;
+    if (!researchEraOpen(game, topic)) continue;
+    return { topic, price: researchCostOf(game, topic) };
+  }
+  if (!researchTreeDone()) return null;
+  const data = globalThis.YeniUfuklarData;
+  const levels =
+    game.researchLevels && typeof game.researchLevels === "object"
+      ? game.researchLevels
+      : {};
+  let best = null;
+  for (const item of data.researchRepeatables ?? []) {
+    const level = Math.max(0, Math.floor(Number(levels[item.id]) || 0));
+    if (!best || level < best.level) best = { item, level };
+  }
+  if (!best) return null;
+  return {
+    item: best.item,
+    level: best.level,
+    price: data.research.repeatCost(best.item, best.level, game),
+  };
+}
+function autoResearchTick() {
+  if (!state || state.ended || state.autoResearch !== true) return null;
+  const pick = autoResearchPick(state);
+  if (!pick) return null;
+  const buffer =
+    AUTO_RESEARCH_BUFFER_DAYS * Math.max(0, Number(grossRates(state).money));
+  if (state.science < pick.price.science) return null;
+  if (state.money - pick.price.money < buffer) return null;
+  if (pick.topic) {
+    completeResearch(pick.topic, pick.price, true);
+    globalThis.YeniUfuklarData.ambitions?.note(state, "research");
+    return pick.topic.id;
+  }
+  if (!state.researchLevels || typeof state.researchLevels !== "object")
+    state.researchLevels = {};
+  completeRepeat(pick.item, pick.level, pick.price);
+  return pick.item.id;
+}
+function setAutoResearch(on) {
+  if (!state || state.ended) return;
+  state.autoResearch = Boolean(on);
+  showToast(
+    globalThis.YeniUfuklarData.i18n.t(on ? "sci.queueOn" : "sci.queueOff"),
+  );
+  render();
+  persistGame(false);
+}
+
+// 0.0.0-a20 — Ö29: bilim kurumu. Ağaç (çağ konuları dahil) bitince fazla
+// bilim teknolojiye (varsayılan), gelire ya da istikrara gider. Yedeğin
+// (SCIENCE_RESERVE) üstündeki bilim her gün çevrilir; gelir ve istikrar
+// seçilince teknoloji yalnız yatırımlardan ve araştırmadan gelir.
+// Gelir: her bilim fiyat ölçeğiyle SCIENCE_MONEY_RATE para. İstikrar: 15
+// günlük bilim üretimi +1 istikrar.
+const SCIENCE_USES = ["tech", "money", "stability"];
+const SCIENCE_MONEY_RATE = 0.005;
+const SCIENCE_STABILITY_DAYS = 15;
+function scienceUseOf(game) {
+  return SCIENCE_USES.includes(game?.scienceUse) ? game.scienceUse : "tech";
+}
+function scienceUseYield(game, use, amount) {
+  const sci = Math.max(0, Number(amount) || 0);
+  if (use === "money")
+    return Math.round(
+      globalThis.YeniUfuklarData.config.price(game, sci * SCIENCE_MONEY_RATE),
+    );
+  if (use === "stability") {
+    const daily = Math.max(1, Number(ratesFor(game).science) || 0);
+    return sci / (SCIENCE_STABILITY_DAYS * daily);
+  }
+  return 0;
+}
+function scienceInstitutionTick() {
+  if (!state || state.ended) return;
+  const use = scienceUseOf(state);
+  if (use === "tech" || !researchTreeDone()) return;
+  const reserve = globalThis.YeniUfuklarData.config.SCIENCE_RESERVE;
+  const excess = Math.floor(state.science - reserve);
+  if (excess <= 0) return;
+  const gain = scienceUseYield(state, use, excess);
+  state.science -= excess;
+  if (use === "money") {
+    state.money += gain;
+    globalThis.YeniUfuklarData.centralBank?.record?.(state, "bilim", gain);
+  } else {
+    state.stability = Math.min(100, state.stability + gain);
+  }
+}
+function setScienceUse(use) {
+  if (!state || state.ended || !SCIENCE_USES.includes(use)) return;
+  state.scienceUse = use;
+  showToast(globalThis.YeniUfuklarData.i18n.t(`sci.use.${use}.toast`));
+  render();
+  persistGame(false);
 }
 
 // 0.24.0 — sürekli araştırma: her seviye kalıcı çarpan verir.
@@ -2397,10 +2588,18 @@ function researchRepeat(itemId) {
     showToast(data.i18n.t("sci.repeatShort"), true);
     return;
   }
+  const text = completeRepeat(item, level, cost);
+  showToast(text);
+  render();
+  persistGame(false);
+}
+
+function completeRepeat(item, level, cost) {
+  const data = globalThis.YeniUfuklarData;
   state.science -= cost.science;
   state.money -= cost.money;
   data.centralBank?.record(state, "arastirma", -cost.money);
-  state.researchLevels[itemId] = level + 1;
+  state.researchLevels[item.id] = level + 1;
   const key = item.effect.replace("Multiplier", "");
   if (Number.isFinite(state.multipliers?.[key]))
     state.multipliers[key] *= data.research.repeatFactor
@@ -2412,13 +2611,11 @@ function researchRepeat(itemId) {
     .replace("{n}", data.i18n.pick(item.name))
     .replace("{l}", String(level + 1));
   addEvent(item.icon, text, data.i18n.pick(item.description), "arastirma");
-  showToast(text);
   data.ambitions?.note(state, "research");
   // 0.44.0 — ağaç bitince sürekli araştırma da hizbin "araştırma tamamla"
   // talebine sayılır. Eskiden Aydınlar'ın bu talebi yerine getirilemiyordu.
   data.factions?.noteDemand?.(state, "research", null);
-  render();
-  persistGame(false);
+  return text;
 }
 
 // 0.88.0 — Ö14: diplomasi kararının ilişki defterindeki adı.
@@ -4138,6 +4335,10 @@ function applyLoadedGame(saved, notice = null, note = null) {
   globalThis.YeniUfuklarData.factions.normalizeState(state);
   globalThis.YeniUfuklarData.routes.normalizeState(state);
   globalThis.YeniUfuklarData.crises.normalizeState(state);
+  globalThis.YeniUfuklarData.projectRules?.normalizeState?.(state);
+  // Eski kayıtta yok: kuyruk kapalı, fazla bilim teknolojiye.
+  state.autoResearch = state.autoResearch === true;
+  state.scienceUse = scienceUseOf(state);
   globalThis.YeniUfuklarData.theme?.setPalette(state.countryId);
   globalThis.YeniUfuklarData.tutorial.normalizeState(state);
   globalThis.YeniUfuklarData.ministers.normalizeState(state);
@@ -5270,6 +5471,17 @@ elements.researchList.addEventListener("click", (event) => {
   if (repeat) return researchRepeat(repeat.dataset.repeat);
   const button = event.target.closest("[data-research]");
   if (button) research(button.dataset.research);
+});
+// 0.0.0-a20 — Ö43 araştırma kuyruğu ve Ö29 bilim kurumu seçimi.
+elements.researchList.addEventListener("change", (event) => {
+  const queue = event.target.closest?.("[data-auto-research]");
+  if (queue) return setAutoResearch(Boolean(queue.checked));
+  const use = event.target.closest?.("[data-science-use]");
+  if (use) setScienceUse(use.value);
+});
+// 0.0.0-a20 — Ö30: kriz haberindeki "Yeniden kur" düğmesi.
+elements.eventList.addEventListener("click", (event) => {
+  if (event.target.closest?.("[data-rebuild]")) rebuildAfterCrisis();
 });
 elements.diplomacyList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-diplomacy]");

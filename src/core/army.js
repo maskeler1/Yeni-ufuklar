@@ -714,7 +714,9 @@
     const wars = playerWars(state);
     if (!wars.length) return;
     // Kur: savaş sürerken ayrıca zayıflar.
-    if (isRecord(state.currency)) {
+    // 0.0.0-a20 — doların dolara karşı kuru 1 kalır (0.59.0 kuralı); savaş
+    // günü ABD'de kaymayı 1,0004 yapıyor, oyun o gün biterse öyle kalıyordu.
+    if (isRecord(state.currency) && state.currency.code !== "USD") {
       state.currency.fxDrift = num(state.currency.fxDrift, 1) * 1.0004;
       data.currency?.clampLevels?.(state);
     }

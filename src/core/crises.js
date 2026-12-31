@@ -93,11 +93,102 @@
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
 
+  // 0.0.0-a20 — madde 61, Ö30: krizin yıktığı tesis bölge sayacından da
+  // düşer (eskiden yalnız ülke toplamından düşüyor, bölge dengesi ve bölge
+  // görünümü yıkılan tesisi saymaya devam ediyordu) ve REBUILD_DAYS gün
+  // boyunca yarı fiyatına yeniden kurulabilir.
+  const REBUILD_DAYS = 30;
+  const REBUILD_PRICE = 0.5;
+  // state alanı → yatırım kimliği (bölge sayacındaki anahtar).
+  const BUILDING_PROJECT = {
+    industry: "industry",
+    power: "power",
+    farms: "farm",
+    labs: "lab",
+  };
+  const PROJECT_IDS = Object.values(BUILDING_PROJECT);
+
   function normalizeState(state) {
     if (!isRecord(state)) return state;
     if (!Number.isFinite(state.crisisLastDay) || state.crisisLastDay < 0)
       state.crisisLastDay = 0;
+    // Eski kayıtta alan yok; bozuk değer atılır.
+    const offer = state.crisisRebuild;
+    if (offer === undefined || offer === null) state.crisisRebuild = null;
+    else {
+      const items = isRecord(offer?.items) ? offer.items : null;
+      const clean = {};
+      if (items)
+        for (const id of PROJECT_IDS) {
+          const n = Math.floor(Number(items[id]) || 0);
+          if (n > 0) clean[id] = Math.min(n, 10);
+        }
+      if (
+        !isRecord(offer) ||
+        !Number.isFinite(Number(offer.until)) ||
+        !Object.keys(clean).length
+      )
+        state.crisisRebuild = null;
+      else
+        state.crisisRebuild = {
+          until: Math.floor(Number(offer.until)),
+          items: clean,
+        };
+    }
     return state;
+  }
+
+  // Yıkılan tesis, o türden en çok tesisi olan bölgeden düşer.
+  function removeFromRegions(state, projectId, count) {
+    const regions = Array.isArray(state.regions) ? state.regions : [];
+    for (let i = 0; i < count; i += 1) {
+      let best = null;
+      for (const region of regions) {
+        const n = Number(region?.buildings?.[projectId]) || 0;
+        if (n > 0 && (!best || n > (Number(best.buildings[projectId]) || 0)))
+          best = region;
+      }
+      if (!best) return;
+      best.buildings[projectId] = Math.max(
+        0,
+        (Number(best.buildings[projectId]) || 0) - 1,
+      );
+    }
+  }
+
+  // Açık yeniden kurma hakkı: { id: adet } (süresi geçtiyse boş).
+  function rebuildItems(state) {
+    const offer = isRecord(state) ? state.crisisRebuild : null;
+    if (!isRecord(offer) || !isRecord(offer.items)) return {};
+    const day = Number.isFinite(state.day) ? state.day : 1;
+    if (!(day <= Number(offer.until))) return {};
+    const out = {};
+    for (const id of PROJECT_IDS) {
+      const n = Math.floor(Number(offer.items[id]) || 0);
+      if (n > 0) out[id] = n;
+    }
+    return out;
+  }
+  function rebuildDaysLeft(state) {
+    const offer = isRecord(state) ? state.crisisRebuild : null;
+    if (!Object.keys(rebuildItems(state)).length) return 0;
+    const day = Number.isFinite(state.day) ? state.day : 1;
+    return Math.max(0, Math.floor(Number(offer.until)) - day + 1);
+  }
+  // Yatırım bedelinin çarpanı: hakkı varsa yarı fiyat.
+  function rebuildFactor(state, projectId) {
+    return rebuildItems(state)[projectId] > 0 ? REBUILD_PRICE : 1;
+  }
+  // Yatırım yapıldı: hakkı varsa biri kullanılır. Kullanıldıysa true.
+  function useRebuild(state, projectId) {
+    const items = rebuildItems(state);
+    if (!(items[projectId] > 0)) return false;
+    const left = items[projectId] - 1;
+    if (left > 0) state.crisisRebuild.items[projectId] = left;
+    else delete state.crisisRebuild.items[projectId];
+    if (!Object.keys(state.crisisRebuild.items).length)
+      state.crisisRebuild = null;
+    return true;
   }
 
   function applyEffects(state, effects) {
@@ -135,6 +226,7 @@
     if (fromReserve) result.fromReserve = fromReserve;
     state.food = Math.max(0, (state.food ?? 0) + result.foodDelta);
     state.science = Math.max(0, (state.science ?? 0) + result.scienceDelta);
+    const lost = {};
     for (const [key, delta] of Object.entries(effects.buildings ?? {})) {
       if (!Number.isFinite(state[key])) continue;
       const before = state[key];
@@ -142,6 +234,17 @@
       // olan oyuncunun sanayisi tek depremde 6'ya iniyordu.
       state[key] = Math.max(0, before + delta);
       result.buildings[key] = state[key] - before;
+      const projectId = BUILDING_PROJECT[key];
+      const count = before - state[key];
+      if (projectId && count > 0) {
+        removeFromRegions(state, projectId, count);
+        lost[projectId] = count;
+      }
+    }
+    if (Object.keys(lost).length) {
+      const day = Number.isFinite(state.day) ? state.day : 1;
+      state.crisisRebuild = { until: day + REBUILD_DAYS - 1, items: lost };
+      result.rebuild = { ...lost };
     }
     return result;
   }
@@ -192,8 +295,15 @@
     COOLDOWN,
     CHANCE,
     CRISIS_TYPES,
+    REBUILD_DAYS,
+    REBUILD_PRICE,
+    BUILDING_PROJECT,
     normalizeState,
     applyEffects,
     advance,
+    rebuildItems,
+    rebuildDaysLeft,
+    rebuildFactor,
+    useRebuild,
   };
 })(globalThis);

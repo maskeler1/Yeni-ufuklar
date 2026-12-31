@@ -1256,6 +1256,40 @@
       "proj.payback": "Kendini ~{n} günde öder",
       "proj.portNoTrade": "Ticaret anlaşması olmadan gelir vermez",
       "proj.portSaturated": "Liman çok: yenisi gelire çok az katar",
+      // 0.0.0-a20 — geç oyun: Yazılım vadisi beklemesi, krizden sonra yeniden
+      // kurma, araştırma kuyruğu ve bilim kurumu.
+      "proj.wait":
+        "{n} gün sonra kurulabilir (yatırımlar teknolojiyi 90 günde en çok +1 yapar)",
+      "proj.techWait":
+        "Teknoloji payı {n} gün sonra (laboratuvar/savunma payı şimdi)",
+      "proj.waitToast":
+        "Yatırımlar teknolojiyi 90 günde en çok bir seviye artırır: Yazılım vadisi {n} gün sonra kurulabilir.",
+      "proj.rebuildNote": "Krizde yıkılan {n} tesis: yarı fiyat, {d} gün",
+      "crisis.rebuildNote":
+        "Yıkılan tesisler {n} gün yarı fiyatına yeniden kurulabilir.",
+      "crisis.rebuild": "Yeniden kur ({n} tesis, {c})",
+      "crisis.rebuildTitle":
+        "Krizde yıkılan tesisleri yarı fiyatına seçili bölgeye kurar. {d} gün kaldı.",
+      "crisis.rebuildShort": "Yeniden kurmak için hazine yetmiyor.",
+      "crisis.rebuildGone": "Yarı fiyatla yeniden kurma süresi doldu.",
+      "sci.queue": "Sıradaki araştırmayı kendiliğinden al",
+      "sci.queueTitle":
+        "Bilim ve hazine yetince ağaçtaki sıradaki konu, ağaç bitince en düşük seviyeli sürekli araştırma alınır. Dal seçimleri sende kalır; hazinede en az 5 günlük gelir bırakılır.",
+      "sci.queueOn":
+        "Araştırma kuyruğu açık: sıradaki konu kendiliğinden alınacak.",
+      "sci.queueOff": "Araştırma kuyruğu kapandı.",
+      "sci.queueDone": "Araştırma kuyruğu: {n} tamamlandı",
+      "sci.use": "Fazla bilim:",
+      "sci.useTitle":
+        "Bilim kurumu: ağaç bitince yedeğin üstündeki bilim her gün seçtiğin yere gider. Gelir ya da istikrar seçilirse bilim teknolojiye çevrilmez.",
+      "sci.use.tech": "Teknolojiye",
+      "sci.use.money": "Gelire (günde ≈ {n})",
+      "sci.use.stability": "İstikrara (ayda ≈ +{n})",
+      "sci.use.tech.toast": "Fazla bilim yeniden teknolojiye gidiyor.",
+      "sci.use.money.toast": "Bilim kurumu fazla bilimi gelire çeviriyor.",
+      "sci.use.stability.toast":
+        "Bilim kurumu fazla bilimi istikrara çeviriyor.",
+      "bank.src.bilim": "Bilim kurumu",
       "sci.needMoney": "{n} eksik",
       "sci.ended": "Oyun bitti",
       "sci.level": "ARAŞTIRMA {a}/{b} · TEKNOLOJİ SEVİYESİ {t}",
@@ -3242,6 +3276,39 @@
       "proj.payback": "Pays for itself in ~{n} days",
       "proj.portNoTrade": "No income without a trade deal",
       "proj.portSaturated": "Many ports: a new one adds very little income",
+      "proj.wait":
+        "Can be built in {n} days (investments raise technology by at most +1 every 90 days)",
+      "proj.techWait": "Technology share in {n} days (lab/defence share now)",
+      "proj.waitToast":
+        "Investments raise technology by at most one level every 90 days: a software valley can be built in {n} days.",
+      "proj.rebuildNote":
+        "{n} facilities lost in the crisis: half price, {d} days",
+      "crisis.rebuildNote":
+        "Destroyed facilities can be rebuilt at half price for {n} days.",
+      "crisis.rebuild": "Rebuild ({n} facilities, {c})",
+      "crisis.rebuildTitle":
+        "Rebuilds the facilities lost in the crisis at half price in the selected region. {d} days left.",
+      "crisis.rebuildShort": "Not enough treasury to rebuild.",
+      "crisis.rebuildGone": "The half-price rebuilding period has ended.",
+      "sci.queue": "Research the next topic automatically",
+      "sci.queueTitle":
+        "When science and treasury allow, the next topic in the tree is researched; once the tree is finished, the lowest-level ongoing research. Branch choices stay yours; at least 5 days of income stay in the treasury.",
+      "sci.queueOn":
+        "Research queue on: the next topic will be researched automatically.",
+      "sci.queueOff": "Research queue off.",
+      "sci.queueDone": "Research queue: {n} complete",
+      "sci.use": "Spare science:",
+      "sci.useTitle":
+        "Science institute: once the tree is finished, science above the reserve goes where you choose every day. With income or stability, science is not turned into technology.",
+      "sci.use.tech": "To technology",
+      "sci.use.money": "To income (≈ {n} a day)",
+      "sci.use.stability": "To stability (≈ +{n} a month)",
+      "sci.use.tech.toast": "Spare science goes to technology again.",
+      "sci.use.money.toast":
+        "The science institute turns spare science into income.",
+      "sci.use.stability.toast":
+        "The science institute turns spare science into stability.",
+      "bank.src.bilim": "Science institute",
       "sci.needMoney": "{n} short",
       "sci.ended": "Game over",
       "sci.level": "RESEARCH {a}/{b} · TECH LEVEL {t}",
