@@ -624,6 +624,24 @@ function renderWorldConflicts() {
     const days = (Number(state.day) || 0) - war.start;
     const mediate = formatMoney(rw.mediateCost(state));
     const support = formatMoney(rw.supportCost(state));
+    // 0.87.0 — Ö10: arabuluculuğun kabul şansı ve isteyen müttefikin
+    // kırgınlığı kartta yazar.
+    const chance = formatPercent(
+      Math.round((rw.mediateChance?.(state, war) ?? 1) * 100),
+    );
+    const wait = rw.mediateWait?.(state, war) ?? 0;
+    const asking = globalThis.YeniUfuklarData.diplomacy?.allyRequest?.(state);
+    const askerName =
+      asking?.warId === war.id
+        ? (countryById(asking.countryId)?.shortName ?? asking.countryId)
+        : null;
+    const D16 = globalThis.YeniUfuklarData.diplomacy;
+    const askNote = askerName
+      ? ` Yardım isteyen ${askerName} kırgın kalır: ilişki −${D16.ALLY.MEDIATE_COST}, güven −${D16.TRUST.MEDIATE}.`
+      : "";
+    const askNoteEn = askerName
+      ? ` ${askerName}, who asked for help, will be hurt: relations −${D16.ALLY.MEDIATE_COST}, trust −${D16.TRUST.MEDIATE}.`
+      : "";
     const backed = war.support
       ? tl(
           `Desteklediğin: ${rw.nameOf(state, war.support)}`,
@@ -633,7 +651,7 @@ function renderWorldConflicts() {
     parts.push(`<div class="world-conflict" data-rival-war="${escapeHtml(war.id)}">
       <p>⚔ ${escapeHtml(tl(`${a} ile ${b} savaşta · ${days}. gün · önde: ${lead}`, `${a} and ${b} at war · day ${days} · ahead: ${lead}`))}${backed ? ` · ${escapeHtml(backed)}` : ""}</p>
       <div class="world-conflict-actions">
-        <button type="button" data-rw-action="mediate" data-rw-war="${escapeHtml(war.id)}" ${state.ended || state.money < rw.mediateCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`Savaşı bitir: ${mediate}, iki ülkeyle de +6 ilişki, kongrede +0,5 oy itibarı (3 yıl, en çok 1,5)`, `End the war: ${mediate}, +6 relations with both, +0.5 congress vote reputation (3 years, at most 1.5)`))}">☮ ${escapeHtml(tl("Arabulucu ol", "Mediate"))}</button>
+        <button type="button" data-rw-action="mediate" data-rw-war="${escapeHtml(war.id)}" ${state.ended || wait > 0 || state.money < rw.mediateCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`Savaşı bitirmeyi dene: kabul ${chance}. Kabul edilirse ${mediate}, iki ülkeyle de +6 ilişki, kongrede +0,5 oy itibarı (3 yıl, en çok 1,5). Reddedilirse bedel yok, 30 gün sonra yeniden.${askNote}`, `Try to end the war: ${chance} chance of acceptance. If accepted: ${mediate}, +6 relations with both, +0.5 congress vote reputation (3 years, at most 1.5). If turned down: no cost, try again in 30 days.${askNoteEn}`))}">☮ ${escapeHtml(wait > 0 ? tl(`Arabulucu ol (${wait} gün)`, `Mediate (${wait} days)`) : tl(`Arabulucu ol · kabul ${chance}`, `Mediate · ${chance} chance`))}</button>
         <button type="button" data-rw-action="support" data-rw-war="${escapeHtml(war.id)}" data-rw-side="${escapeHtml(war.a)}" ${state.ended || war.support || state.money < rw.supportCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`${a}'yı destekle: ${support}, ${a} +10, ${b} −12 ilişki`, `Back ${a}: ${support}, ${a} +10, ${b} −12 relations`))}">${escapeHtml(tl(`${a}'yı destekle`, `Back ${a}`))}</button>
         <button type="button" data-rw-action="support" data-rw-war="${escapeHtml(war.id)}" data-rw-side="${escapeHtml(war.b)}" ${state.ended || war.support || state.money < rw.supportCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`${b}'yı destekle: ${support}, ${b} +10, ${a} −12 ilişki`, `Back ${b}: ${support}, ${b} +10, ${a} −12 relations`))}">${escapeHtml(tl(`${b}'yı destekle`, `Back ${b}`))}</button>
       </div>
@@ -691,9 +709,27 @@ function renderDiplomacy() {
         const ally =
           countryById(allyReq.countryId)?.shortName ?? allyReq.countryId;
         const enemy = countryById(allyReq.enemy)?.shortName ?? allyReq.enemy;
+        const dip = globalThis.YeniUfuklarData.diplomacy;
         const cost = rw?.supportCost?.(state) ?? 0;
         const left = Math.max(0, allyReq.until - state.day);
-        return `<div class="ally-request" role="group" aria-label="${escapeHtml(tl("Müttefik yardım isteği", "Ally request"))}"><strong>🆘 ${escapeHtml(tl(`${ally}, ${enemy} ile savaşta yardım istiyor`, `${ally} asks for help in its war with ${enemy}`))}</strong><small>${escapeHtml(tl(`${left} gün içinde cevap ver. Reddetmek ya da cevapsız bırakmak ilişkiyi düşürür.`, `Answer within ${left} days. Refusing or not answering lowers relations.`))}</small><div class="ally-request-actions"><button type="button" class="small-action" data-ally-answer="help" ${state.money < cost ? "disabled" : ""}>${escapeHtml(tl(`Yardım et (${formatMoney(cost)})`, `Help (${formatMoney(cost)})`))}</button><button type="button" class="ghost-button" data-ally-answer="refuse">${escapeHtml(tl("Reddet", "Refuse"))}</button></div></div>`;
+        // 0.87.0 — madde 47: destek verilmiş savaşta "Yardım et" kapalı;
+        // karşı taraf da müttefikse "Tarafsız kal" (iki tarafla −4 ilişki).
+        const war = rw?.active?.(state).find((w) => w.id === allyReq.warId);
+        const both = dip.requestBothAllies?.(state, allyReq);
+        const note = both
+          ? tl(
+              `${left} gün içinde cevap ver. İki taraf da müttefikin: tarafsız kalmak ikisiyle −${dip.ALLY.NEUTRAL_COST} ilişki; reddetmek ilişki −${dip.ALLY.REFUSE_COST}, güven −${dip.TRUST.REFUSE}.`,
+              `Answer within ${left} days. Both sides are your allies: staying neutral costs −${dip.ALLY.NEUTRAL_COST} relations with both; refusing costs −${dip.ALLY.REFUSE_COST} relations and −${dip.TRUST.REFUSE} trust.`,
+            )
+          : tl(
+              `${left} gün içinde cevap ver. Yardım güveni +${dip.TRUST.HELP} artırır; reddetmek ilişki −${dip.ALLY.REFUSE_COST}, güven −${dip.TRUST.REFUSE}; cevapsız bırakmak ilişki −${dip.ALLY.IGNORE_COST}, güven −${dip.TRUST.IGNORE}.`,
+              `Answer within ${left} days. Helping adds +${dip.TRUST.HELP} trust; refusing costs −${dip.ALLY.REFUSE_COST} relations and −${dip.TRUST.REFUSE} trust; no answer costs −${dip.ALLY.IGNORE_COST} relations and −${dip.TRUST.IGNORE} trust.`,
+            );
+        const helpOff = state.money < cost || Boolean(war?.support) || !war;
+        const neutralBtn = both
+          ? `<button type="button" class="ghost-button" data-ally-answer="neutral">${escapeHtml(tl("Tarafsız kal", "Stay neutral"))}</button>`
+          : "";
+        return `<div class="ally-request" role="group" aria-label="${escapeHtml(tl("Müttefik yardım isteği", "Ally request"))}"><strong>🆘 ${escapeHtml(tl(`${ally}, ${enemy} ile savaşta yardım istiyor`, `${ally} asks for help in its war with ${enemy}`))}</strong><small>${escapeHtml(note)}</small><div class="ally-request-actions"><button type="button" class="small-action" data-ally-answer="help" ${helpOff ? "disabled" : ""}>${escapeHtml(tl(`Yardım et (${formatMoney(cost)})`, `Help (${formatMoney(cost)})`))}</button>${neutralBtn}<button type="button" class="ghost-button" data-ally-answer="refuse">${escapeHtml(tl("Reddet", "Refuse"))}</button></div></div>`;
       })()
     : "";
   elements.diplomacyList.innerHTML =
@@ -706,7 +742,10 @@ function renderDiplomacy() {
         const dip = globalThis.YeniUfuklarData.diplomacy;
         const lvl = dip ? dip.levelOf(state, country.id) : null;
         const flags = [
-          relation.alliance ? t("dip.flagAlliance") : null,
+          // 0.87.0 — Ö9: ittifakta güven sayısı (30 altı uyarı işaretli).
+          relation.alliance
+            ? `${t("dip.flagAlliance")} (${trustFlag(relation)})`
+            : null,
           relation.pact ? t("dip.flagPact") : null,
           relation.trade ? t("dip.flagTrade") : null,
           relation.embassy ? embassyFlag(relation) : null,
@@ -798,12 +837,20 @@ function renderDiplomacy() {
                   const gain =
                     deal.tariff === id ? 0 : tradeGain(state, country.id, id);
                   const rel = D.tradeDeals.TARIFFS[id].relation;
-                  const relText = rel
-                    ? tl(
-                        ` · ilişki ayda ${rel > 0 ? "+" : "−"}${Math.abs(rel)}`,
-                        ` · relations ${rel > 0 ? "+" : "−"}${Math.abs(rel)} a month`,
-                      )
-                    : "";
+                  const trustHit = D.tradeDeals.TARIFFS[id].trust;
+                  const relText =
+                    (rel
+                      ? tl(
+                          ` · ilişki ayda ${rel > 0 ? "+" : "−"}${Math.abs(rel)}`,
+                          ` · relations ${rel > 0 ? "+" : "−"}${Math.abs(rel)} a month`,
+                        )
+                      : "") +
+                    (trustHit && relation.alliance
+                      ? tl(
+                          ` · güven ayda −${Math.abs(trustHit)}`,
+                          ` · trust −${Math.abs(trustHit)} a month`,
+                        )
+                      : "");
                   const gainText = gain
                     ? ` ${formatMoney(gain, { signed: true, short: true })}${tl("/gün", "/day")}`
                     : "";
@@ -820,7 +867,7 @@ function renderDiplomacy() {
                     `${deal.until - state.day} gün kaldı`,
                     `${deal.until - state.day} days left`,
                   );
-              return `<div class="trade-deal" title="${escapeHtml(tl("Düşük gümrük: gelir −%15, ilişki ayda +1. Yüksek gümrük: gelir +%25, ilişki ayda −1. Gıda kotası: ortak her gün 2 gıda alır ve öder (stok 120'nin altına inmez).", "Low tariff: income −15%, relations +1 a month. High tariff: income +25%, relations −1 a month. Food quota: the partner buys 2 food a day and pays (stock never below 120)."))}"><small>📦 ${escapeHtml(tl("Gümrük", "Tariff"))}</small>${tariffs}<button type="button" class="deal-chip${deal.quota ? " active" : ""}" data-diplomacy="${cid}" data-action="quota" aria-pressed="${deal.quota}" ${state.ended ? "disabled" : ""}>${escapeHtml(tl("Gıda kotası", "Food quota"))}</button><small>${escapeHtml(left)}</small>${renew}</div>`;
+              return `<div class="trade-deal" title="${escapeHtml(tl("Düşük gümrük: gelir −%15, ilişki ayda +1. Yüksek gümrük: gelir +%25, ilişki ayda −2, müttefikte güven ayda −3. Gıda kotası: ortak her gün 2 gıda alır ve öder (stok 120'nin altına inmez).", "Low tariff: income −15%, relations +1 a month. High tariff: income +25%, relations −2 a month, an ally's trust −3 a month. Food quota: the partner buys 2 food a day and pays (stock never below 120)."))}"><small>📦 ${escapeHtml(tl("Gümrük", "Tariff"))}</small>${tariffs}<button type="button" class="deal-chip${deal.quota ? " active" : ""}" data-diplomacy="${cid}" data-action="quota" aria-pressed="${deal.quota}" ${state.ended ? "disabled" : ""}>${escapeHtml(tl("Gıda kotası", "Food quota"))}</button><small>${escapeHtml(left)}</small>${renew}</div>`;
             })()
           : "";
         return `<article class="diplomacy-card">
@@ -5202,6 +5249,14 @@ function embassyFlag(relation) {
     ? `${t("dip.flagEmbassy")} ${tl(`${left} gün`, `${left} days`)}`
     : t("dip.flagEmbassy");
 }
+function trustFlag(relation) {
+  const dip = globalThis.YeniUfuklarData.diplomacy;
+  const n = Math.round(dip?.trustOf?.(relation) ?? 70);
+  const low = n < (dip?.TRUST?.LOW ?? 30);
+  return `${low ? "⚠ " : ""}${globalThis.YeniUfuklarData.i18n
+    .t("dip.flagTrust")
+    .replace("{n}", String(n))}`;
+}
 function tenseFlag(relation) {
   const left = Number.isFinite(relation.tenseUntil)
     ? relation.tenseUntil - state.day
@@ -5258,7 +5313,12 @@ function goalProgressText(v) {
           ` · hedef: enflasyon ${formatPercent(v.target.toLocaleString("tr-TR"))} altı, şu an ${formatPercent((Math.round((globalThis.YeniUfuklarData.currency?.inflationOf?.(state) ?? 0) * 10) / 10).toLocaleString("tr-TR"))}`,
           ` · target: inflation below ${formatPercent(v.target)}, now ${formatPercent(Math.round((globalThis.YeniUfuklarData.currency?.inflationOf?.(state) ?? 0) * 10) / 10)}`,
         )
-      : "";
+      : v.goal.id === "baris" && Number.isFinite(v.deedsOf)
+        ? tl(
+            ` · yardım ya da arabuluculuk: ${Math.min(v.deeds, v.deedsOf)}/${v.deedsOf}`,
+            ` · help or mediation: ${Math.min(v.deeds, v.deedsOf)}/${v.deedsOf}`,
+          )
+        : "";
   return tl(
     `İlerleme: ${now}/${of}${extra} · ${v.daysLeft} gün kaldı`,
     `Progress: ${now}/${of}${extra} · ${v.daysLeft} days left`,

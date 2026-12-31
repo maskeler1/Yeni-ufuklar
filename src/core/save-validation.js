@@ -698,6 +698,15 @@
       state.incomeSamples = data.config?.normalizeIncomeSamples
         ? data.config.normalizeIncomeSamples(state.incomeSamples, MONEY_CAP)
         : [];
+    // 0.87.0 — ittifak güveni (Ö9): eski kayıtta yok (diplomacy.js 70
+    // sayar); bozuk değer düşer, aralık dışı 0–100'e kırpılır.
+    if (Array.isArray(state.diplomacy))
+      for (const rel of state.diplomacy) {
+        if (!rel || typeof rel !== "object" || rel.trust === undefined)
+          continue;
+        if (!Number.isFinite(rel.trust)) delete rel.trust;
+        else rel.trust = clampNumber(rel.trust, 0, 100);
+      }
     if (state.relationLedger !== undefined) {
       const list = Array.isArray(state.relationLedger)
         ? state.relationLedger

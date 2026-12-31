@@ -23,7 +23,9 @@ test("ilişki 60 gün 40'ın altında kalan ittifak çözülür, pakt sürer", (
   sim.run("state.day += 59;");
   assert.deepEqual(tick(), []);
   sim.run("state.day += 1;");
-  assert.deepEqual(tick(), [{ kind: "broken", countryId: "almanya" }]);
+  assert.deepEqual(tick(), [
+    { kind: "broken", countryId: "almanya", cause: "relation" },
+  ]);
   assert.equal(sim.read(`${rel("almanya")}.alliance`), false);
   assert.equal(sim.read(`${rel("almanya")}.pact`), true);
   // İlişki toparlanırsa sayaç sıfırlanır.

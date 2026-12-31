@@ -26,6 +26,20 @@
     SUPPORT_DAYS: 3, // bir tarafı destekleme bedeli: günlük gelir × bu
     SUPPORT_PUSH: 12, // destek cepheyi bu kadar iter
   };
+  // 0.87.0 — V11: arabuluculuk her zaman kabul edilmez. Kabul şansı
+  // %90 − |cephe − 50| × 1,2; önde olan taraf (cephe 50'den 5+ uzak) ilk 30
+  // günde yarı olasılıkla kabul eder; en az %20. Ret bedel almaz, itibar
+  // vermez; aynı savaşta 30 gün sonra yeniden denenir. Eskiden 81
+  // arabuluculuğun 81'i kabul ediliyordu.
+  const MEDIATION = {
+    BASE: 0.9,
+    PER_POINT: 0.012,
+    MIN: 0.2,
+    LEAD_GAP: 5,
+    EARLY_DAYS: 30,
+    EARLY_FACTOR: 0.5,
+    RETRY_DAYS: 30,
+  };
 
   const isRecord = (v) =>
     v !== null && typeof v === "object" && !Array.isArray(v);
@@ -67,6 +81,17 @@
     for (const w of rw.wars) {
       w.front = clamp(num(w.front, 50), 0, 100);
       if (w.phase !== "ended") w.phase = "active";
+      // 0.87.0 — istek günleri, tarafsızlık ve reddedilen arabuluculuk
+      // (eski kayıtta yok; bozuk değer düşer).
+      if (w.asks !== undefined) {
+        if (!isRecord(w.asks)) delete w.asks;
+        else
+          for (const [id, d] of Object.entries(w.asks))
+            if (!Number.isInteger(d)) delete w.asks[id];
+      }
+      if (w.neutral !== undefined && w.neutral !== true) delete w.neutral;
+      if (w.mediateTry !== undefined && !Number.isFinite(w.mediateTry))
+        delete w.mediateTry;
     }
     rw.lastEnd = num(rw.lastEnd, -9999);
     return rw;
@@ -271,22 +296,69 @@
     return Math.round(dailyIncome(state) * CFG.SUPPORT_DAYS);
   }
 
-  function mediate(state, warId) {
+  function mediateChance(state, war) {
+    if (!isRecord(war)) return 0;
+    const gap = Math.abs(num(war.front, 50) - 50);
+    let p = MEDIATION.BASE - gap * MEDIATION.PER_POINT;
+    const days = num(state?.day, 1) - num(war.start, num(state?.day, 1));
+    if (gap >= MEDIATION.LEAD_GAP && days < MEDIATION.EARLY_DAYS)
+      p *= MEDIATION.EARLY_FACTOR;
+    return clamp(p, MEDIATION.MIN, MEDIATION.BASE);
+  }
+
+  // Reddedilen arabuluculuktan sonra kaç gün beklenir (0 = denenebilir).
+  function mediateWait(state, war) {
+    if (!isRecord(war) || !Number.isFinite(war.mediateTry)) return 0;
+    return Math.max(
+      0,
+      MEDIATION.RETRY_DAYS - (num(state?.day, 1) - war.mediateTry),
+    );
+  }
+
+  function mediate(state, warId, rng = Math.random) {
     const war = active(state).find((w) => w.id === warId);
     if (!war) return { ok: false, error: "no-war" };
+    const wait = mediateWait(state, war);
+    if (wait > 0) return { ok: false, error: "wait", days: wait };
     const cost = mediateCost(state);
     if (num(state.money) < cost) return { ok: false, error: "money", cost };
+    const chance = mediateChance(state, war);
+    const day = num(state.day, 1);
+    if (rng() >= chance) {
+      war.mediateTry = day;
+      return {
+        ok: true,
+        accepted: false,
+        chance,
+        cost: 0,
+        days: MEDIATION.RETRY_DAYS,
+        title: tl(
+          `${nameOf(state, war.a)} ile ${nameOf(state, war.b)} arabuluculuğu reddetti`,
+          `${nameOf(state, war.a)} and ${nameOf(state, war.b)} turned down mediation`,
+        ),
+      };
+    }
     state.money -= cost;
     for (const id of [war.a, war.b]) {
       const rel = (state.diplomacy ?? []).find((d) => d.countryId === id);
       if (rel) rel.relation = clamp(num(rel.relation) + 6, 0, 100);
     }
+    // Bu savaşta yardım isteyen müttefik kırgın kalır (diplomacy.js).
+    const settled = data.diplomacy?.settleMediation?.(state, war.id) ?? null;
+    data.goals?.noteDeed?.(state);
     war.mediated = true;
     const rw = ensure(state);
-    rw.mediations.push(num(state.day, 1));
+    rw.mediations.push(day);
     rw.mediations = rw.mediations.slice(-REPUTATION.MAX);
-    const res = finish(state, war, "peace", num(state.day, 1));
-    return { ok: true, cost, ...res };
+    const res = finish(state, war, "peace", day);
+    return {
+      ok: true,
+      accepted: true,
+      chance,
+      cost,
+      resented: settled?.countryId ?? null,
+      ...res,
+    };
   }
 
   function support(state, warId, sideId) {
@@ -309,7 +381,11 @@
     const relO = (state.diplomacy ?? []).find((d) => d.countryId === other);
     if (relS) relS.relation = clamp(num(relS.relation) + 10, 0, 100);
     if (relO) relO.relation = clamp(num(relO.relation) - 12, 0, 100);
-    return { ok: true, cost };
+    // 0.87.0 — müttefiki desteklemek güveni artırır, bu savaştaki
+    // bekleyen isteği kapatır (diplomacy.js); hedef için emek sayılır.
+    const settled = data.diplomacy?.settleSupport?.(state, war.id, sideId);
+    if (relS?.alliance) data.goals?.noteDeed?.(state);
+    return { ok: true, cost, settled: settled?.kind ?? null };
   }
 
   data.rivalWars = {
@@ -319,6 +395,9 @@
     involving,
     tick,
     mediate,
+    mediateChance,
+    mediateWait,
+    MEDIATION,
     reputation,
     REPUTATION,
     support,

@@ -3,7 +3,7 @@
 // 0.50.0 — ülkeyle ayrı ticaret anlaşmaları (B7). Her ticaret anlaşmasının
 // süresi (2 yıl), gümrük oranı ve gıda kotası var. Gümrük: düşük oranda
 // ortak memnun (ilişki ayda +1) ama gümrük geliri az; yüksek oranda gelir
-// çok, ilişki ayda −1. Kota açıkken ortak her gün biraz gıda alır ve öder.
+// çok, ilişki ayda −2 (müttefikte güven de düşer). Kota açıkken ortak her gün biraz gıda alır ve öder.
 // Süre dolunca anlaşma yarım akışla sürer; yenilemek için ortak, ilişkiye
 // göre koşul ister (iyi ilişkide bedava, kötüde bedelli ya da hiç).
 (function (global) {
@@ -19,7 +19,10 @@
   const TARIFFS = {
     dusuk: { flow: 0.85, relation: 1 },
     orta: { flow: 1, relation: 0 },
-    yuksek: { flow: 1.25, relation: -1 },
+    // 0.87.0 — V1: yüksek gümrüğün bedeli ilişki ayda −2 ve müttefikte
+    // güven ayda −3 (eskiden yalnız −1 ilişki, ittifak hiç tehlikeye
+    // girmiyordu).
+    yuksek: { flow: 1.25, relation: -2, trust: -3 },
   };
   const TARIFF_IDS = Object.keys(TARIFFS);
   // Gıda kotası: ortak her gün QUOTA_FOOD gıda alır, karşılığında
@@ -154,8 +157,11 @@
       const rel = relationOf(state, id);
       if (!rel) continue;
       const tariff = TARIFFS[deal.tariff] ?? TARIFFS.orta;
-      if (tariff.relation && (day - deal.since) % 30 === 29)
+      if (tariff.relation && (day - deal.since) % 30 === 29) {
         rel.relation = clamp(num(rel.relation) + tariff.relation, 0, 100);
+        if (tariff.trust && rel.alliance)
+          data.diplomacy?.adjustTrust?.(state, id, tariff.trust);
+      }
       if (
         deal.quota &&
         !expired(state, deal) &&

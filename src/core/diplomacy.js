@@ -125,6 +125,9 @@
       return { ok: false, error: "need-pact" };
     if (action === "alliance" && rel.relation < 55)
       return { ok: false, error: "need-relation" };
+    // 0.87.0 — güveni sarsılan ülke güven 50'ye dolmadan ittifak kurmaz.
+    if (action === "alliance" && trustOf(rel) < TRUST.ALLY_MIN)
+      return { ok: false, error: "low-trust" };
 
     // Ambargo müttefike uygulanamaz.
     if (action === "sanction" && idx >= LEVELS.length - 1)
@@ -529,6 +532,10 @@
       // 0.45.0 — soğuma yarıya indi ve 20'nin altına itmez.
       if (inCoalition(state, rel.countryId) && before > COALITION.floor)
         delta -= rel.alliance ? 0.01 : 0.03;
+      // 0.87.0 — V1: müttefikle ilişki 70'in üstünde ayda −1 sürüklenir;
+      // ittifak kendiliğinden tavanda durmaz (Deniz'in oyunlarında 92–97).
+      if (rel.alliance && before > ALLY.DRIFT_FLOOR)
+        delta -= ALLY.DRIFT_MONTH / 30;
       // Rastgele küçük diplomatik gürültü.
       delta += (rng() - 0.5) * 0.2;
       // 0.25.0: gergin dönemde ilişki kendiliğinden ısınmaz.
@@ -550,22 +557,111 @@
   // ittifak çözülür (pakt sürer). Savaştaki müttefik ara sıra yardım ister;
   // reddetmek ya da cevapsız bırakmak ilişkiyi düşürür. Eskiden ittifakı
   // yalnız oyuncunun savaş ilanı siliyordu.
+  // 0.87.0 — V1: risk gerçekten görülür. Savaştaki müttefik her savaşta
+  // ilk günlerde ister (reddedilirse 30 gün sonra yeniden); iki tarafı da
+  // müttefikin olan savaşta "Tarafsız kal" iki tarafla −4 ilişki bırakır ve
+  // o savaşta istek bitirir. Eskiden 3 yılda 0–3 istek geliyordu.
   const ALLY = {
     BREAK_RELATION: 40,
     BREAK_DAYS: 60,
-    ASK_CHANCE: 0.06, // savaştaki müttefik her gün bu olasılıkla yardım ister
+    ASK_CHANCE: 0.25, // savaştaki müttefik her gün bu olasılıkla yardım ister
+    REASK_DAYS: 30, // ret ya da cevapsızlıktan sonra aynı savaşta yeniden
     ANSWER_DAYS: 14,
     REFUSE_COST: 12,
     IGNORE_COST: 8,
+    NEUTRAL_COST: 4, // tarafsız kal: iki müttefikle de
+    MEDIATE_COST: 4, // isteğe karşı arabuluculuk: isteyen müttefikle
+    DRIFT_FLOOR: 70, // müttefikle ilişki bunun üstünde ayda −1 sürüklenir
+    DRIFT_MONTH: 1,
+  };
+  // 0.87.0 — Ö9/V1: ittifakta güven (0–100), ilişkiden ayrı ve yavaş.
+  // Ret −25, cevapsızlık −15, isteğe karşı arabuluculuk −10, yardım +15,
+  // yüksek gümrük müttefikte ayda −3 (trade-deals.js); 70'in altındaysa
+  // ayda +2 kendiliğinden dolar. Güven 90 gün 30'un altında kalırsa ilişki ne olursa olsun ittifak
+  // çözülür; güven 50'ye çıkmadan yeniden ittifak kurulmaz. Eski kayıtta 70.
+  const TRUST = {
+    START: 70,
+    MAX: 100,
+    REFUSE: 25,
+    IGNORE: 15,
+    MEDIATE: 10,
+    BETRAY: 25, // isteyen müttefikin rakibini desteklemek
+    HELP: 15,
+    REGEN_MONTH: 2,
+    LOW: 30,
+    LOW_DAYS: 90,
+    ALLY_MIN: 50,
+    // Kırgınlık: ret, cevapsızlık, isteğe karşı arabuluculuk ya da rakibi
+    // desteklemekten sonra güven 180 gün kendiliğinden dolmaz. Yoksa yılda
+    // bir gelen istekler arasında güven hep 70'e dönüyor, her şeyi reddeden
+    // oyuncu bile hiç ittifak kaybetmiyordu. Yardım kırgınlığı siler.
+    GRUDGE_DAYS: 180,
   };
 
+  function trustOf(rel) {
+    return Number.isFinite(rel?.trust)
+      ? clamp(rel.trust, 0, TRUST.MAX)
+      : TRUST.START;
+  }
+
+  function adjustTrust(state, countryId, delta) {
+    const rel = relationOf(state, countryId);
+    if (!rel || !Number.isFinite(delta)) return null;
+    rel.trust = clamp(trustOf(rel) + delta, 0, TRUST.MAX);
+    return rel.trust;
+  }
+
+  // Güven kaybı ve kırgınlık (bu süre içinde güven kendiliğinden dolmaz).
+  function hurtTrust(state, countryId, amount) {
+    const rel = relationOf(state, countryId);
+    if (!rel) return null;
+    adjustTrust(state, countryId, -Math.abs(amount));
+    const day = Number.isInteger(state?.day) ? state.day : 0;
+    rel.grudgeUntil = day + TRUST.GRUDGE_DAYS;
+    return rel.trust;
+  }
+
+  function adjustRelation(rel, delta) {
+    if (rel) rel.relation = clamp(rel.relation + delta, 0, 100);
+  }
+
+  // Günlük: güvenin dolması ve ittifakın iki yoldan çözülmesi. Dönüş:
+  // { kind: "broken", countryId, cause: "relation"|"trust" } ya da
+  // { kind: "trust-low", countryId, days } (güven eşiğin altına ilk indiğinde).
   function allianceTick(state) {
     if (!state || !Array.isArray(state.diplomacy)) return [];
     const day = Number.isInteger(state.day) ? state.day : 0;
     const out = [];
     for (const rel of state.diplomacy) {
+      if (!isRecord(rel)) continue;
+      // Güven ayda +2 ile başlangıç düzeyine (70) dolar; üstüne yalnız
+      // yardımla çıkar (yoksa 70'ten 100'e kendiliğinden yükselip retleri
+      // emiyordu).
+      const now = trustOf(rel);
+      if (Number.isInteger(rel.grudgeUntil) && day >= rel.grudgeUntil)
+        delete rel.grudgeUntil;
+      rel.trust =
+        now < TRUST.START && !Number.isInteger(rel.grudgeUntil)
+          ? Math.min(TRUST.START, now + TRUST.REGEN_MONTH / 30)
+          : now;
       if (!rel.alliance) {
         delete rel.allyLowSince;
+        delete rel.trustLowSince;
+        continue;
+      }
+      if (rel.trust >= TRUST.LOW) delete rel.trustLowSince;
+      else if (!Number.isInteger(rel.trustLowSince)) {
+        rel.trustLowSince = day;
+        out.push({
+          kind: "trust-low",
+          countryId: rel.countryId,
+          days: TRUST.LOW_DAYS,
+        });
+      } else if (day - rel.trustLowSince >= TRUST.LOW_DAYS) {
+        rel.alliance = false;
+        delete rel.trustLowSince;
+        delete rel.allyLowSince;
+        out.push({ kind: "broken", countryId: rel.countryId, cause: "trust" });
         continue;
       }
       if (rel.relation >= ALLY.BREAK_RELATION) {
@@ -576,17 +672,37 @@
       else if (day - rel.allyLowSince >= ALLY.BREAK_DAYS) {
         rel.alliance = false;
         delete rel.allyLowSince;
-        out.push({ kind: "broken", countryId: rel.countryId });
+        delete rel.trustLowSince;
+        out.push({
+          kind: "broken",
+          countryId: rel.countryId,
+          cause: "relation",
+        });
       }
     }
     return out;
   }
 
-  // Bekleyen yardım isteği: { warId, countryId, side, day, until }.
+  // Bekleyen yardım isteği: { warId, countryId, enemy, day, until }.
   function allyRequest(state) {
     const req = state?.allyRequest;
     if (!req || typeof req !== "object") return null;
     return req;
+  }
+
+  // İsteğin karşı tarafı da müttefik mi (tarafsız kalma seçeneği)?
+  function requestBothAllies(state, req = allyRequest(state)) {
+    return Boolean(req && relationOf(state, req.enemy)?.alliance);
+  }
+
+  // Bu savaşta bu müttefik en son hangi gün istedi? Eski kayıtta
+  // askedPlayer yalnız "istendi" der; savaşın ilk günü sayılır.
+  function askedDay(war, side) {
+    if (isRecord(war.asks) && Number.isInteger(war.asks[side]))
+      return war.asks[side];
+    if (war.askedPlayer === true && !isRecord(war.asks))
+      return Number.isInteger(war.start) ? war.start : 0;
+    return null;
   }
 
   function allyRequestTick(state, rng = Math.random) {
@@ -603,17 +719,30 @@
       if (day > req.until) {
         state.allyRequest = null;
         const rel = relationOf(state, req.countryId);
-        if (rel) rel.relation = clamp(rel.relation - ALLY.IGNORE_COST, 0, 100);
+        adjustRelation(rel, -ALLY.IGNORE_COST);
+        hurtTrust(state, req.countryId, TRUST.IGNORE);
         return { kind: "ignored", countryId: req.countryId };
       }
       return null;
     }
     for (const war of rw?.active?.(state) ?? []) {
-      if (war.askedPlayer || war.support) continue;
-      for (const side of [war.a, war.b]) {
+      if (war.support || war.neutral) continue;
+      // Geride kalan taraf önce ister (cephe 50'nin üstü a'nın lehine).
+      const sides = Number(war.front) > 50 ? [war.b, war.a] : [war.a, war.b];
+      for (const side of sides) {
         const rel = relationOf(state, side);
         if (!rel?.alliance) continue;
+        const last = askedDay(war, side);
+        if (last !== null && day - last < ALLY.REASK_DAYS) continue;
         if (rng() >= ALLY.ASK_CHANCE) continue;
+        if (!isRecord(war.asks)) {
+          war.asks = {};
+          // Eski kayıt: önceki istek savaşın ilk günü sayılır.
+          if (war.askedPlayer === true)
+            for (const id of [war.a, war.b])
+              war.asks[id] = Number.isInteger(war.start) ? war.start : 0;
+        }
+        war.asks[side] = day;
         war.askedPlayer = true;
         state.allyRequest = {
           warId: war.id,
@@ -628,21 +757,73 @@
     return null;
   }
 
-  // Oyuncunun cevabı: help → rakipler arası savaşta müttefiki destekler
-  // (bedeli ve etkisi Destek düğmesiyle aynı); refuse → ilişki düşer.
+  // Oyuncunun cevabı: true/"help" → rakipler arası savaşta müttefiki
+  // destekler (bedeli ve etkisi Destek düğmesiyle aynı, güven +15);
+  // false/"refuse" → ilişki −12, güven −25; "neutral" → iki taraf da
+  // müttefikse ikisiyle −4 ilişki, güven değişmez, o savaşta istek biter.
   function answerAlly(state, help) {
     const req = allyRequest(state);
     if (!req) return { ok: false, error: "none" };
-    if (help) {
+    const choice = help === "neutral" ? "neutral" : help ? "help" : "refuse";
+    if (choice === "help") {
       const res = data.rivalWars?.support?.(state, req.warId, req.countryId);
       if (!res?.ok) return res ?? { ok: false, error: "war" };
       state.allyRequest = null;
       return { ok: true, help: true, cost: res.cost, countryId: req.countryId };
     }
+    if (choice === "neutral") {
+      if (!requestBothAllies(state, req))
+        return { ok: false, error: "not-both" };
+      const war = data.rivalWars
+        ?.active?.(state)
+        .find((w) => w.id === req.warId);
+      if (war) war.neutral = true;
+      state.allyRequest = null;
+      for (const id of [req.countryId, req.enemy])
+        adjustRelation(relationOf(state, id), -ALLY.NEUTRAL_COST);
+      return {
+        ok: true,
+        neutral: true,
+        countryId: req.countryId,
+        enemy: req.enemy,
+      };
+    }
     state.allyRequest = null;
-    const rel = relationOf(state, req.countryId);
-    if (rel) rel.relation = clamp(rel.relation - ALLY.REFUSE_COST, 0, 100);
+    adjustRelation(relationOf(state, req.countryId), -ALLY.REFUSE_COST);
+    hurtTrust(state, req.countryId, TRUST.REFUSE);
     return { ok: true, help: false, countryId: req.countryId };
+  }
+
+  // Destek düğmesi (rival-wars.support) çağırır. Müttefiki desteklemek
+  // güveni artırır; o savaşta bekleyen istek de kapanır: isteyeni
+  // desteklemek yardım sayılır, rakibini desteklemek güveni −25 düşürür.
+  // Eskiden öteki tarafı destekleyince istek açık kalıyor, "Yardım et"
+  // düğmesi çalışmıyordu.
+  function settleSupport(state, warId, sideId) {
+    const ally = relationOf(state, sideId);
+    if (ally?.alliance) {
+      adjustTrust(state, sideId, TRUST.HELP);
+      delete ally.grudgeUntil;
+    }
+    const req = allyRequest(state);
+    if (!req || req.warId !== warId) return null;
+    state.allyRequest = null;
+    if (sideId === req.countryId)
+      return { kind: "helped", countryId: req.countryId };
+    hurtTrust(state, req.countryId, TRUST.BETRAY);
+    return { kind: "betrayed", countryId: req.countryId };
+  }
+
+  // Kabul edilen arabuluculuk (rival-wars.mediate) çağırır: o savaşta
+  // bekleyen istek kapanır, isteyen müttefik kırgın kalır (−4 ilişki,
+  // −10 güven). Eskiden istek cezasız siliniyordu (madde 16).
+  function settleMediation(state, warId) {
+    const req = allyRequest(state);
+    if (!req || req.warId !== warId) return null;
+    state.allyRequest = null;
+    adjustRelation(relationOf(state, req.countryId), -ALLY.MEDIATE_COST);
+    hurtTrust(state, req.countryId, TRUST.MEDIATE);
+    return { kind: "resented", countryId: req.countryId };
   }
 
   // ---- Seviye değişimi bildirimi (0.20.0) ---------------------------------
@@ -789,6 +970,11 @@
       // 0.83.0 — son yardımın günü (eski kayıtta yok; bozuk değer düşer).
       if (rel.aidDay !== undefined && !Number.isInteger(rel.aidDay))
         delete rel.aidDay;
+      // 0.87.0 — ittifak güveni (eski kayıtta yok: 70); sayaçlar tam gün.
+      rel.trust = trustOf(rel);
+      for (const key of ["trustLowSince", "allyLowSince", "grudgeUntil"])
+        if (rel[key] !== undefined && !Number.isInteger(rel[key]))
+          delete rel[key];
       for (const flag of ["trade", "pact", "alliance"]) {
         if (rel[flag] !== true) rel[flag] = false;
       }
@@ -826,10 +1012,17 @@
     normalize,
     driftDaily,
     ALLY,
+    TRUST,
+    trustOf,
+    adjustTrust,
+    hurtTrust,
     allianceTick,
     allyRequest,
+    requestBothAllies,
     allyRequestTick,
     answerAlly,
+    settleSupport,
+    settleMediation,
     incidentTick,
     INCIDENTS,
     normalizeState,

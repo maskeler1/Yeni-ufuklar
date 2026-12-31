@@ -15,6 +15,7 @@
   const SPAN = 3650; // seçildiği günden 10 yıl
   const BARIS_DAYS = 1095;
   const BARIS_ALLIES = 4;
+  const BARIS_DEEDS = 1; // 0.87.0 — Ö18: yardım ya da arabuluculuk
   const HUZUR_DAYS = 545;
   const HUZUR_MIN = 80;
   // 0.72.0 — B17: isteğe bağlı ekonomi hedefleri (Mehmet'in kararı, 30
@@ -138,9 +139,12 @@
       icon: "🕊",
       name: L("Barış ve dostluk", "Peace and friendship"),
       // 0.46.0 — 4 ittifak 4 ayda kuruluyordu; artık 3 yıl korunmalı.
+      // 0.87.0 — Ö18: beklemek yetmez; en az bir kez müttefike yardım ya
+      // da kabul edilen bir arabuluculuk gerekir (5 uzun oyunun 5'inde
+      // hedef kendiliğinden tamamlanıyordu).
       text: L(
-        "10 yıl içinde hiç savaş açmadan 4 ülkeyle ittifakı 1.095 gün (3 yıl) üst üste koru.",
-        "Within 10 years, keep alliances with 4 countries for 1,095 days (3 years) in a row without starting a war.",
+        "10 yıl içinde hiç savaş açmadan 4 ülkeyle ittifakı 1.095 gün (3 yıl) üst üste koru ve en az bir kez savaştaki müttefikine yardım et ya da bir savaşı arabuluculukla bitir.",
+        "Within 10 years, keep alliances with 4 countries for 1,095 days (3 years) in a row without starting a war, and at least once help an ally at war or end a war through mediation.",
       ),
       progress: (state) => ({ now: num(state.goal?.streak), of: BARIS_DAYS }),
     },
@@ -243,6 +247,10 @@
           }
         : {}),
       ...(POLICIES.includes(g.taxPolicy) ? { taxPolicy: g.taxPolicy } : {}),
+      // 0.87.0 — Ö18: eski kayıtta emek sayılmamış (0).
+      ...(g.id === "baris"
+        ? { deeds: Math.max(0, Math.round(num(g.deeds))) }
+        : {}),
     };
     return state;
   }
@@ -276,6 +284,7 @@
         ? state.taxPolicy
         : "balanced";
     }
+    if (goal.id === "baris") state.goal.deeds = 0;
     return { ok: true, goal };
   }
 
@@ -290,11 +299,21 @@
     if (isRecord(state?.goal)) state.goal.peaceful = false;
   }
 
+  // 0.87.0 — Ö18: savaştaki müttefike yardım ya da kabul edilen
+  // arabuluculuk (rival-wars.js) "Barış ve dostluk" hedefine emek yazar.
+  function noteDeed(state) {
+    const g = state?.goal;
+    if (!isRecord(g) || g.id !== "baris" || g.done || g.failed) return false;
+    g.deeds = Math.max(0, Math.round(num(g.deeds))) + 1;
+    return true;
+  }
+
   function met(state) {
     const g = state.goal;
     const goal = byId(g.id);
     const p = goal.progress(state);
-    if (g.id === "baris") return g.peaceful && p.now >= p.of;
+    if (g.id === "baris")
+      return g.peaceful && p.now >= p.of && num(g.deeds) >= BARIS_DEEDS;
     if (g.id === "huzur") return p.now >= p.of;
     return p.now >= p.of;
   }
@@ -347,6 +366,9 @@
       failed: g.failed,
       peaceful: g.peaceful,
       target: Number.isFinite(g.target) ? g.target : null,
+      ...(g.id === "baris"
+        ? { deeds: Math.max(0, num(g.deeds)), deedsOf: BARIS_DEEDS }
+        : {}),
     };
   }
 
@@ -364,6 +386,8 @@
     choose,
     drop,
     noteWar,
+    noteDeed,
+    BARIS_DEEDS,
     tickDaily,
     view,
   };

@@ -3397,6 +3397,7 @@ function dipError(errorKey) {
     "at-war": "dip.errAtWar",
     "need-pact": "dip.errNeedPact",
     "need-relation": "dip.errNeedRelation",
+    "low-trust": "dip.errLowTrust",
     "too-close": "dip.errTooClose",
     "already-good": "dip.errAlreadyGood",
     cooldown: "dip.errCooldown",
@@ -5195,6 +5196,9 @@ document.addEventListener("click", (event) => {
   if (!button || !state || state.ended) return;
   const rw = globalThis.YeniUfuklarData.rivalWars;
   const warId = button.dataset.rwWar;
+  // Destekten önce bekleyen isteğin sahibi (ihanet bildirimi için).
+  const pendingAsk = globalThis.YeniUfuklarData.diplomacy?.allyRequest?.(state);
+  const askerId = pendingAsk?.warId === warId ? pendingAsk.countryId : null;
   const res =
     button.dataset.rwAction === "mediate"
       ? rw.mediate(state, warId)
@@ -5206,31 +5210,68 @@ document.addEventListener("click", (event) => {
             `Hazine yetmiyor (${formatMoney(res.cost)}).`,
             `Not enough treasury (${formatMoney(res.cost)}).`,
           )
-        : tl("Bu adım şimdi yapılamıyor.", "This step is not possible now."),
+        : res.error === "wait"
+          ? tl(
+              `Arabuluculuk reddedildi; ${res.days} gün sonra yeniden dene.`,
+              `Mediation was turned down; try again in ${res.days} days.`,
+            )
+          : tl("Bu adım şimdi yapılamıyor.", "This step is not possible now."),
       true,
     );
     return;
   }
-  if (button.dataset.rwAction === "mediate") {
+  if (button.dataset.rwAction === "mediate" && res.accepted === false) {
+    // 0.87.0 — V11: ret bedel almaz, itibar vermez; 30 gün sonra yeniden.
+    addEvent(
+      "☮",
+      res.title,
+      tl(
+        `Kabul şansı ${formatPercent(Math.round(res.chance * 100))} idi. Para harcanmadı; bu savaşta ${res.days} gün sonra yeniden deneyebilirsin.`,
+        `The chance of acceptance was ${formatPercent(Math.round(res.chance * 100))}. Nothing was spent; you can try again in this war in ${res.days} days.`,
+      ),
+      "diplomasi",
+    );
+    showToast(res.title, true);
+  } else if (button.dataset.rwAction === "mediate") {
+    const resented = res.resented
+      ? (countryById(res.resented)?.shortName ?? res.resented)
+      : null;
     addEvent(
       "☮",
       res.title,
       tl(
         "Arabuluculuğunla savaş bitti; iki ülkeyle de ilişkin ısındı.",
         "Your mediation ended the war; relations with both warmed.",
-      ),
+      ) +
+        (resented
+          ? tl(
+              ` Yardım isteyen müttefikin ${resented} kırgın: ilişki −${globalThis.YeniUfuklarData.diplomacy.ALLY.MEDIATE_COST}, güven −${globalThis.YeniUfuklarData.diplomacy.TRUST.MEDIATE}.`,
+              ` Your ally ${resented}, who asked for help, is hurt: relations −${globalThis.YeniUfuklarData.diplomacy.ALLY.MEDIATE_COST}, trust −${globalThis.YeniUfuklarData.diplomacy.TRUST.MEDIATE}.`,
+            )
+          : ""),
       "diplomasi",
     );
     showToast(res.title);
   } else {
     const name = rw.nameOf(state, button.dataset.rwSide);
+    const dip = globalThis.YeniUfuklarData.diplomacy;
+    const asker =
+      res.settled === "betrayed"
+        ? (countryById(askerId)?.shortName ?? null)
+        : null;
     addEvent(
       "🤝",
       tl(`${name} destekleniyor`, `Backing ${name}`),
       tl(
         "Desteğin cepheyi itti; öteki tarafla ilişkin soğudu.",
         "Your support pushed the front; relations with the other side cooled.",
-      ),
+      ) +
+        (res.settled === "betrayed"
+          ? tl(
+              ` Yardım isteyen müttefikinin güveni −${dip.TRUST.BETRAY}${asker ? ` (${asker})` : ""}.`,
+              ` The ally who asked for help loses trust −${dip.TRUST.BETRAY}${asker ? ` (${asker})` : ""}.`,
+            )
+          : ""),
       "diplomasi",
     );
     showToast(tl(`${name} destekleniyor`, `Backing ${name}`));
@@ -5244,6 +5285,24 @@ function allyNews() {
   if (!dip?.allianceTick) return;
   const name = (id) => countryById(id)?.shortName ?? id;
   for (const ev of dip.allianceTick(state)) {
+    // 0.87.0 — Ö9: güven 30'un altına inince bir kez uyarı.
+    if (ev.kind === "trust-low") {
+      const title = tl(
+        `${name(ev.countryId)} sana güvenmiyor`,
+        `${name(ev.countryId)} no longer trusts you`,
+      );
+      addEvent(
+        "⚠",
+        title,
+        tl(
+          `Müttefik güveni ${dip.TRUST.LOW}'un altında. ${ev.days} gün içinde düzelmezse ittifak çözülür. Yardım isteğine destek vermek güveni +${dip.TRUST.HELP} artırır; son kırgınlıktan ${dip.TRUST.GRUDGE_DAYS} gün sonra güven ayda +${dip.TRUST.REGEN_MONTH} kendiliğinden dolar; yüksek gümrük ayda −${Math.abs(globalThis.YeniUfuklarData.tradeDeals?.TARIFFS?.yuksek?.trust ?? 3)} düşürür.`,
+          `Ally trust is below ${dip.TRUST.LOW}. If it does not recover within ${ev.days} days, the alliance ends. Backing it when it asks for help adds +${dip.TRUST.HELP} trust; ${dip.TRUST.GRUDGE_DAYS} days after the last grievance trust recovers +${dip.TRUST.REGEN_MONTH} a month on its own; a high tariff takes −${Math.abs(globalThis.YeniUfuklarData.tradeDeals?.TARIFFS?.yuksek?.trust ?? 3)} a month.`,
+        ),
+        "diplomasi",
+      );
+      showToast(title, true);
+      continue;
+    }
     const title = tl(
       `${name(ev.countryId)} ile ittifak çözüldü`,
       `The alliance with ${name(ev.countryId)} has ended`,
@@ -5251,10 +5310,15 @@ function allyNews() {
     addEvent(
       "💔",
       title,
-      tl(
-        `İlişki ${dip.ALLY.BREAK_DAYS} gün boyunca ${dip.ALLY.BREAK_RELATION}'ın altında kaldı. Pakt sürüyor; ittifak için ilişkiyi yeniden ısıtman gerekir.`,
-        `Relations stayed below ${dip.ALLY.BREAK_RELATION} for ${dip.ALLY.BREAK_DAYS} days. The pact remains; warm relations again to renew the alliance.`,
-      ),
+      ev.cause === "trust"
+        ? tl(
+            `Güven ${dip.TRUST.LOW_DAYS} gün boyunca ${dip.TRUST.LOW}'un altında kaldı. Pakt sürüyor; güven ${dip.TRUST.ALLY_MIN}'ye dolmadan yeniden ittifak kurulmaz.`,
+            `Trust stayed below ${dip.TRUST.LOW} for ${dip.TRUST.LOW_DAYS} days. The pact remains; no new alliance until trust is back to ${dip.TRUST.ALLY_MIN}.`,
+          )
+        : tl(
+            `İlişki ${dip.ALLY.BREAK_DAYS} gün boyunca ${dip.ALLY.BREAK_RELATION}'ın altında kaldı. Pakt sürüyor; ittifak için ilişkiyi yeniden ısıtman gerekir.`,
+            `Relations stayed below ${dip.ALLY.BREAK_RELATION} for ${dip.ALLY.BREAK_DAYS} days. The pact remains; warm relations again to renew the alliance.`,
+          ),
       "diplomasi",
     );
     showToast(title, true);
@@ -5269,8 +5333,8 @@ function allyNews() {
       "🆘",
       title,
       tl(
-        `${name(ev.request.enemy)} ile savaşta. ${dip.ALLY.ANSWER_DAYS} gün içinde Diplomasi'den cevap ver; reddetmek ya da cevapsız bırakmak ilişkiyi düşürür.`,
-        `It is at war with ${name(ev.request.enemy)}. Answer in Diplomacy within ${dip.ALLY.ANSWER_DAYS} days; refusing or not answering lowers relations.`,
+        `${name(ev.request.enemy)} ile savaşta. ${dip.ALLY.ANSWER_DAYS} gün içinde Diplomasi'den cevap ver; reddetmek ya da cevapsız bırakmak ilişkiyi ve müttefik güvenini düşürür.`,
+        `It is at war with ${name(ev.request.enemy)}. Answer in Diplomacy within ${dip.ALLY.ANSWER_DAYS} days; refusing or not answering lowers relations and ally trust.`,
       ),
       "diplomasi",
     );
@@ -5283,8 +5347,8 @@ function allyNews() {
         `${name(ev.countryId)} resents its unanswered request`,
       ),
       tl(
-        `İlişki −${dip.ALLY.IGNORE_COST}.`,
-        `Relations −${dip.ALLY.IGNORE_COST}.`,
+        `İlişki −${dip.ALLY.IGNORE_COST}, güven −${dip.TRUST.IGNORE}.`,
+        `Relations −${dip.ALLY.IGNORE_COST}, trust −${dip.TRUST.IGNORE}.`,
       ),
       "diplomasi",
     );
@@ -5313,18 +5377,33 @@ function answerAllyRequest(help) {
       "🤝",
       tl(`${name} destekleniyor`, `Backing ${name}`),
       tl(
-        `Müttefikine yardım ettin (−${formatMoney(res.cost)}); ilişkin ısındı, öteki tarafla soğudu.`,
-        `You helped your ally (−${formatMoney(res.cost)}); relations warmed, and cooled with the other side.`,
+        `Müttefikine yardım ettin (−${formatMoney(res.cost)}); ilişkin ısındı, güveni +${dip.TRUST.HELP}; öteki tarafla soğudu.`,
+        `You helped your ally (−${formatMoney(res.cost)}); relations warmed and trust +${dip.TRUST.HELP}; relations with the other side cooled.`,
       ),
       "diplomasi",
     );
-  else
+  else if (res.neutral) {
+    // 0.87.0 — madde 47: iki müttefik birbiriyle savaşırken tarafsızlık.
+    const other = countryById(res.enemy)?.shortName ?? res.enemy;
+    addEvent(
+      "⚖",
+      tl(
+        `Tarafsız kaldın: ${name} ve ${other}`,
+        `You stayed neutral: ${name} and ${other}`,
+      ),
+      tl(
+        `İki müttefikinle de ilişki −${dip.ALLY.NEUTRAL_COST}; güvenleri değişmedi. Bu savaşta yeni istek gelmez.`,
+        `Relations −${dip.ALLY.NEUTRAL_COST} with both allies; their trust is unchanged. No more requests in this war.`,
+      ),
+      "diplomasi",
+    );
+  } else
     addEvent(
       "✋",
       tl(`Yardım isteği reddedildi: ${name}`, `You turned down ${name}`),
       tl(
-        `İlişki −${dip.ALLY.REFUSE_COST}.`,
-        `Relations −${dip.ALLY.REFUSE_COST}.`,
+        `İlişki −${dip.ALLY.REFUSE_COST}, güven −${dip.TRUST.REFUSE}.`,
+        `Relations −${dip.ALLY.REFUSE_COST}, trust −${dip.TRUST.REFUSE}.`,
       ),
       "diplomasi",
     );
@@ -5333,7 +5412,12 @@ function answerAllyRequest(help) {
 }
 document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-ally-answer]");
-  if (button) answerAllyRequest(button.dataset.allyAnswer === "help");
+  if (button)
+    answerAllyRequest(
+      button.dataset.allyAnswer === "neutral"
+        ? "neutral"
+        : button.dataset.allyAnswer === "help",
+    );
 });
 
 function announceCoalition(balance) {
