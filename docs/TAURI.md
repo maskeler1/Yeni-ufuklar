@@ -30,7 +30,34 @@ içinde service worker kullanılmaz; güncellemeyi yeni kurulum getirir.
    - **NOVA-Tauri-Android:** test APK'sı.
 
 Dosyalar 30 gün saklanır. İş akışı `main`'e her oyun değişikliğinde ve
-`v` ile başlayan her etikette kendiliğinden çalışır.
+`v` ile başlayan her etikette kendiliğinden çalışır; oyun kodunu değiştiren
+PR'larda da derler.
+
+### Açılış duman testi
+
+Linux derlemesinden sonra uygulama sanal ekranda (`xvfb-run`) açılır ve
+kurulum ekranı beklenir. Bunu Rust kabuğundaki küçük bir eklenti yapar;
+yalnız `NOVA_SMOKE` ortam değişkeni varken eklenir, oyunun kendisine bir şey
+katmaz. Yerelde de denenebilir:
+
+```sh
+npm run tauri -- build
+NOVA_SMOKE=1 xvfb-run -a src-tauri/target/release/nova   # NOVA_SMOKE_OK yazar
+```
+
+Çıkış kodu 0 ise kurulum ekranı göründü; 1 sayfada hata ya da kurulum ekranı
+yok, 2 ise 90 saniyede sonuç gelmedi.
+
+### Telefonda
+
+- Android geri tuşu açık pencereyi ya da Menü'yü kapatır; oyun ekranında
+  pencere yokken uygulamadan çıkar.
+- "Dışa aktar" Android uygulamasında dosya indirmeyebilir; bildirim bu
+  durumda Menü → **Kayıt kodunu al** yolunu gösterir. Kayıt kodu ve
+  **Paylaş** her yerde çalışır.
+- Ekranın kenarına kadar çizimde (Android 15) üst çubuk ve alt sekme çubuğu
+  sistem çubuklarının altına girmez (`viewport-fit=cover` ve güvenli alan
+  boşlukları). Telefon yan çevrilince sekmeler solda dar bir sütuna geçer.
 
 ### İmzasız olmanın sonucu
 

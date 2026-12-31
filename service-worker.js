@@ -77,6 +77,7 @@ const APP_ASSETS = [
   "./src/core/world-economy.js",
   "./src/core/world-military.js",
   "./src/core/theme.js",
+  "./src/core/back-button.js",
   "./src/core/tutorial.js",
   "./src/core/currency.js",
   "./src/core/records.js",
