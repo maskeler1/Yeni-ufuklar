@@ -653,6 +653,14 @@
     return war;
   }
 
+  // 0.90.0 — sefer kuvveti tavanı zorluğa göre (V5, Ö7): Kolay 1,2,
+  // Normal 1,4 (WAR_CFG.AI_EXPEDITION), Zor 1,6.
+  function aiExpedition(state) {
+    return (
+      data.config?.difficultyOf?.(state)?.expedition ?? WAR_CFG.AI_EXPEDITION
+    );
+  }
+
   // 0.84.0 — sefer kuvveti oyuncunun bonussuz gücüne ayarlanır (madde 7).
   // Eskiden savunma payı da (×1,3) çarpana giriyordu: rakip her zaman
   // savunanın 1,82 katıyla geliyor, ordu büyütmek savunmada işe yaramıyordu.
@@ -661,7 +669,7 @@
     const att = war.sides[war.attacker.iso];
     const def = war.sides[war.defender.iso];
     if (!att || !def || att.isPlayer) return;
-    const limit = sidePower({ ...def, bonus: 1 }) * WAR_CFG.AI_EXPEDITION;
+    const limit = sidePower({ ...def, bonus: 1 }) * aiExpedition(state);
     const now = sidePower(att);
     if (!(now > limit) || !(limit > 0)) return;
     const k = limit / now;

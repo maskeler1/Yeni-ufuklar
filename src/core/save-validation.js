@@ -381,6 +381,8 @@
     "taxPolicyDay",
     // 0.66.0 — Kolay'da son kendiliğinden gıda ithalatının günü.
     "autoFoodDay",
+    // 0.90.0 — Normal'de danışmanın acil gıda önerisi ({ day, open }).
+    "foodOffer",
     // 0.65.0 — müttefikin bekleyen yardım isteği.
     "allyRequest",
     // 0.69.0 — istikrar defteri: son 30 günün istikrar değişimi, kaynağına göre.
@@ -680,6 +682,15 @@
       !(Number.isInteger(state.autoFoodDay) && state.autoFoodDay >= 0)
     )
       state.autoFoodDay = null;
+    // 0.90.0 — eski kayıtta yok (öneri yok); bozuk değer düşer.
+    if (state.foodOffer !== undefined && state.foodOffer !== null) {
+      state.foodOffer =
+        isRecord(state.foodOffer) &&
+        Number.isInteger(state.foodOffer.day) &&
+        state.foodOffer.day >= 0
+          ? { day: state.foodOffer.day, open: state.foodOffer.open === true }
+          : null;
+    }
     if (
       state.allyRequest !== undefined &&
       state.allyRequest !== null &&

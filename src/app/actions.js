@@ -57,6 +57,7 @@ function startGame() {
     taxPolicy: "balanced",
     taxPolicyDay: null,
     autoFoodDay: null,
+    foodOffer: null,
     allyRequest: null,
     stabilityLedger: [],
     relationLedger: [],
@@ -371,9 +372,11 @@ function updateMusicMood() {
 // 0.66.0 — Kolay: istikrar kaybı yumuşar (Mehmet'in 5. kararı: hiçbir şey
 // yapmayan oyuncu en az 3 yıl dayanır). Eskiden zorluk yalnız huzursuzluğun
 // sıklığını değiştiriyordu; Kolay'da oyuncu 159–567. günde düşüyordu.
+// 0.90.0 — oran zorluk tablosundan: Kolay ×0,35, Normal ×0,55, Zor ×1,2
+// (Zor'da kayıp büyür).
 function softenStabilityLoss(before) {
   const loss = difficultySettings[state.difficulty]?.stabilityLoss ?? 1;
-  if (loss < 1 && Number.isFinite(before) && state.stability < before)
+  if (loss !== 1 && Number.isFinite(before) && state.stability < before)
     state.stability = clampStability(
       before - (before - state.stability) * loss,
     );
@@ -381,13 +384,9 @@ function softenStabilityLoss(before) {
 
 // Kabine 30 günlük açığı (en az 80 gıda) getirtir; bedel 80 gıda için 150.
 const AUTO_FOOD = { food: 80, money: 150, days: 30, everyDays: 20 };
-function emergencyFoodImport() {
-  if (!difficultySettings[state.difficulty]?.autoFoodImport) return false;
-  if (
-    Number.isFinite(state.autoFoodDay) &&
-    state.day - state.autoFoodDay < AUTO_FOOD.everyDays
-  )
-    return false;
+// 0.90.0 — acil ithalatın miktarı ve bedeli (Kolay'ın kendiliğinden
+// ithalatı ve Normal'in elle onaylanan önerisi aynı hesabı kullanır).
+function foodImportQuote() {
   const deficit = Math.max(0, -(Number(ratesFor(state).food) || 0));
   const amount = Math.min(
     999,
@@ -397,10 +396,26 @@ function emergencyFoodImport() {
   const cost = Math.round(
     globalThis.YeniUfuklarData.config.price?.(state, base) ?? base,
   );
-  if (state.money < cost) return false;
-  state.money -= cost;
-  state.food = Math.min(999, (Number(state.food) || 0) + amount);
+  return { amount, cost, deficit };
+}
+function foodImportReady() {
+  return !(
+    Number.isFinite(state.autoFoodDay) &&
+    state.day - state.autoFoodDay < AUTO_FOOD.everyDays
+  );
+}
+function applyFoodImport(quote) {
+  state.money -= quote.cost;
+  state.food = Math.min(999, (Number(state.food) || 0) + quote.amount);
   state.autoFoodDay = state.day;
+}
+function emergencyFoodImport() {
+  if (!difficultySettings[state.difficulty]?.autoFoodImport) return false;
+  if (!foodImportReady()) return false;
+  const quote = foodImportQuote();
+  const { amount, cost } = quote;
+  if (state.money < cost) return false;
+  applyFoodImport(quote);
   addEvent(
     "🌾",
     tl("Acil gıda ithalatı yapıldı", "Emergency food imported"),
@@ -409,6 +424,91 @@ function emergencyFoodImport() {
       `Stocks ran out; the cabinet paid ${formatMoney(cost)} for ${amount} food. Investing in farms prevents this.`,
     ),
   );
+  return true;
+}
+
+// 0.90.0 — Ö31: Normal'de acil gıda ithalatı önerisi. Gıda en çok
+// FOOD_OFFER.days gün yetecekse (ya da bittiyse) ve hazine bedeli
+// karşılıyorsa danışman ithalat önerir; oyuncu Devlet › Bekleyen kararlar'da
+// elle onaylar ya da erteler. Ertelenen öneri 20 gün sonra yeniden gelir.
+// Kolay'da kabine bunu kendiliğinden yapar; Zor'da öneri yok.
+// `state.foodOffer`: null | { day, open }.
+const FOOD_OFFER = { days: 10 };
+function foodDaysLeft() {
+  const food = Number(state?.food) || 0;
+  if (food <= 0) return 0;
+  const rate = Number(ratesFor(state).food) || 0;
+  return rate < 0 ? Math.floor(food / -rate) : Infinity;
+}
+function foodOfferOpen() {
+  return Boolean(
+    state &&
+    !state.ended &&
+    difficultySettings[state.difficulty]?.foodOffer &&
+    state.foodOffer?.open,
+  );
+}
+function updateFoodOffer() {
+  if (!difficultySettings[state.difficulty]?.foodOffer) {
+    if (state.foodOffer) state.foodOffer = null;
+    return;
+  }
+  const low = foodDaysLeft() <= FOOD_OFFER.days;
+  const offer = state.foodOffer;
+  if (offer?.open) {
+    if (!low) offer.open = false;
+    return;
+  }
+  if (!low || !foodImportReady()) return;
+  if (offer && state.day - offer.day < AUTO_FOOD.everyDays) return;
+  const quote = foodImportQuote();
+  if (state.money < quote.cost) return;
+  state.foodOffer = { day: state.day, open: true };
+  addEvent(
+    "🌾",
+    tl("Danışman: acil gıda ithalatı", "Advisor: emergency food import"),
+    tl(
+      `Hazine yetiyor ama gıda bitiyor. ${quote.amount} gıda ${formatMoney(quote.cost)}; onay Devlet › Bekleyen kararlar'da.`,
+      `The treasury can pay but food is running out. ${quote.amount} food for ${formatMoney(quote.cost)}; approve it under State › Pending decisions.`,
+    ),
+    "sistem",
+  );
+  showToast(
+    tl(
+      "Danışman: hazinen dolu ama gıda bitiyor. Acil ithalatı Devlet › Bekleyen kararlar'dan onaylayabilirsin.",
+      "Advisor: your treasury is full but food is running out. You can approve an emergency import under State › Pending decisions.",
+    ),
+    true,
+  );
+}
+function acceptFoodOffer() {
+  if (!foodOfferOpen()) return false;
+  const quote = foodImportQuote();
+  if (state.money < quote.cost) {
+    showToast(
+      tl(
+        `Acil ithalat için ${formatMoney(quote.cost)} gerekli.`,
+        `The emergency import needs ${formatMoney(quote.cost)}.`,
+      ),
+      true,
+    );
+    return false;
+  }
+  applyFoodImport(quote);
+  state.foodOffer.open = false;
+  addEvent(
+    "🌾",
+    tl("Acil gıda ithalatı yapıldı", "Emergency food imported"),
+    tl(
+      `Onayınla kabine ${formatMoney(quote.cost)} ödeyip ${quote.amount} gıda getirtti. Çiftlik yatırımı bunu önler.`,
+      `With your approval the cabinet paid ${formatMoney(quote.cost)} for ${quote.amount} food. Investing in farms prevents this.`,
+    ),
+  );
+  return true;
+}
+function dismissFoodOffer() {
+  if (!foodOfferOpen()) return false;
+  state.foodOffer.open = false;
   return true;
 }
 
@@ -1043,7 +1143,9 @@ function advanceDay() {
     const sol = unrestTick.solution;
     addEvent(
       sol.icon,
-      tl("İsyan kontrol edilemedi", "The unrest got out of control"),
+      sol.id === "army"
+        ? tl("İsyan kontrol edilemedi", "The unrest got out of control")
+        : tl("Protesto müzakereyle kapandı", "The protest ended in talks"),
       `${unrestTick.outcome.text ?? ""} ${tl("İstikrar", "Stability")} ${unrestTick.outcome.stabilityDelta}.`.trim(),
       "isyan",
     );
@@ -1262,6 +1364,7 @@ function advanceDay() {
   // (hazine yetiyorsa, 30 günde bir). Eskiden hiçbir şey yapmayan oyuncu
   // hazinesi dolu olsa da aç kalıp düşüyordu (karar 5).
   if (state.food <= 0) emergencyFoodImport();
+  updateFoodOffer();
   if (state.food <= 0) {
     state.stability = clampStability(state.stability - 2);
     ledgerMark("food");
@@ -3287,7 +3390,7 @@ function openUnrest() {
       `${t("unrest.cause")}: ${type.cause(state)} · ` +
       `${t("unrest.demands")}: ${type.demands} · ` +
       `${t("unrest.severity")}: ${active.severity}/3 · ` +
-      `${t("unrest.dayCount")}: ${active.days ?? 0}/${U.ESCALATION_DAYS}`;
+      `${t("unrest.dayCount")}: ${active.days ?? 0}/${U.daysLimit?.(state) ?? U.ESCALATION_DAYS}`;
   }
   const canPay = (cost) => (state.money ?? 0) >= cost;
   list.innerHTML = U.SOLUTIONS.map((sol) => {
@@ -4206,6 +4309,21 @@ function handleDecisionClick(event) {
 document
   .getElementById("decisions-list")
   ?.addEventListener("click", handleDecisionClick);
+// 0.90.0 — Ö31: acil gıda önerisi kartı (Normal).
+document
+  .getElementById("decisions-list")
+  ?.addEventListener("click", (event) => {
+    const button = event.target.closest?.("[data-food-offer]");
+    if (!button || !state) return;
+    const done =
+      button.dataset.foodOffer === "accept"
+        ? acceptFoodOffer()
+        : dismissFoodOffer();
+    if (!done) return;
+    playSfx("click");
+    render();
+    persistGame(false);
+  });
 document
   .getElementById("return-list")
   ?.addEventListener("click", handleDecisionClick);
@@ -5467,8 +5585,8 @@ function allyNews() {
         `${name(ev.countryId)} resents its unanswered request`,
       ),
       tl(
-        `İlişki −${dip.ALLY.IGNORE_COST}, güven −${dip.TRUST.IGNORE}.`,
-        `Relations −${dip.ALLY.IGNORE_COST}, trust −${dip.TRUST.IGNORE}.`,
+        `İlişki −${dip.refuseCost(state, dip.ALLY.IGNORE_COST)}, güven −${dip.refuseCost(state, dip.TRUST.IGNORE)}.`,
+        `Relations −${dip.refuseCost(state, dip.ALLY.IGNORE_COST)}, trust −${dip.refuseCost(state, dip.TRUST.IGNORE)}.`,
       ),
       "diplomasi",
     );
@@ -5522,8 +5640,8 @@ function answerAllyRequest(help) {
       "✋",
       tl(`Yardım isteği reddedildi: ${name}`, `You turned down ${name}`),
       tl(
-        `İlişki −${dip.ALLY.REFUSE_COST}, güven −${dip.TRUST.REFUSE}.`,
-        `Relations −${dip.ALLY.REFUSE_COST}, trust −${dip.TRUST.REFUSE}.`,
+        `İlişki −${dip.refuseCost(state, dip.ALLY.REFUSE_COST)}, güven −${dip.refuseCost(state, dip.TRUST.REFUSE)}.`,
+        `Relations −${dip.refuseCost(state, dip.ALLY.REFUSE_COST)}, trust −${dip.refuseCost(state, dip.TRUST.REFUSE)}.`,
       ),
       "diplomasi",
     );

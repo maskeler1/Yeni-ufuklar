@@ -956,7 +956,8 @@
             (data.diplomacy?.inCoalition?.(state, rid)
               ? ULTIMATUM.coalition
               : 1) *
-            (state.difficulty === "easy" ? 0.5 : 1) *
+            // 0.90.0 — zorluk tablosu (V5): Kolay ×0,5, Zor ×1,3.
+            (data.config?.difficultyOf?.(state)?.ultimatumRate ?? 1) *
             // 0.30.0: ittifak bloğu ültimatom ihtimalini yarıya indirir.
             (data.summits?.threatFactor?.(state) ?? 1)
       ) {
