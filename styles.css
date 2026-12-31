@@ -355,7 +355,7 @@ h1 {
 .diplomacy-card { grid-template-columns: 27px 1fr; }
 .diplomacy-actions { display: flex; grid-column: 1 / -1; gap: 6px; padding-top: 6px; }
 .diplomacy-actions button { flex: 1; }
-/* 0.0.0-a7 — Ö36: kartın tek bilgi satırı (bedel ve kapalı olma nedeni). */
+/* 0.78.0 — Ö36: kartın tek bilgi satırı (bedel ve kapalı olma nedeni). */
 .dip-info { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .diplomacy-status { color: var(--green) !important; }
 .leaderboard-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 11px; }
@@ -2541,7 +2541,7 @@ h1 {
 .envoy-score.low { color: #ff8f6b; }
 .envoy-why { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
 .envoy-option.bad .envoy-why { color: #ff8f6b; }
-/* 0.0.0-a18 — "Görevliyi Gönder" kaydırmadan görünür: alt çubuk yapışkan
+/* 0.89.0 — "Görevliyi Gönder" kaydırmadan görünür: alt çubuk yapışkan
    (360×780'de 803., yatay telefonda 711. pikseldeydi). */
 #envoy-dialog .setup-footer { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: rgba(14, 16, 24, .98); }
 
@@ -2789,7 +2789,7 @@ h1 {
 .tools-group .small-action { padding: 8px 10px; font-size: 11px; }
 .tools-group .icon-button { display: inline-grid; place-items: center; }
 .tools-code { flex-direction: column; }
-/* 0.0.0-a8 — menüde süren oyunun senaryosu (Ö54) */
+/* 0.79.0 — menüde süren oyunun senaryosu (Ö54) */
 .tools-scenario { margin: 0; font-size: 12px; color: var(--muted); }
 
 /* Orta düzen */
@@ -3109,7 +3109,7 @@ h1 {
   background: #f7c860;
   box-shadow: none;
 }
-/* 0.0.0-a7 — pasif ana düğme: `:is()` içindeki kimlik üstteki kuralın
+/* 0.78.0 — pasif ana düğme: `:is()` içindeki kimlik üstteki kuralın
    özgüllüğünü yükseltiyordu; pasif kural da aynı `:is()` ile yazılır ki
    koyu temada pasif "Ülkeni seç" / "Barışı İmzala" gri görünsün. */
 :root:not([data-theme="light"]) :is(.start-button, #tax-apply):disabled {
@@ -3426,7 +3426,7 @@ h1 {
 .market-row .market-name { color: var(--muted); }
 .market-row strong { text-align: right; }
 .market-row .market-change { text-align: right; font-size: 12px; }
-/* 0.0.0-a3 — Ö55: son şokun nedeni */
+/* 0.75.0 — Ö55: son şokun nedeni */
 .market-shock {
   margin: 0;
   color: var(--text);
@@ -3492,7 +3492,7 @@ h1 {
 .danger-badge:hover, .danger-badge:focus-visible { border-color: #ff6b60; }
 :root[data-theme="light"] .danger-badge { color: #b3261e; background: rgba(255, 107, 96, .14); }
 :root[data-theme="light"] .danger-badge.urgent { color: #fff; background: #d9473b; }
-/* 0.0.0-a6 — Ö32: Esc ile kapatılan karar ("1 karar bekliyor"). Altın
+/* 0.77.0 — Ö32: Esc ile kapatılan karar ("1 karar bekliyor"). Altın
    renkli, nabız atmaz; telefonda da 44 px dokunma hedefi. */
 .decision-badge {
   min-height: 44px;
@@ -3754,7 +3754,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 }
 :root[data-theme="light"] .toast.error { color: var(--red); }
 
-/* 0.0.0-a7 — madde 34 / Ö37: açık pencerede bildirim pencerenin içinde,
+/* 0.78.0 — madde 34 / Ö37: açık pencerede bildirim pencerenin içinde,
    düğmelerin hemen üstünde tek satır olarak görünür. */
 .dialog-toast {
   flex: 0 0 auto;
@@ -3772,7 +3772,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .dialog-toast.error { border-color: rgba(228, 126, 115, .55); color: #f0b2aa; }
 :root[data-theme="light"] .dialog-toast.error { color: var(--red); }
 .setup-footer:has(> .dialog-toast) { flex-wrap: wrap; }
-/* 0.0.0-a7 — madde 37 / Ö38: geniş tablolar kendi kabında yana kayar,
+/* 0.78.0 — madde 37 / Ö38: geniş tablolar kendi kabında yana kayar,
    sayfayı genişletmez (telefonda alt sekme çubuğu ekranda kalır). */
 .table-scroll,
 .compare-body {
@@ -4519,7 +4519,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .diplomacy-status .dip-why { display: block; color: var(--muted); font-size: 11px; }
 @media (max-width: 600px) { .diplomacy-status .dip-why { font-size: 10px; } }
 
-/* 0.0.0-a20 — geç oyun: kart notu (Yazılım vadisi beklemesi, yarı fiyatlı
+/* 0.91.0 — geç oyun: kart notu (Yazılım vadisi beklemesi, yarı fiyatlı
    yeniden kurma), kriz haberindeki "Yeniden kur" düğmesi, araştırma kuyruğu
    ve bilim kurumu satırı. Dokunma hedefleri en az 44 px. */
 .project-note { display: block; color: var(--amber); font-size: 12px; }
