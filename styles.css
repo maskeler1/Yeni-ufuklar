@@ -355,6 +355,8 @@ h1 {
 .diplomacy-card { grid-template-columns: 27px 1fr; }
 .diplomacy-actions { display: flex; grid-column: 1 / -1; gap: 6px; padding-top: 6px; }
 .diplomacy-actions button { flex: 1; }
+/* 0.0.0-a7 — Ö36: kartın tek bilgi satırı (bedel ve kapalı olma nedeni). */
+.dip-info { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .diplomacy-status { color: var(--green) !important; }
 .leaderboard-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 11px; }
 .leaderboard-empty { padding: 12px 8px; border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--muted); font-size: 11px; text-align: center; }
@@ -3101,9 +3103,15 @@ h1 {
   background: #f7c860;
   box-shadow: none;
 }
-:root:not([data-theme="light"]) .start-button:disabled {
+/* 0.0.0-a7 — pasif ana düğme: `:is()` içindeki kimlik üstteki kuralın
+   özgüllüğünü yükseltiyordu; pasif kural da aynı `:is()` ile yazılır ki
+   koyu temada pasif "Ülkeni seç" / "Barışı İmzala" gri görünsün. */
+:root:not([data-theme="light"]) :is(.start-button, #tax-apply):disabled {
   background: var(--surface-2);
   color: var(--faint);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: .75;
 }
 
 /* Sol grup çubuğu: simge + ad, seçili olan açık zemin ve altın simge */
@@ -3740,8 +3748,35 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 }
 :root[data-theme="light"] .toast.error { color: var(--red); }
 
+/* 0.0.0-a7 — madde 34 / Ö37: açık pencerede bildirim pencerenin içinde,
+   düğmelerin hemen üstünde tek satır olarak görünür. */
+.dialog-toast {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dialog-toast.error { border-color: rgba(228, 126, 115, .55); color: #f0b2aa; }
+:root[data-theme="light"] .dialog-toast.error { color: var(--red); }
+.setup-footer:has(> .dialog-toast) { flex-wrap: wrap; }
+/* 0.0.0-a7 — madde 37 / Ö38: geniş tablolar kendi kabında yana kayar,
+   sayfayı genişletmez (telefonda alt sekme çubuğu ekranda kalır). */
+.table-scroll,
+.compare-body {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 /* 0.27.0 — akın onayı ve ültimatom */
-.attack-button.is-armed {
+.attack-button.is-armed,
+#peace-surrender.is-armed {
   background: var(--danger, #c0392b);
   border-color: var(--danger, #c0392b);
   color: #fff;

@@ -697,7 +697,7 @@
       "war.none":
         "Aktif savaş yok. Ordun barışta caydırıcıdır: ilişkisi çok kötü, saldırgan ya da senden güçlü bir rakip önce ültimatom verir, 20 gün içinde ilişki düzelmezse savaş ilan eder; güçlü ordu bunu, sınır saldırısını ve sabotajı azaltır. Savaşı sen başlatmak istersen Diplomasi kartından ilan edebilirsin.",
       "dip.legend":
-        "Mavi düğmeler ilişkiyi iyileştirir: Ticaret günlük gelir, Pakt güven, İttifak bilim ve ortak savunma verir. Normalizasyon gergin ilişkiyi onarır. Din görevlisi, ambargo, casus, sabotaj ve savaş «Diğer» altındadır; kırmızı olanlar ilişkiyi bozar. Düğmenin üstünde durunca bedeli ve etkisi görünür.",
+        "Mavi düğmeler ilişkiyi iyileştirir: Ticaret günlük gelir, Pakt güven, İttifak bilim ve ortak savunma verir. Normalizasyon gergin ilişkiyi onarır. Din görevlisi, ambargo, casus, sabotaj ve savaş «Diğer» altındadır; kırmızı olanlar ilişkiyi bozar. Kartın alt satırı bedelleri yazar; bir düğmeye dokununca ya da üstünde durunca o düğmenin bedeli ve neden kapalı olduğu orada görünür.",
       "dip.more": "Diğer ▾",
       "dip.tradeTitle": "Ticaret anlaşması: her gün ek gelir, ilişki +",
       "dip.pactTitle": "Saldırmazlık paktı: güven artar, İttifak için gerekir",
@@ -2508,7 +2508,7 @@
       "war.none":
         "No active war. Your army deters in peacetime: a rival with very bad relations that is aggressive or stronger than you first issues an ultimatum and declares war if relations do not improve within 20 days; a strong army makes this, border raids and sabotage rarer. If you want to start a war yourself, declare it from a diplomacy card.",
       "dip.legend":
-        "Blue buttons improve relations: Trade gives daily income, Pact builds trust, Alliance gives science and joint defence. Normalisation repairs tense relations. Envoy, sanctions, spy, sabotage and war are under «More»; the red ones hurt relations. Hover a button to see its cost and effect.",
+        "Blue buttons improve relations: Trade gives daily income, Pact builds trust, Alliance gives science and joint defence. Normalisation repairs tense relations. Envoy, sanctions, spy, sabotage and war are under «More»; the red ones hurt relations. The line at the bottom of each card lists the costs; tap or hover a button to see its cost and why it is greyed out.",
       "dip.more": "More ▾",
       "dip.tradeTitle": "Trade deal: extra income every day, relations +",
       "dip.pactTitle":
