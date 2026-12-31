@@ -597,7 +597,7 @@ if (globalThis.YeniUfuklarData.taxes) {
   };
 }
 
-// 0.0.0-a4 — madde 3: "Büyüyen ekonomi" hedefinin ölçüsü. Aynı gelir hesabı;
+// 0.76.0 — madde 3: "Büyüyen ekonomi" hedefinin ölçüsü. Aynı gelir hesabı;
 // vergi oranları, politika ve oyuncu temposu hedefin seçildiği günkü gibi,
 // yasa parası hariç. Böylece vergi artırmak, politika değiştirmek ya da yasa çıkarmak
 // hedefi getirmez; yalnız gerçek büyüme (sanayi, ticaret, çarpanlar) sayılır.

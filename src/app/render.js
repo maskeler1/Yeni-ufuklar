@@ -4787,7 +4787,7 @@ function tenseFlag(relation) {
 
 // 0.72.0 — B17: ekonomi hedeflerinde ilerleme parayla ve enflasyon hedefiyle
 // yazılır.
-// 0.0.0-a4 — Ö28: ekonomi hedefini seçmeden önce bu ülke için hedef sayısı.
+// 0.76.0 — Ö28: ekonomi hedefini seçmeden önce bu ülke için hedef sayısı.
 function goalPreviewText(p) {
   if (!p) return "";
   const pct = (x) =>

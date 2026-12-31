@@ -24,7 +24,7 @@
   // hedefi net gelirin 2 katıydı. Eski kayıtta seçili hedef kaydındaki
   // sayıyla ve eski ölçüyle sürer.
   const FIYAT_FLOOR = 2;
-  // 0.0.0-a4 — madde 3, V6: hedefler kendiliğinden gelmesin, oyuncunun
+  // 0.76.0 — madde 3, V6: hedefler kendiliğinden gelmesin, oyuncunun
   // eylemine bağlı olsun. Yeni seçimler `rule: 2` taşır.
   //  - Fiyat: hedef, oyuncu hiçbir şey yapmazsa 10 yıl içinde enflasyonun
   //    inebileceği en düşük düzeyin (bugünkü ya da 10 yıl sonraki, hangisi
@@ -231,7 +231,7 @@
       ...(Number.isFinite(g.target) && g.target >= 0
         ? { target: g.target }
         : {}),
-      // 0.0.0-a4 — yeni kural; alanı olmayan eski kayıt 0.72.0 kuralıyla sürer.
+      // 0.76.0 — yeni kural; alanı olmayan eski kayıt 0.72.0 kuralıyla sürer.
       ...(Number.isInteger(g.rule) && g.rule >= RULE ? { rule: RULE } : {}),
       ...(isRecord(g.taxRates)
         ? {

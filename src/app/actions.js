@@ -7144,7 +7144,7 @@ document.getElementById("goal-body")?.addEventListener("click", (event) => {
       );
       render();
     } else if (res.error === "early") {
-      // 0.0.0-a4 — madde 3: büyüme hedefi 180. günden önce seçilemez.
+      // 0.76.0 — madde 3: büyüme hedefi 180. günden önce seçilemez.
       showToast(
         tl(
           `Bu hedef ${G.BUYUME_MIN_DAY}. günden önce seçilemez (${res.days} gün kaldı).`,
@@ -7160,7 +7160,7 @@ document.getElementById("goal-body")?.addEventListener("click", (event) => {
     render();
   }
 });
-// 0.0.0-a4 — Ö28: seçici değişince önizleme satırı yenilenir.
+// 0.76.0 — Ö28: seçici değişince önizleme satırı yenilenir.
 document.getElementById("goal-body")?.addEventListener("change", (event) => {
   if (event.target?.id === "goal-select") renderGoalPreview();
 });

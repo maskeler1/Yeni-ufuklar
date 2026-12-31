@@ -2,7 +2,7 @@
 
 // 0.72.0 — B17: isteğe bağlı ekonomi hedefleri. Hedef seçildiği günün
 // değerine göre konur; sıralama ya da oyun sonu yok.
-// 0.0.0-a4 — madde 3, V6: fiyat hedefi ülkenin kendiliğinden inebileceği
+// 0.76.0 — madde 3, V6: fiyat hedefi ülkenin kendiliğinden inebileceği
 // düzeyin altında; büyüme hedefi yapısal gelire bakar ve 180. günden önce
 // seçilemez; ekonomi politikası oyuncu enflasyonuna −1/+1 ekler; Ö28
 // önizleme; eski kayıttaki hedef eski kuralla sürer.

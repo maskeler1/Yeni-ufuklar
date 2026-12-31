@@ -262,7 +262,7 @@
     return { growth: 0, inflation: 0, unemp: 0 };
   }
 
-  // 0.0.0-a4 — madde 24, V6: oyuncunun ekonomi politikası enflasyonuna
+  // 0.76.0 — madde 24, V6: oyuncunun ekonomi politikası enflasyonuna
   // kemer sıkmada −1, büyümede +1 puan ekler (dengeli 0).
   const PLAYER_POLICY_INFLATION = { growth: 1, balanced: 0, austerity: -1 };
   const PLAYER_POLICY_LABEL = {
@@ -295,7 +295,7 @@
     return Math.max(3, base * 0.4);
   }
 
-  // 0.0.0-a4 — madde 3: oyuncu hiçbir şey yapmazsa enflasyonu `days` gün
+  // 0.76.0 — madde 3: oyuncu hiçbir şey yapmazsa enflasyonu `days` gün
   // sonra nerede olur? Taban yapısal tabana kayar; canlı değerin tabandan
   // farkı (petrol, büyüme) olduğu gibi kalır. Oyuncunun kendi eklemeleri
   // (para basma, sıcak para, savaş, politika) sayılmaz.
@@ -331,7 +331,7 @@
     let sumGrowth = 0;
     let sumInflation = 0;
     let count = 0;
-    // 0.0.0-a4 — madde 24 (politika yarısı): oyuncu ülkesinin enflasyonunu
+    // 0.76.0 — madde 24 (politika yarısı): oyuncu ülkesinin enflasyonunu
     // dünya tablosunun kendi gizli kararı (genişleyici +1,4 / kısıtlayıcı
     // −1,6) değil, oyuncunun ekonomi politikası belirler
     // (`playerPolicyInflation`, doğrudan oyuncu enflasyonuna girer). Kararın
