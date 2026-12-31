@@ -108,9 +108,10 @@ test("teslimiyet tazminatı hazine yetmezse rezervden ödenir", () => {
     `${D}.war.surrender(state, state.wars[0].id, state.countryId)`,
   );
   assert.equal(res.ok, true);
-  // 300.000 × 1,5 + 150 hazinede yoktu; kalanı rezervden satıldı.
-  assert.equal(res.reparations, 450150);
-  near(w0 - json(sim, `${CB}.wealth(state)`), 450150, 0.001);
+  // 0.86.0 (aşama 15) — teslimiyet tazminatı kazananın savaş harcamasından
+  // hesaplanır; tutar hazinedeki 1.000'i aşıyor, kalanı rezervden satıldı.
+  assert.ok(res.reparations > 1000, `tazminat ${res.reparations}`);
+  near(w0 - json(sim, `${CB}.wealth(state)`), res.reparations, 0.001);
 });
 
 test("mega proje tabanı price() ile büyür, hazineden bağımsızdır", () => {

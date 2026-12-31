@@ -2461,6 +2461,7 @@ h1 {
 .war-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 /* 0.45.0 — savunma ve müttefik notu. */
 .war-note { margin: 4px 0 6px; font-size: 11px; color: var(--muted); }
+.war-offer { margin: 4px 0 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
 .war-actions button { flex: 1; }
 .war-danger { border-color: rgba(255, 110, 100, .4) !important; color: #ff9d95 !important; }
 
@@ -2478,7 +2479,7 @@ h1 {
 .peace-form { display: grid; gap: 10px; }
 .peace-field { display: grid; gap: 5px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
 .peace-field > span, .peace-field legend { font-size: 11px; font-weight: 700; color: #ffd9a0; }
-.peace-field input[type="number"] { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,.35); color: var(--text, #f5e9d0); font-size: 11px; }
+.peace-field input[type="number"], .peace-field select { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,.35); color: var(--text, #f5e9d0); font-size: 11px; }
 .peace-field small { color: var(--muted); font-size: 11px; }
 .peace-territory { display: flex; flex-wrap: wrap; gap: 6px; }
 .peace-check { display: inline-flex !important; align-items: center; gap: 5px; font-size: 11px; color: var(--text, #f5e9d0); cursor: pointer; }
@@ -4422,6 +4423,8 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   .marker-label { font-size: 10px; }
   .mil-field select,
   .mil-field input { min-height: 44px; }
+  .peace-field select,
+  .peace-field input[type="number"] { min-height: 44px; }
   .mil-recruit .ghost-button { min-height: 44px; min-width: 88px; }
   .mil-recruit .ghost-button small { font-size: 10px; }
   .diplomacy-more > summary { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--text); font-size: 12px; font-weight: 600; }

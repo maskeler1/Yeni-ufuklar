@@ -261,6 +261,52 @@ const { openGame, report } = require("./harness");
     JSON.stringify(peaceOpen),
   );
 
+  // 0.86.0 — barış penceresi: tazminat ülke parasıyla seçilir, bölgeler
+  // adıyla yazılır, kaybeden toprak seçemez, toparlanma açıklanır (0 = 0),
+  // Teslim Ol yalnız cephe aleyhineyken görünür (madde 10, 43).
+  const peaceText = await page.evaluate(() => {
+    const d = document.getElementById("peace-dialog");
+    const sel = document.getElementById("peace-reparations");
+    const rec = document.getElementById("peace-recovery");
+    const note = () =>
+      document.getElementById("peace-recovery-note")?.textContent || "";
+    const at30 = note();
+    rec.value = "0";
+    rec.dispatchEvent(new Event("input"));
+    const at0 = note();
+    rec.value = "30";
+    rec.dispatchEvent(new Event("input"));
+    const opts = globalThis.YeniUfuklarData.war.peaceOptions(
+      state,
+      state.wars[0].id,
+    );
+    return {
+      tag: sel?.tagName,
+      options: [...(sel?.options ?? [])].map((o) => o.textContent),
+      text: d?.textContent || "",
+      at30,
+      at0,
+      losing: !opts.playerWinning && !opts.tie,
+      occupied: opts.occupied.length,
+      surrenderHidden: document.getElementById("peace-surrender")?.hidden,
+    };
+  });
+  add(
+    "Barış penceresi para birimli, bölge adlı, toparlanma açıklamalı",
+    peaceText.tag === "SELECT" &&
+      peaceText.options.length >= 1 &&
+      peaceText.options.every((o) => /₺/.test(o)) &&
+      !/\b[A-Z]{3}-\d\b/.test(peaceText.text) &&
+      !/\(işgal edilen\): —/.test(peaceText.text) &&
+      /\+12/.test(peaceText.at30) &&
+      /Toparlanma yok/.test(peaceText.at0) &&
+      (!peaceText.losing || peaceText.surrenderHidden === false) &&
+      (!peaceText.losing ||
+        !peaceText.occupied ||
+        /bu bölgeler gider/.test(peaceText.text)),
+    JSON.stringify({ ...peaceText, text: peaceText.text.slice(0, 160) }),
+  );
+
   // ---- 9/12 Barış imzalanıyor ----
   const peaceDone = await page.evaluate(() => {
     const war = state.wars[0];
@@ -351,6 +397,62 @@ const { openGame, report } = require("./harness");
       () => document.querySelectorAll("path.wc.war").length,
     )) === 0,
     "war sınıfı kalmadı",
+  );
+
+  // 0.86.0 — Ö3: cephe uca dayanınca rakip barış teklif eder; cephe
+  // kartında Kabul et / Pazarlık / Reddet; kabul barışı imzalar.
+  const offer = await page.evaluate(() => {
+    const W = globalThis.YeniUfuklarData.war;
+    state.money = Math.max(state.money, 50000);
+    const target = state.diplomacy.find(
+      (r) =>
+        // 11/12 Almanya'ya savaş açar; ateşkes onu engellemesin.
+        r.countryId !== "almanya" &&
+        !r.alliance &&
+        !r.pact &&
+        !W.warWith(state, r.countryId) &&
+        W.ceasefireRemaining(state, r.countryId) === 0,
+    );
+    if (!target) return { error: "no-target" };
+    const res = W.declareWar(state, target.countryId, Math.random, state.day, {
+      approved: true,
+    });
+    if (!res.ok) return { error: res.error };
+    res.war.luck = 50;
+    let days = 0;
+    while (!res.war.offer && res.war.phase === "active" && days < 40) {
+      advanceDay();
+      days += 1;
+    }
+    render();
+    const card = document.querySelector(
+      `.war-card[data-war-id="${res.war.id}"]`,
+    );
+    const buttons = [
+      ...(card?.querySelectorAll('[data-war-action^="offer-"]') ?? []),
+    ].map((b) => b.dataset.warAction);
+    const head = card?.querySelector(".war-card-head small")?.textContent;
+    const money = state.money;
+    const due = res.war.offer?.reparations ?? 0;
+    card?.querySelector('[data-war-action="offer-accept"]')?.click();
+    return {
+      days,
+      buttons,
+      head,
+      phase: res.war.phase,
+      result: res.war.result,
+      gained: Math.round(state.money - money),
+      due,
+    };
+  });
+  add(
+    "Cephe uçta: rakibin barış teklifi kartta, kabul barışı imzalar",
+    offer.buttons?.join(",") === "offer-accept,offer-haggle,offer-reject" &&
+      /Cephe uçta/.test(offer.head || "") &&
+      offer.phase === "ended" &&
+      offer.result === "peace" &&
+      offer.gained >= offer.due,
+    JSON.stringify(offer),
   );
 
   // ---- 10/12 Eski kayıt geçişi ----

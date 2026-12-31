@@ -47,6 +47,9 @@
   function canAttack(player, relation, currentDay) {
     if (!player || !relation || !Number.isFinite(currentDay)) return false;
     if (attackBlockedByTreaty(relation)) return false;
+    // 0.86.0 — ateşkeste akın yok (madde 45). Eskiden barıştan 6 gün
+    // sonra aynı ülkeye akın yapılabiliyordu.
+    if (raidTruce(player, relation)) return false;
     if (!Number.isFinite(player.money) || player.money < attackCost(player))
       return false;
     if (
@@ -55,6 +58,11 @@
     )
       return false;
     return true;
+  }
+
+  function raidTruce(state, relation) {
+    if (!relation?.countryId || !Array.isArray(state?.wars)) return 0;
+    return ceasefireRemaining(state, relation.countryId);
   }
 
   function cooldownRemaining(relation, currentDay) {
@@ -200,6 +208,25 @@
     // ordularda saldıranın şansı ~%6 iken ~%31 oldu; denge ajanı gösterilen
     // şansların hepsini %10 altında ya da %90 üstünde ölçmüştü.
     LUCK: 2,
+    // 0.86.0 — tazminat iki yönde aynı ölçekte (madde 9): barışta kazanan
+    // tarafın harp harcaması × pay + price(200); teslimiyette bunun 1,25
+    // katı. Eskiden teslimiyet kaybedenin harcamasının 1,5 katı + 150'ydi:
+    // yapay zekânın harcaması ölçeksiz kaldığı için tam zafer 14. gün
+    // barışının yirmide biri ediyordu, oyuncunun teslimiyeti hazineyi
+    // boşaltıyordu.
+    REP_WIN: 1.2, // oyuncu kazanınca: oyuncunun harcaması × 1,2
+    REP_LOSE: 0.8, // rakip kazanınca: rakibin harcaması × 0,8
+    REP_BASE: 200,
+    SURRENDER_REP: 1.25,
+    // 0.86.0 — cephe uca dayanınca (madde 11, Ö3): geride kalan barış
+    // şartı önerir (oyuncu geride kalıyorsa kazanan şart koyar); cephe 10
+    // gün uçta kalırsa geride kalan teslim olur. Eskiden cephe 0'da 65–75
+    // gün beklenip yorgunluk istikrarı eritiyordu.
+    EDGE: 5, // cephe ≤5 ya da ≥95 → uçta
+    EDGE_RESET: 15, // cephe 15–85 arasına dönünce uç sayacı sıfırlanır
+    EDGE_DAYS: 10,
+    HAGGLE: 0.25, // pazarlık: tazminat %25 lehine
+    HAGGLE_CHANCE: 0.5,
   };
 
   function clamp(v, lo, hi) {
@@ -947,10 +974,12 @@
       // 1) Maliyet + lojistik
       for (const s of sides) {
         const forces = s.side.ground + s.side.air + s.side.navy;
+        // 0.86.0 — yapay zekânın (hazineden düşülmeyen) harp gideri de
+        // gelir ölçeğiyle sayılır: tazminat iki yönde aynı ölçekte (madde 9).
         const cost =
           (WAR_CFG.DAILY_COST_BASE +
             (forces / 10000) * WAR_CFG.DAILY_COST_PER_10K) *
-          (s.side.isPlayer ? (data.config?.costScale?.(state) ?? 1) : 1);
+          (data.config?.costScale?.(state) ?? 1);
         let paid = false;
         if (s.side.isPlayer) {
           if (state.money >= cost) {
@@ -1042,6 +1071,7 @@
         (0.6 + dSide.logistics / 200) *
         (0.6 + rng() * 0.8);
       war.front = clamp(war.front + shift, 0, 100);
+      const edge = trackEdge(state, war, day);
 
       // Cephe ilerledikçe toprak işgal edilir (167 ülkenin sınırı yok —
       // burada soyut "cephe" ilerlemesi var; işgal yalnız barışta tescil edilir).
@@ -1117,6 +1147,11 @@
         aMorale: aSide.morale,
         dMorale: dSide.morale,
         cost: aSide.dailyCost || 0,
+        // 0.86.0 — cephe uçta: kaç gündür, geride kalan, yeni teklif.
+        edgeDays: edge.days,
+        edgeLoser: edge.loser,
+        edgeEnd: edge.end,
+        offerNew: edge.offerNew,
       });
     }
 
@@ -1142,8 +1177,9 @@
     const winnerSide = war.sides[winnerIso];
     if (!loserSide || !winnerSide) return { ok: false, error: "bad-sides" };
 
-    // Varsayılan ağır teslimiyet şartları.
-    const maxRep = Math.max(0, r0((loserSide.spent || 0) * 1.5 + 150));
+    // Varsayılan ağır teslimiyet şartları: barış tazminatının 1,25 katı
+    // (0.86.0, madde 9).
+    const maxRep = surrenderReparations(state, war, winnerIso);
     const terms = {
       kind: "surrender",
       reparations: maxRep,
@@ -1171,6 +1207,206 @@
     return Number.isFinite(state?.day) ? state.day : 1;
   }
 
+  // 0.86.0 — barış tazminatı: kazanan tarafın harp harcaması × pay +
+  // price(200). Oyuncu kazanınca pay 1,2, rakip kazanınca 0,8. Harcama iki
+  // tarafta da gelir ölçeğiyle birikir (tickWar).
+  function peaceReparations(state, war, winnerIso) {
+    const side = war?.sides?.[winnerIso];
+    if (!side) return 0;
+    const k = side.isPlayer ? WAR_CFG.REP_WIN : WAR_CFG.REP_LOSE;
+    return Math.max(
+      0,
+      r0((Number(side.spent) || 0) * k + price(state, WAR_CFG.REP_BASE)),
+    );
+  }
+
+  // Teslimiyette barış tazminatının 1,25 katı (iki yönde de).
+  function surrenderReparations(state, war, winnerIso) {
+    return r0(peaceReparations(state, war, winnerIso) * WAR_CFG.SURRENDER_REP);
+  }
+
+  // Oyuncu teslim olursa ödeyeceği (hazine yetmezse hazine kadar).
+  function surrenderCost(state, warId) {
+    const war = state?.wars?.find((w) => w.id === warId);
+    const playerIso = isoFor(state?.countryId);
+    if (!war || !playerIso) return 0;
+    const winnerIso =
+      playerIso === war.attacker.iso ? war.defender.iso : war.attacker.iso;
+    const due = surrenderReparations(state, war, winnerIso);
+    // 0.75.0 — V14: hazine yetmezse kalanı rezervden ödenir.
+    const can =
+      Number(data.centralBank?.wealth?.(state)) ||
+      Math.max(0, Number(state.money) || 0);
+    return Math.min(due, can);
+  }
+
+  // 0.86.0 — toparlanma günü: 0 da geçerli bir seçim (madde 43). Eskiden
+  // `Number(0) || 30` 0'ı 30 yapıyordu.
+  function recoveryDaysOf(value) {
+    const n =
+      value === null || value === undefined || value === ""
+        ? NaN
+        : Number(value);
+    return clamp(r0(Number.isFinite(n) ? n : WAR_CFG.RECOVERY_DAYS), 0, 180);
+  }
+
+  // 0.86.0 — işgal bölgesinin adı (madde 43). Eskiden pencerede
+  // "DEU-1, DEU-2" gibi iç kodlar yazıyordu. Adı olmayan ülkede
+  // "<ülke> · N. bölge".
+  const TERRITORY_NAMES = {
+    TUR: [
+      ["Trakya", "Thrace"],
+      ["Doğu Karadeniz", "Eastern Black Sea"],
+      ["Kars ve Ardahan", "Kars and Ardahan"],
+      ["Ege kıyısı", "Aegean coast"],
+    ],
+    DEU: [
+      ["Schleswig-Holstein", "Schleswig-Holstein"],
+      ["Saarland", "Saarland"],
+      ["Saksonya", "Saxony"],
+      ["Bavyera Ormanı", "Bavarian Forest"],
+    ],
+    JPN: [
+      ["Okinawa", "Okinawa"],
+      ["Tsushima", "Tsushima"],
+      ["Hokkaido", "Hokkaido"],
+      ["Kyushu", "Kyushu"],
+    ],
+    USA: [
+      ["Alaska", "Alaska"],
+      ["Hawaii", "Hawaii"],
+      ["Guam", "Guam"],
+      ["Porto Riko", "Puerto Rico"],
+    ],
+    BRA: [
+      ["Roraima", "Roraima"],
+      ["Acre", "Acre"],
+      ["Amapá", "Amapá"],
+      ["Fernando de Noronha", "Fernando de Noronha"],
+    ],
+    IND: [
+      ["Andaman ve Nikobar", "Andaman and Nicobar"],
+      ["Lakşadvip", "Lakshadweep"],
+      ["Goa", "Goa"],
+      ["Gujarat kıyısı", "Gujarat coast"],
+    ],
+  };
+  function territoryName(state, code) {
+    const m = /^([A-Z]{3})-(\d+)$/.exec(String(code ?? ""));
+    if (!m) return String(code ?? "");
+    const en = data.i18n?.getLang?.() === "en";
+    const named = TERRITORY_NAMES[m[1]]?.[Number(m[2]) - 1];
+    if (named) return en ? named[1] : named[0];
+    const owner =
+      state?.countryId && isoFor(state.countryId) === m[1]
+        ? state.countryId
+        : (data.countries ?? []).find((c) => isoFor(c.id) === m[1])?.id;
+    const name = sideName(state, owner || m[1], m[1]);
+    return en ? `${name} · region ${m[2]}` : `${name} · ${m[2]}. bölge`;
+  }
+
+  // 0.86.0 — cephe uç sayacı (madde 11, Ö3). Cephe ≤5 ya da ≥95'e
+  // dayanınca sayaç başlar, 15–85 arasına dönünce sıfırlanır. Uçtaki savaşta
+  // geride kalan barış şartı önerir (oyuncu geride kalıyorsa kazanan şart
+  // koyar); 10 gün uçta kalınca geride kalan teslim olur (actions.js).
+  function trackEdge(state, war, day) {
+    const out = { days: null, loser: null, end: false, offerNew: false };
+    const f = Number(war.front);
+    const atEdge = f <= WAR_CFG.EDGE || f >= 100 - WAR_CFG.EDGE;
+    if (f > WAR_CFG.EDGE_RESET && f < 100 - WAR_CFG.EDGE_RESET) {
+      war.edgeSince = null;
+      war.offer = null;
+      war.offerClosed = false;
+      return out;
+    }
+    if (atEdge && !Number.isFinite(war.edgeSince)) war.edgeSince = day;
+    if (!Number.isFinite(war.edgeSince)) return out;
+    out.days = Math.max(0, day - war.edgeSince);
+    out.loser = f < 50 ? war.attacker.iso : war.defender.iso;
+    out.end = out.days >= WAR_CFG.EDGE_DAYS;
+    const playerIso = isoFor(state?.countryId);
+    const mine =
+      playerIso &&
+      (war.attacker.iso === playerIso || war.defender.iso === playerIso);
+    // Teklif 14 gün kuralını beklemez: tutarı harp harcamasından geldiği
+    // için erken teklif ilan bedelini karşılamaz (ilan–barış hilesi yok).
+    if (mine && !out.end && !war.offer && !war.offerClosed) {
+      const winner =
+        out.loser === war.attacker.iso ? war.defender.iso : war.attacker.iso;
+      war.offer = {
+        day,
+        from: out.loser,
+        winner,
+        playerWinning: winner === playerIso,
+        reparations: peaceReparations(state, war, winner),
+        territory: [...war.occupied],
+        haggled: false,
+      };
+      out.offerNew = true;
+    }
+    return out;
+  }
+
+  function activeOffer(state, warId) {
+    const war = state?.wars?.find(
+      (w) => w.id === warId && w.phase === "active",
+    );
+    if (!war) return { error: "no-war" };
+    if (!war.offer) return { war, error: "no-offer" };
+    return { war, offer: war.offer };
+  }
+
+  // Teklifi kabul et: teklifteki tazminat ve bütün işgal edilen toprak.
+  function acceptOffer(state, warId, rng = Math.random) {
+    const { war, offer, error } = activeOffer(state, warId);
+    if (error) return { ok: false, error };
+    // Kayıttan gelen teklif adil tutarın %25 üstüne çıkamaz.
+    const cap = r0(
+      peaceReparations(state, war, offer.winner) * (1 + WAR_CFG.HAGGLE),
+    );
+    const terms = {
+      kind: "peace",
+      reparations: clamp(r0(Number(offer.reparations) || 0), 0, cap),
+      territory: [...war.occupied],
+      powExchange: true,
+      recoveryDays: WAR_CFG.RECOVERY_DAYS,
+      winner: offer.winner,
+      offer: true,
+    };
+    const result = settlePeace(state, war, terms, rng, day0(state));
+    data.markets?.shock?.(state, "peace", {});
+    return result;
+  }
+
+  // Pazarlık: %50 şansla tazminat oyuncunun lehine %25 değişir ve barış
+  // imzalanır; tutmazsa teklif geri çekilir (savaş sürer, cephe uçta
+  // kalırsa 10 gün dolunca geride kalan yine teslim olur).
+  function haggleOffer(state, warId, rng = Math.random) {
+    const { war, offer, error } = activeOffer(state, warId);
+    if (error) return { ok: false, error };
+    if (offer.haggled) return { ok: false, error: "haggled" };
+    if (!(rng() < WAR_CFG.HAGGLE_CHANCE)) {
+      war.offer = null;
+      war.offerClosed = true;
+      return { ok: true, accepted: false };
+    }
+    offer.haggled = true;
+    offer.reparations = r0(
+      (Number(offer.reparations) || 0) *
+        (offer.playerWinning ? 1 + WAR_CFG.HAGGLE : 1 - WAR_CFG.HAGGLE),
+    );
+    const res = acceptOffer(state, warId, rng);
+    return { ...res, accepted: Boolean(res.ok) };
+  }
+
+  function rejectOffer(state, warId) {
+    const { war, error } = activeOffer(state, warId);
+    if (error) return { ok: false, error };
+    war.offer = null;
+    war.offerClosed = true;
+    return { ok: true };
+  }
+
   // ---- Barış -------------------------------------------------------------
   // Şartlar: tazminat + toprak + esir değişimi + toparlanma.
   function peaceOptions(state, warId) {
@@ -1188,7 +1424,6 @@
     const winnerIso = war.front > 50 ? aIso : war.front < 50 ? dIso : null;
     const tie = winnerIso === null;
     const playerWinning = winnerIso === playerIso;
-    const foeSide = war.sides[isPlayerAttacker ? dIso : aIso];
     const duration = day0(state) - war.startDay;
     const earlyDays = Math.max(0, WAR_CFG.PEACE_MIN_DAYS - duration);
     return {
@@ -1203,9 +1438,7 @@
       // her zaman mümkün). Tazminatın taban payı gelirle büyür.
       earlyDays,
       reparationsDue:
-        playerWinning || tie
-          ? 0
-          : Math.max(0, r0((foeSide?.spent || 0) * 0.8 + price(state, 200))),
+        playerWinning || tie ? 0 : peaceReparations(state, war, winnerIso),
       front: war.front,
       duration,
       powHeld: war.pow[playerIso] || 0, // oyuncunun tuttuğu esir
@@ -1213,8 +1446,12 @@
       occupied: [...war.occupied],
       canOffer: Boolean(playerSide),
       maxReparations: playerWinning
-        ? Math.max(0, r0((playerSide?.spent || 0) * 1.2 + price(state, 200)))
+        ? peaceReparations(state, war, winnerIso)
         : 0,
+      // 0.86.0 — kaybeden toprak seçemez (madde 10): işgal edilen
+      // bölgelerin hepsi gider; kazanan hangilerini alacağını seçer.
+      territoryChoice: playerWinning,
+      offer: war.offer ? { ...war.offer } : null,
       sides: {
         [aIso]: {
           ground: aSide.ground,
@@ -1263,13 +1500,14 @@
         ? termsIn.territory.filter((t) => war.occupied.includes(t))
         : [],
       powExchange: termsIn.powExchange !== false,
-      recoveryDays: clamp(
-        r0(Number(termsIn.recoveryDays) || WAR_CFG.RECOVERY_DAYS),
-        0,
-        180,
-      ),
+      recoveryDays: recoveryDaysOf(termsIn.recoveryDays),
     };
-    if (!opts.playerWinning) terms.reparations = opts.reparationsDue;
+    if (!opts.playerWinning) {
+      terms.reparations = opts.reparationsDue;
+      // 0.86.0 — kaybeden toprak seçemez (madde 10): eskiden kutular
+      // kaldırılınca hiç toprak gitmiyordu.
+      terms.territory = [...war.occupied];
+    }
     if (opts.tie) {
       // Beyaz barış: kimse tazminat ödemez, toprak el değiştirmez.
       terms.reparations = 0;
@@ -1319,6 +1557,7 @@
     );
     war.occupied = war.occupied.filter((t) => !ceded.includes(t));
     for (const t of ceded) if (!war.ceded.includes(t)) war.ceded.push(t);
+    const spoilsBefore = Number(state.warSpoils) || 0;
     if (ceded.length && (winnerIso === playerIso || loserIso === playerIso)) {
       const sign = winnerIso === playerIso ? 1 : -1;
       state.warSpoils = clamp(
@@ -1380,6 +1619,9 @@
         repPaid: loserIso === playerIso ? repPaid : 0,
         repGot: winnerIso === playerIso ? repPaid : 0,
         territory: ceded.length * (winnerIso === playerIso ? 1 : -1),
+        // 0.86.0 — gelire gerçekten yansıyan bölge sayısı (madde 46):
+        // ganimet tavandayken (+5) rapor "+2 bölge" deyip etkisiz kalıyordu.
+        spoils: (Number(state.warSpoils) || 0) - spoilsBefore,
         morale: mil ? r0(mil.morale) : null,
         reserve: mil ? r0(mil.reserve) : null,
         armyLost: losses?.[playerIso] ?? null,
@@ -1391,6 +1633,8 @@
     }
 
     war.phase = "ended";
+    war.offer = null;
+    war.edgeSince = null;
     war.endedDay = day;
     war.terms = terms;
     war.result = terms.kind === "surrender" ? "surrender" : "peace";
@@ -1528,6 +1772,30 @@
         w.sides &&
         (w.phase === "active" || w.phase === "ended"),
     );
+    // 0.86.0 — cephe uç sayacı ve barış teklifi (eski kayıtta yok).
+    for (const w of state.wars) {
+      if (!Number.isFinite(w.edgeSince)) w.edgeSince = null;
+      const o = w.offer;
+      const okOffer =
+        w.phase === "active" &&
+        o &&
+        typeof o === "object" &&
+        typeof o.winner === "string" &&
+        w.sides[o.winner] &&
+        Number.isFinite(Number(o.reparations));
+      w.offer = okOffer
+        ? {
+            ...o,
+            reparations: Math.max(0, r0(Number(o.reparations))),
+            playerWinning: Boolean(o.playerWinning),
+            haggled: Boolean(o.haggled),
+            territory: Array.isArray(o.territory)
+              ? o.territory.filter((t) => typeof t === "string")
+              : [],
+          }
+        : null;
+      w.offerClosed = Boolean(w.offerClosed);
+    }
     if (!state.warRecovery || typeof state.warRecovery !== "object")
       state.warRecovery = {};
     return state;
@@ -1595,5 +1863,14 @@
     inRecovery,
     recoveryRemaining,
     ceasefireRemaining,
+    raidTruce,
+    peaceReparations,
+    surrenderReparations,
+    surrenderCost,
+    recoveryDaysOf,
+    territoryName,
+    acceptOffer,
+    haggleOffer,
+    rejectOffer,
   };
 })(globalThis);
