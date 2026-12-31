@@ -804,8 +804,8 @@ function renderDiplomacy() {
       <span><strong>${escapeHtml(country.shortName)} <small class="diplomacy-score">· ${Math.round(relation.relation)}/100</small>${persBadge}</strong><small class="diplomacy-status">${status}${why ? ` <span class="dip-why">${escapeHtml(why)}</span>` : ""}</small>${leaderLine}${dealLine}${intelLine}</span>
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(relation.trade ? t("dip.tradeTitle") : tradeTitle(country.id), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? `${tl("Ticaret", "Trade")} ✓` : `${tl("Ticaret", "Trade")}${tradeGainLabel(country.id)}`}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(t("dip.pactTitle"), dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(t("dip.allianceTitle"), dip, country.id, "alliance", price(180)))}" ${relation.alliance || !relation.pact || relation.relation < 55 || state.money < price(180) || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(`${t("dip.pactTitle")} · ${formatMoney(price(100))}`, dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(`${t("dip.allianceTitle")} · ${formatMoney(price(180))} · ${tl("20 bilim", "20 science")}`, dip, country.id, "alliance", price(180)))}" ${relation.alliance || !relation.pact || relation.relation < 55 || state.money < price(180) || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidNote"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < price(200) || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", price(200)))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < price(150) || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.normTitle"), dip, country.id, "normalize", price(150)))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
@@ -818,12 +818,67 @@ function renderDiplomacy() {
           <button type="button" class="declare-war-button" data-diplomacy="${escapeHtml(country.id)}" data-action="declare-war" ${war.warWith(state, country.id) || state.ended ? "disabled" : ""} title="${escapeHtml(t("war.declareTitle"))}">🏳 ${escapeHtml(t("war.declare"))}</button>
         </div></details>
       </div>
+      <p class="dip-info" data-dip-info="${escapeHtml(country.id)}">${escapeHtml(dipCostLine(relation))}</p>
     </article>`;
       })
       .join("");
+  fillDipInfo();
   renderSpyStrip();
   renderRoutes();
 }
+
+// 0.0.0-a7 — madde 39 / Ö36: düğmelerin bedeli ve kapalı olma nedeni
+// yalnız `title`'daydı; dokunmatikte görünmüyordu. Her ülke kartında tek
+// bilgi satırı var: önce ana düğmelerin bedeli, bir düğmeye dokununca
+// (pasif olsa da), odaklanınca ya da üstünde durunca o düğmenin bedeli ve
+// nedeni. Seçim 15 saniye sürer, yeniden çizimde korunur.
+const DIP_INFO_MS = 15000;
+let dipInfoPick = null;
+function dipCostLine(relation) {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const items = [];
+  if (!relation.pact) items.push(["Pakt", price(100)]);
+  if (!relation.alliance) items.push([tl("İttifak", "Alliance"), price(180)]);
+  items.push([t("dip.opAmbassador"), price(200)]);
+  items.push([t("dip.opNormalize"), price(150)]);
+  return `${tl("Bedel", "Cost")}: ${items
+    .map(([name, cost]) => `${name} ${formatMoney(cost, { short: true })}`)
+    .join(" · ")}`;
+}
+function dipInfoButton(pick) {
+  const sel = `.diplomacy-card [data-diplomacy="${CSS.escape(pick.countryId)}"][data-action="${CSS.escape(pick.action)}"]${pick.tariff ? `[data-tariff="${CSS.escape(pick.tariff)}"]` : ""}`;
+  return elements.diplomacyList.querySelector(sel);
+}
+function showDipInfo(button) {
+  const line = button?.closest(".diplomacy-card")?.querySelector(".dip-info");
+  const text = button?.getAttribute("title");
+  if (line && text && line.textContent !== text) line.textContent = text;
+}
+function fillDipInfo() {
+  if (!dipInfoPick) return;
+  if (Date.now() - dipInfoPick.at >= DIP_INFO_MS) {
+    dipInfoPick = null;
+    return;
+  }
+  showDipInfo(dipInfoButton(dipInfoPick));
+}
+function pickDipInfo(event) {
+  const button = event.target?.closest?.(
+    ".diplomacy-card button[data-diplomacy][data-action]",
+  );
+  if (!button) return;
+  dipInfoPick = {
+    countryId: button.dataset.diplomacy,
+    action: button.dataset.action,
+    tariff: button.dataset.tariff ?? null,
+    at: Date.now(),
+  };
+  showDipInfo(button);
+}
+// Pasif düğmeye dokunmak tıklama üretmez ama `pointerdown` üretir; yakalama
+// evresinde dinlenir.
+for (const type of ["pointerdown", "focusin", "mouseover"])
+  elements.diplomacyList?.addEventListener(type, pickDipInfo, true);
 
 // 0.68.0 — B11: ticaret düğmesi gerçek kazancı yazar ("+₺4,2 Mr/gün").
 function tradeGainLabel(countryId) {
@@ -2365,11 +2420,11 @@ function yearbookHtml() {
     : "";
   return `<div class="soc-card yearbook-card"><p><strong>${escapeHtml(title)} · ${escapeHtml(
     t("yb.overall"),
-  )}: ${escapeHtml(gradeText(rep.overall))}</strong><small>${escapeHtml(extra)}</small>${now}</p><table class="goods-table yearbook-table"><thead><tr><th scope="col">${escapeHtml(
+  )}: ${escapeHtml(gradeText(rep.overall))}</strong><small>${escapeHtml(extra)}</small>${now}</p><div class="table-scroll"><table class="goods-table yearbook-table"><thead><tr><th scope="col">${escapeHtml(
     t("yb.col.area"),
   )}</th><th scope="col">${escapeHtml(t("yb.col.value"))}</th><th scope="col">${escapeHtml(
     t("yb.col.grade"),
-  )}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  )}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
 function renderAchievements() {
@@ -2953,7 +3008,9 @@ function render() {
     : country.population;
   if (elements.population.textContent !== popText)
     elements.population.textContent = popText;
-  elements.stability.textContent = formatPercent(state.stability);
+  // 0.0.0-a7 — madde 38: istikrar tam sayı yazılır ("%81.39999999999988"
+  // görünüyordu); çubuk gerçek değeri gösterir.
+  elements.stability.textContent = formatPercent(Math.round(state.stability));
   elements.stabilityMeter.style.width = `${state.stability}%`;
   renderStabilityLedger();
   elements.tech.textContent = tl(

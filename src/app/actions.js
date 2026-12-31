@@ -2670,6 +2670,7 @@ function openPeace(warId) {
   const sign = document.getElementById("peace-confirm");
   if (sign) sign.disabled = opts.earlyDays > 0;
   pendingSurrender = null;
+  setSurrenderLabel(false);
 
   if (typeof dialog.showModal === "function") dialog.showModal();
   else dialog.setAttribute("open", "");
@@ -2728,6 +2729,24 @@ function confirmPeace() {
 // 0.52.0 — teslim olmak iki basışla onaylanır (ilk basış bedeli söyler),
 // bildirim gerçekten ödenen tutarı yazar ve zafer sesi çalmaz.
 let pendingSurrender = null;
+// 0.0.0-a7 — Ö37: ilk basışta düğmenin adı da "Emin misin? Bir daha bas"
+// olur (savaş ilanındaki gibi); 8 saniye sonra eski adına döner.
+let surrenderLabelTimer = null;
+function setSurrenderLabel(asking) {
+  const button = document.getElementById("peace-surrender");
+  window.clearTimeout(surrenderLabelTimer);
+  surrenderLabelTimer = null;
+  if (!button) return;
+  const key = asking ? "war.confirmAgain" : "war.surrenderBtn";
+  button.dataset.i18n = key;
+  button.textContent = globalThis.YeniUfuklarData.i18n.t(key);
+  button.classList.toggle("is-armed", asking);
+  if (asking)
+    surrenderLabelTimer = window.setTimeout(
+      () => setSurrenderLabel(false),
+      8000,
+    );
+}
 function surrenderWar(warId) {
   const warApi = globalThis.YeniUfuklarData.war;
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -2738,6 +2757,7 @@ function surrenderWar(warId) {
     Date.now() - pendingSurrender.at >= 8000
   ) {
     pendingSurrender = { warId, at: Date.now() };
+    setSurrenderLabel(true);
     const war = state.wars?.find((w) => w.id === warId);
     const side = war?.sides?.[warApi.isoFor(state.countryId)];
     const due = Math.max(0, Math.round((side?.spent || 0) * 1.5 + 150));
@@ -2754,6 +2774,7 @@ function surrenderWar(warId) {
     return false;
   }
   pendingSurrender = null;
+  setSurrenderLabel(false);
   const res = warApi.surrender(state, warId, state.countryId);
   if (!res.ok) {
     showToast(i18n.t("war.noTerms"), true);
@@ -4275,11 +4296,11 @@ function renderPostmortem() {
     )
     .join("");
   const table = rows
-    ? `<h3>${escapeHtml(i18n.t("result.years"))}</h3><table class="result-years"><thead><tr><th>${escapeHtml(
+    ? `<h3>${escapeHtml(i18n.t("result.years"))}</h3><div class="table-scroll"><table class="result-years"><thead><tr><th>${escapeHtml(
         i18n.t("result.colYear"),
       )}</th><th>${escapeHtml(i18n.t("result.colGrowth"))}</th><th>${escapeHtml(
         i18n.t("result.colHappy"),
-      )}</th><th>${escapeHtml(i18n.t("result.colGrade"))}</th></tr></thead><tbody>${rows}</tbody></table>`
+      )}</th><th>${escapeHtml(i18n.t("result.colGrade"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
     : "";
   const turning = report.turning.length
     ? `<h3>${escapeHtml(i18n.t("result.turning"))}</h3><ul>${report.turning
@@ -4430,6 +4451,63 @@ function flushDigest(force = false) {
   return { text, total };
 }
 
+// 0.0.0-a7 — madde 34 / Ö37: pencereler `showModal()` ile üst katmanda
+// açıldığı için sayfadaki bildirim pencerenin ve örtüsünün altında kalıyordu
+// (teslim onayı, barış ve savaş hataları telefonda görünmüyordu). Açık bir
+// pencere varsa bildirim o pencerenin içindeki tek satıra da yazılır. Satır
+// yalnız gerektiğinde kurulur, süresi dolunca ya da pencere kapanınca
+// kaldırılır (DOM bütçesi).
+const DIALOG_TOAST_MS = 8000;
+let dialogToastTimer = null;
+function topModalDialog() {
+  const open = [...document.querySelectorAll("dialog[open]")].filter((d) => {
+    try {
+      return d.matches(":modal");
+    } catch {
+      return true;
+    }
+  });
+  return open.at(-1) ?? null;
+}
+function showPageToast(ms = 2600) {
+  elements.toast.classList.add("show");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(
+    () => elements.toast.classList.remove("show"),
+    ms,
+  );
+}
+function removeDialogToast() {
+  window.clearTimeout(dialogToastTimer);
+  dialogToastTimer = null;
+  document.querySelectorAll(".dialog-toast").forEach((el) => el.remove());
+}
+function showDialogToast(dialog, message, isError) {
+  removeDialogToast();
+  const line = document.createElement("p");
+  line.className = `dialog-toast${isError ? " error" : ""}`;
+  line.setAttribute("role", isError ? "alert" : "status");
+  line.textContent = message;
+  // Düğmelerin hemen üstüne: alt çubuk yapışkansa satır da onunla görünür.
+  const footers = dialog.querySelectorAll(".setup-footer");
+  const footer = footers[footers.length - 1];
+  if (footer) footer.prepend(line);
+  else (dialog.firstElementChild ?? dialog).append(line);
+  (footer ?? line).scrollIntoView?.({ block: "nearest" });
+  // Pencere satır sürerken kapanırsa bildirim sayfada görünmeye devam eder.
+  dialog.addEventListener(
+    "close",
+    () => {
+      if (!line.isConnected) return;
+      removeDialogToast();
+      if (elements.toast.textContent === message) showPageToast();
+    },
+    { once: true },
+  );
+  dialogToastTimer = window.setTimeout(removeDialogToast, DIALOG_TOAST_MS);
+  return line;
+}
+
 function showToast(message, isError = false) {
   if (!isError && toastFilter() === "important" && isMinorToast(message)) {
     noteMinorToast(message);
@@ -4438,12 +4516,14 @@ function showToast(message, isError = false) {
   if (isError) playSfx("error");
   elements.toast.textContent = message;
   elements.toast.classList.toggle("error", isError);
-  elements.toast.classList.add("show");
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(
-    () => elements.toast.classList.remove("show"),
-    2600,
-  );
+  const dialog = topModalDialog();
+  // Pencere açıkken sayfadaki kutu örtünün altında soluk kalırdı; yalnız
+  // pencere içindeki satır görünür (metin kutuda da durur).
+  if (dialog) {
+    window.clearTimeout(toastTimer);
+    elements.toast.classList.remove("show");
+    showDialogToast(dialog, message, isError);
+  } else showPageToast();
 }
 
 // FAZ C3 — asker alımı: seçili kol ve sayıya göre maliyet düşülür,
