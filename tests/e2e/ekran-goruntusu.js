@@ -253,12 +253,15 @@ const OUT = path.join(__dirname, "../../screenshots");
   }));
   add(
     "Toplum paneli: nüfus, teşvik önerisi ve yardım isteği",
-    society.stats === 6 &&
+    // 0.0.0-a48 — asker tavanı ve emeklilik satırları (Ö48): 6 → 8.
+    society.stats === 8 &&
       society.cards >= 2 &&
       society.approve &&
       society.help &&
       /Ortanca yaş/.test(society.text) &&
       /Doğum yardımı/.test(society.text) &&
+      /Asker tavanı/.test(society.text) &&
+      /Zamanla: genç payı/.test(society.text) &&
       /afet yardımı/.test(society.text),
     JSON.stringify({ ...society, text: society.text.slice(0, 160) }),
   );
