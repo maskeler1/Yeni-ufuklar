@@ -275,6 +275,16 @@
     const pressure = rivalPressure(state);
     return rivalTempo(day) / (1 + pressure);
   }
+  // 0.89.0 — rakibin bir günlük geliri (advanceRivals ile aynı formül);
+  // sabotajın bedeli ve hasarı buna oranlanır.
+  function rivalDailyIncome(state, rival) {
+    if (!rival) return 0;
+    const growth =
+      (Number.isFinite(rival.growth) ? rival.growth : 1) *
+      rivalGrowthFactor(state, state?.day);
+    const industry = Number(rival.industry) || 0;
+    return Math.max(0, Math.floor((20 + industry * 13) * growth));
+  }
   // 0.43.0 — yalnız iki hız: 1× hızda bir gün 60 saniye, 2× hızda 30
   // saniye (0.34.0'daki 10 sn ve 3×–64× kademeleri kaldırıldı).
   const TICK_DURATION = 60_000;
@@ -402,6 +412,7 @@
     projectIncomeRamp,
     rivalPressure,
     rivalGrowthFactor,
+    rivalDailyIncome,
     TICK_DURATION,
     SPEEDS,
     LEGACY_SPEEDS,

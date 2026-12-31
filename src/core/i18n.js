@@ -1490,11 +1490,11 @@
         "{n} ajanı fark edilmeden döndü; şüphe uyandırdı (−{d} ilişki).",
       "sab.send": "Sabotaj",
       "sab.costTitle":
-        "Sabotaj (¤{c} · {d} gün) · başarı %{s} · yakalanma %{k}",
+        "Sabotaj ({c} · {d} gün) · başarı %{s} · yakalanma %{k} · hasar {h}",
       "sab.pendingItem": "Sabotaj: {n} · GÜN {d}",
       "sab.sent": "Sabotaj ekibi yolda: {n} · GÜN {d} sonuçlanacak.",
       "sab.sentTitle": "Sabotaj operasyonu başladı",
-      "sab.errMoney": "Hazine yetersiz: sabotaj için ¤250 gerekli.",
+      "sab.errMoney": "Hazine yetersiz: sabotaj için {c} gerekli.",
       "sab.errPending": "Bu ülkede zaten süren bir sabotaj var.",
       "sab.errMax": "Aynı anda en çok 2 sabotaj sürebilir.",
       "sab.errCooldown": "Bu ülkeye yeniden sabotaj için {d} gün bekle.",
@@ -1504,7 +1504,7 @@
       "sab.caughtTitle": "Sabotaj ekibi yakalandı",
       "sab.successDetail": "Ajanlarımız {n} altyapısına zarar verdi.",
       "sab.failDetail": "{n} hedefine ulaşılamadı; hasar yok.",
-      "sab.dmgMoney": "Hazinesi ¤{m} kaybetti.",
+      "sab.dmgMoney": "Hazinesi {m} kaybetti.",
       "sab.dmgMine": "{p} madeni {d} gün durdu.",
       "sab.dmgIndustry": "Bir fabrikası kullanılamaz hâle geldi.",
       "sab.dmgPower": "Savunma sanayisi bir tesis kaybetti.",
@@ -1654,6 +1654,17 @@
       "faith.pickOne": "Bir görevli seç.",
       "faith.sentDone": "{n} → {c} gönderildi · uygunluk {s}",
       "faith.envoyEvent": "Uygunluk {s}/100 · +{g} ilişki",
+      "faith.noCommunity": "Uygun değil — hedefte bu dinden topluluk yok",
+      "faith.inTarget": "hedefte {p}",
+      "faith.cost": "Bedel",
+      "faith.expect": "+{g} ilişki · uyum +{h}",
+      "faith.picked": "{n}: +{g} ilişki · uyum +{h} · bedel {c}",
+      "faith.repeat":
+        "Son 365 günde bu ülkeye {n} görevli gitti; ilişki kazancı {k}'e bölünür.",
+      "faith.poolJoined": "Görevli havuzu yenilendi: {n} katıldı.",
+      "faith.poolTitle": "Yeni din görevlileri",
+      "faith.bonusRule": "Uyum 65+ iken ayda +1 istikrar",
+      "faith.bonusOn": "şu an etkin",
       "faith.harmonyUp": "Ortak değerler ve hoşgörü güçlendi.",
       "faith.harmonyDown": "Toplumsal hoşgörü zayıfladı.",
       "unrest.panelLabel": "İSYAN / PROTESTO",
@@ -3462,11 +3473,11 @@
         "Agent returned unnoticed from {n} raising suspicion (−{d} relations).",
       "sab.send": "Sabotage",
       "sab.costTitle":
-        "Sabotage (¤{c} · {d} days) · success {s}% · caught {k}%",
+        "Sabotage ({c} · {d} days) · success {s}% · caught {k}% · damage {h}",
       "sab.pendingItem": "Sabotage: {n} · DAY {d}",
       "sab.sent": "Sabotage team en route: {n} · resolves DAY {d}.",
       "sab.sentTitle": "Sabotage operation started",
-      "sab.errMoney": "Not enough treasury: sabotage costs ¤250.",
+      "sab.errMoney": "Not enough treasury: sabotage costs {c}.",
       "sab.errPending": "A sabotage is already under way in this country.",
       "sab.errMax": "At most 2 sabotage operations can run at once.",
       "sab.errCooldown": "Wait {d} days before sabotaging this country again.",
@@ -3476,7 +3487,7 @@
       "sab.caughtTitle": "Sabotage team captured",
       "sab.successDetail": "Our agents damaged {n}'s infrastructure.",
       "sab.failDetail": "The target in {n} was not reached; no damage.",
-      "sab.dmgMoney": "Its treasury lost ¤{m}.",
+      "sab.dmgMoney": "Its treasury lost {m}.",
       "sab.dmgMine": "The {p} mine is halted for {d} days.",
       "sab.dmgIndustry": "One of its factories is out of action.",
       "sab.dmgPower": "Its defence industry lost a facility.",
@@ -3629,6 +3640,18 @@
       "faith.pickOne": "Pick an envoy first.",
       "faith.sentDone": "{n} → {c} sent · suitability {s}",
       "faith.envoyEvent": "Suitability {s}/100 · +{g} relation",
+      "faith.noCommunity":
+        "Unsuitable — no community of this faith in the target",
+      "faith.inTarget": "{p} in target",
+      "faith.cost": "Cost",
+      "faith.expect": "+{g} relations · harmony +{h}",
+      "faith.picked": "{n}: +{g} relations · harmony +{h} · cost {c}",
+      "faith.repeat":
+        "{n} envoys went to this country in the last 365 days; the relations gain is divided by {k}.",
+      "faith.poolJoined": "The envoy pool was renewed: {n} joined.",
+      "faith.poolTitle": "New religious envoys",
+      "faith.bonusRule": "Harmony 65+: +1 stability a month",
+      "faith.bonusOn": "active now",
       "faith.harmonyUp": "Shared values and tolerance strengthened.",
       "unrest.panelLabel": "UPRISING / PROTEST",
       "unrest.label": "UPRISING / PROTEST",
@@ -3978,6 +4001,13 @@
     );
   }
 
+  // 0.89.0 — oyun içi bir tutarı (zaten ölçekli) ülke parasıyla yazar;
+  // localizeMoney'den farkı tutarı bir kez daha ölçeklememesi.
+  function formatMoney(value) {
+    const n = Number(value) || 0;
+    return moneyFormatter ? moneyFormatter(n) : String(Math.round(n));
+  }
+
   function t(key) {
     return localizeMoney(DICT[lang][key] ?? DICT.tr[key] ?? key);
   }
@@ -4175,6 +4205,7 @@
     setMoneyFormatter,
     setPriceScale,
     localizeMoney,
+    formatMoney,
     placeName,
     apply,
     setLang,

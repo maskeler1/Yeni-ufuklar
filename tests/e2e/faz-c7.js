@@ -117,22 +117,38 @@ const { openGame, report } = require("./harness");
   // ---- 4 Uygunluk şartı: eşik altı aday SEÇİLEMİZ ----
   const gate = await page.evaluate(() => {
     const faith = globalThis.YeniUfuklarData.faith;
-    // Havuza eşik altı bir aday enjekte et (Budizm + çok düşük beceri).
+    // Havuza eşik altı bir aday enjekte et (Hindistan'da %2,3 Hristiyan +
+    // çok düşük beceri). 0.89.0 — hedefte hiç topluluğu olmayan din
+    // (Budizm) ayrıca "topluluk yok" ile kapanır.
     state.faith.pool.push({
       id: "cleric-unsuitable",
       name: "Uygunsuz Aday",
-      religion: "Budizm",
+      religion: "Hristiyan",
       skill: 3,
+      cost: faith.SEND_COST,
+    });
+    state.faith.pool.push({
+      id: "cleric-nocommunity",
+      name: "Topluluksuz Aday",
+      religion: "Budizm",
+      skill: 95,
       cost: faith.SEND_COST,
     });
     const s = faith.suitability(state, "cleric-unsuitable", "hindistan");
     const can = faith.canSend(state, "cleric-unsuitable", "hindistan");
+    const none = faith.canSend(state, "cleric-nocommunity", "hindistan");
     render();
     document
       .querySelector('[data-diplomacy="hindistan"][data-action="envoy"]')
       ?.click();
     const opt = [...document.querySelectorAll(".envoy-option")].find((o) =>
       o.textContent.includes("Uygunsuz Aday"),
+    );
+    const noneOpt = [...document.querySelectorAll(".envoy-option")].find((o) =>
+      o.textContent.includes("Topluluksuz Aday"),
+    );
+    state.faith.pool = state.faith.pool.filter(
+      (e) => e.id !== "cleric-nocommunity",
     );
     return {
       score: s.score,
@@ -141,6 +157,9 @@ const { openGame, report } = require("./harness");
       canError: can.error,
       domDisabled: opt ? opt.querySelector("input").disabled : null,
       domWhy: opt ? opt.querySelector(".envoy-why").textContent : "",
+      noneError: none.error,
+      noneDisabled: noneOpt ? noneOpt.querySelector("input").disabled : null,
+      noneWhy: noneOpt ? noneOpt.querySelector(".envoy-why").textContent : "",
     };
   });
   add(
@@ -150,6 +169,13 @@ const { openGame, report } = require("./harness");
       gate.canError === "unsuitable" &&
       gate.domDisabled === true &&
       /eşik/.test(gate.domWhy),
+    JSON.stringify(gate),
+  );
+  add(
+    "Uyum 0: hedefte o dinden topluluk yoksa görevli gönderilemez",
+    gate.noneError === "no-community" &&
+      gate.noneDisabled === true &&
+      /topluluk yok/.test(gate.noneWhy),
     JSON.stringify(gate),
   );
 

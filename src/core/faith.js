@@ -18,8 +18,23 @@
   // 0.36.0 — görevli bedeli gelirle büyür (config.price).
   const priced = (state, base) =>
     data.config?.price ? data.config.price(state, base) : base;
-  const COOLDOWN_DAYS = 30;
+  // 0.89.0 — aynı ülkeye 60 günde bir (eskiden 30). İlişki kazancı
+  // uygunluğun 1/16'sı (1–6); aynı ülkeye son 365 günde n görevli gittiyse
+  // kazanç 1/(n + 1)'ine iner. 1.100 günde görevlilerden toplam ilişki
+  // katkısı +150'yi geçmez (V16); eskiden +640–950 ile ilişkiyi tavana
+  // taşıyan ikinci pompaydı.
+  const COOLDOWN_DAYS = 60;
+  const GAIN_DIVISOR = 16;
+  const GAIN_MAX = 6;
+  const REPEAT_WINDOW = 365;
   const MIN_SUITABILITY = 35; // uygunluk şartı: eşik
+  // 0.89.0 — kültürel uyum 65 ve üstündeyken ayda +1 istikrar (Ö52).
+  const HARMONY_BONUS_AT = 65;
+  const HARMONY_BONUS_EVERY = 30;
+  const HARMONY_BONUS = 1;
+  // 0.89.0 — havuz oyunun tohumuyla kurulur, her yıl iki aday değişir.
+  const POOL_YEAR_DAYS = 365;
+  const POOL_SWAP = 2;
   const TOLERANCE_START = 50;
   const HARMONY_START = 50;
   const HARMONY_REGRESS = 0.15; // günlük geri dönüş
@@ -129,41 +144,138 @@
 
   // ---- Havuzu ---------------------------------------------------------------
 
+  // Tohumlu sayı üreteci (kayıtta yalnız tohum saklanır).
+  function seededRng(seed) {
+    let x = Number(seed) >>> 0;
+    return () => {
+      x = (x * 1664525 + 1013904223) >>> 0;
+      return x / 4294967296;
+    };
+  }
+  function yearRng(seed, year) {
+    return seededRng((Number(seed) ^ Math.imul(year + 1, 0x9e3779b1)) >>> 0);
+  }
+
+  // Hedeflerin (diplomasi listesindeki ülkelerin) baskın dinleri.
+  function targetDominants(state) {
+    const out = [];
+    for (const d of Array.isArray(state?.diplomacy) ? state.diplomacy : []) {
+      const dom = religionOf(d?.countryId)?.dominant;
+      if (dom && !out.includes(dom)) out.push(dom);
+    }
+    return out;
+  }
+
+  // Havuzun kapsaması gereken dinler: oyuncunun baskın dini ve her hedefin
+  // baskın dini (0.89.0: eskiden Japonya'nın Şinto'su hiç yoktu).
+  function requiredReligions(state) {
+    const own = religionOf(state?.countryId)?.dominant ?? "Diğer";
+    const list = [own];
+    for (const r of targetDominants(state)) if (!list.includes(r)) list.push(r);
+    return list;
+  }
+
+  // Seçilebilecek öteki dinler: hedeflerde en az %1 topluluğu olanlar,
+  // sonra genel liste.
+  function optionalReligions(state) {
+    const out = [];
+    for (const d of Array.isArray(state?.diplomacy) ? state.diplomacy : []) {
+      const dist = religionOf(d?.countryId)?.distribution ?? {};
+      for (const [r, v] of Object.entries(dist))
+        if (v >= 1 && RELIGIONS.includes(r) && !out.includes(r)) out.push(r);
+    }
+    for (const r of RELIGIONS) if (!out.includes(r)) out.push(r);
+    return out;
+  }
+
+  function makeCleric(religion, own, used, rng, id) {
+    const name = nameFor(religion, used, rng);
+    if (!name) return null;
+    used.add(name);
+    return {
+      id,
+      name,
+      religion,
+      skill: religion === own ? r0(55 + rng() * 40) : r0(40 + rng() * 50),
+      cost: SEND_COST,
+    };
+  }
+
   function generatePool(state, rng = Math.random) {
-    const rel = religionOf(state.countryId);
-    const dominant = rel ? rel.dominant : "Diğer";
+    const own = religionOf(state.countryId)?.dominant ?? "Diğer";
     const pool = [];
     const used = new Set();
-
-    // Çoğunluk dininden 2 görevli (yerel kökenli).
-    for (let i = 0; i < 2 && pool.length < POOL_SIZE; i++) {
-      const name = nameFor(dominant, used, rng);
-      if (!name) continue;
-      used.add(name);
-      pool.push({
-        id: `cleric-${pool.length + 1}`,
-        name,
-        religion: dominant,
-        skill: r0(55 + rng() * 40),
-        cost: SEND_COST,
-      });
-    }
-    // Diğer dinlerden TEKRARSIZ katkı — her hedef için uygun seçenek olsun.
-    const others = RELIGIONS.filter((r) => r !== dominant);
-    for (const religion of others) {
-      if (pool.length >= POOL_SIZE) break;
-      const name = nameFor(religion, used, rng);
-      if (!name) continue;
-      used.add(name);
-      pool.push({
-        id: `cleric-${pool.length + 1}`,
-        name,
+    const add = (religion) => {
+      if (pool.length >= POOL_SIZE) return;
+      const c = makeCleric(
         religion,
-        skill: r0(40 + rng() * 50),
-        cost: SEND_COST,
-      });
+        own,
+        used,
+        rng,
+        `cleric-${pool.length + 1}`,
+      );
+      if (c) pool.push(c);
+    };
+    // Çoğunluk dininden görevli (yerel kökenli), sonra her hedefin baskın
+    // dininden biri; yer kalırsa çoğunluk dininden ikincisi.
+    const required = requiredReligions(state);
+    for (const religion of required) add(religion);
+    add(own);
+    // Kalan yerler: öteki dinlerden TEKRARSIZ, karışık sırayla.
+    const rest = optionalReligions(state).filter(
+      (r) => !pool.some((e) => e.religion === r),
+    );
+    for (let i = rest.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
     }
-    return pool;
+    for (const religion of rest) add(religion);
+    // İlk iki aday çoğunluk dininden olsun (eski düzen: yerel köken önde).
+    return pool
+      .sort((a, b) => (b.religion === own) - (a.religion === own))
+      .map((e, i) => ({ ...e, id: `cleric-${i + 1}` }));
+  }
+
+  // Yıl dönümünde havuzdan iki aday ayrılır, yerine iki yeni aday gelir.
+  // Kapsanması gereken bir dinin tek temsilcisi giderse yeni aday aynı
+  // dinden olur. Dönen: katılanların adları (değişmediyse boş).
+  function refreshPool(state, year) {
+    const f = state.faith;
+    if (!Array.isArray(f.pool) || !f.pool.length) return [];
+    const rng = yearRng(f.seed, year);
+    const own = religionOf(state.countryId)?.dominant ?? "Diğer";
+    const required = requiredReligions(state);
+    const optional = optionalReligions(state);
+    const slots = f.pool.map((_, i) => i);
+    const picked = [];
+    while (picked.length < Math.min(POOL_SWAP, slots.length)) {
+      const k = Math.floor(rng() * slots.length);
+      picked.push(slots.splice(k, 1)[0]);
+    }
+    const joined = [];
+    for (const index of picked) {
+      const leaving = f.pool[index];
+      const others = f.pool.filter((_, i) => i !== index);
+      const mustKeep =
+        required.includes(leaving.religion) &&
+        !others.some((e) => e.religion === leaving.religion);
+      const religion = mustKeep
+        ? leaving.religion
+        : optional[Math.floor(rng() * optional.length)];
+      const used = new Set(f.pool.map((e) => e.name));
+      const id = `cleric-y${year}-${index + 1}`;
+      const fresh =
+        makeCleric(religion, own, used, rng, id) ??
+        makeCleric(leaving.religion, own, used, rng, id);
+      if (!fresh) continue;
+      f.pool[index] = fresh;
+      joined.push(fresh.name);
+    }
+    return joined;
+  }
+
+  function yearOf(day) {
+    return Math.max(0, Math.floor(((Number(day) || 1) - 1) / POOL_YEAR_DAYS));
   }
 
   function ensure(state) {
@@ -180,18 +292,23 @@
         "Yerel kültür";
     if (!Number.isFinite(f.tolerance)) f.tolerance = TOLERANCE_START;
     if (!Number.isFinite(f.harmony)) f.harmony = HARMONY_START;
-    if (!Array.isArray(f.pool) || !f.pool.length) {
-      // Havuz deterministik üretilir (kayıt uyumu için sabit tohum).
-      let seed = 20260712;
-      const rng = () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
-      };
-      f.pool = generatePool(state, rng);
-    }
+    // 0.89.0 — havuz oyunun tohumuyla kurulur (eskiden her oyunda aynı
+    // sabit tohum: aynı beş görevli). Eski kayıtta tohum yoksa yeni tohum
+    // alınır ama mevcut havuz korunur; ilk yıl dönümünde yenilenir.
+    if (!Number.isInteger(f.seed) || f.seed < 0)
+      f.seed = Math.floor(Math.random() * 4294967296) >>> 0;
+    if (!Array.isArray(f.pool) || !f.pool.length)
+      f.pool = generatePool(state, seededRng(f.seed));
+    if (!Number.isInteger(f.poolYear)) f.poolYear = yearOf(state.day);
     if (!Number.isFinite(f.envoyDay)) f.envoyDay = 0;
     if (!Number.isFinite(f.sentCount)) f.sentCount = 0;
     if (!isRecord(f.sentLog)) f.sentLog = {};
+    if (!isRecord(f.sentDays)) {
+      // Eski kayıt: yalnız son gönderim günü biliniyor.
+      f.sentDays = {};
+      for (const [k, v] of Object.entries(f.sentLog))
+        if (Number.isFinite(v) && v > 0) f.sentDays[k] = [v];
+    }
     f.tolerance = clamp(f.tolerance, 0, 100);
     f.harmony = clamp(f.harmony, 0, 100);
     return f;
@@ -218,6 +335,8 @@
       ok: true,
       score,
       match: r0(match * 100),
+      // 0.89.0 — hedefte bu dinden topluluk yoksa (uyum 0) gönderilemez.
+      community: r0(match * 100) > 0,
       skill: envoy.skill,
       religion: envoy.religion,
       targetDominant: dist
@@ -239,7 +358,10 @@
 
     const s = suitability(state, envoyId, countryId);
     if (!s.ok) return s;
-    // UYUMLULUK ŞARTI
+    // UYUMLULUK ŞARTI: önce hedefte o dinden topluluk olmalı (dosya başının
+    // dediği gibi), sonra puan eşiği.
+    if (!s.community)
+      return { ok: false, error: "no-community", score: s.score };
     if (s.score < MIN_SUITABILITY)
       return { ok: false, error: "unsuitable", score: s.score };
 
@@ -259,6 +381,34 @@
     return { ok: true, score: s.score, suitability: s };
   }
 
+  // Son REPEAT_WINDOW günde bu ülkeye giden görevli sayısı.
+  function recentSends(state, countryId) {
+    const f = ensure(state);
+    const day = Number(state?.day) || 1;
+    const list = Array.isArray(f?.sentDays?.[countryId])
+      ? f.sentDays[countryId]
+      : [];
+    return list.filter((d) => day - d < REPEAT_WINDOW).length;
+  }
+
+  // Gönderimin beklenen etkisi (pencerede gönderimden önce yazılır).
+  function preview(state, envoyId, countryId) {
+    const s = suitability(state, envoyId, countryId);
+    if (!s.ok) return { ok: false, gain: 0, harmonyGain: 0, cost: 0 };
+    const envoy = ensure(state).pool.find((e) => e.id === envoyId);
+    const repeat = recentSends(state, countryId);
+    const base = clamp(r0(s.score / GAIN_DIVISOR), 1, GAIN_MAX);
+    return {
+      ok: true,
+      score: s.score,
+      gain: r0(base / (1 + repeat)),
+      base,
+      repeat,
+      harmonyGain: clamp(r0(s.score / 25), 1, 5),
+      cost: priced(state, envoy?.cost ?? SEND_COST),
+    };
+  }
+
   // ---- Gönderim (OYUNCU SEÇER / ONAYLAR) -----------------------------------
 
   // Onaysız çağrı REDDEDİLİR — izinsiz gönderim yok.
@@ -271,23 +421,31 @@
 
     const faith = ensure(state);
     const envoy = faith.pool.find((e) => e.id === envoyId);
-    const cost = priced(state, envoy?.cost ?? SEND_COST);
+    const fx = preview(state, envoyId, countryId);
+    const cost = fx.cost;
     state.money -= cost;
     // 0.82.0 — madde 89: defterde "Casusluk ve din" satırı.
     data.centralBank?.record?.(state, "casusluk", -cost);
 
     const score = gate.score;
     const rel = state.diplomacy.find((d) => d.countryId === countryId);
-    const gain = clamp(r0(score / 8), 2, 14);
+    const gain = fx.gain;
     if (rel) rel.relation = clamp(rel.relation + gain, 0, 100);
 
     // Kültür/din uyumu: başarılı görevli hoşgörü ve uyumu büyütür.
-    const harmonyGain = clamp(r0(score / 25), 1, 5);
+    const harmonyGain = fx.harmonyGain;
     faith.harmony = clamp(faith.harmony + harmonyGain, 0, 100);
     faith.tolerance = clamp(faith.tolerance + harmonyGain * 0.6, 0, 100);
     faith.envoyDay = state.day;
     faith.sentCount += 1;
     faith.sentLog[countryId] = state.day;
+    const day = Number(state.day) || 1;
+    faith.sentDays[countryId] = [
+      ...(faith.sentDays[countryId] ?? []).filter(
+        (d) => day - d < REPEAT_WINDOW,
+      ),
+      day,
+    ];
 
     return {
       ok: true,
@@ -368,7 +526,35 @@
     else if (before.harmony >= 65 && faith.harmony < 65)
       event = { type: "harmony-down", text: t("faith.harmonyDown") };
 
-    return { harmony: faith.harmony, tolerance: faith.tolerance, event };
+    // 0.89.0 — uyum 65+ iken ayda +1 istikrar (eskiden yorumda vardı,
+    // kodda yoktu).
+    const day = Number(state.day) || 1;
+    let bonus = 0;
+    if (
+      day % HARMONY_BONUS_EVERY === 0 &&
+      faith.harmony >= HARMONY_BONUS_AT &&
+      Number.isFinite(Number(state.stability))
+    ) {
+      const prev = Number(state.stability);
+      state.stability = clamp(prev + HARMONY_BONUS, 0, 100);
+      bonus = state.stability - prev;
+    }
+
+    // 0.89.0 — yıl dönümünde havuzun iki adayı değişir.
+    let joined = [];
+    const year = yearOf(day);
+    if (year > faith.poolYear) {
+      joined = refreshPool(state, year);
+      faith.poolYear = year;
+    }
+
+    return {
+      harmony: faith.harmony,
+      tolerance: faith.tolerance,
+      event,
+      bonus,
+      joined,
+    };
   }
 
   // ---- Kayıt uyumu ----------------------------------------------------------
@@ -407,17 +593,23 @@
       usedNames.add(name);
       e.name = name;
     }
-    if (!f.pool.length) {
-      let seed = 20260712;
-      const rng = () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
-      };
-      f.pool = generatePool(state, rng);
-    }
+    if (!f.pool.length) f.pool = generatePool(state, seededRng(f.seed));
     if (!isRecord(f.sentLog)) f.sentLog = {};
     for (const k of Object.keys(f.sentLog)) {
       if (!Number.isFinite(f.sentLog[k])) delete f.sentLog[k];
+    }
+    // 0.89.0 — ülke başına son gönderim günleri (en çok 365 gün geriye).
+    const day = Number(state.day) || 1;
+    for (const k of Object.keys(f.sentDays)) {
+      const list = Array.isArray(f.sentDays[k])
+        ? f.sentDays[k]
+            .filter(
+              (d) => Number.isFinite(d) && d > 0 && day - d < REPEAT_WINDOW,
+            )
+            .slice(-12)
+        : [];
+      if (list.length) f.sentDays[k] = list;
+      else delete f.sentDays[k];
     }
     // Not: `Number(x) || başlangıç` deseni0'ı geçersiz sayar — Number.isFinite.
     f.tolerance = Number.isFinite(Number(f.tolerance))
@@ -428,6 +620,7 @@
       : HARMONY_START;
     f.envoyDay = Number.isFinite(f.envoyDay) ? f.envoyDay : 0;
     f.sentCount = Number.isFinite(f.sentCount) ? f.sentCount : 0;
+    f.poolYear = clamp(f.poolYear, 0, yearOf(day));
     return state;
   }
 
@@ -435,6 +628,12 @@
     POOL_SIZE,
     SEND_COST,
     COOLDOWN_DAYS,
+    GAIN_DIVISOR,
+    GAIN_MAX,
+    REPEAT_WINDOW,
+    HARMONY_BONUS_AT,
+    HARMONY_BONUS_EVERY,
+    POOL_SWAP,
     MIN_SUITABILITY,
     RELIGIONS,
     CLERICS_BY_RELIGION,
@@ -442,8 +641,12 @@
     religionOf,
     profile,
     generatePool,
+    requiredReligions,
+    refreshPool,
     ensure,
     suitability,
+    preview,
+    recentSends,
     canSend,
     send,
     tickDaily,

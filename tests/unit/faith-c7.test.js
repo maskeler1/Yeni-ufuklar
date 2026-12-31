@@ -51,7 +51,8 @@ function freshState() {
     countryId: "turkiye",
     money: 5000,
     ended: false,
-    faith: null,
+    // 0.89.0 — havuz oyunun tohumuyla kurulur; testler sabit tohum verir.
+    faith: { seed: 20260712 },
     diplomacy: [
       { countryId: "abd", relation: 40 },
       { countryId: "hindistan", relation: 40 },
@@ -114,12 +115,20 @@ test("görevli havuzu üretilir ve farklı dinler içerir", () => {
   );
 });
 
-test("havuz deterministiktir (kayıt uyumu)", () => {
-  const a = freshState();
-  const b = freshState();
+test("havuz oyunun tohumuyla deterministiktir (kayıt uyumu)", () => {
+  // 0.89.0 — havuz sabit tohumla değil oyunun tohumuyla kurulur.
+  const a = { ...freshState(), faith: { seed: 77 } };
+  const b = { ...freshState(), faith: { seed: 77 } };
+  const c = { ...freshState(), faith: { seed: 78 } };
   F.ensure(a);
   F.ensure(b);
+  F.ensure(c);
   assert.deepEqual(plain(a.faith.pool), plain(b.faith.pool), "aynı havuz");
+  assert.notDeepEqual(
+    plain(a.faith.pool),
+    plain(c.faith.pool),
+    "başka tohum başka havuz",
+  );
   // normalizeState havuzu bozmaz
   F.normalizeState(a);
   assert.deepEqual(
@@ -155,11 +164,12 @@ test("uygunluk hedefin diniyle uyuma göre değişir", () => {
 test("uygunluk eşik altında ise gönderim ENGELLENİR", () => {
   const st = freshState();
   F.ensure(st);
-  // Düşük becerili + hedefte neredeyse hiç temsil edilmeyen din
+  // Düşük becerili + hedefte çok az temsil edilen din (ABD'de %2 Yahudi).
+  // 0.89.0 — payı 0 olan din artık "no-community" ile ayrıca kapanır.
   const lowSkill = {
     id: "cleric-low",
     name: "Düşük Becerili",
-    religion: "Budizm", // abd'de payı0
+    religion: "Yahudi",
     skill: 5,
     cost: F.SEND_COST,
   };
@@ -180,7 +190,7 @@ test("uygunluk eşik altında ise gönderim ENGELLENİR", () => {
 test("canSend bekleme süresi ve kaynağı da denetler", () => {
   const st = freshState();
   F.ensure(st);
-  const envoy = st.faith.pool[0];
+  const envoy = st.faith.pool.find((e) => F.canSend(st, e.id, "abd").ok);
   // Kaynak yok
   st.money = 10;
   assert.equal(F.canSend(st, envoy.id, "abd").error, "insufficient");
@@ -258,11 +268,11 @@ test("onaylı gönderim ilişki, uyum ve hoşgörüyü artırır", () => {
   assert.ok(st.faith.tolerance > before.tolerance, "hoşgörü arttı");
   assert.equal(st.faith.sentCount, 1, "sayaç");
   assert.equal(st.faith.sentLog.abd, st.day, "ülke günlüğü");
-  assert.ok(res.gain >= 2 && res.gain <= 14, "ilişki kazancı sınırlı");
+  assert.ok(res.gain >= 1 && res.gain <= F.GAIN_MAX, "ilişki kazancı sınırlı");
   assert.ok(res.toast.length > 0, "toast");
 });
 
-test("gönderim bekleme süresi30 gün", () => {
+test("gönderim bekleme süresi COOLDOWN_DAYS (60 gün)", () => {
   const st = freshState();
   F.ensure(st);
   const envoy = st.faith.pool.find((e) => e.religion === "İslam");

@@ -6,6 +6,19 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.89.0 — casus, sabotaj ve din görevlisi
+
+- Sabotaj artık işe yarıyor: bedeli ve verdiği hasar hedef ülkenin günlük gelirine göre. Başarılı bir operasyon rakibin 2–5 günlük gelirini götürür (en çok hazinesinin %12'si), bedeli 3 günlük geliri kadardır; başarı şansıyla birlikte beklenen hasar bedelin yaklaşık %65–90'ı. Eskiden 365. günde 2 trilyonluk operasyon 14 milyarlık hasar veriyordu.
+- Sabotaj bildirimi rakibin gerçek kaybını yazıyor (eskiden tutarı yaklaşık 200 kat büyük gösteriyordu). Düğmenin ipucunda bedel ve beklenen hasar da yazıyor.
+- Din görevlisi, hedef ülkede kendi dininden hiç topluluk yoksa gönderilemiyor ("hedefte bu dinden topluluk yok"). Eskiden Japonya'ya Yahudi ya da Hindu görevli "uygun" diye gidebiliyordu.
+- Din görevlisi ilişkiyi artık tavana taşımıyor: aynı ülkeye 60 günde bir gönderilebiliyor, kazanç uygunluğa göre +1 ile +6 arası ve aynı ülkeye son bir yılda giden her görevli kazancı böler. Her fırsatta görevli gönderen oyuncu üç yılda eskiden +650–950 ilişki topluyordu, şimdi +65–110 (her ülkeyle ilişki tavana dayanmıyor).
+- Kültürel uyum 65 ve üstündeyken her ay +1 istikrar veriyor; Din ve Kültür kartında bu kural ve etkin olup olmadığı yazıyor.
+
+
+- Din görevlisi havuzu her oyunda farklı: oyunun tohumuyla kurulur, her hedefin baskın dininden en az bir görevli içerir (Japonya için Şinto görevlisi artık var) ve her yıl dönümünde iki aday değişir; yeni gelenler olay akışında yazar. Eski kayıtlarda mevcut havuz korunur, ilk yıl dönümünde yenilenir.
+- Din görevlisi penceresi göndermeden önce bedeli, her aday için beklenen "+N ilişki" ve uyum etkisini, hedefteki dinin payını ve son bir yıldaki tekrar uyarısını gösteriyor. Alt not başlıktaki notu tekrarlamıyor, seçilen görevlinin etkisini yazıyor. Yüzdeler Türkçede "%83" biçiminde.
+- Telefonda ve yatay ekranda "Görevliyi Gönder" düğmesi kaydırmadan görünüyor (alt çubuk yapışkan).
+
 ## 0.88.0 — kongre ve diplomasi sınırları
 
 - Dünya kongresinin sonucu artık önceden belli değil (madde 15, V12). Önceden barışçı oyuncu 36 oyunda 168 oylamanın 168'ini kazanıyordu; şimdi aynı oyuncu oylamaların yaklaşık %78'ini kazanıyor (Kolay %87, Normal %77, Zor %71).
