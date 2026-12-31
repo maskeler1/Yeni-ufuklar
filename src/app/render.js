@@ -529,7 +529,7 @@ function dipTitle(base, dip, countryId, action, minMoney) {
   return reason ? `${base} — ${reason}` : base;
 }
 
-// 0.0.0-a17 — Ö19: bekleyen işlemin düğmesi kalan günü yazar ("Büyükelçi ·
+// 0.88.0 — Ö19: bekleyen işlemin düğmesi kalan günü yazar ("Büyükelçi ·
 // 23 gün", "Ambargo sürüyor · 60 gün"); yeni düğüm eklemez.
 function dipWaitLabel(dip, countryId, action) {
   const t = globalThis.YeniUfuklarData.i18n.t;
@@ -5248,7 +5248,7 @@ function relationWhy(countryId) {
   const rows = Object.entries(totals).filter(([, v]) => Math.abs(v) >= 1);
   if (!rows.length) return "";
   const i18n = globalThis.YeniUfuklarData.i18n;
-  // 0.0.0-a17 — madde 48: toplam bütün kaynakların gerçek net değişimi
+  // 0.88.0 — madde 48: toplam bütün kaynakların gerçek net değişimi
   // (eskiden yalnız gösterilen satırlardan) ve yuvarlanınca 0 olan değer
   // "−0" değil "0" yazılır. Kaynak adı diplomasiye özel (relLedger.*);
   // eski kayıttaki kaba etiket istikrar defterinin adıyla kalır.
@@ -5293,7 +5293,7 @@ function tenseFlag(relation) {
   const left = Number.isFinite(relation.tenseUntil)
     ? relation.tenseUntil - state.day
     : 0;
-  // 0.0.0-a17 — madde 48: seviye rozetindeki "Gergin" ile karışmasın.
+  // 0.88.0 — madde 48: seviye rozetindeki "Gergin" ile karışmasın.
   return left > 0 ? tl(`Gerginlik ${left} gün`, `Tension ${left} days`) : null;
 }
 

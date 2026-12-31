@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a17 — aşama 17: kongre ve diplomasi sınırları (madde 15, 17, 48, 49;
+// 0.88.0 — aşama 17: kongre ve diplomasi sınırları (madde 15, 17, 48, 49;
 // Ö12, Ö14, Ö19; V12).
 
 const test = require("node:test");

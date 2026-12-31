@@ -106,7 +106,7 @@
 
   // İşlem mümkün mü? Değilse neden (i18n anahtarı).
   const NORMALIZE_COOLDOWN = 60;
-  // 0.0.0-a17 — madde 17, Ö19: aynı ülkeye büyükelçi 30 günde bir; ambargo
+  // 0.88.0 — madde 17, Ö19: aynı ülkeye büyükelçi 30 günde bir; ambargo
   // 90 gün yürürlükte kalır, sürerken yeniden uygulanamaz ve ticaret
   // anlaşması imzalanamaz. Eskiden aynı gün 20 büyükelçi ilişkiyi 36'dan
   // 100'e çıkarıyor, 20 ambargo 0'a indiriyordu. Kalan gün `left` ile döner.
@@ -1008,7 +1008,7 @@
       if (rel.aidDay !== undefined && !Number.isInteger(rel.aidDay))
         delete rel.aidDay;
       // 0.87.0 — ittifak güveni (eski kayıtta yok: 70); sayaçlar tam gün.
-      // 0.0.0-a17 — son büyükelçinin günü ve ambargonun bitişi (eski kayıtta
+      // 0.88.0 — son büyükelçinin günü ve ambargonun bitişi (eski kayıtta
       // yok: bekleme yok; bozuk değer düşer).
       rel.trust = trustOf(rel);
       for (const key of [

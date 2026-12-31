@@ -4,7 +4,7 @@
 // birini destekler. Destek için diplomatik itibar harcanır (katılımcılarla
 // ilişki −2). Geçen karar bir sonraki zirveye kadar (180 gün) geçerlidir.
 // Ekonomi kararları (gelir, bilim, gıda, istikrar, ilişki) oyuncuya işler;
-// 0.0.0-a17 — "Silah ambargosu" rakipler arası savaşları da seyrekleştirir
+// 0.88.0 — "Silah ambargosu" rakipler arası savaşları da seyrekleştirir
 // (rival-wars.js). Eskiden dosya başı "bütün ülkeler" diyordu ama hiçbir
 // karar rakiplere dokunmuyordu.
 (function (global) {
@@ -21,7 +21,7 @@
   // olasılık o kadar yüksek (40'ta %5, 60'ta %50, 78'de %95); saldırgan lider
   // daha az, diplomat lider daha çok destekler. Eskiden barışçı oyuncu 5
   // oylamanın 5'ini kazanıyordu ve pencere sonucu önceden söylüyordu.
-  // 0.0.0-a17 — madde 15, V12, Ö12: barışçı oyuncu yine 173 oylamanın
+  // 0.88.0 — madde 15, V12, Ö12: barışçı oyuncu yine 173 oylamanın
   // 173'ünü kazanıyordu. Şimdi:
   //  - olasılık tavanı zorluğa bağlı (Kolay %90, Normal %85, Zor %75; V5);
   //  - saldırgan liderli ülke öteki kararı destekler (olasılık −0,25) ve
@@ -177,7 +177,7 @@
     return personaOf(state, d?.countryId) === "aggressive";
   }
 
-  // 0.0.0-a17 — Ö12: pencerede iki taraf. Beklenen oylar (kesin değil).
+  // 0.88.0 — Ö12: pencerede iki taraf. Beklenen oylar (kesin değil).
   function tally(state) {
     const list = state?.diplomacy ?? [];
     const rep = data.rivalWars?.reputation?.(state).votes ?? 0;
@@ -232,7 +232,7 @@
       }
     }
     lobby = Math.min(LOBBY_MAX, lobby);
-    // 0.71.0 — B10: arabuluculuk itibarı oy ekler. 0.0.0-a17 — tam oy.
+    // 0.71.0 — B10: arabuluculuk itibarı oy ekler. 0.88.0 — tam oy.
     const reputation = data.rivalWars?.reputation?.(state).votes ?? 0;
     const votes = yes + reputation;
     const against = no + lobby;

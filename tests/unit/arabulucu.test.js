@@ -1,7 +1,7 @@
 "use strict";
 
 // 0.71.0 — B10: arabuluculuk itibarı. Son 3 yılda rakipler arası savaşı
-// bitiren her arabuluculuk kongrede oy ekler. 0.0.0-a17 — V12: tam oy, en
+// bitiren her arabuluculuk kongrede oy ekler. 0.88.0 — V12: tam oy, en
 // çok 2 (eskiden yarım oy, en çok 1,5).
 
 const test = require("node:test");

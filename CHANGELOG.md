@@ -6,6 +6,21 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.88.0 — kongre ve diplomasi sınırları
+
+- Dünya kongresinin sonucu artık önceden belli değil (madde 15, V12). Önceden barışçı oyuncu 36 oyunda 168 oylamanın 168'ini kazanıyordu; şimdi aynı oyuncu oylamaların yaklaşık %78'ini kazanıyor (Kolay %87, Normal %77, Zor %71).
+- Bir ülkenin seninle oy verme olasılığının tavanı zorluğa bağlı: Kolay'da %90, Normal'de %85, Zor'da %75.
+- Kongrede rakip lobisi var (Ö12). Saldırgan liderli ülkeler öteki kararı destekliyor; seninle oy vermeyen her saldırgan lider karşı tarafa bir lobi oyu daha getiriyor (en çok 2).
+- Arabuluculuk itibarı artık tam oy: son 3 yılda rakipler arası savaşı bitiren her arabuluculuk senin tarafına 1 oy ekliyor (en çok 2). Önceden yarım oy ekliyordu ve oylar tam sayı olduğu için çoğu zaman hiçbir şeyi değiştirmiyordu.
+- Kongre penceresi iki tarafı yazıyor: "Beklenen: senin tarafın 4,8, karşı taraf 2,0 (toplam 6,8 oy)". Sonuç satırı da öyle: "Desteklediğin karar geçti: 5–2 (senin tarafın 4 ülke + 1 itibar; karşı taraf 1 ülke + 1 lobi)". Önceden "6,3/5" ya da "5,5/5 oy" gibi paydadan büyük sayılar yazıyordu. Eşitlikte öteki karar geçiyor.
+- Kongrenin "Silah ambargosu" kararı rakipler arası savaşı da seyrekleştiriyor (madde 49): karar sürerken ülkeler arasında yeni savaş çıkma olasılığı yaklaşık %23 düşük. Önceden karar yalnız senin savaş bedelini değiştiriyordu.
+- Aynı ülkeye büyükelçi artık 30 günde bir gönderilebiliyor (madde 17). Önceden aynı gün 20 kez basmak ilişkiyi 36'dan 100'e çıkarıyordu. Düğme bekleme süresini yazıyor: "Büyükelçi · 23 gün" (Ö19). Başka ülkelere aynı gün büyükelçi gönderilebiliyor.
+- Ambargo 90 gün sürüyor; sürerken yeniden uygulanamıyor ve o ülkeyle ticaret anlaşması imzalanamıyor. Düğme "Ambargo sürüyor · 60 gün" yazıyor. Önceden aynı gün 20 ambargo ilişkiyi 0'a indiriyordu.
+- İlişki kartındaki neden satırı diplomasiye özel kaynakları ayrı yazıyor (Ö14, madde 48): sürüklenme, diplomatik olay, gümrük, lider, zirve, kongre, büyükelçi, yardım, ambargo, anlaşma, arabuluculuk, savaşta destek, müttefik isteğine cevap, casusluk, akın. Önceden sınır olayı günlük sürüklenmeyle aynı "Diplomasi" satırında, büyükelçi yardımla aynı "Kararların" satırındaydı.
+- Neden satırının toplamı bütün kaynakların gerçek net değişimi; hiçbir zaman "−0" yazmıyor (yuvarlanınca sıfırsa "0"). Önceden toplam yalnız gösterilen satırlardan hesaplanıyordu.
+- Olaydan sonraki gergin dönemin bayrağı "Gerginlik 35 gün" diye yazılıyor; seviye rozetindeki "Gergin" ile karışmıyor.
+- Eski kayıtlar açılıyor: son büyükelçi günü ve ambargonun bitişi olmayan kayıtta bekleme yok, bozuk değer düşüyor. Eski kayıttaki arabuluculuklar yeni kuralla (tam oy) sayılıyor.
+
 ## 0.87.0 — barışçı oyunda risk
 
 - **İttifakta güven:** her müttefikin ilişkiden ayrı bir güveni var (0–100, başta 70); Diplomasi kartında "İttifak (güven N)" yazar. Yardım isteğini reddetmek güveni −25, cevapsız bırakmak −15, isteğe karşın arabuluculuk −10, isteyenin rakibini desteklemek −25 düşürür; yardım etmek +15 artırır. Kırgınlıktan 180 gün sonra güven ayda +2 ile 70'e geri dolar.

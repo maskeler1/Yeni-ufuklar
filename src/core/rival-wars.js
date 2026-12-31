@@ -48,7 +48,7 @@
   const en = () => data.i18n?.getLang?.() === "en";
   const tl = (tr, e) => (en() ? e : tr);
 
-  // 0.0.0-a17 — V12: her arabuluculuk tam oy, en çok 2 (eskiden yarım oy,
+  // 0.88.0 — V12: her arabuluculuk tam oy, en çok 2 (eskiden yarım oy,
   // en çok 1,5; oylar tam sayı olduğu için 0,5 ve 1,5 boşa gidiyordu).
   const REPUTATION = {
     VOTE: 1,
@@ -144,7 +144,7 @@
     return { hostile: aggressive && notMuchStronger };
   }
 
-  // 0.0.0-a17 — madde 49: kongrenin "Silah ambargosu" kararı rakipler arası
+  // 0.88.0 — madde 49: kongrenin "Silah ambargosu" kararı rakipler arası
   // savaşa da işler: yeni savaş olasılığı savaş çarpanına bölünür (×1,3 →
   // yaklaşık %23 daha seyrek). Eskiden karar yalnız oyuncunun savaş bedelini
   // değiştiriyor, hiç savaş açmayan oyuncu için etkisiz kalıyordu.
@@ -286,7 +286,7 @@
 
   // 0.71.0 — B10: arabuluculuk itibarı. Son 3 yılda rakipler arası savaşı
   // bitiren her arabuluculuk, dünya kongresinde oyuncuya oy ekler
-  // (0.0.0-a17 — tam oy, en çok 2). Sıralama ya da zafer değil; yalnız
+  // (0.88.0 — tam oy, en çok 2). Sıralama ya da zafer değil; yalnız
   // kongre ağırlığı.
   function reputation(state) {
     const rw = ensure(state);

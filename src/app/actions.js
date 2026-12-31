@@ -586,7 +586,7 @@ function relationMark(label) {
   const list = state.relationLedger;
   while (list?.length && list[0].day <= day - LEDGER_DAYS) list.shift();
 }
-// 0.0.0-a17 — Ö14: ilişki defterine diplomasiye özel kaynak. relationTag
+// 0.88.0 — Ö14: ilişki defterine diplomasiye özel kaynak. relationTag
 // yalnız ilişki farkını yazar (istikrar defteri kendi etiketleriyle kalır);
 // withRelationTag bir oyuncu kararını öncesi ve sonrasıyla ayırır. Eskiden
 // sınır olayı günlük sürüklenmeyle, büyükelçi yardımla aynı satırdaydı.
@@ -2029,7 +2029,7 @@ function resolveEvent(choiceIndex) {
     globalThis.YeniUfuklarData.i18n.pick(currentEvent.title),
     globalThis.YeniUfuklarData.i18n.pick(choice.title),
   );
-  // 0.0.0-a17 — Ö14: zirve ve kongre kararı ilişki defterinde kendi adıyla.
+  // 0.88.0 — Ö14: zirve ve kongre kararı ilişki defterinde kendi adıyla.
   relationTag(currentEvent.relationLabel ?? "event");
   currentEvent = null;
   state.pendingEvent = null;
@@ -2305,7 +2305,7 @@ function researchRepeat(itemId) {
   persistGame(false);
 }
 
-// 0.0.0-a17 — Ö14: diplomasi kararının ilişki defterindeki adı.
+// 0.88.0 — Ö14: diplomasi kararının ilişki defterindeki adı.
 const DIPLOMACY_LEDGER = {
   trade: "treaty",
   pact: "treaty",
@@ -3443,7 +3443,7 @@ function sendDisasterAid() {
 }
 
 // ---- FAZ C6 — diplomasi yardımcıları ve yardım dialogu -------------------
-// 0.0.0-a17 — info.left: bekleme ya da ambargonun kalan günü ({n}).
+// 0.88.0 — info.left: bekleme ya da ambargonun kalan günü ({n}).
 function dipError(errorKey, info = null) {
   const i18n = globalThis.YeniUfuklarData.i18n;
   const map = {
@@ -7817,7 +7817,7 @@ function offerCongress() {
   const guests = pendingCongress.guests;
   pendingCongress = null;
   const [a, b] = C.propose(state, Math.random);
-  // 0.0.0-a17 — Ö12, madde 15: pencere iki tarafı yazar (senin tarafın:
+  // 0.88.0 — Ö12, madde 15: pencere iki tarafı yazar (senin tarafın:
   // ülkeler + arabuluculuk itibarı; karşı taraf: ülkeler + saldırgan
   // liderlerin lobisi). Payda bütün oylardır; pay paydayı aşmaz.
   const rep = globalThis.YeniUfuklarData.rivalWars?.reputation?.(state);

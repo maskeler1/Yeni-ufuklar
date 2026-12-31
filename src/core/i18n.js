@@ -78,7 +78,7 @@
       "ledger.factions": "Hizip krizleri",
       "ledger.easy": "Kolay yumuşatması",
       "ledger.other": "Diğer",
-      // 0.0.0-a17 — Ö14: ilişki defterinin diplomasiye özel kaynakları.
+      // 0.88.0 — Ö14: ilişki defterinin diplomasiye özel kaynakları.
       "relLedger.decision": "Kararların",
       "relLedger.event": "Olay",
       "relLedger.diplomacy": "Diplomasi",
@@ -2045,7 +2045,7 @@
       "ledger.factions": "Faction crises",
       "ledger.easy": "Easy softening",
       "ledger.other": "Other",
-      // 0.0.0-a17 — Ö14: diplomacy-specific sources of the relation ledger.
+      // 0.88.0 — Ö14: diplomacy-specific sources of the relation ledger.
       "relLedger.decision": "Your decisions",
       "relLedger.event": "Event",
       "relLedger.diplomacy": "Diplomacy",
