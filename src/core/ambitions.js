@@ -24,6 +24,8 @@
     v !== null && typeof v === "object" && !Array.isArray(v);
   const num = (v, fallback = 0) =>
     Number.isFinite(Number(v)) ? Number(v) : fallback;
+  // 0.0.0-a23 — yüzde işareti dile göre (EN "42%", TR "%42").
+  const pctText = (n) => (data.i18n?.getLang?.() === "en" ? `${n}%` : `%${n}`);
   const YEAR = 365;
   const GOALS_PER_YEAR = 3;
   const REWARD = { money: 1500, science: 40 };
@@ -401,7 +403,7 @@
       },
       progress: (state) => {
         const inf = inflationNow(state);
-        return inf === null ? "—" : `%${Math.round(inf)}`;
+        return inf === null ? "—" : pctText(Math.round(inf));
       },
     },
     treasury: {
@@ -414,7 +416,12 @@
       }),
       done: (state, g) => num(state.money) >= g.target,
       progress: (state, g) =>
-        `%${Math.min(100, Math.floor((num(state.money) / Math.max(1, g.target)) * 100))}`,
+        pctText(
+          Math.min(
+            100,
+            Math.floor((num(state.money) / Math.max(1, g.target)) * 100),
+          ),
+        ),
     },
     // 0.20.0: artık seçilmez (4. günde bitiyordu); eski kayıtlar için durur.
     ministers: {

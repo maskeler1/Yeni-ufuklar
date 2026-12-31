@@ -8,6 +8,13 @@
 
   const clamp = (value, min, max) =>
     Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
+  // 0.0.0-a23 — madde 56 ve 88: senaryo satırı oyunun diliyle ve hazine
+  // ülkenin parasıyla yazılır (eskiden EN'de de "İstikrar 86→61, hazine
+  // 1000→800" çıkıyordu).
+  const isEn = () => data.i18n?.getLang?.() === "en";
+  const L = (tr, en) => (isEn() ? en : tr);
+  const money = (state, v) => data.currency?.format?.(state, v) ?? String(v);
+  const dec = (v) => (isEn() ? String(v) : String(v).replace(".", ","));
 
   const SCENARIOS = [
     {
@@ -36,7 +43,10 @@
         }
         return {
           id: "kriz",
-          detail: `İstikrar ${before.stability}→${state.stability}, hazine ${before.money}→${state.money}, gıda ${before.food}→${state.food}; hizipler −10.`,
+          detail: L(
+            `İstikrar ${before.stability}→${state.stability}, hazine ${money(state, before.money)}→${money(state, state.money)}, gıda ${before.food}→${state.food}; hizipler −10.`,
+            `Stability ${before.stability}→${state.stability}, treasury ${money(state, before.money)}→${money(state, state.money)}, food ${before.food}→${state.food}; factions −10.`,
+          ),
         };
       },
     },
@@ -48,7 +58,10 @@
         state.stability = clamp(state.stability - 30, 0, 100);
         return {
           id: "zengin",
-          detail: `Hazine +${data.currency?.format(state, 1000) ?? 1000} (${data.currency?.format(state, state.money) ?? state.money}), istikrar ${beforeStability}→${state.stability}.`,
+          detail: L(
+            `Hazine +${money(state, 1000)} (${money(state, state.money)}), istikrar ${beforeStability}→${state.stability}.`,
+            `Treasury +${money(state, 1000)} (${money(state, state.money)}), stability ${beforeStability}→${state.stability}.`,
+          ),
         };
       },
     },
@@ -147,7 +160,10 @@
     state.customScenario = p;
     return {
       id: "ozel",
-      detail: `Hazine ×${p.treasury}, istikrar ${p.stability}, gıda ${p.food}, hizipler ${p.factions}, rakip gücü ×${p.rivals}, kriz sıklığı ×${p.crisis}.`,
+      detail: L(
+        `Hazine ×${dec(p.treasury)}, istikrar ${p.stability}, gıda ${p.food}, hizipler ${p.factions}, rakip gücü ×${dec(p.rivals)}, kriz sıklığı ×${dec(p.crisis)}.`,
+        `Treasury ×${p.treasury}, stability ${p.stability}, food ${p.food}, factions ${p.factions}, rival strength ×${p.rivals}, crisis frequency ×${p.crisis}.`,
+      ),
     };
   }
   // Kriz sıklığı çarpanı (config.crisisScale bunu da katar).

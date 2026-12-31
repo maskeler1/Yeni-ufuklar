@@ -18,6 +18,9 @@
   const START_DAY = 20;
 
   const L = (tr, en) => ({ tr, en });
+  // 0.0.0-a23 — madde 51: sayının okunuşuna uyan ek ("115'e", "%40'ın").
+  const sx = (n, kind) =>
+    data.i18n?.suffix ? data.i18n.suffix(String(n), kind) : `${n}'e`;
 
   // Adım türleri ve ölçtükleri değer.
   const MEASURES = {
@@ -510,17 +513,17 @@
       case "tech":
         return en
           ? `Reach technology level ${step.need}`
-          : `Teknoloji seviyesini ${step.need}'ye çıkar`;
+          : `Teknoloji seviyesini ${sx(step.need, "dat")} çıkar`;
       case "stability":
         return en
           ? `Raise stability to ${step.need}`
-          : `İstikrarı ${step.need}'e çıkar`;
+          : `İstikrarı ${sx(step.need, "dat")} çıkar`;
       case "food":
         return en ? `Store ${step.need} food` : `${step.need} gıda stokla`;
       case "inflationBelow":
         return en
           ? `Bring inflation below ${step.need}%`
-          : `Enflasyonu %${step.need}'nin altına indir`;
+          : `Enflasyonu %${sx(step.need, "gen")} altına indir`;
       case "friends":
         return en
           ? `Have ${step.need} countries at relation ${step.relation}+`

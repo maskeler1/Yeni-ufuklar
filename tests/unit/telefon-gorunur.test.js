@@ -93,7 +93,7 @@ test("diplomasi kartının bedel satırı yapılmamış işleri yerel parayla ya
   sim.run('globalThis.YeniUfuklarData.i18n.setLang("en");');
   assert.match(
     sim.read("dipCostLine({ pact: false })"),
-    /^Cost: Pakt .*Alliance/,
+    /^Cost: Pact .*Alliance/,
   );
 });
 

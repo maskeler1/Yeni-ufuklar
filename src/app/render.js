@@ -34,6 +34,17 @@ function countryStrength(country) {
   return best;
 }
 
+// 0.0.0-a23 — madde 56: nüfus verisi Türkçe yazılı ("1,43 milyar");
+// İngilizcede "1.43 billion".
+function populationText(text) {
+  const raw = String(text ?? "");
+  if (globalThis.YeniUfuklarData?.i18n?.getLang?.() !== "en") return raw;
+  return raw
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/milyar/g, "billion")
+    .replace(/milyon/g, "million");
+}
+
 function renderCountryPicker() {
   const t = (key) => globalThis.YeniUfuklarData.i18n?.t(key) ?? key;
   elements.countryPicker.innerHTML = countries
@@ -43,7 +54,7 @@ function renderCountryPicker() {
       <span class="option-flag" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span class="option-copy"><strong>${escapeHtml(country.shortName)}</strong><small>${escapeHtml(country.capital)}</small><small class="option-facts">${escapeHtml(
         t("setup.facts")
-          .replace("{p}", country.population)
+          .replace("{p}", populationText(country.population))
           .replace("{s}", String(country.stability))
           .replace("{g}", t(`setup.str.${countryStrength(country)}`)),
       )}</small></span>
@@ -717,12 +728,19 @@ function renderWorldConflicts() {
       <p>⚔ ${escapeHtml(tl(`${a} ile ${b} savaşta · ${days}. gün · önde: ${lead}`, `${a} and ${b} at war · day ${days} · ahead: ${lead}`))}${backed ? ` · ${escapeHtml(backed)}` : ""}</p>
       <div class="world-conflict-actions">
         <button type="button" data-rw-action="mediate" data-rw-war="${escapeHtml(war.id)}" ${state.ended || wait > 0 || state.money < rw.mediateCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`Savaşı bitirmeyi dene: kabul ${chance}. Kabul edilirse ${mediate}, iki ülkeyle de +6 ilişki, kongrede +0,5 oy itibarı (3 yıl, en çok 1,5). Reddedilirse bedel yok, 30 gün sonra yeniden.${askNote}`, `Try to end the war: ${chance} chance of acceptance. If accepted: ${mediate}, +6 relations with both, +0.5 congress vote reputation (3 years, at most 1.5). If turned down: no cost, try again in 30 days.${askNoteEn}`))}">☮ ${escapeHtml(wait > 0 ? tl(`Arabulucu ol (${wait} gün)`, `Mediate (${wait} days)`) : tl(`Arabulucu ol · kabul ${chance}`, `Mediate · ${chance} chance`))}</button>
-        <button type="button" data-rw-action="support" data-rw-war="${escapeHtml(war.id)}" data-rw-side="${escapeHtml(war.a)}" ${state.ended || war.support || state.money < rw.supportCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`${a}'yı destekle: ${support}, ${a} +10, ${b} −12 ilişki`, `Back ${a}: ${support}, ${a} +10, ${b} −12 relations`))}">${escapeHtml(tl(`${a}'yı destekle`, `Back ${a}`))}</button>
-        <button type="button" data-rw-action="support" data-rw-war="${escapeHtml(war.id)}" data-rw-side="${escapeHtml(war.b)}" ${state.ended || war.support || state.money < rw.supportCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`${b}'yı destekle: ${support}, ${b} +10, ${a} −12 ilişki`, `Back ${b}: ${support}, ${b} +10, ${a} −12 relations`))}">${escapeHtml(tl(`${b}'yı destekle`, `Back ${b}`))}</button>
+        <button type="button" data-rw-action="support" data-rw-war="${escapeHtml(war.id)}" data-rw-side="${escapeHtml(war.a)}" ${state.ended || war.support || state.money < rw.supportCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`${trSuffix(a, "acc")} destekle: ${support}, ${a} +10, ${b} −12 ilişki`, `Back ${a}: ${support}, ${a} +10, ${b} −12 relations`))}">${escapeHtml(tl(`${trSuffix(a, "acc")} destekle`, `Back ${a}`))}</button>
+        <button type="button" data-rw-action="support" data-rw-war="${escapeHtml(war.id)}" data-rw-side="${escapeHtml(war.b)}" ${state.ended || war.support || state.money < rw.supportCost(state) ? "disabled" : ""} title="${escapeHtml(tl(`${trSuffix(b, "acc")} destekle: ${support}, ${b} +10, ${a} −12 ilişki`, `Back ${b}: ${support}, ${b} +10, ${a} −12 relations`))}">${escapeHtml(tl(`${trSuffix(b, "acc")} destekle`, `Back ${b}`))}</button>
       </div>
     </div>`);
   }
   return parts.join("");
+}
+
+// 0.0.0-a23 — madde 51: ada okunuşuna uyan Türkçe ek ("ABD'yi",
+// "Hindistan'ı"); i18n yüklenmemişse eski düz biçim.
+function trSuffix(word, kind = "dat") {
+  const fn = globalThis.YeniUfuklarData?.i18n?.suffix;
+  return fn ? fn(word, kind) : `${word}'${kind === "acc" ? "ı" : "a"}`;
 }
 
 function renderDiplomacy() {
@@ -837,6 +855,12 @@ function renderDiplomacy() {
           ? (() => {
               const pct = (v) =>
                 formatPercent(Math.round((Number(v) || 0) * 100));
+              // 0.0.0-a23 — madde 88: hazine ülkenin parasıyla, sayılar
+              // dilin biçimiyle (eskiden "💰64936.71", EN "839.960").
+              const intNum = (v) =>
+                Number.isFinite(Number(v))
+                  ? formatNumber(Math.round(Number(v)))
+                  : "—";
               const relKey =
                 {
                   high: "spy.relHigh",
@@ -845,7 +869,7 @@ function renderDiplomacy() {
                 }[intel.reliabilityLabel] || "spy.relMedium";
               const f = intel.forces;
               const forcesLine = f
-                ? `<br>⚔ ${escapeHtml(t("spy.forces"))}: ${Number(f.ground).toLocaleString("tr-TR")} · ${Number(f.air).toLocaleString("tr-TR")} · ${Number(f.navy).toLocaleString("tr-TR")} · 🔧${f.techLevel}`
+                ? `<br>⚔ ${escapeHtml(t("spy.forces"))}: ${formatNumber(Math.round(Number(f.ground) || 0))} · ${formatNumber(Math.round(Number(f.air) || 0))} · ${formatNumber(Math.round(Number(f.navy) || 0))} · 🔧${f.techLevel}`
                 : "";
               return `<small class="diplomacy-intel" title="${escapeHtml(
                 `${t("spy.reportTitle")} · ${t("spy.acc")} ${pct(intel.accuracy)} · ${t("spy.disinfo")} ${pct(intel.disinfo)}`,
@@ -858,7 +882,7 @@ function renderDiplomacy() {
                 if (!Number.isFinite(age)) return "";
                 const stale = age >= (W.SPY_STALE_DAYS ?? 180);
                 return ` · ${escapeHtml(t(stale ? "spy.stale" : "spy.age").replace("{n}", String(age)))}`;
-              })()} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⛨${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
+              })()} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${escapeHtml(Number.isFinite(Number(intel.money)) ? formatMoney(Number(intel.money)) : "—")} · 🏭${intNum(intel.industry)} · ⛨${intNum(intel.power)} · 🔬${intNum(intel.labs)} · ⚙${intNum(intel.tech)}${forcesLine}</small>`;
             })()
           : "";
         // Rakip kişiliği (eski liderlik tablosundaki rozet): ülkenin nasıl
@@ -946,7 +970,7 @@ function renderDiplomacy() {
       <span><strong>${escapeHtml(country.shortName)} <small class="diplomacy-score">· ${Math.round(relation.relation)}/100</small>${persBadge}</strong><small class="diplomacy-status">${status}${why ? ` <span class="dip-why">${escapeHtml(why)}</span>` : ""}</small>${leaderLine}${dealLine}${intelLine}</span>
       <div class="diplomacy-actions">
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(relation.trade ? t("dip.tradeTitle") : tradeTitle(country.id), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? `${tl("Ticaret", "Trade")} ✓` : `${tl("Ticaret", "Trade")}${tradeGainLabel(country.id)}`}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(`${t("dip.pactTitle")} · ${formatMoney(price(100))}`, dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(`${t("dip.pactTitle")} · ${formatMoney(price(100))}`, dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${escapeHtml(t("dip.opPact"))}${relation.pact ? " ✓" : ""}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(`${t("dip.allianceTitle")} · ${formatMoney(price(180))} · ${tl("20 bilim", "20 science")}`, dip, country.id, "alliance", price(180)))}" ${relation.alliance || !relation.pact || relation.relation < 55 || state.money < price(180) || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidBtnTitle"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < price(200) || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", price(200)))}">🏛 ${escapeHtml(dipWaitLabel(dip, country.id, "ambassador"))}</button>
@@ -979,7 +1003,7 @@ let dipInfoPick = null;
 function dipCostLine(relation) {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const items = [];
-  if (!relation.pact) items.push(["Pakt", price(100)]);
+  if (!relation.pact) items.push([t("dip.opPact"), price(100)]);
   if (!relation.alliance) items.push([tl("İttifak", "Alliance"), price(180)]);
   items.push([t("dip.opAmbassador"), price(200)]);
   items.push([t("dip.opNormalize"), price(150)]);
@@ -1486,6 +1510,30 @@ function faithWord(word) {
   return FAITH_EN[word] ?? word;
 }
 globalThis.YeniUfuklarData.faithWord = faithWord;
+// 0.0.0-a23 — görevli unvanları İngilizcede ("Haham Miriam" → "Rabbi
+// Miriam"). Kayıtta ad Türkçe kalır; yalnız görüntü çevrilir.
+const CLERIC_TITLE_EN = {
+  İmam: "Imam",
+  Hoca: "Hodja",
+  Molla: "Mullah",
+  Hafız: "Hafiz",
+  Peder: "Father",
+  Vaiz: "Preacher",
+  Rahip: "Priest",
+  Haham: "Rabbi",
+  Keşiş: "Monk",
+  Rahibe: "Nun",
+  Bilge: "Sage",
+  Danışman: "Counsellor",
+};
+function clericName(name) {
+  const text = String(name ?? "");
+  if (globalThis.YeniUfuklarData.i18n.getLang?.() !== "en") return text;
+  const [title, ...rest] = text.split(" ");
+  return CLERIC_TITLE_EN[title]
+    ? [CLERIC_TITLE_EN[title], ...rest].join(" ")
+    : text;
+}
 
 function renderQuest() {
   const panel = document.getElementById("quest-panel");
@@ -2598,8 +2646,12 @@ function yearbookHtml() {
   const row = (label, value, g) =>
     `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td><td>${escapeHtml(gradeText(g))}</td></tr>`;
   const rows = [
-    row(t("yb.growth"), `%${signed(rep.growth)}`, rep.grades.growth),
-    row(t("yb.inflation"), `%${dec(rep.inflation)}`, rep.grades.inflation),
+    row(t("yb.growth"), formatPercent(signed(rep.growth)), rep.grades.growth),
+    row(
+      t("yb.inflation"),
+      formatPercent(dec(rep.inflation)),
+      rep.grades.inflation,
+    ),
     row(
       t("yb.happiness"),
       `${dec(rep.happiness, 0)}/100`,
@@ -3472,9 +3524,9 @@ function renderMilitary() {
   };
   const int = (v) =>
     Number.isFinite(v)
-      ? new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(
-          Math.round(v),
-        )
+      ? new Intl.NumberFormat(numberLocale(), {
+          maximumFractionDigits: 0,
+        }).format(Math.round(v))
       : "—";
   put(
     "mil-power-badge",
@@ -3682,7 +3734,7 @@ function renderWar() {
   panel.hidden = false;
 
   const t = globalThis.YeniUfuklarData.i18n.t;
-  const fmt = (n) => Number(n || 0).toLocaleString("tr-TR");
+  const fmt = (n) => Number(n || 0).toLocaleString(numberLocale());
   const isoOf = warApi.isoFor;
 
   const cards = wars
@@ -3785,7 +3837,7 @@ function renderFaith() {
   }
   panel.hidden = false;
   const t = globalThis.YeniUfuklarData.i18n.t;
-  const fmt = (n) => Number(n || 0).toLocaleString("tr-TR");
+  const fmt = (n) => Number(n || 0).toLocaleString(numberLocale());
 
   const dist = Object.entries(p.distribution || {})
     .sort((a, b) => b[1] - a[1])
@@ -3967,9 +4019,11 @@ function renderDisaster() {
       report.domestic
         ? `<p class="faith-note">${escapeHtml(t("disaster.ministries"))}: <strong>${escapeHtml(
             disasterMinistryNames(report),
-          )}</strong> · ${escapeHtml(t("disaster.response"))}: <strong>%${
-            Number.isFinite(report.responseScore) ? report.responseScore : 0
-          }</strong></p>`
+          )}</strong> · ${escapeHtml(t("disaster.response"))}: <strong>${escapeHtml(
+            formatPercent(
+              Number.isFinite(report.responseScore) ? report.responseScore : 0,
+            ),
+          )}</strong></p>`
         : ""
     }
     ${
@@ -4199,13 +4253,15 @@ function renderGoal() {
       : v?.failed
         ? `<p class="goal-text">${escapeHtml(tl(`Son hedefe ulaşılamadı: ${pick(v.goal.name)}`, `Last goal missed: ${pick(v.goal.name)}`))}</p>`
         : `<p class="goal-text">${escapeHtml(tl("Oyun sonsuz. İstersen kendine 10 yıllık bir hedef koy; ulaşınca zafer penceresi açılır ve oyun sürer.", "The game is endless. Set yourself a 10-year goal if you like; reaching it opens a victory window and the game goes on."))}</p>`;
-    const options = G.GOALS.map(
-      (g) =>
-        `<option value="${escapeHtml(g.id)}">${escapeHtml(`${g.icon} ${pick(g.name)} — ${pick(g.text)}`)}</option>`,
-    ).join("");
-    html = `${done}<select id="goal-select" aria-label="${escapeHtml(tl("Hedef", "Goal"))}">${options}</select>
-      <button type="button" class="small-action" data-goal-choose>${escapeHtml(tl("Hedefi seç", "Set the goal"))}</button>
-      <p class="goal-preview" data-part="preview" aria-live="polite" hidden></p>`;
+    // 0.0.0-a23 — madde 72 / Ö39: uzun cümleli <select> yerine kart
+    // listesi: her hedefin adı, koşulu, bu ülkedeki önizlemesi ve "Seç"
+    // (koşul düz metin: DOM bütçesi için hedef başına üç düğüm).
+    const options = G.GOALS.map((g) => {
+      const name = `${g.icon} ${pick(g.name)}`;
+      const preview = goalPreviewText(G.preview?.(state, g.id));
+      return `<li class="goal-option"><strong>${escapeHtml(name)}</strong>${escapeHtml(pick(g.text))}${preview ? ` ${escapeHtml(preview)}` : ""}<button type="button" class="small-action" data-goal-choose="${escapeHtml(g.id)}" aria-label="${escapeHtml(tl(`Hedefi seç: ${pick(g.name)}`, `Set the goal: ${pick(g.name)}`))}">${escapeHtml(tl("Seç", "Choose"))}</button></li>`;
+    }).join("");
+    html = `${done}<ul class="goal-options" aria-label="${escapeHtml(tl("Hedefler", "Goals"))}">${options}</ul>`;
   }
   if (!box.querySelector("[data-part=goal]"))
     box.innerHTML =
@@ -4215,7 +4271,6 @@ function renderGoal() {
     goalBox.dataset.html = html;
     goalBox.innerHTML = html;
   }
-  renderGoalPreview();
   const C = globalThis.YeniUfuklarData.congress;
   const res = C?.active?.(state);
   const line = box.querySelector("[data-part=congress]");
@@ -4429,11 +4484,15 @@ const BANK_LABEL_KEYS = {
   diger: "bank.src.diger",
 };
 
+// 0.0.0-a23 — yüzde işareti dile göre (EN "36.9%"; eskiden "%36.9").
 function pctText(value, digits = 1) {
   if (!Number.isFinite(value)) return "—";
-  const lang =
-    globalThis.YeniUfuklarData.i18n?.getLang?.() === "en" ? "en-US" : "tr-TR";
-  return `%${value.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+  return formatPercent(
+    value.toLocaleString(numberLocale(), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }),
+  );
 }
 
 function signedPct(ratio) {
@@ -4653,17 +4712,20 @@ function renderSociety() {
       dec(snap.fertility, 2) + delta(snap.fertility, snap.base.fertility, 2),
     ),
     cell("soc.life", dec(snap.life) + delta(snap.life, snap.base.life)),
-    cell("soc.ages", `%${dec(snap.young)} · %${dec(snap.elder)}`),
+    cell(
+      "soc.ages",
+      `${formatPercent(dec(snap.young))} · ${formatPercent(dec(snap.elder))}`,
+    ),
     cell(
       "soc.unemployment",
-      snap.unemployment === null ? "—" : `%${dec(snap.unemployment)}`,
+      snap.unemployment === null ? "—" : formatPercent(dec(snap.unemployment)),
     ),
     cell("soc.welfare", `${Math.round(snap.welfare)}/100`),
   ].join("");
   const status = fill("soc.status", {
     p: formatMoney(snap.pension),
     i: formatMoney(snap.incentiveDaily),
-    f: `%${Math.round(snap.partnerFactor * 100)}`,
+    f: formatPercent(Math.round(snap.partnerFactor * 100)),
   });
   let proposal = "";
   if (snap.proposal) {
@@ -5201,15 +5263,16 @@ function renderMines() {
   const chosenTier = tierSel?.value || "kesif";
   const chance =
     snap.chances.find((c) => c.id === chosenTier) ?? snap.chances[0];
-  document.getElementById("mines-chance").textContent =
-    `%${Math.round(chance.chance * 100)}`;
+  document.getElementById("mines-chance").textContent = formatPercent(
+    Math.round(chance.chance * 100),
+  );
   document
     .getElementById("mines-chance")
     .setAttribute(
       "title",
       t("mines.chanceTitle").replace(
         "{c}",
-        `%${Math.round(chance.chance * 100)}`,
+        formatPercent(Math.round(chance.chance * 100)),
       ),
     );
   const drill = snap.drill;
@@ -5333,7 +5396,7 @@ function renderMines() {
   tierSel.innerHTML = snap.chances
     .map(
       (c) =>
-        `<option value="${c.id}">${escapeHtml(i18n.pick(c.name))} · ${escapeHtml(formatMoney(c.cost))} · ${c.days} ${escapeHtml(t("mines.days"))} · %${Math.round(c.chance * 100)}</option>`,
+        `<option value="${c.id}">${escapeHtml(i18n.pick(c.name))} · ${escapeHtml(formatMoney(c.cost))} · ${c.days} ${escapeHtml(t("mines.days"))} · ${escapeHtml(formatPercent(Math.round(c.chance * 100)))}</option>`,
     )
     .join("");
   tierSel.value = chosenTier;
@@ -5502,24 +5565,15 @@ function goalPreviewText(p) {
   if (p.id === "buyume")
     return p.lockedDays > 0
       ? tl(
-          `180. günden önce seçilemez (${p.lockedDays} gün kaldı). Yapısal gelir bugün ${formatMoney(p.now)}.`,
-          `Cannot be chosen before day 180 (${p.lockedDays} days left). Structural income today ${formatMoney(p.now)}.`,
+          // 0.0.0-a23 — kartta hedef metni 180. gün kuralını zaten yazıyor.
+          `Seçmek için 180. güne ${p.lockedDays} gün kaldı. Yapısal gelir bugün ${formatMoney(p.now)}.`,
+          `${p.lockedDays} days left until day 180, when you can choose it. Structural income today ${formatMoney(p.now)}.`,
         )
       : tl(
           `Bu ülkede hedefin: yapısal gelir ${formatMoney(p.target)}. Bugün ${formatMoney(p.now)}.`,
           `Your target in this country: structural income ${formatMoney(p.target)}. Today ${formatMoney(p.now)}.`,
         );
   return "";
-}
-function renderGoalPreview() {
-  const line = document.querySelector("#goal-body [data-part=preview]");
-  if (!line || !state) return;
-  const select = document.getElementById("goal-select");
-  const text = goalPreviewText(
-    globalThis.YeniUfuklarData.goals.preview?.(state, select?.value),
-  );
-  if (line.textContent !== text) line.textContent = text;
-  line.hidden = !text;
 }
 
 // 0.94.0 — Ö27: "Akıllı ülke" hedefinin parçaları tek satırda.

@@ -280,12 +280,18 @@
     });
   }
 
+  // 0.0.0-a23 — yüzde işareti dile göre: TR "%3,2", EN "3.2%".
+  function pctSign(text) {
+    return isTr() ? `%${text}` : `${text}%`;
+  }
+
   function int(v) {
     if (!Number.isFinite(v)) return "—";
     try {
-      return new Intl.NumberFormat("tr-TR", {
-        maximumFractionDigits: 0,
-      }).format(v);
+      return new Intl.NumberFormat(
+        data.i18n?.getLang?.() === "en" ? "en-US" : "tr-TR",
+        { maximumFractionDigits: 0 },
+      ).format(v);
     } catch {
       return String(Math.round(v));
     }
@@ -315,7 +321,7 @@
       .filter(([, v]) => v >= 0.1)
       .map(([name, v]) =>
         isTr()
-          ? `${name} %${round1(v)}`
+          ? `${name} %${round1(v).toLocaleString("tr-TR")}`
           : `${data.faithWord?.(name) ?? name} ${round1(v)}%`,
       )
       .join(" · ");
@@ -630,13 +636,15 @@
         : country.inflation;
     setStat(
       "map-stat-inflation",
-      Number.isFinite(inflationValue) ? `%${pct1(inflationValue)}` : "\u2014",
+      Number.isFinite(inflationValue)
+        ? pctSign(pct1(inflationValue))
+        : "\u2014",
       Boolean(live) || Number.isFinite(homeInflation),
     );
     setStat(
       "map-stat-unemp",
       Number.isFinite(live ? live.unemployment : country.unemployment)
-        ? `%${pct1(live ? live.unemployment : country.unemployment)}`
+        ? pctSign(pct1(live ? live.unemployment : country.unemployment))
         : "\u2014",
       Boolean(live),
     );
@@ -699,7 +707,7 @@
     if (live) {
       setStat(
         "map-stat-growth",
-        `${live.growth >= 0 ? "+" : "−"}%${pct1(Math.abs(live.growth))}`,
+        `${live.growth >= 0 ? "+" : "−"}${pctSign(pct1(Math.abs(live.growth)))}`,
         true,
       );
       setStat(
