@@ -342,6 +342,8 @@
     "proposalToasts",
     // 0.46.0 — yatırımın haftalık istikrar katkısı
     "investCalmDay",
+    // 0.0.0-a12 — limanın haftalık istikrar katkısının son günü.
+    "portCalmDay",
     "congress",
     "goal",
     "stories",

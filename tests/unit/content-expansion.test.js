@@ -110,7 +110,7 @@ test("madde6 · yeni yatırım türleri eklendi (4 → 6)", () => {
     labs: 1,
     tech: 1,
     money: 90,
-    stability: 4,
+    // 0.0.0-a12 — limanın istikrarı invest()'te haftada bir verilir.
   });
 });
 

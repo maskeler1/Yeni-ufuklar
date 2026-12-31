@@ -125,6 +125,7 @@ function startGame() {
     newsFillerDay: 0,
     proposalToasts: [],
     investCalmDay: 0,
+    portCalmDay: 0,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -1683,6 +1684,21 @@ function milestoneMessage(milestone) {
   return parts.join(", ");
 }
 
+// 0.0.0-a12 — Ö24: bir tutarın günlük gelir karşılığı (" (≈2,3 günlük
+// gelir)"); gelir yoksa ya da tutar günün onda birinden küçükse boş.
+function incomeDaysText(amount) {
+  if (!state) return "";
+  const daily = dailyIncomeForCost(state);
+  const days = daily > 0 ? Number(amount) / daily : 0;
+  if (!(days >= 0.1) || !Number.isFinite(days)) return "";
+  const lang = globalThis.YeniUfuklarData.i18n.getLang();
+  const n = new Intl.NumberFormat(lang === "en" ? "en-US" : "tr-TR", {
+    maximumFractionDigits: days < 10 ? 1 : 0,
+  }).format(days);
+  if (lang !== "en") return ` (≈${n} günlük gelir)`;
+  return ` (≈${n} ${n === "1" ? "day" : "days"} of income)`;
+}
+
 function describeEffect(effect) {
   const lang = globalThis.YeniUfuklarData.i18n.getLang();
   const labels = EVENT_EFFECT_LABELS[lang] ?? EVENT_EFFECT_LABELS.tr;
@@ -1693,7 +1709,10 @@ function describeEffect(effect) {
     // 0.24.0 — para oyun birimiyle ("120 hazine") değil, ülkenin parasıyla
     // yazılır ("₺615 milyon harca"); üst çubukla aynı ölçek.
     if (key === "money") {
-      const amount = formatMoney(Math.abs(value));
+      // 0.0.0-a12 — Ö24: tutarın kaç günlük gelir olduğu da yazar
+      // ("₺615 milyon (≈2,3 günlük gelir) harca"); geç oyunda büyüklük
+      // anlaşılır.
+      const amount = `${formatMoney(Math.abs(value))}${incomeDaysText(Math.abs(value))}`;
       parts.push(
         lang === "en"
           ? `${value > 0 ? "gain" : "spend"} ${amount}`
@@ -1940,6 +1959,13 @@ function researchTreeDone() {
   return topics.every((topic) => done.includes(topic.id) || closed(topic));
 }
 
+// 0.0.0-a12 — limanın haftalık istikrar katkısı (önceki liman sayısıyla).
+const PORT_CALM_BASE = 4;
+function portCalm(ports) {
+  const n = Math.max(0, Number(ports) || 0);
+  return Math.round((PORT_CALM_BASE / (1 + n / 20)) * 10) / 10;
+}
+
 function invest(projectId) {
   if (!state || state.ended) {
     showToast(
@@ -1985,7 +2011,7 @@ function invest(projectId) {
   }
   state.money -= cost;
   globalThis.YeniUfuklarData.centralBank?.record?.(state, "yatirim", -cost);
-  project.apply(state);
+  project.apply(state, cost, builtCount(state, projectId));
   globalThis.YeniUfuklarData.factions.applyInvestment(state, projectId);
   const region = state.regions.find(
     (entry) => entry.id === state.selectedRegion,
@@ -1999,6 +2025,18 @@ function invest(projectId) {
   if (state.day - (Number(state.investCalmDay) || -99) >= 7) {
     state.investCalmDay = state.day;
     state.stability = Math.min(100, state.stability + 1);
+  }
+  // 0.0.0-a12 — limanın istikrarı da haftada bir ve liman sayısıyla azalır:
+  // 4 / (1 + liman / 20). Eskiden her liman +4 veriyordu; 600. günde 10
+  // liman istikrarı 40'tan 80'e çıkarıyordu.
+  if (projectId === "port") {
+    const calm = portCalm(Math.max(0, builtCount(state, "port") - 1));
+    const last = Number(state.portCalmDay) || -99;
+    const since = Number.isFinite(last) ? state.day - last : Infinity;
+    if ((since >= 7 || since < 0) && calm > 0) {
+      state.portCalmDay = state.day;
+      state.stability = Math.min(100, state.stability + calm);
+    }
   }
   addEvent(
     project.symbol,
@@ -3209,7 +3247,6 @@ let aidTargetCountryId = null;
 
 function openAid(countryId) {
   const dip = globalThis.YeniUfuklarData.diplomacy;
-  const i18n = globalThis.YeniUfuklarData.i18n;
   if (!dip || !state) return;
   const gate = dip.canOperate(state, countryId, "aid");
   if (!gate.ok) return showToast(dipError(gate.error), true);
@@ -3221,12 +3258,49 @@ function openAid(countryId) {
   const country = countryById(countryId);
   if (title)
     title.textContent = `${country?.flag || "🤝"} ${country?.shortName || countryId}`;
-  if (note) {
-    note.textContent = i18n.t("dip.aidNote");
-    note.className = "war-intel-note";
-  }
+  if (note) note.className = "war-intel-note";
+  refreshAid();
   if (typeof dialog?.showModal === "function") dialog.showModal();
   else dialog?.setAttribute("open", "");
+}
+
+// 0.0.0-a12 — yardım penceresi tutarı ülkenin parasıyla ve ilişki etkisiyle
+// yazar ("₺3,2 milyar · +12"). Eskiden kademeler birimsiz "50 / 150 / 300"
+// idi ve onay uyarısı iki kez görünüyordu.
+function aidAmountText(preview) {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  return preview.type === "money"
+    ? formatMoney(preview.amount)
+    : `${formatNumber(preview.amount)} ${i18n.t("dip.aidFoodUnit")}`;
+}
+
+function refreshAid() {
+  const dip = globalThis.YeniUfuklarData.diplomacy;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!dip?.aidPreview || !state || !aidTargetCountryId) return;
+  const type =
+    document.querySelector('input[name="aid-type"]:checked')?.value || "money";
+  document.querySelectorAll('input[name="aid-tier"]').forEach((input) => {
+    const span = input.nextElementSibling;
+    if (!span) return;
+    const p = dip.aidPreview(state, aidTargetCountryId, type, input.value);
+    const text = `${aidAmountText(p)} · +${p.gain}`;
+    if (span.textContent !== text) span.textContent = text;
+  });
+  const tier =
+    document.querySelector('input[name="aid-tier"]:checked')?.value || "small";
+  const picked = dip.aidPreview(state, aidTargetCountryId, type, tier);
+  const note = document.getElementById("aid-note");
+  if (note && !note.classList.contains("err")) {
+    const text = `${i18n
+      .t("dip.aidPick")
+      .replace("{n}", aidAmountText(picked))
+      .replace(
+        "{g}",
+        String(picked.gain),
+      )}${picked.halved ? ` · ${i18n.t("dip.aidHalf")}` : ""}`;
+    if (note.textContent !== text) note.textContent = text;
+  }
 }
 
 function closeAid() {
@@ -3239,7 +3313,6 @@ function closeAid() {
 
 function confirmAid() {
   const dip = globalThis.YeniUfuklarData.diplomacy;
-  const i18n = globalThis.YeniUfuklarData.i18n;
   if (!dip || !state || !aidTargetCountryId) return;
   const type =
     document.querySelector('input[name="aid-type"]:checked')?.value || "money";
@@ -3266,8 +3339,8 @@ function confirmAid() {
       `Aid to ${country?.shortName || target}`,
     ),
     tl(
-      `${res.amount} ${i18n.t(res.type === "money" ? "dip.aidMoney" : "dip.aidFood")} gönderildi; +${res.gain} ilişki.`,
-      `${res.amount} ${i18n.t(res.type === "money" ? "dip.aidMoney" : "dip.aidFood")} sent; +${res.gain} relations.`,
+      `${aidAmountText(res)} ${res.type === "money" ? "hazine yardımı" : "yardımı"} gönderildi; +${res.gain} ilişki${res.halved ? " (30 gün içinde ikinci yardım, etki yarıda)" : ""}.`,
+      `${aidAmountText(res)} ${res.type === "money" ? "in treasury aid" : "in aid"} sent; +${res.gain} relations${res.halved ? " (second aid within 30 days, half effect)" : ""}.`,
     ),
     "diplomasi",
   );
@@ -5838,6 +5911,10 @@ document.getElementById("disaster-body")?.addEventListener("click", (event) => {
 
 // ---- FAZ C6 — yardım dialogu dinleyicileri -------------------------------
 document.getElementById("aid-confirm")?.addEventListener("click", confirmAid);
+document.getElementById("aid-form")?.addEventListener("change", () => {
+  document.getElementById("aid-note")?.classList.remove("err");
+  refreshAid();
+});
 document.getElementById("aid-cancel")?.addEventListener("click", closeAid);
 document.getElementById("aid-close")?.addEventListener("click", closeAid);
 

@@ -2,6 +2,8 @@
 
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
+  // 0.0.0-a12 — limanın ilk ihracat ödülünün bedele oranı tavanı.
+  const PORT_REWARD_SHARE = 90 / 260;
   const projects = {
     industry: {
       name: { tr: "Sanayi bölgesi", en: "Industrial zone" },
@@ -50,9 +52,29 @@
       name: { tr: "İhracat limanı", en: "Export port" },
       symbol: "⚓",
       money: 260,
-      apply: (state) => {
-        state.money = (state.money ?? 0) + 90;
-        state.stability = Math.min(100, (state.stability ?? 0) + 4);
+      // 0.0.0-a12 — ilk ihracat ödülü fiyat ölçeğiyle (eskiden sabit +90).
+      // İstikrar katkısı artık burada değil, yatırımın haftalık sınırında
+      // ve liman sayısıyla azalarak verilir (actions.js invest); kalıcı
+      // geliri ticaret ortağı başınadır (app/core.js portTradeFactor).
+      // Ödül, ödenen bedelin sayı çarpanından arındırılmış payının en çok
+      // %35'i (90 / 260): erken oyunda bedel henüz gelirle büyümezken
+      // ölçekli ödül bedeli aşıp para basmasın; liman çoğaldıkça ödül de
+      // azalır. `paid` ve `built` verilmezse (eski çağrı) yalnız price(90).
+      apply: (state, paid, built) => {
+        const price = data.config?.price;
+        let reward = Number(
+          typeof price === "function" ? price(state, 90) : 90,
+        );
+        if (!Number.isFinite(reward) || reward < 0) reward = 90;
+        const cost = Number(paid);
+        if (Number.isFinite(cost) && cost >= 0) {
+          const mult = Number(data.config?.projectCostMultiplier?.(built)) || 1;
+          reward = Math.min(
+            reward,
+            Math.round((cost * PORT_REWARD_SHARE) / Math.max(1, mult)),
+          );
+        }
+        state.money = (state.money ?? 0) + reward;
       },
     },
     // 0.29.0 — çağ yatırımları (çağa gelince açılır).

@@ -10,6 +10,11 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
   const t = (key) => (data.i18n ? data.i18n.t(key) : key);
+  // Tutarı oyuncunun parasıyla yazar (currency.js yoksa düz sayı).
+  const money = (state, n) =>
+    typeof data.currency?.format === "function"
+      ? data.currency.format(state, n)
+      : String(Math.round(n));
 
   // ----6 ilişki seviyesi (düşükten yükseğe) -------------------------------
   const LEVELS = [
@@ -170,11 +175,43 @@
     money: { field: "money", key: "dip.aidMoney", scale: 1 },
     food: { field: "food", key: "dip.aidFood", scale: 1 },
   };
+  // 0.0.0-a12 — kademeler fiyat ölçeğiyle (config.price) büyür: tutar
+  // günlük gelirle aynı oranda artar, ilişki kazancı kademeye bağlıdır.
+  // Eskiden sabit 50/150/300 idi; geç oyunda Büyük yardım 0,57 günlük
+  // gelire +12 ilişki veriyordu (büyükelçiden 24 kat ucuz). Gıda yardımı
+  // gıda biriminde kalır (gıda fiyat ölçeğine bağlı değil).
   const AID_TIERS = [
-    { id: "small", amount: 50, key: "dip.aidSmall" },
-    { id: "medium", amount: 150, key: "dip.aidMedium" },
-    { id: "large", amount: 300, key: "dip.aidLarge" },
+    { id: "small", amount: 50, gain: 2, key: "dip.aidSmall" },
+    { id: "medium", amount: 150, gain: 6, key: "dip.aidMedium" },
+    { id: "large", amount: 300, gain: 12, key: "dip.aidLarge" },
   ];
+  // Aynı ülkeye bu kadar gün içinde gelen ikinci yardım yarı etkilidir.
+  const AID_REPEAT_DAYS = 30;
+
+  function priced(state, base) {
+    const fn = data.config?.price;
+    const n = typeof fn === "function" ? Number(fn(state, base)) : base;
+    return Number.isFinite(n) && n > 0 ? n : base;
+  }
+
+  // Seçilen tür ve kademenin bedeli ve ilişki kazancı (pencere ve işlem aynı
+  // sayıyı kullanır). `halved`: son 30 günde bu ülkeye yardım gitti.
+  function aidPreview(state, countryId, type, tierId) {
+    const kind = AID_TYPES[type] ? type : "money";
+    const tier = AID_TIERS.find((x) => x.id === tierId) || AID_TIERS[0];
+    const amount =
+      kind === "money" ? priced(state, tier.amount) : Math.round(tier.amount);
+    const rel = relationOf(state, countryId);
+    const day = Number(state?.day) || 0;
+    const halved = Boolean(
+      rel &&
+      Number.isFinite(rel.aidDay) &&
+      day - rel.aidDay < AID_REPEAT_DAYS &&
+      day >= rel.aidDay,
+    );
+    const gain = halved ? Math.max(1, Math.round(tier.gain / 2)) : tier.gain;
+    return { type: kind, tier: tier.id, amount, gain, halved };
+  }
 
   function aid(state, countryId, options = {}) {
     const denied = requireApproval(options);
@@ -183,13 +220,9 @@
     const gate = canOperate(state, countryId, "aid");
     if (!gate.ok) return gate;
 
-    const type = AID_TYPES[options.type] ? options.type : "money";
-    const tier = AID_TIERS.find((x) => x.id === options.tier) || AID_TIERS[0];
-    const amount = clamp(
-      Math.round(Number(options.amount) || tier.amount),
-      1,
-      1000,
-    );
+    const preview = aidPreview(state, countryId, options.type, options.tier);
+    const type = preview.type;
+    const amount = preview.amount;
 
     const field = AID_TYPES[type].field;
     if (!Number.isFinite(state[field]) || state[field] < amount)
@@ -197,10 +230,13 @@
 
     state[field] -= amount;
 
-    // İlişki artışı: gönderilen kaynağın büyüklüğüne göre.
+    // İlişki artışı kademeye göre; 30 gün içinde ikinci yardım yarı etkili.
     const rel = relationOf(state, countryId);
-    const gain = clamp(Math.round(amount / 25), 2, 15);
-    if (rel) rel.relation = clamp(rel.relation + gain, 0, 100);
+    const gain = preview.gain;
+    if (rel) {
+      rel.relation = clamp(rel.relation + gain, 0, 100);
+      rel.aidDay = Number(state.day) || 0;
+    }
 
     // Hedef ülke refahı (rakip) — para/gıda doğrudan gider.
     const rival = state.rivals?.find((r) => r.id === countryId);
@@ -217,10 +253,15 @@
       type,
       amount,
       gain,
+      halved: preview.halved,
       field,
       toast: t("dip.aidDone")
-        .replace("{n}", amount)
-        .replace("{t}", t(AID_TYPES[type].key)),
+        .replace(
+          "{n}",
+          type === "money" ? money(state, amount) : String(amount),
+        )
+        .replace("{t}", t(AID_TYPES[type].key))
+        .replace("{g}", String(gain)),
     };
   }
 
@@ -244,7 +285,8 @@
 
     const rival = state.rivals?.find((r) => r.id === countryId);
     if (rival) {
-      rival.money = Math.max(0, (rival.money || 0) - 120);
+      // 0.0.0-a12 — rakibin kaybı da fiyat ölçeğiyle (eskiden sabit 120).
+      rival.money = Math.max(0, (rival.money || 0) - priced(state, 120));
       rival.stability = Math.max(20, (rival.stability || 50) - 3);
     }
 
@@ -744,6 +786,9 @@
         rel.relation = clamp(Math.round(rel.relation) || 10, 0, 100);
       rel.relation = clamp(rel.relation, 0, 100);
       if (rel.embassy !== true) rel.embassy = false;
+      // 0.0.0-a12 — son yardımın günü (eski kayıtta yok; bozuk değer düşer).
+      if (rel.aidDay !== undefined && !Number.isInteger(rel.aidDay))
+        delete rel.aidDay;
       for (const flag of ["trade", "pact", "alliance"]) {
         if (rel[flag] !== true) rel[flag] = false;
       }
@@ -758,6 +803,8 @@
     OPS,
     AID_TYPES,
     AID_TIERS,
+    AID_REPEAT_DAYS,
+    aidPreview,
     levelOf,
     isTense,
     isHostile,

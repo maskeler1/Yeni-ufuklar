@@ -168,7 +168,7 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
       labs: 1,
       tech: 1,
       money: 90,
-      stability: 4,
+      // 0.0.0-a12 — limanın istikrarı invest()'te haftada bir verilir.
     },
   );
 });

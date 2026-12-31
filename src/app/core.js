@@ -378,6 +378,53 @@ function industryReturn(game) {
   return value;
 }
 
+// 0.0.0-a12 — Ö15: ihracat limanı ticaret ortağı başına kalıcı gelir verir.
+// Her liman, her ticaret akışı birimi (ortak; gümrük ve kesik rota akışı
+// değiştirir) için gelire PORT_TRADE_SHARE kadar pay katar; liman çoğaldıkça
+// katkı azalır (ports / (1 + ports / PORT_DIMINISH)), ortak başına toplam
+// en çok PORT_TRADE_SHARE × PORT_DIMINISH (%4) olur, beş ortakla en çok %20.
+// Ticaret anlaşması yoksa liman gelir vermez. Eskiden liman yalnız tek
+// seferlik +90 ve +4 istikrar veriyordu; tüccar 10 yılda 500'ü aşkın liman
+// kuruyordu. Pay gelirle büyüdüğü için geri dönüş her dönemde aynı ölçekte.
+const PORT_TRADE_SHARE = 0.004;
+const PORT_DIMINISH = 10;
+function portTradeFactor(game, flow) {
+  const ports = builtCount(game, "port");
+  const f = Number(flow) || 0;
+  if (!(ports > 0) || !(f > 0)) return 1;
+  return 1 + (PORT_TRADE_SHARE * f * ports) / (1 + ports / PORT_DIMINISH);
+}
+
+// 0.0.0-a12 — bir liman daha kurulursa günlük gelir ne kadar artar (kartta
+// geri dönüş). Liman payı gelirin çarpanı olduğundan fark çarpan oranından
+// hesaplanır (gelir hesabının tam sayıya yuvarlaması erken oyunda küçük
+// farkı sıfırlıyordu).
+const portReturnCache = new WeakMap();
+function portReturn(game) {
+  if (!game || typeof game !== "object") return 0;
+  const ports = builtCount(game, "port");
+  const flow = routeIncome(game, game.diplomacy ?? []);
+  const hit = portReturnCache.get(game);
+  if (hit && hit.day === game.day && hit.ports === ports && hit.flow === flow)
+    return hit.value;
+  let value = 0;
+  if (flow > 0) {
+    try {
+      const income = Math.max(0, Number(ratesFor(game).money) || 0);
+      const f0 = portTradeFactor(game, flow);
+      const f1 =
+        1 +
+        (PORT_TRADE_SHARE * flow * (ports + 1)) /
+          (1 + (ports + 1) / PORT_DIMINISH);
+      value = Math.max(0, income * (f1 / f0 - 1));
+    } catch {
+      value = 0;
+    }
+  }
+  portReturnCache.set(game, { day: game.day, ports, flow, value });
+  return value;
+}
+
 // 0.75.0 — Ö23: mega proje bitince günlük gelir ne kadar artar (yalnız
 // gelir çarpanı; m.income). Gün ve çarpan değişmedikçe yeniden hesaplanmaz.
 const megaReturnCache = new WeakMap();
@@ -461,16 +508,23 @@ function projectCost(game, projectId) {
     config.projectCostMultiplier(builtCount(game, projectId));
   const days = config.PROJECT_INCOME_DAYS?.[projectId] ?? 0;
   const ramp = game ? (config.projectIncomeRamp?.(game.day) ?? 0) : 0;
-  let floor =
+  const floor =
     days > 0 && ramp > 0
       ? days * ramp * dailyIncomeForCost(game) * factor * regionFactor
       : 0;
-  if (projectId === "industry" && floor > base) {
+  let cost = Math.max(base, floor);
+  // 0.0.0-a12 — madde 60: tavan sonuca uygulanır. Eskiden yalnız gelir
+  // tabanını kırpıyordu; taban bedel (240 × (1 + 0,03 × (n − 10))) tavanı
+  // geçince ekonomistin sanayisi 412–476 günde kendini ödüyordu. Bölge ve
+  // hizip indirimi tavanda da geçerli, pahalandırma tavanı aşamaz.
+  if (projectId === "industry" && game) {
     const cap =
-      industryReturn(game) * INDUSTRY_PAYBACK_MAX * factor * regionFactor;
-    if (cap > 0) floor = Math.min(floor, cap);
+      industryReturn(game) *
+      INDUSTRY_PAYBACK_MAX *
+      Math.min(1, factor * regionFactor);
+    if (cap > 0) cost = Math.min(cost, cap);
   }
-  return Math.floor(Math.max(base, floor));
+  return Math.floor(cost);
 }
 
 // 0.47.0 — araştırma bedeli: çağ konularında bilim bedeli günlük bilim
@@ -547,9 +601,11 @@ function grossRates(game) {
   const factionBonus = globalThis.YeniUfuklarData.factions?.incomeBonus
     ? globalThis.YeniUfuklarData.factions.incomeBonus(game)
     : { money: 1, food: 1, science: 1 };
+  const routeFlow = routeIncome(game, treaties);
   return {
     money: Math.floor(
-      (20 + game.industry * 13 + routeIncome(game, treaties) * 5) *
+      (20 + game.industry * 13 + routeFlow * 5) *
+        portTradeFactor(game, routeFlow) *
         incomeMultiplier *
         daySpeed *
         factionBonus.money *

@@ -186,6 +186,19 @@ const { openGame, report } = require("./harness");
       open: Boolean(dialog && dialog.open),
       title: document.getElementById("aid-title")?.textContent || "",
       note: document.getElementById("aid-note")?.textContent || "",
+      // 0.0.0-a12 — onay uyarısı pencerede bir kez (sabit not); canlı not
+      // seçilen tutarı ve ilişki etkisini yazar.
+      approval:
+        document.querySelector("#aid-dialog .choice-note")?.textContent || "",
+      tierText: [...document.querySelectorAll('input[name="aid-tier"]')]
+        .map((i) => i.nextElementSibling?.textContent || "")
+        .join(" | "),
+      mediumCost: globalThis.YeniUfuklarData.diplomacy.aidPreview(
+        state,
+        "abd",
+        "money",
+        "medium",
+      ).amount,
       types: document.querySelectorAll('input[name="aid-type"]').length,
       tiers: document.querySelectorAll('input[name="aid-tier"]').length,
       relationBefore: rel.relation,
@@ -200,7 +213,10 @@ const { openGame, report } = require("./harness");
       // Enerji yardımı 0.7.0'da kalktı: para ve gıda kaldı.
       aidFlow.types === 2 &&
       aidFlow.tiers === 3 &&
-      /onay/.test(aidFlow.note),
+      /onay/.test(aidFlow.approval) &&
+      !/onay/.test(aidFlow.note) &&
+      /ilişki/.test(aidFlow.note) &&
+      (aidFlow.tierText.match(/\+\d+/g) || []).length === 3,
     JSON.stringify(aidFlow),
   );
 
@@ -217,7 +233,8 @@ const { openGame, report } = require("./harness");
   });
   add(
     "Onaylı yardım gönderiliyor: hazine düşer, ilişki yükselir",
-    aidDone.moneyAfter === aidFlow.moneyBefore - 150 &&
+    aidDone.moneyAfter === aidFlow.moneyBefore - aidFlow.mediumCost &&
+      aidFlow.mediumCost >= 150 &&
       aidDone.relationAfter > aidFlow.relationBefore &&
       aidDone.dialogOpen === false &&
       /yardımı/.test(aidDone.events),
