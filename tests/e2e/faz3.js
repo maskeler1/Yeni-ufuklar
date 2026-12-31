@@ -1,7 +1,7 @@
 "use strict";
 
 // FAZ 3 — İçerik doğrulaması:
-// 80 olay (0.49.0), 18 araştırma, 40 başarım (0.47.0) doğru yükleniyor mu; araştırma akışı,
+// 80 olay (0.49.0), 21 araştırma (0.0.0-a27 —), 40 başarım (0.47.0) doğru yükleniyor mu; araştırma akışı,
 // kilit/ön koşul, çarpan etkisi ve başarım açılışı çalışıyor mu?
 
 const { openGame, report } = require("./harness");
@@ -32,8 +32,9 @@ const { openGame, report } = require("./harness");
   }));
   add("80 rastgele olay yüklendi", content.events === 80, `=${content.events}`);
   add(
-    "18 araştırma teknolojisi yüklendi",
-    content.research === 18,
+    // 0.0.0-a27 — +3 Yapay zekâ çağı konusu.
+    "21 araştırma teknolojisi yüklendi",
+    content.research === 21,
     `=${content.research}`,
   );
   add(
@@ -60,8 +61,8 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "18 araştırma kartı çizildi",
-    cards.research === 18,
+    "21 araştırma kartı çizildi",
+    cards.research === 21,
     `=${cards.research}`,
   );
   add(
@@ -303,6 +304,70 @@ const { openGame, report } = require("./harness");
       // 0.24.0 — para ülkenin parasıyla yazılır ("€… harca"), "hazine" birimi yok.
       /^€.+ harca, 4 istikrar kaybet\.$/.test(progression.severity.described),
     JSON.stringify(progression.severity),
+  );
+
+  // 0.0.0-a27 — Ö27: 4. çağ. Akıllı fabrika kartı çağ gelince kurulur,
+  // sanayi +2 verir ve geri dönüşünü yazar; araştırmada Yapay zekâ çağı
+  // katmanı ve kişisel hedeflerde "Akıllı ülke" var.
+  const aiEra = await page.evaluate(() => {
+    const before = document.querySelector(
+      '.project-card[data-project="smartfactory"]',
+    );
+    const back = {
+      day: state.day,
+      era: state.era,
+      money: state.money,
+      industry: state.industry,
+    };
+    state.day = 1900;
+    state.era = "yapayzeka";
+    state.money = 1e9;
+    state.incomeSamples = [];
+    render();
+    renderResearch();
+    const card = document.querySelector(
+      '.project-card[data-project="smartfactory"]',
+    );
+    const out = {
+      before: Boolean(before),
+      card: Boolean(card),
+      hidden: card ? card.hidden : null,
+      name: card?.querySelector("strong")?.textContent ?? "",
+      cost: card?.querySelector(".project-cost")?.textContent ?? "",
+      pay: card?.querySelector(".project-payback")?.textContent ?? "",
+      tier: elements.researchList.innerHTML.includes(
+        'data-tier="era-yapayzeka"',
+      ),
+      goal: [...document.querySelectorAll("#goal-select option")].some(
+        (o) => o.value === "akilli",
+      ),
+    };
+    const industry = state.industry;
+    card?.click();
+    out.gain = state.industry - industry;
+    state.day = back.day;
+    state.era = back.era;
+    state.money = back.money;
+    state.industry = back.industry;
+    state.incomeSamples = [];
+    render();
+    return out;
+  });
+  add(
+    "4. çağ: Akıllı fabrika kartı çağda kurulur, sanayi +2 verir",
+    aiEra.before === false &&
+      aiEra.card &&
+      aiEra.hidden === false &&
+      aiEra.name === "Akıllı fabrika" &&
+      /^€/.test(aiEra.cost) &&
+      /\d/.test(aiEra.pay) &&
+      aiEra.gain === 2,
+    JSON.stringify(aiEra),
+  );
+  add(
+    "4. çağ: araştırma katmanı ve 'Akıllı ülke' hedefi görünür",
+    aiEra.tier && aiEra.goal,
+    JSON.stringify(aiEra),
   );
 
   add(

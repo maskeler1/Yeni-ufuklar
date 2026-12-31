@@ -163,7 +163,7 @@ const { openGame, report } = require("./harness");
   add("Bölgeler render edildi", panels.regions === 3, `=${panels.regions}`);
   add(
     "Araştırma kartları render edildi",
-    panels.research === 18, // 0.47.0: +6 çağ konusu
+    panels.research === 21, // 0.47.0: +6 çağ konusu; 0.0.0-a27 — +3
     `=${panels.research}`,
   );
   add(

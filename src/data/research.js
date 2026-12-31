@@ -276,6 +276,57 @@
       effect: "scienceMultiplier",
       factor: 1.25,
     },
+    // 0.0.0-a27 — Ö27: Yapay zekâ çağında (1.826. gün) üç konu daha. Bilim
+    // bedeli 80–100 günlük üretim; Otonom üretimin para bedeli ~20 günlük
+    // gelir, geliri %15 artırır (kendini ~130 günde öder).
+    {
+      id: "autonomous-industry",
+      era: "yapayzeka",
+      name: { tr: "Otonom üretim", en: "Autonomous production" },
+      description: {
+        tr: "Gelirini kalıcı olarak %15 artırır.",
+        en: "Permanently increases income by 15%.",
+      },
+      cost: 1200,
+      costDays: 90,
+      money: 1200,
+      icon: "⎈",
+      prerequisite: null,
+      effect: "moneyMultiplier",
+      factor: 1.15,
+    },
+    {
+      id: "autonomous-farming",
+      era: "yapayzeka",
+      name: { tr: "Otonom tarım", en: "Autonomous farming" },
+      description: {
+        tr: "Gıda üretimini kalıcı olarak %20 artırır.",
+        en: "Permanently increases food production by 20%.",
+      },
+      cost: 1100,
+      costDays: 80,
+      money: 1000,
+      icon: "✿",
+      prerequisite: null,
+      effect: "foodMultiplier",
+      factor: 1.2,
+    },
+    {
+      id: "autonomous-research",
+      era: "yapayzeka",
+      name: { tr: "Otonom araştırma", en: "Autonomous research" },
+      description: {
+        tr: "Bilim üretimini kalıcı olarak %25 artırır.",
+        en: "Permanently increases science production by 25%.",
+      },
+      cost: 1300,
+      costDays: 100,
+      money: 1300,
+      icon: "⌖",
+      prerequisite: null,
+      effect: "scienceMultiplier",
+      factor: 1.25,
+    },
   ];
   data.researchTopics = researchTopics;
 

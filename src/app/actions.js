@@ -368,7 +368,9 @@ function musicMoodFor(game) {
     (Number(game.crisisLastDay) > 0 && day - Number(game.crisisLastDay) < 20)
   )
     return "afet";
-  return D.config?.eraOf?.(day)?.id ?? "sanayi";
+  // 0.0.0-a27 — kendi parçası olmayan çağ (Yapay zekâ) `mood` çalar.
+  const era = D.config?.eraOf?.(day);
+  return era?.mood ?? era?.id ?? "sanayi";
 }
 
 function updateMusicMood() {
@@ -2551,7 +2553,13 @@ function scienceInstitutionTick() {
   if (!state || state.ended) return;
   const use = scienceUseOf(state);
   if (use === "tech" || !researchTreeDone()) return;
-  const reserve = globalThis.YeniUfuklarData.config.SCIENCE_RESERVE;
+  // 0.0.0-a27 — açık bir çağ konusu varsa (Yapay zekâ çağı ağaç bittikten
+  // sonra açılır) kurum, teknoloji çevrimi gibi, konunun bilim bedelini
+  // korur; yoksa gelire/istikrara çeviren oyuncu çağ konusunu hiç alamazdı.
+  const reserve = Math.max(
+    globalThis.YeniUfuklarData.config.SCIENCE_RESERVE,
+    eraScienceTarget(state),
+  );
   const excess = Math.floor(state.science - reserve);
   if (excess <= 0) return;
   const gain = scienceUseYield(state, use, excess);
@@ -8424,6 +8432,14 @@ document.getElementById("goal-body")?.addEventListener("click", (event) => {
           `Bu hedef ${G.BUYUME_MIN_DAY}. günden önce seçilemez (${res.days} gün kaldı).`,
           `This goal cannot be chosen before day ${G.BUYUME_MIN_DAY} (${res.days} days left).`,
         ),
+        true,
+      );
+    } else if (res.error === "era") {
+      // 0.0.0-a27 — Ö27: "Akıllı ülke" Yapay zekâ çağında seçilir.
+      showToast(
+        globalThis.YeniUfuklarData.i18n
+          .t("goal.eraToast")
+          .replace("{n}", String(res.days)),
         true,
       );
     }

@@ -105,6 +105,20 @@
         state.power = (state.power ?? 0) + 1;
       },
     },
+    // 0.0.0-a27 — Ö27: Yapay zekâ çağının yatırımı. İki sanayi bölgesi
+    // kadar üretim; teknoloji vermez (V7 tavanı aynen kalır). Bedeli
+    // `app/core.js` projectCost'ta gelire bağlı, geri dönüşü en çok
+    // SMART_FACTORY_PAYBACK_MAX gün.
+    smartfactory: {
+      name: { tr: "Akıllı fabrika", en: "Smart factory" },
+      symbol: "⚙",
+      money: 480,
+      era: "yapayzeka",
+      industry: 2,
+      apply: (state) => {
+        state.industry = (Number(state.industry) || 0) + 2;
+      },
+    },
   };
   data.projects = projects;
 

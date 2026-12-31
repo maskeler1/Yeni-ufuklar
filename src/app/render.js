@@ -452,8 +452,12 @@ function renderResearch() {
     ...tiers.entries(),
   ]
     .sort((a, b) => {
+      // 0.0.0-a27 — çağ katmanları çağ sırasıyla (Dijital, Uzay, Yapay zekâ).
+      const eras = globalThis.YeniUfuklarData.config?.ERAS ?? [];
       const rank = (k) =>
-        k === "era-dijital" ? 100 : k === "era-uzay" ? 101 : Number(k);
+        String(k).startsWith("era-")
+          ? 100 + eras.findIndex((e) => `era-${e.id}` === k)
+          : Number(k);
       return rank(a[0]) - rank(b[0]);
     })
     .map(([depth, topics]) => renderTier(depth, topics))
@@ -3323,6 +3327,7 @@ function render() {
     const text = globalThis.YeniUfuklarData.i18n.pick(eraNow.name);
     if (eraEl.textContent !== text) eraEl.textContent = text;
   }
+  ensureEraProjectCards();
   document.querySelectorAll(".project-card").forEach((button) => {
     const project = projects[button.dataset.project];
     button.hidden = Boolean(
@@ -3338,15 +3343,24 @@ function render() {
     // 0.62.0 — sanayi kartı kendini kaç günde ödediğini söyler (B13).
     // 0.83.0 — Ö15: liman kartı da geri dönüşü yazar; ticaret anlaşması
     // yoksa gelir vermediğini söyler.
+    // 0.0.0-a27 — Akıllı fabrika (sanayi +2) da, kartı görünürken.
     const paying = button.dataset.project;
-    if ((paying === "industry" || paying === "port") && costEl) {
+    const industryGain = projects[paying]?.industry ?? 0;
+    const paysBack =
+      paying === "industry" ||
+      paying === "port" ||
+      (industryGain > 0 && !button.hidden);
+    if (paysBack && costEl) {
       let pay = button.querySelector(".project-payback");
       if (!pay) {
         pay = document.createElement("small");
         pay.className = "project-payback";
         costEl.after(pay);
       }
-      const ret = paying === "port" ? portReturn(state) : industryReturn(state);
+      const ret =
+        paying === "port"
+          ? portReturn(state)
+          : industryReturn(state) * (industryGain || 1);
       const days = ret > 0 ? Math.round(projectCost(state, paying) / ret) : 0;
       const i18n = globalThis.YeniUfuklarData.i18n;
       // Liman çoğaldıkça katkı azalır; 10 yılı aşan geri dönüş yazılmaz.
@@ -3407,6 +3421,31 @@ function render() {
 
 // 0.83.0 — liman kartında yazılan en uzun geri dönüş (gün).
 const PORT_PAYBACK_SHOW_MAX = 3650;
+
+// 0.0.0-a27 — Ö27: Akıllı fabrika kartı çağ gelince kurulur. Veri merkezi
+// ve Uydu üssü gibi gizli durmaz: kilitli kart sayfada 7 düğüm tutuyordu
+// (final.js DOM bütçesi 2150).
+const LAZY_PROJECT_CARDS = [{ id: "smartfactory", after: "satellite" }];
+function ensureEraProjectCards() {
+  const data = globalThis.YeniUfuklarData;
+  for (const { id, after } of LAZY_PROJECT_CARDS) {
+    const project = projects[id];
+    if (!project || !data.config.eraReached?.(state.day, project.era)) continue;
+    if (document.querySelector(`.project-card[data-project="${id}"]`)) continue;
+    const anchor = document.querySelector(
+      `.project-card[data-project="${after}"]`,
+    );
+    if (!anchor) continue;
+    const t = data.i18n.t;
+    const button = document.createElement("button");
+    button.className = "project-card";
+    button.type = "button";
+    button.dataset.project = id;
+    button.innerHTML = `<span class="project-icon industry-icon">${escapeHtml(project.symbol)}</span><span class="project-copy"><strong data-i18n="proj.${id}.name">${escapeHtml(t(`proj.${id}.name`))}</strong><small data-i18n="proj.${id}.sub">${escapeHtml(t(`proj.${id}.sub`))}</small><span class="project-cost"></span></span><span class="project-arrow" aria-hidden="true">＋</span>`;
+    button.addEventListener("click", () => invest(id));
+    anchor.after(button);
+  }
+}
 
 // FAZ C3 — askerlik paneli: kuvvet dağılımı, envanter, hazırlık, moral,
 // günlük gider ve asker alımı maliyeti.
@@ -5444,6 +5483,12 @@ function goalPreviewText(p) {
       `Bu ülkede hedefin: enflasyon ${pct(p.target)} altı. Bugün ${pct(p.now)}, ülkenin yapısal tabanı ${pct(p.floor)}.`,
       `Your target in this country: inflation below ${pct(p.target)}. Today ${pct(p.now)}, the country's structural floor ${pct(p.floor)}.`,
     );
+  if (p.id === "akilli") {
+    const t = globalThis.YeniUfuklarData.i18n.t;
+    return p.lockedDays > 0
+      ? t("goal.eraPreview").replace("{n}", String(p.lockedDays))
+      : goalPartsText(p.parts);
+  }
   if (p.id === "buyume")
     return p.lockedDays > 0
       ? tl(
@@ -5467,6 +5512,16 @@ function renderGoalPreview() {
   line.hidden = !text;
 }
 
+// 0.0.0-a27 — Ö27: "Akıllı ülke" hedefinin parçaları tek satırda.
+function goalPartsText(parts) {
+  if (!parts) return "";
+  const t = globalThis.YeniUfuklarData.i18n.t;
+  return ["research", "mega", "factory"]
+    .filter((k) => Array.isArray(parts[k]))
+    .map((k) => `${t(`goal.part.${k}`)} ${parts[k][0]}/${parts[k][1]}`)
+    .join(" · ");
+}
+
 function goalProgressText(v) {
   const p = v.progress;
   const now = p.money ? formatMoney(p.now) : p.now;
@@ -5483,6 +5538,13 @@ function goalProgressText(v) {
             ` · help or mediation: ${Math.min(v.deeds, v.deedsOf)}/${v.deedsOf}`,
           )
         : "";
+  if (p.parts) {
+    const text = goalPartsText(p.parts);
+    return tl(
+      `İlerleme: ${text} · ${v.daysLeft} gün kaldı`,
+      `Progress: ${text} · ${v.daysLeft} days left`,
+    );
+  }
   return tl(
     `İlerleme: ${now}/${of}${extra} · ${v.daysLeft} gün kaldı`,
     `Progress: ${now}/${of}${extra} · ${v.daysLeft} days left`,

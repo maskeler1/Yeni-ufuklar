@@ -241,6 +241,30 @@
         state.stability = Math.min(100, num(state.stability) + 5);
       },
     },
+    // 0.0.0-a27 — Ö27: Yapay zekâ çağının mega projesi. Tabanı sabit sayı
+    // değil, `price()` ile 15 günlük gelir (priceBase / 60): eski sabit
+    // tabanlar tüccar için 200, ekonomist için 15 günlük gelirdi. Gelir
+    // +%8 ile kendini ~190 günde öder; hazine payı da düşük (%30), dolu
+    // hazinede geri dönüş 1 yılı pek geçmez.
+    {
+      id: "smart-cities",
+      era: "yapayzeka",
+      share: 0.3,
+      icon: "🏙",
+      cost: 4000,
+      priceBase: 900,
+      days: 240,
+      name: { tr: "Akıllı şehirler", en: "Smart cities" },
+      effect: {
+        tr: "gelir kalıcı +%8, gıda kalıcı +%5, istikrar +6",
+        en: "income +8%, food +5% for good, stability +6",
+      },
+      apply(state) {
+        state.multipliers.money *= 1.08;
+        state.multipliers.food *= 1.05;
+        state.stability = Math.min(100, num(state.stability) + 6);
+      },
+    },
   ];
 
   function megaById(id) {
@@ -285,8 +309,14 @@
     if (!m) return 0;
     const scaled = Math.round((wealthOf(state) * num(m.share)) / 100) * 100;
     const stage = stageOf(state, m.id);
+    // 0.0.0-a27 — gelire bağlı taban (yalnız priceBase taşıyan projede).
+    const priced =
+      m.priceBase && typeof data.config?.price === "function"
+        ? num(data.config.price(state, m.priceBase))
+        : 0;
     return Math.round(
-      Math.max(baseCost(state, m), scaled) * Math.pow(STAGE_COST, stage),
+      Math.max(baseCost(state, m), priced, scaled) *
+        Math.pow(STAGE_COST, stage),
     );
   }
 

@@ -83,6 +83,8 @@
     lab: { aydinlar: 7, ordu: 2, sanayiciler: -1, ciftciler: -1 },
     datacenter: { aydinlar: 4, sanayiciler: 3, ciftciler: -1 },
     satellite: { ordu: 4, aydinlar: 3, ciftciler: -1 },
+    // 0.0.0-a27 — Ö27: Akıllı fabrika.
+    smartfactory: { sanayiciler: 5, aydinlar: 3, ciftciler: -2 },
   };
   const RESEARCH_EFFECT = {
     aydinlar: 5,
