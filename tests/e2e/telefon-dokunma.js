@@ -101,6 +101,14 @@ const measure = (page, root) =>
 
 const scan = (page, root) =>
   page.evaluate(async (rootSel) => {
+    // Solmakta olan bildirim (toast) ya da sekme yarı saydam ölçülmesin:
+    // süren CSS geçişleri bitsin.
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => a.finished.catch(() => {})),
+    );
     const res = await window.axe.run(
       rootSel ? document.querySelector(rootSel) : document,
       { resultTypes: ["violations"] },

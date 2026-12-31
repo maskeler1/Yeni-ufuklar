@@ -188,7 +188,8 @@ test("madde 86 / Ö53: dokunmatik 44 px ve yatay telefon düzeni", () => {
 });
 
 test("madde 98: dışa aktarma bildirimi kayıt koduna yönlendirir (TR ve EN)", () => {
-  const actions = readProjectFile("src/app/actions.js");
+  // Windows'ta depo CRLF ile açılır; işlev sonu "\n}\n" ile bulunur.
+  const actions = readProjectFile("src/app/actions.js").replace(/\r\n/g, "\n");
   const fn = actions.slice(actions.indexOf("function exportGame()"));
   const body = fn.slice(0, fn.indexOf("\n}\n"));
   assert.match(body, /i18n\.t\("save\.exported"\)/);
