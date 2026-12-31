@@ -2,7 +2,7 @@
 
 // A11y — axe-core taraması: kurulum, oyun ve rekor ekranlarında
 // ciddi/kritik erişilebilirlik ihlali olmamalı + mod/rekor ARIA bağları.
-// 0.0.0-a21 — açık tema her sekmede (masaüstü ve 360 px) ve sistem teması.
+// 0.92.0 — açık tema her sekmede (masaüstü ve 360 px) ve sistem teması.
 //
 // Çalıştırma: node tests/e2e/a11y.js   (sunucu8080 açıkken)
 
@@ -83,7 +83,7 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
     `tema=${lightTheme} ${JSON.stringify(lightViolations)}`,
   );
 
-  // 0.0.0-a21 — madde 40: açık temada bütün sekmeler, masaüstünde ve
+  // 0.92.0 — madde 40: açık temada bütün sekmeler, masaüstünde ve
   // 360 px'te taranır (eskiden yalnız Harita taranıyordu).
   const TABS = [
     "harita",

@@ -23,7 +23,7 @@ async function openGame(url = BASE_URL) {
       ? { executablePath: process.env.NOVA_CHROMIUM, args: ["--no-sandbox"] }
       : {}),
   });
-  // 0.0.0-a21 — oyun ilk açılışta sistem temasına uyar (Ö41); testler
+  // 0.92.0 — oyun ilk açılışta sistem temasına uyar (Ö41); testler
   // koyu temayla başlar, açık tema ayrıca seçilerek taranır.
   const page = await browser.newPage({
     viewport: { width: 1440, height: 960 },

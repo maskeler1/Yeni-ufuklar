@@ -152,7 +152,7 @@ test("init tercihleri yükler ve uygular", () => {
   });
 });
 
-// 0.0.0-a21 — Ö41: sistem temasına uyum.
+// 0.92.0 — Ö41: sistem temasına uyum.
 function loadWithSystem(storage, light) {
   const listeners = [];
   const media = {

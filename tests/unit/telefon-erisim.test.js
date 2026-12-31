@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a21 — telefon dokunma ve erişilebilirlik (madde 40, 41, 42, 67, 68,
+// 0.92.0 — telefon dokunma ve erişilebilirlik (madde 40, 41, 42, 67, 68,
 // 73; Ö41). Tarayıcı ölçümleri tests/e2e/telefon-dokunma.js ve a11y.js'te.
 
 const test = require("node:test");

@@ -5,7 +5,7 @@
 // 44×44 px; görünen yazılar en az 10 px; alt sekme adları kesilmez; axe
 // ciddi/kritik ihlal bulmaz; savaş ilanı iki adımlı onay ister.
 //
-// 0.0.0-a21 — ölçüm artık bütün kartlar ve açılır bölümler açıkken, 360 px
+// 0.92.0 — ölçüm artık bütün kartlar ve açılır bölümler açıkken, 360 px
 // koyu ve 412 px açık temada yapılır; pencereler (profil, yuvalar, elçi,
 // yardım, olay, savaş istihbaratı, barış, huzursuzluk, afet, sonuç, dönüş)
 // ayrıca ölçülür ve taranır. Harita işaretçileri de sayılır; axe

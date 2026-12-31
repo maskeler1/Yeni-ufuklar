@@ -6233,7 +6233,7 @@ function setSideTab(tab, options = {}) {
   if (persist) writeSavedPanelGroup(next);
 }
 
-// 0.0.0-a21 — sekme çubuğu tuşları: oklar bir yana, Home/End uçlara.
+// 0.92.0 — sekme çubuğu tuşları: oklar bir yana, Home/End uçlara.
 function sideTabForKey(key, current) {
   const count = PANEL_GROUPS.length;
   if (key === "Home") return PANEL_GROUPS[0];
@@ -6252,7 +6252,7 @@ function sideTabForKey(key, current) {
 document.querySelectorAll(".side-tab").forEach((button) => {
   button.addEventListener("click", () => setSideTab(button.dataset.tab));
   // Ok tuşlarıyla gruplar arasında gezinme (ARIA tablist deseni);
-  // 0.0.0-a21 — Home ilk, End son sekmeye gider.
+  // 0.92.0 — Home ilk, End son sekmeye gider.
   button.addEventListener("keydown", (event) => {
     const next = sideTabForKey(event.key, activeSideTab);
     if (!next) return;

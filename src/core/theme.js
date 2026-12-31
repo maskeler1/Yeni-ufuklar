@@ -36,7 +36,7 @@
   }
 
   let prefs = { ...DEFAULT_PREFS };
-  // 0.0.0-a21 — Ö41: oyuncu temayı kendisi seçmediyse sistem temasına
+  // 0.92.0 — Ö41: oyuncu temayı kendisi seçmediyse sistem temasına
   // (prefers-color-scheme) uyulur; seçtiği tema sonra hep korunur.
   let themeChosen = false;
 
