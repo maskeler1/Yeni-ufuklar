@@ -19,7 +19,7 @@
   const TARIFFS = {
     dusuk: { flow: 0.85, relation: 1 },
     orta: { flow: 1, relation: 0 },
-    // 0.0.0-a16 — V1: yüksek gümrüğün bedeli ilişki ayda −2 ve müttefikte
+    // 0.87.0 — V1: yüksek gümrüğün bedeli ilişki ayda −2 ve müttefikte
     // güven ayda −3 (eskiden yalnız −1 ilişki, ittifak hiç tehlikeye
     // girmiyordu).
     yuksek: { flow: 1.25, relation: -2, trust: -3 },

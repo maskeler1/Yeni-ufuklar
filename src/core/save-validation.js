@@ -698,7 +698,7 @@
       state.incomeSamples = data.config?.normalizeIncomeSamples
         ? data.config.normalizeIncomeSamples(state.incomeSamples, MONEY_CAP)
         : [];
-    // 0.0.0-a16 — ittifak güveni (Ö9): eski kayıtta yok (diplomacy.js 70
+    // 0.87.0 — ittifak güveni (Ö9): eski kayıtta yok (diplomacy.js 70
     // sayar); bozuk değer düşer, aralık dışı 0–100'e kırpılır.
     if (Array.isArray(state.diplomacy))
       for (const rel of state.diplomacy) {

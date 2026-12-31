@@ -125,7 +125,7 @@
       return { ok: false, error: "need-pact" };
     if (action === "alliance" && rel.relation < 55)
       return { ok: false, error: "need-relation" };
-    // 0.0.0-a16 — güveni sarsılan ülke güven 50'ye dolmadan ittifak kurmaz.
+    // 0.87.0 — güveni sarsılan ülke güven 50'ye dolmadan ittifak kurmaz.
     if (action === "alliance" && trustOf(rel) < TRUST.ALLY_MIN)
       return { ok: false, error: "low-trust" };
 
@@ -532,7 +532,7 @@
       // 0.45.0 — soğuma yarıya indi ve 20'nin altına itmez.
       if (inCoalition(state, rel.countryId) && before > COALITION.floor)
         delta -= rel.alliance ? 0.01 : 0.03;
-      // 0.0.0-a16 — V1: müttefikle ilişki 70'in üstünde ayda −1 sürüklenir;
+      // 0.87.0 — V1: müttefikle ilişki 70'in üstünde ayda −1 sürüklenir;
       // ittifak kendiliğinden tavanda durmaz (Deniz'in oyunlarında 92–97).
       if (rel.alliance && before > ALLY.DRIFT_FLOOR)
         delta -= ALLY.DRIFT_MONTH / 30;
@@ -557,7 +557,7 @@
   // ittifak çözülür (pakt sürer). Savaştaki müttefik ara sıra yardım ister;
   // reddetmek ya da cevapsız bırakmak ilişkiyi düşürür. Eskiden ittifakı
   // yalnız oyuncunun savaş ilanı siliyordu.
-  // 0.0.0-a16 — V1: risk gerçekten görülür. Savaştaki müttefik her savaşta
+  // 0.87.0 — V1: risk gerçekten görülür. Savaştaki müttefik her savaşta
   // ilk günlerde ister (reddedilirse 30 gün sonra yeniden); iki tarafı da
   // müttefikin olan savaşta "Tarafsız kal" iki tarafla −4 ilişki bırakır ve
   // o savaşta istek bitirir. Eskiden 3 yılda 0–3 istek geliyordu.
@@ -574,7 +574,7 @@
     DRIFT_FLOOR: 70, // müttefikle ilişki bunun üstünde ayda −1 sürüklenir
     DRIFT_MONTH: 1,
   };
-  // 0.0.0-a16 — Ö9/V1: ittifakta güven (0–100), ilişkiden ayrı ve yavaş.
+  // 0.87.0 — Ö9/V1: ittifakta güven (0–100), ilişkiden ayrı ve yavaş.
   // Ret −25, cevapsızlık −15, isteğe karşı arabuluculuk −10, yardım +15,
   // yüksek gümrük müttefikte ayda −3 (trade-deals.js); 70'in altındaysa
   // ayda +2 kendiliğinden dolar. Güven 90 gün 30'un altında kalırsa ilişki ne olursa olsun ittifak
@@ -970,7 +970,7 @@
       // 0.83.0 — son yardımın günü (eski kayıtta yok; bozuk değer düşer).
       if (rel.aidDay !== undefined && !Number.isInteger(rel.aidDay))
         delete rel.aidDay;
-      // 0.0.0-a16 — ittifak güveni (eski kayıtta yok: 70); sayaçlar tam gün.
+      // 0.87.0 — ittifak güveni (eski kayıtta yok: 70); sayaçlar tam gün.
       rel.trust = trustOf(rel);
       for (const key of ["trustLowSince", "allyLowSince", "grudgeUntil"])
         if (rel[key] !== undefined && !Number.isInteger(rel[key]))

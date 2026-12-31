@@ -5221,7 +5221,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (button.dataset.rwAction === "mediate" && res.accepted === false) {
-    // 0.0.0-a16 — V11: ret bedel almaz, itibar vermez; 30 gün sonra yeniden.
+    // 0.87.0 — V11: ret bedel almaz, itibar vermez; 30 gün sonra yeniden.
     addEvent(
       "☮",
       res.title,
@@ -5285,7 +5285,7 @@ function allyNews() {
   if (!dip?.allianceTick) return;
   const name = (id) => countryById(id)?.shortName ?? id;
   for (const ev of dip.allianceTick(state)) {
-    // 0.0.0-a16 — Ö9: güven 30'un altına inince bir kez uyarı.
+    // 0.87.0 — Ö9: güven 30'un altına inince bir kez uyarı.
     if (ev.kind === "trust-low") {
       const title = tl(
         `${name(ev.countryId)} sana güvenmiyor`,
@@ -5383,7 +5383,7 @@ function answerAllyRequest(help) {
       "diplomasi",
     );
   else if (res.neutral) {
-    // 0.0.0-a16 — madde 47: iki müttefik birbiriyle savaşırken tarafsızlık.
+    // 0.87.0 — madde 47: iki müttefik birbiriyle savaşırken tarafsızlık.
     const other = countryById(res.enemy)?.shortName ?? res.enemy;
     addEvent(
       "⚖",

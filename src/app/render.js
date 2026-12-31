@@ -624,7 +624,7 @@ function renderWorldConflicts() {
     const days = (Number(state.day) || 0) - war.start;
     const mediate = formatMoney(rw.mediateCost(state));
     const support = formatMoney(rw.supportCost(state));
-    // 0.0.0-a16 — Ö10: arabuluculuğun kabul şansı ve isteyen müttefikin
+    // 0.87.0 — Ö10: arabuluculuğun kabul şansı ve isteyen müttefikin
     // kırgınlığı kartta yazar.
     const chance = formatPercent(
       Math.round((rw.mediateChance?.(state, war) ?? 1) * 100),
@@ -712,7 +712,7 @@ function renderDiplomacy() {
         const dip = globalThis.YeniUfuklarData.diplomacy;
         const cost = rw?.supportCost?.(state) ?? 0;
         const left = Math.max(0, allyReq.until - state.day);
-        // 0.0.0-a16 — madde 47: destek verilmiş savaşta "Yardım et" kapalı;
+        // 0.87.0 — madde 47: destek verilmiş savaşta "Yardım et" kapalı;
         // karşı taraf da müttefikse "Tarafsız kal" (iki tarafla −4 ilişki).
         const war = rw?.active?.(state).find((w) => w.id === allyReq.warId);
         const both = dip.requestBothAllies?.(state, allyReq);
@@ -742,7 +742,7 @@ function renderDiplomacy() {
         const dip = globalThis.YeniUfuklarData.diplomacy;
         const lvl = dip ? dip.levelOf(state, country.id) : null;
         const flags = [
-          // 0.0.0-a16 — Ö9: ittifakta güven sayısı (30 altı uyarı işaretli).
+          // 0.87.0 — Ö9: ittifakta güven sayısı (30 altı uyarı işaretli).
           relation.alliance
             ? `${t("dip.flagAlliance")} (${trustFlag(relation)})`
             : null,

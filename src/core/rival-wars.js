@@ -26,7 +26,7 @@
     SUPPORT_DAYS: 3, // bir tarafı destekleme bedeli: günlük gelir × bu
     SUPPORT_PUSH: 12, // destek cepheyi bu kadar iter
   };
-  // 0.0.0-a16 — V11: arabuluculuk her zaman kabul edilmez. Kabul şansı
+  // 0.87.0 — V11: arabuluculuk her zaman kabul edilmez. Kabul şansı
   // %90 − |cephe − 50| × 1,2; önde olan taraf (cephe 50'den 5+ uzak) ilk 30
   // günde yarı olasılıkla kabul eder; en az %20. Ret bedel almaz, itibar
   // vermez; aynı savaşta 30 gün sonra yeniden denenir. Eskiden 81
@@ -81,7 +81,7 @@
     for (const w of rw.wars) {
       w.front = clamp(num(w.front, 50), 0, 100);
       if (w.phase !== "ended") w.phase = "active";
-      // 0.0.0-a16 — istek günleri, tarafsızlık ve reddedilen arabuluculuk
+      // 0.87.0 — istek günleri, tarafsızlık ve reddedilen arabuluculuk
       // (eski kayıtta yok; bozuk değer düşer).
       if (w.asks !== undefined) {
         if (!isRecord(w.asks)) delete w.asks;
@@ -381,7 +381,7 @@
     const relO = (state.diplomacy ?? []).find((d) => d.countryId === other);
     if (relS) relS.relation = clamp(num(relS.relation) + 10, 0, 100);
     if (relO) relO.relation = clamp(num(relO.relation) - 12, 0, 100);
-    // 0.0.0-a16 — müttefiki desteklemek güveni artırır, bu savaştaki
+    // 0.87.0 — müttefiki desteklemek güveni artırır, bu savaştaki
     // bekleyen isteği kapatır (diplomacy.js); hedef için emek sayılır.
     const settled = data.diplomacy?.settleSupport?.(state, war.id, sideId);
     if (relS?.alliance) data.goals?.noteDeed?.(state);

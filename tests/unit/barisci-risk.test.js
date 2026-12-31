@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a16 — aşama 16: barışçı risk (madde 14, 16, 47, 53; Ö9, Ö10, Ö18;
+// 0.87.0 — aşama 16: barışçı risk (madde 14, 16, 47, 53; Ö9, Ö10, Ö18;
 // V1, V11). İttifakta güven sayacı, müttefik soğuması, arabuluculukta kabul
 // şansı ve kırgınlık, iki müttefik savaşırken "Tarafsız kal", "Barış ve
 // dostluk" hedefine emek koşulu, ittifak bloğu metni.

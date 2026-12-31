@@ -371,7 +371,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(legacy),
   );
 
-  // ---- 9b 0.0.0-a16 — barışçı risk: güven, tarafsız kal, kabul şansı ----
+  // ---- 9b 0.87.0 — barışçı risk: güven, tarafsız kal, kabul şansı ----
   const risk = await page.evaluate(() => {
     const D = globalThis.YeniUfuklarData;
     const rel = (id) => state.diplomacy.find((d) => d.countryId === id);

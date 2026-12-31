@@ -15,7 +15,7 @@
   const SPAN = 3650; // seçildiği günden 10 yıl
   const BARIS_DAYS = 1095;
   const BARIS_ALLIES = 4;
-  const BARIS_DEEDS = 1; // 0.0.0-a16 — Ö18: yardım ya da arabuluculuk
+  const BARIS_DEEDS = 1; // 0.87.0 — Ö18: yardım ya da arabuluculuk
   const HUZUR_DAYS = 545;
   const HUZUR_MIN = 80;
   // 0.72.0 — B17: isteğe bağlı ekonomi hedefleri (Mehmet'in kararı, 30
@@ -139,7 +139,7 @@
       icon: "🕊",
       name: L("Barış ve dostluk", "Peace and friendship"),
       // 0.46.0 — 4 ittifak 4 ayda kuruluyordu; artık 3 yıl korunmalı.
-      // 0.0.0-a16 — Ö18: beklemek yetmez; en az bir kez müttefike yardım ya
+      // 0.87.0 — Ö18: beklemek yetmez; en az bir kez müttefike yardım ya
       // da kabul edilen bir arabuluculuk gerekir (5 uzun oyunun 5'inde
       // hedef kendiliğinden tamamlanıyordu).
       text: L(
@@ -247,7 +247,7 @@
           }
         : {}),
       ...(POLICIES.includes(g.taxPolicy) ? { taxPolicy: g.taxPolicy } : {}),
-      // 0.0.0-a16 — Ö18: eski kayıtta emek sayılmamış (0).
+      // 0.87.0 — Ö18: eski kayıtta emek sayılmamış (0).
       ...(g.id === "baris"
         ? { deeds: Math.max(0, Math.round(num(g.deeds))) }
         : {}),
@@ -299,7 +299,7 @@
     if (isRecord(state?.goal)) state.goal.peaceful = false;
   }
 
-  // 0.0.0-a16 — Ö18: savaştaki müttefike yardım ya da kabul edilen
+  // 0.87.0 — Ö18: savaştaki müttefike yardım ya da kabul edilen
   // arabuluculuk (rival-wars.js) "Barış ve dostluk" hedefine emek yazar.
   function noteDeed(state) {
     const g = state?.goal;

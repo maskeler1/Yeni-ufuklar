@@ -6,6 +6,20 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.87.0 — barışçı oyunda risk
+
+- **İttifakta güven:** her müttefikin ilişkiden ayrı bir güveni var (0–100, başta 70); Diplomasi kartında "İttifak (güven N)" yazar. Yardım isteğini reddetmek güveni −25, cevapsız bırakmak −15, isteğe karşın arabuluculuk −10, isteyenin rakibini desteklemek −25 düşürür; yardım etmek +15 artırır. Kırgınlıktan 180 gün sonra güven ayda +2 ile 70'e geri dolar.
+- **İttifak güvensizlikten çözülebilir:** güven 90 gün 30'un altında kalırsa ilişki ne kadar iyi olursa olsun ittifak çözülür (pakt sürer); güven 30'un altına inince uyarı gelir. Güven 50'ye dolmadan aynı ülkeyle yeniden ittifak kurulmaz.
+- **Müttefik istekleri gerçekten gelir:** savaştaki müttefik her savaşın ilk günlerinde yardım ister (önce geride kalan taraf); reddedersen 30 gün sonra yeniden ister. Eskiden üç yılda neredeyse hiç istek gelmiyordu.
+- **Müttefikle ilişki kendiliğinden tavanda durmaz:** 70'in üstünde ayda −1 sürüklenir.
+- **Yüksek gümrüğün bedeli:** ilişki ayda −2 (eskiden −1), müttefikte güven de ayda −3.
+- **Arabuluculuk her zaman kabul edilmez:** düğme kabul şansını yazar ("Arabulucu ol · kabul %72"). Cephe dengeden uzaklaştıkça şans düşer, önde olan taraf ilk 30 günde daha zor kabul eder (en az %20). Reddedilirse para gitmez, itibar da gelmez; aynı savaşta 30 gün sonra yeniden denenir.
+- **İki müttefikin savaşında "Tarafsız kal":** iki taraf da müttefikinse yardım isteğinde üçüncü seçenek var; ikisiyle −4 ilişki, güven değişmez, o savaşta yeni istek gelmez.
+- **"Yardım et" artık çalışmayan halde açık kalmıyor:** bir tarafı destekleyince bekleyen istek kapanır; isteyeni desteklemek yardım sayılır.
+- **"Barış ve dostluk" hedefi emek ister:** ittifakları 3 yıl korumanın yanında en az bir kez savaştaki müttefike yardım etmek ya da bir savaşı arabuluculukla bitirmek gerekir; ilerleme satırında "yardım ya da arabuluculuk: 0/1" görünür.
+- **Düzeltme:** zirve özetindeki ittifak bloğu satırı artık doğru: müttefiklerden ültimatom gelmez, ötekilerden yarı olasılıkla gelir.
+- Eski kayıtlar açılır: kayıtta güven yoksa 70 sayılır, bozuk değer düşer.
+
 ## 0.86.0 — savaş akışı ve barış
 
 - Tazminat iki yönde de aynı ölçekte (madde 9). Barışta kazanan, kendi harp harcamasına göre tazminat alır (oyuncu kazanınca harcamasının 1,2 katı, rakip kazanınca 0,8 katı, artı gelirle büyüyen bir taban); teslimiyette bunun 1,25 katı ödenir. Rakibin harp harcaması da artık gelirle büyüyor. Önceden geç oyunda rakip teslim olunca 14. gündeki barışın ancak %2–3'ü kadar para geliyordu, oyuncu teslim olunca da çoğu zaman hazinesinin neredeyse tamamı gidiyordu. Şimdi tam zafer her ölçümde erken barıştan fazla getiriyor (22 savaşın 22'sinde, en az 1,3 katı).
