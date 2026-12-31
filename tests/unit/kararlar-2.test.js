@@ -85,7 +85,8 @@ test("kongre oyu ilişkiye göre olasılıklı", () => {
       `${D}.congress.voteChance(state, { countryId: "almanya", relation: ${r} })`,
     );
   assert.ok(p(40) <= 0.1);
-  assert.ok(p(80) >= 0.9);
+  // 0.0.0-a17 — V12/V5: Normal'de tavan %85 (Kolay %90, Zor %75).
+  assert.ok(p(80) >= 0.85);
   assert.ok(p(60) > 0.3 && p(60) < 0.7);
   // Bütün ilişkiler 65: sonuç bazen kaybedilir.
   sim.run("for (const d of state.diplomacy) d.relation = 65;");

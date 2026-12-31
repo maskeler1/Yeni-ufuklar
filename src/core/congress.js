@@ -2,9 +2,11 @@
 
 // 0.41.0 — dünya kongresi (B10). Zirveye katılınca iki karar oylanır; oyuncu
 // birini destekler. Destek için diplomatik itibar harcanır (katılımcılarla
-// ilişki −2). Katılımcıların ortalama ilişkisi 50 ve üstüyse oyuncunun
-// desteklediği karar geçer, değilse öteki geçer. Geçen karar bir sonraki
-// zirveye kadar (180 gün) bütün ülkeler için geçerlidir.
+// ilişki −2). Geçen karar bir sonraki zirveye kadar (180 gün) geçerlidir.
+// Ekonomi kararları (gelir, bilim, gıda, istikrar, ilişki) oyuncuya işler;
+// 0.0.0-a17 — "Silah ambargosu" rakipler arası savaşları da seyrekleştirir
+// (rival-wars.js). Eskiden dosya başı "bütün ülkeler" diyordu ama hiçbir
+// karar rakiplere dokunmuyordu.
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
@@ -19,9 +21,22 @@
   // olasılık o kadar yüksek (40'ta %5, 60'ta %50, 78'de %95); saldırgan lider
   // daha az, diplomat lider daha çok destekler. Eskiden barışçı oyuncu 5
   // oylamanın 5'ini kazanıyordu ve pencere sonucu önceden söylüyordu.
+  // 0.0.0-a17 — madde 15, V12, Ö12: barışçı oyuncu yine 173 oylamanın
+  // 173'ünü kazanıyordu. Şimdi:
+  //  - olasılık tavanı zorluğa bağlı (Kolay %90, Normal %85, Zor %75; V5);
+  //  - saldırgan liderli ülke öteki kararı destekler (olasılık −0,25) ve
+  //    seninle oy vermezse karşı lobi yapar: +1 karşı oy (en çok 2);
+  //  - arabuluculuk itibarı tam oy (rival-wars.js, en çok 2);
+  //  - sayım "senin tarafın – karşı taraf": çoğunluk alan karar geçer,
+  //    eşitlikte öteki karar geçer. Payda bütün oylardır (ülkeler + itibar
+  //    + lobi); "5,5/5 oy" gibi paydadan büyük pay artık yazılmaz.
   const VOTE_RELATION = 60;
-  const PASS_VOTES = 3;
+  const PASS_VOTES = 3; // eski sabit: lobi ve itibar yokken 5 ülkede çoğunluk
   const VOTE_COST = 2;
+  const VOTE_CAP = { easy: 0.9, normal: 0.85, hard: 0.75 };
+  const AGGRESSIVE_LEAN = 0.25;
+  const DIPLOMATIC_LEAN = 0.1;
+  const LOBBY_MAX = 2;
 
   const RESOLUTIONS = [
     {
@@ -61,8 +76,8 @@
       icon: "🛡",
       name: L("Silah ambargosu", "Arms embargo"),
       text: L(
-        "Savaş açmak ve savaş gideri %30 pahalı.",
-        "Declaring and waging war costs 30% more.",
+        "Savaş açmak ve savaş gideri %30 pahalı; ülkeler arası yeni savaş daha seyrek.",
+        "Declaring and waging war costs 30% more; new wars between other countries are rarer.",
       ),
       war: 1.3,
     },
@@ -134,26 +149,70 @@
     }).length;
   }
 
+  function personaOf(state, id) {
+    return (state?.rivals ?? []).find((r) => r?.id === id)?.personality;
+  }
+  function voteCap(state) {
+    return VOTE_CAP[state?.difficulty] ?? VOTE_CAP.normal;
+  }
+
   // 0.65.0 — bir ülkenin seninle oy verme olasılığı.
   function voteChance(state, d) {
     if (!d) return 0;
     if (data.war?.warWith?.(state, d.countryId)) return 0;
     if (data.diplomacy?.inCoalition?.(state, d.countryId)) return 0;
-    const persona = (state.rivals ?? []).find(
-      (r) => r?.id === d.countryId,
-    )?.personality;
-    const lean =
-      persona === "aggressive" ? -0.15 : persona === "diplomatic" ? 0.1 : 0;
-    const p = 0.05 + ((num(d.relation) - 40) / 40) * 0.9 + lean;
-    return Math.min(0.95, Math.max(0.05, p));
+    const persona = personaOf(state, d.countryId);
+    const base =
+      0.05 +
+      ((num(d.relation) - 40) / 40) * 0.9 +
+      (persona === "diplomatic" ? DIPLOMATIC_LEAN : 0);
+    const p = Math.min(voteCap(state), Math.max(0.05, base));
+    // Saldırgan lider öteki kararı destekler: tavanın altına da iner.
+    return persona === "aggressive" ? Math.max(0.05, p - AGGRESSIVE_LEAN) : p;
   }
 
-  // Beklenen oy sayısı (pencerede gösterilir).
+  // Lobi yapabilecek ülke: saldırgan liderli, seninle savaşta değil (savaştaki
+  // ve koalisyondaki ülke zaten karşı oy verir).
+  function lobbies(state, d) {
+    return personaOf(state, d?.countryId) === "aggressive";
+  }
+
+  // 0.0.0-a17 — Ö12: pencerede iki taraf. Beklenen oylar (kesin değil).
+  function tally(state) {
+    const list = state?.diplomacy ?? [];
+    const rep = data.rivalWars?.reputation?.(state).votes ?? 0;
+    let yours = 0;
+    let theirs = 0;
+    // Karşı lobi: seninle oy vermeyen saldırgan lider sayısının beklenen
+    // değeri, LOBBY_MAX ile kesilmiş (küçük n, tam dağılım).
+    let dist = [1];
+    for (const d of list) {
+      const p = voteChance(state, d);
+      yours += p;
+      theirs += 1 - p;
+      if (!lobbies(state, d)) continue;
+      const next = new Array(dist.length + 1).fill(0);
+      dist.forEach((q, k) => {
+        next[k] += q * p;
+        next[k + 1] += q * (1 - p);
+      });
+      dist = next;
+    }
+    const lobby = dist.reduce((t, q, k) => t + q * Math.min(LOBBY_MAX, k), 0);
+    return {
+      countries: list.length,
+      yours: yours + rep,
+      theirs: theirs + lobby,
+      reputation: rep,
+      lobby,
+      lobbyists: list.filter((d) => lobbies(state, d)).length,
+      total: list.length + rep + lobby,
+    };
+  }
+
+  // Beklenen oy sayısı (senin tarafın: ülkeler + itibar).
   function expectedVotes(state) {
-    return (
-      (state?.diplomacy ?? []).reduce((t, d) => t + voteChance(state, d), 0) +
-      (data.rivalWars?.reputation?.(state).votes ?? 0)
-    );
+    return tally(state).yours;
   }
 
   // Oy: backed desteklenen, other öteki karar. guests: zirve katılımcıları.
@@ -162,17 +221,25 @@
     const backed = byId(backedId);
     const other = byId(otherId);
     if (!c || !backed || !other) return { ok: false, error: "resolution" };
-    let votes = 0;
-    for (const d of state.diplomacy ?? [])
-      if (rng() < voteChance(state, d)) votes += 1;
-    // 0.71.0 — B10: arabuluculuk itibarı oy ekler (en çok 1,5).
-    const bonus = data.rivalWars?.reputation?.(state).votes ?? 0;
-    votes += bonus;
-    const voters = (state.diplomacy ?? []).length;
+    let yes = 0;
+    let no = 0;
+    let lobby = 0;
+    for (const d of state.diplomacy ?? []) {
+      if (rng() < voteChance(state, d)) yes += 1;
+      else {
+        no += 1;
+        if (lobbies(state, d)) lobby += 1;
+      }
+    }
+    lobby = Math.min(LOBBY_MAX, lobby);
+    // 0.71.0 — B10: arabuluculuk itibarı oy ekler. 0.0.0-a17 — tam oy.
+    const reputation = data.rivalWars?.reputation?.(state).votes ?? 0;
+    const votes = yes + reputation;
+    const against = no + lobby;
     for (const d of state.diplomacy ?? [])
       if (guests.includes(d.countryId))
         d.relation = Math.max(0, num(d.relation) - VOTE_COST);
-    const passed = votes >= PASS_VOTES ? backed : other;
+    const passed = votes > against ? backed : other;
     const day = Math.round(num(state.day, 1));
     c.active = { id: passed.id, until: day + DURATION };
     c.history.push({ day, backed: backed.id, passed: passed.id });
@@ -182,7 +249,13 @@
       passed,
       won: passed.id === backed.id,
       votes,
-      voters,
+      against,
+      yes,
+      no,
+      reputation,
+      lobby,
+      voters: votes + against,
+      countries: (state.diplomacy ?? []).length,
     };
   }
 
@@ -205,6 +278,11 @@
     DURATION,
     VOTE_RELATION,
     PASS_VOTES,
+    VOTE_CAP,
+    AGGRESSIVE_LEAN,
+    LOBBY_MAX,
+    voteCap,
+    tally,
     supporters,
     voteChance,
     expectedVotes,

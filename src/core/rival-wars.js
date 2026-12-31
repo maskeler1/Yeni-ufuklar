@@ -48,9 +48,11 @@
   const en = () => data.i18n?.getLang?.() === "en";
   const tl = (tr, e) => (en() ? e : tr);
 
+  // 0.0.0-a17 — V12: her arabuluculuk tam oy, en çok 2 (eskiden yarım oy,
+  // en çok 1,5; oylar tam sayı olduğu için 0,5 ve 1,5 boşa gidiyordu).
   const REPUTATION = {
-    VOTE: 0.5,
-    MAX_VOTES: 1.5,
+    VOTE: 1,
+    MAX_VOTES: 2,
     MAX: 6,
     WINDOW_DAYS: 1095,
   };
@@ -142,6 +144,15 @@
     return { hostile: aggressive && notMuchStronger };
   }
 
+  // 0.0.0-a17 — madde 49: kongrenin "Silah ambargosu" kararı rakipler arası
+  // savaşa da işler: yeni savaş olasılığı savaş çarpanına bölünür (×1,3 →
+  // yaklaşık %23 daha seyrek). Eskiden karar yalnız oyuncunun savaş bedelini
+  // değiştiriyor, hiç savaş açmayan oyuncu için etkisiz kalıyordu.
+  function startChance(state) {
+    const f = Number(data.congress?.warFactor?.(state));
+    return CFG.CHANCE / (Number.isFinite(f) && f > 0 ? f : 1);
+  }
+
   function maybeStart(state, rng) {
     const rw = ensure(state);
     const day = num(state.day, 1);
@@ -155,7 +166,7 @@
       for (const b of rivals) {
         if (a === b) continue;
         if (!relationBetween(a, b).hostile) continue;
-        if (rng() >= CFG.CHANCE) continue;
+        if (rng() >= startChance(state)) continue;
         const war = {
           id: `rw-${day}-${a.id}-${b.id}`,
           a: a.id,
@@ -274,8 +285,9 @@
   }
 
   // 0.71.0 — B10: arabuluculuk itibarı. Son 3 yılda rakipler arası savaşı
-  // bitiren her arabuluculuk, dünya kongresinde oyuncuya yarım oy ekler
-  // (en çok 1,5 oy). Sıralama ya da zafer değil; yalnız kongre ağırlığı.
+  // bitiren her arabuluculuk, dünya kongresinde oyuncuya oy ekler
+  // (0.0.0-a17 — tam oy, en çok 2). Sıralama ya da zafer değil; yalnız
+  // kongre ağırlığı.
   function reputation(state) {
     const rw = ensure(state);
     if (!rw) return { count: 0, votes: 0 };
@@ -400,6 +412,7 @@
     MEDIATION,
     reputation,
     REPUTATION,
+    startChance,
     support,
     mediateCost,
     supportCost,
