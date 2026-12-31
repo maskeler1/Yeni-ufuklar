@@ -354,3 +354,48 @@ test("eski kayıt açılır: ambassadorDay ve sanctionUntil yoksa bekleme yok, b
   );
   assert.ok(json(sim, `parseSave(${JSON.stringify(fixture)})`).saved);
 });
+
+test("Ö14: müttefik isteğine cevap defterde kendi satırında (yardım, tarafsızlık, ret)", () => {
+  const sim = game();
+  sim.run("advanceDay(); state.money = 1e9;");
+  let n = 0;
+  // a müttefik, b ile savaşta; a yardım ister.
+  const setup = (a, b, bothAllies = false) => {
+    n += 1;
+    const ids = bothAllies ? [a, b] : [a];
+    sim.run(
+      `for (const d of state.diplomacy) if (${JSON.stringify(ids)}.includes(d.countryId)) Object.assign(d, { alliance: true, pact: true, trade: true, relation: 75 });`,
+    );
+    sim.run(
+      `state.allyRequest = null; ${D}.rivalWars.ensure(state).wars = [{ id: "rw-${n}", a: ${JSON.stringify(b)}, b: ${JSON.stringify(a)}, start: state.day, front: 60, phase: "active", support: null }]; ${D}.diplomacy.allyRequestTick(state, () => 0);`,
+    );
+    assert.equal(sim.read("state.allyRequest.countryId"), a);
+  };
+  const row = (id) =>
+    json(sim, `state.relationLedger.at(-1).by[${JSON.stringify(id)}] ?? {}`);
+
+  setup("almanya", "brezilya");
+  sim.call("answerAllyButton", "refuse");
+  assert.ok(row("almanya").refusal <= -10, JSON.stringify(row("almanya")));
+
+  setup("japonya", "hindistan", true);
+  sim.call("answerAllyButton", "neutral");
+  assert.equal(row("japonya").neutral, -4);
+  assert.equal(row("hindistan").neutral, -4);
+
+  setup("abd", "brezilya");
+  sim.call("answerAllyButton", "help");
+  assert.ok(row("abd").allyhelp > 0, JSON.stringify(row("abd")));
+
+  // Cevapsız kalan istek de "Ret" satırına yazılır, "İttifak"a değil.
+  setup("almanya", "hindistan");
+  sim.run("state.allyRequest.until = state.day - 1;");
+  sim.run("advanceDay();");
+  assert.ok(row("almanya").refusal <= -7, JSON.stringify(row("almanya")));
+  assert.equal(row("almanya").alliance ?? 0, 0);
+  for (const k of ["neutral", "refusal", "allyhelp"])
+    assert.notEqual(
+      sim.read(`${D}.i18n.t("relLedger.${k}")`),
+      `relLedger.${k}`,
+    );
+});

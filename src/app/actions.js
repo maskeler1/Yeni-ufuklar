@@ -5479,14 +5479,16 @@ function answerAllyRequest(help) {
 }
 document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-ally-answer]");
-  if (!button) return;
-  // 0.87.0 — üç cevap: yardım, tarafsız kal (iki taraf da müttefikse), ret.
-  const kind = button.dataset.allyAnswer;
+  if (button) answerAllyButton(button.dataset.allyAnswer);
+});
+// 0.87.0 — üç cevap: yardım, tarafsız kal (iki taraf da müttefikse), ret.
+// İlişki farkı defterde cevabın kendi satırına yazılır (Ö14).
+function answerAllyButton(kind) {
   const answer = kind === "neutral" ? "neutral" : kind === "help";
   const tag =
     answer === "neutral" ? "neutral" : answer ? "allyhelp" : "refusal";
   withRelationTag(tag, () => answerAllyRequest(answer));
-});
+}
 
 function announceCoalition(balance) {
   const rw = globalThis.YeniUfuklarData.rivalWars;
