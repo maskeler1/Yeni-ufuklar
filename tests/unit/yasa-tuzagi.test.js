@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a10 — yasa tuzağı ve istikrar defteri (madde 21, 28; Ö20, Ö26, Ö42;
+// 0.81.0 — yasa tuzağı ve istikrar defteri (madde 21, 28; Ö20, Ö26, Ö42;
 // V10): para yasalarının istikrar bedeli 15 günde −1; yasa kartı ayda etkiyi
 // ve meclis uyarısını yazar; defterde "Ordu ve düşman eylemleri" ayrı satır,
 // "Kabine, nüfus, hedefler" yalnız kabine, nüfus ve hedef olaylarını taşır;

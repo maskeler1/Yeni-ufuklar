@@ -3675,7 +3675,7 @@ function lawEffectText(option) {
         `${t(`laws.fx.${key}`)} ${e[key] > 0 ? "+" : ""}${e[key]}/${t("laws.fx.day")}`,
       );
   }
-  // 0.0.0-a10 — Ö20: istikrar ayda yazılır (kazanç 10, bedel 15 günde bir
+  // 0.81.0 — Ö20: istikrar ayda yazılır (kazanç 10, bedel 15 günde bir
   // işler; "−1/10 gün" ile "+2/10 gün" yan yana kıyaslanamıyordu).
   const monthly =
     globalThis.YeniUfuklarData.laws.optionStabilityPerMonth(option);
@@ -3686,7 +3686,7 @@ function lawEffectText(option) {
   return parts.length ? parts.join(" · ") : t("laws.fx.none");
 }
 
-// 0.0.0-a10 — Ö20: yasaların meclis uyarısı. Ayda istikrar eksideyse kaç
+// 0.81.0 — Ö20: yasaların meclis uyarısı. Ayda istikrar eksideyse kaç
 // günde destek %50'nin altına iner; altındaysa dönüşün de geçmeyeceği.
 function lawOutlookText(view) {
   if (!view || !(view.monthly < 0)) return "";
@@ -3726,7 +3726,7 @@ function renderLaws() {
       ? `<small class="law-note law-note-all">${escapeHtml(t("laws.noMoney"))}</small>`
       : "";
   // 0.39.0 — meclis desteği listenin başında.
-  // 0.0.0-a10 — Ö20: aynı satırda yasaların ayda istikrarı ve meclis
+  // 0.81.0 — Ö20: aynı satırda yasaların ayda istikrarı ve meclis
   // uyarısı (yeni düğüm yok).
   const outlookText = lawOutlookText(data.laws.outlook(state));
   const supportNote = `<small class="law-note law-note-all${support < 50 || outlookText ? " is-low" : ""}">${escapeHtml(t("laws.support").replace("{s}", String(support)) + (outlookText ? ` · ${outlookText}` : ""))}</small>`;
@@ -4833,7 +4833,7 @@ function renderStabilityLedger() {
     .filter(([, v]) => Math.abs(v) >= 0.05)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, 8);
-  // 0.0.0-a10 — Ö26: istikrar 40'ın altındayken biriken enflasyon primi
+  // 0.81.0 — Ö26: istikrar 40'ın altındayken biriken enflasyon primi
   // (madde 23) istikrar puanı değil; ayrı bir satırda puan olarak yazılır.
   const premium =
     globalThis.YeniUfuklarData.worldEcon?.unrestInflation?.(state) ?? 0;

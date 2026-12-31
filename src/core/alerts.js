@@ -7,7 +7,7 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
   const TYPES = ["hazine", "istikrar", "enflasyon", "savas", "meclis"];
-  // 0.0.0-a10 — Ö42: meclis desteği bu eşiğe inince uyarır (yasa ve vergi
+  // 0.81.0 — Ö42: meclis desteği bu eşiğe inince uyarır (yasa ve vergi
   // %50'nin altında geçmez; kural 2).
   const SUPPORT_ALARM = 55;
   const COOLDOWN_DAYS = 10;

@@ -19,7 +19,7 @@
 
   const LAW_COOLDOWN = 20; // gün
   const STABILITY_EVERY = 10; // istikrar kazancı kaç günde bir uygulanır
-  // 0.0.0-a10 — madde 21, V10: para seçeneklerinin istikrar bedeli 10 günde
+  // 0.81.0 — madde 21, V10: para seçeneklerinin istikrar bedeli 10 günde
   // −1/−2'den 15 günde −1'e indi. Eskiden beş para yasası birden ayda −18
   // istikrar yiyordu; istikrar ~52'nin altına inince meclis desteği %50'nin
   // altına düşüyor, istikrar yasasına dönüş "parliament" ile reddediliyordu.
@@ -273,7 +273,7 @@
     return delta;
   }
 
-  // 0.0.0-a10 — Ö20: yasaların meclis görünümü. Ayda istikrar ve bu gidişle
+  // 0.81.0 — Ö20: yasaların meclis görünümü. Ayda istikrar ve bu gidişle
   // meclis desteği kaç günde %50'nin altına iner (vergi önizlemesindeki
   // B20 uyarısının yasa eşi). Destek zaten %50'nin altındaysa `blocked`:
   // istikrar yasasına dönüş de meclisten geçmez.

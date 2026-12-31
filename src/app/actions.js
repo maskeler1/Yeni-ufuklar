@@ -1062,7 +1062,7 @@ function advanceDay() {
   ledgerMark("disaster");
   // 3. aşama — madenler: sondaj sonucu, günlük üretim ve maden olayları.
   advanceMines();
-  // 0.0.0-a10 — madde 28: maden kazası ve grevi "Yasalar, ekonomi,
+  // 0.81.0 — madde 28: maden kazası ve grevi "Yasalar, ekonomi,
   // madenler" satırına, ordu ve düşman eylemleri kendi satırına yazılır.
   // Eskiden hepsi "Kabine, nüfus, hedefler" diye görünüyordu; o satır artık
   // yalnız kabine, nüfus ve hedef olaylarını taşır.
@@ -3879,7 +3879,7 @@ document.getElementById("laws-list")?.addEventListener("click", (event) => {
     `${optionName} · ${lawEffectText(outcome.after)} · ${formatMoney(-outcome.cost, { signed: true })}`,
     "sistem",
   );
-  // 0.0.0-a10 — Ö20: geçiş meclisi tehlikeye atıyorsa bildirim uyarır.
+  // 0.81.0 — Ö20: geçiş meclisi tehlikeye atıyorsa bildirim uyarır.
   const view = data.laws.outlook(state);
   const warn = view.supportDropDays ? lawOutlookText(view) : "";
   const toast = i18n
