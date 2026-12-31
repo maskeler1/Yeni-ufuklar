@@ -3791,8 +3791,9 @@ function renderDecisionBadge() {
   const title = i18nApiT("decision.badgeTitle");
   if (badge.textContent !== text) badge.textContent = text;
   if (badge.title !== title) badge.title = title;
-  if (badge.getAttribute("aria-label") !== title)
-    badge.setAttribute("aria-label", title);
+  // Görünen metin erişilebilir adın kendisi; açıklama title'da kalır
+  // (axe: label-content-name-mismatch).
+  if (badge.hasAttribute("aria-label")) badge.removeAttribute("aria-label");
   badge.hidden = false;
 }
 
