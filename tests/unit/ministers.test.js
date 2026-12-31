@@ -534,7 +534,7 @@ test("0.20.0: en çok 3 öneri bekler, 20 gün içinde karar verilmeyen düşer"
   assert.ok(state.cabinetProposals.some((p) => p.status === "expired"));
 });
 
-// 0.0.0-a1 — öneri bedelinin tabanı ve tavanı fiyat ölçeğiyle; kalıcı
+// 0.73.0 — öneri bedelinin tabanı ve tavanı fiyat ölçeğiyle; kalıcı
 // çarpan katkısı azalan ve en çok +%30.
 function proposalState(over = {}) {
   const state = baseState({ day: 40, money: 0, ...over });

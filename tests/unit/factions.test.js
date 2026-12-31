@@ -247,7 +247,7 @@ test("tek bakan sistemi: kabine ataması bağlı hizbi memnun eder", () => {
     );
 });
 
-test("0.0.0-a1 — hizip etkisi bakanlık başına 60 günde bir", () => {
+test("0.73.0 — hizip etkisi bakanlık başına 60 günde bir", () => {
   const state = freshState({ day: 21 });
   assert.equal(F.APPOINT_COOLDOWN, 60);
   assert.equal(F.appointmentWait(state, "savunma"), 0);
@@ -273,7 +273,7 @@ test("0.0.0-a1 — hizip etkisi bakanlık başına 60 günde bir", () => {
   assert.equal(state.cabinet.factionGainDay.savunma, 81);
 });
 
-test("0.0.0-a1 — 21. günde dört bakanlıkta 60 atama hizipleri en çok bir tur değiştirir", () => {
+test("0.73.0 — 21. günde dört bakanlıkta 60 atama hizipleri en çok bir tur değiştirir", () => {
   const M = data.ministers;
   const state = freshState({
     day: 21,

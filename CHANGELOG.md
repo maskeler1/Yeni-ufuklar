@@ -6,6 +6,13 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.73.0 — kabine: bakan ataması ve önerileri
+
+- Bakan ataması artık meclis desteğini bedavaya şişirmiyor (madde 1). Bir bakanlığa yapılan atamanın hizip etkisi (bağlı hizip +6, ötekiler −1) o bakanlıkta 60 günde bir uygulanıyor. Süre dolmadan yapılan atama bakanı yine değiştiriyor ama hizbe etki etmiyor; bildirim ve haber satırı "Hizip etkisi N gün sonra" diyor. Görevden alma etkiyi geri almıyor. Önceden iki aday arasında 60 tıkla bütün hizipler 90'ın üstüne, meclis desteği %55'ten %88'e çıkıyordu; şimdi en çok +2.
+- Bakan önerilerinin kalıcı gelir ve bilim katkısı azalan ve tavanlı (madde 76). Önerilerden gelen toplam katkı gelirde de bilimde de en çok %30; tavana yaklaştıkça her onay daha az ekliyor. Öneri kartı bugün onaylanınca gerçekten eklenecek yüzdeyi ve tavana kalan payı yazıyor, örneğin "+%1,8 kalıcı gelir (öneri tavanına %18 kaldı)". Önceden her onay çarpanı üst üste büyütüyordu; bütün önerileri onaylayan oyuncunun geliri 3 yılda 4,7–9,2 kat oluyordu, şimdi reddedenin en çok 1,3 katı.
+- Bakan önerisinin bedeli hazinenin %10–20'si kalıyor, ama alt ve üst sınırı artık gelirle büyüyor. Geç oyunda öneriler eskisi gibi günlük gelirin küçük bir kesrine inmiyor.
+- Eski kayıtlar açılıyor: çarpanlar olduğu gibi kalıyor; önerilerden birikmiş katkı mevcut çarpandan hesaplanıyor (çarpan zaten %30'un üstündeyse yeni öneriler çarpan eklemiyor, öteki faydaları duruyor).
+
 ## 0.72.0 — ekonomi hedefleri
 
 - İsteğe bağlı ekonomi hedefleri (B17, Mehmet'in kararı, 30 Aralık). Kayıtlar'daki kişisel hedef listesine iki hedef eklendi; hedef seçildiği günün değerine göre konuyor, sıralama yok ve oyun sürüyor.

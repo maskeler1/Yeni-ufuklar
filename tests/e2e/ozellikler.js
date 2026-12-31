@@ -1014,7 +1014,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(appoint),
   );
 
-  // 0.0.0-a1 — aynı bakanlığa 60 gün dolmadan yeni atama hizbi değiştirmez;
+  // 0.73.0 — aynı bakanlığa 60 gün dolmadan yeni atama hizbi değiştirmez;
   // haber satırı kalan günü yazar.
   const reappoint = await page.evaluate(() => {
     if (activeSideTab !== "devlet") setSideTab("devlet");
@@ -1035,7 +1035,7 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "0.0.0-a1 Kabine: 60 gün dolmadan yeniden atama hizbi değiştirmez",
+    "0.73.0 Kabine: 60 gün dolmadan yeniden atama hizbi değiştirmez",
     reappoint.same &&
       reappoint.wait === 60 &&
       reappoint.news.includes("Hizip etkisi 60 gün sonra"),

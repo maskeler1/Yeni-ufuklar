@@ -5673,7 +5673,7 @@ elements.ministryList?.addEventListener("click", (event) => {
       return;
     }
     // Tek bakan sistemi: atama, bakanlığın bağlı olduğu hizbi memnun eder.
-    // 0.0.0-a1 — bakanlık başına 60 günde bir; dolmadıysa kaç gün kaldığı
+    // 0.73.0 — bakanlık başına 60 günde bir; dolmadıysa kaç gün kaldığı
     // bildirimde yazar.
     const factions = globalThis.YeniUfuklarData.factions;
     const faction = factions.applyAppointment(state, ministryId);

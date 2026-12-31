@@ -253,7 +253,7 @@
     return outcomes;
   }
 
-  // 0.0.0-a1 — hizip etkisi bakanlık başına 60 günde bir. Eskiden her
+  // 0.73.0 — hizip etkisi bakanlık başına 60 günde bir. Eskiden her
   // atama etki veriyordu; iki aday arasında 60 tıkla bütün hizipler 90'ın
   // üstüne, meclis desteği %55'ten %88'e çıkıyordu. Son etkinin günü kayıtta
   // (`cabinet.factionGainDay[bakanlık]`); görevden alma etkiyi geri almaz.

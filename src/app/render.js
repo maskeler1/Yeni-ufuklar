@@ -1778,7 +1778,7 @@ function ministerReport(candidate) {
 function proposalBenefitText(proposal) {
   const i18n = globalThis.YeniUfuklarData.i18n;
   const ministers = globalThis.YeniUfuklarData.ministers;
-  // 0.0.0-a1 — kalıcı gelir/bilim katkısı azalan ve tavanlı: bugün
+  // 0.73.0 — kalıcı gelir/bilim katkısı azalan ve tavanlı: bugün
   // onaylanınca gerçekten eklenecek yüzde ve tavana kalan pay yazılır.
   const room = ministers.proposalRoom?.(state);
   const pctText = (value) => {

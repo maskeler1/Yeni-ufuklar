@@ -239,7 +239,7 @@
   // 0.27.0: pay %10–20'ye indi (Japonya'da 30 günde öneriler vergi
   // gelirinin çoğunu yutuyordu) ve her öneri ülkeye somut bir şey verir.
   const PROPOSAL_SHARE = [0.1, 0.2];
-  // 0.0.0-a1 — bedelin tabanı ve tavanı fiyat ölçeğiyle (`config.price`)
+  // 0.73.0 — bedelin tabanı ve tavanı fiyat ölçeğiyle (`config.price`)
   // büyür. Eskiden ham birimle kırpılıyordu (en çok 2.600/1.400/4.200); geç
   // oyunda en pahalı öneri günlük gelirin %5–20'si kalıyordu.
   // Önerilerden gelen kalıcı gelir ve bilim katkısı azalan ve tavanlı: toplam
@@ -1485,7 +1485,7 @@
     if (!isRecord(state.cabinet.appointed)) state.cabinet.appointed = {};
     ensurePool(state, rng);
 
-    // 0.0.0-a1 — önerilerin birikmiş katkısı. Eski kayıtta alan yoksa
+    // 0.73.0 — önerilerin birikmiş katkısı. Eski kayıtta alan yoksa
     // mevcut çarpan korunur ve katkı çarpandan hesaplanır (tavanı geçmişse
     // yeni öneri çarpan eklemez).
     if (!isRecord(state.cabinet.proposalGain)) {

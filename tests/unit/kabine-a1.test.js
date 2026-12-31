@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a1 — kabine kaydı: yeni oyunun alanları, öneri katkısının eski
+// 0.73.0 — kabine kaydı: yeni oyunun alanları, öneri katkısının eski
 // kayıtta mevcut çarpandan hesaplanması. Arayüz yolu ozellikler.js'te.
 
 const test = require("node:test");
