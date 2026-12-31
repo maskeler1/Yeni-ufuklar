@@ -60,6 +60,7 @@ test("uyarı türleri ve sınırlar tanımlı", () => {
     "istikrar",
     "enflasyon",
     "savas",
+    "meclis",
   ]);
   assert.equal(A.COOLDOWN_DAYS, 10);
   assert.equal(A.HISTORY_LIMIT, 50);

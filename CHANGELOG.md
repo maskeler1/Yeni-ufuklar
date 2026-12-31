@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.81.0 — yasa tuzağı ve istikrar defteri
+
+## 0.0.0-a10 — ajan incelemesi, 10. aşama (yasa tuzağı ve istikrar defteri)
+
+- Para yasalarının istikrar bedeli küçüldü (madde 21). Düşük asgari ücret, geç emeklilik, özel sağlık, uzun çalışma ve gevşek çevre yasası artık 15 günde bir 1 istikrar götürüyor; eskiden 10 günde bir 1–2 götürüyordu. Beşi birden ayda 18 yerine 10 istikrar ediyor. Refah yasalarının istikrar kazancı eskisi gibi 10 günde bir işliyor. Meclis kuralı aynen duruyor: yasa ve vergi değişikliği yine %50 destekle geçiyor.
+- Yasa kartı istikrarı ayda yazıyor ve meclisi önceden uyarıyor (Ö20). Her seçenekte "İstikrar −2/ay" ya da "+6/ay" yazıyor. Yasalar ayda istikrar götürüyorsa kartın başındaki meclis satırı "Yasalar ayda −8 istikrar; bu gidişle ~113 günde meclis desteği %50'nin altına iner ve istikrar yasasına dönüş geçmez" diyor; destek zaten %50'nin altındaysa dönüşün de geçmeyeceğini söylüyor. Bir seçeneğin üstüne gelince o seçeneğe geçilirse ne olacağı yazıyor; böyle bir yasaya geçince bildirim de uyarıyor.
+- Uyarılar'da meclis alarmı (Ö42). Meclis desteği %55'e inince "Meclis desteği %55: 6 puan daha düşerse yasa ve vergi değişikliği geçmez" uyarısı geliyor; %50'nin altında "geçmiyor" diyor. Öteki uyarılar gibi 10 günde bir gelir ve susturulabilir.
+- İstikrar defterinde kayıplar doğru satırda (madde 28, Ö26). Rakip sabotajı, saldırısı ve savaş yorgunluğu artık "Ordu ve düşman eylemleri" satırında; eskiden "Kabine, nüfus, hedefler" diye görünüyordu ve 10 yılda 100'ü aşan kaybın kaynağı anlaşılmıyordu. Maden kazası ve grevi "Yasalar, ekonomi, madenler" satırında. "Kabine, nüfus, hedefler" yalnız kabine, nüfus ve hedef olaylarını taşıyor.
+- Defterde "Düşük istikrar enflasyonu" satırı (Ö26). İstikrar 40'ın altına inip enflasyona huzursuzluk primi eklendiğinde defter bunu "enflasyon +4,2 puan" diye ayrıca yazıyor.
+- Eski kayıtlar açılıyor; eski defter satırları olduğu gibi okunuyor.
+
 ## 0.80.0 — ekonomi çekirdeği
 
 ## 0.0.0-a9 — ajan incelemesi, 9. aşama (ekonomi çekirdeği)
