@@ -114,6 +114,9 @@ test("0.46.0 · kişisel hedefler: barış 3 yıl korunur, huzur 545 gün 80+", 
   sim.run(
     `state.diplomacy[0].alliance = true; state.goal.streak = 1094; ${D}.goals.tickDaily(state);`,
   );
+  // 0.0.0-a16 — Ö18: beklemek yetmez, bir yardım ya da arabuluculuk gerekir.
+  assert.equal(sim.read("state.goal.done"), false);
+  sim.run(`${D}.goals.noteDeed(state); ${D}.goals.tickDaily(state);`);
   assert.equal(sim.read("state.goal.done"), true);
   sim.run(
     `${D}.goals.drop(state); ${D}.goals.choose(state, "huzur"); state.stability = 82; state.goal.streak = 544; ${D}.goals.tickDaily(state);`,

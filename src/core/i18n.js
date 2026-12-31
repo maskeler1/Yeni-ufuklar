@@ -1186,7 +1186,8 @@
       "sum.guests": "Katılımcılar: {g}.",
       "sum.bloc":
         "İttifak bloğun da masada; müttefiklerle ilişki biraz daha artar.",
-      "sum.blocLine": "İttifak bloğu: {m} (ültimatom ihtimali yarıda)",
+      "sum.blocLine":
+        "İttifak bloğu: {m} (müttefiklerden ültimatom gelmez, ötekilerden yarı olasılıkla gelir)",
       "sum.noBloc": "İttifak bloğu yok (iki müttefikle kurulur)",
       "sum.next": "sonraki zirve ~{d} gün sonra",
       "facd.invest": "{n} {p} kur",
@@ -1588,6 +1589,9 @@
       "dip.errAtWar": "Savaş halinde bu işlem yapılamaz.",
       "dip.errNeedPact": "İttifak için önce pakt gerekli.",
       "dip.errNeedRelation": "İttifak için ilişki 55+ olmalı (Dost seviyesi).",
+      "dip.errLowTrust":
+        "Bu ülkenin sana güveni sarsıldı: güven 50'ye dolmadan ittifak kurmaz.",
+      "dip.flagTrust": "güven {n}",
       "dip.errTooClose": "Müttefike ambargo uygulanamaz.",
       "dip.errAlreadyGood": "İlişkiler zaten iyi durumda.",
       "dip.errCooldown": "Bu ülkeyle ilişkileri 60 günde bir onarabilirsin.",
@@ -3125,7 +3129,8 @@
       "sum.guests": "Guests: {g}.",
       "sum.bloc":
         "Your alliance bloc is at the table too; allies gain a little more.",
-      "sum.blocLine": "Alliance bloc: {m} (ultimatum chance halved)",
+      "sum.blocLine":
+        "Alliance bloc: {m} (allies send no ultimatums; others send them half as often)",
       "sum.noBloc": "No alliance bloc (formed with two allies)",
       "sum.next": "next summit in ~{d} days",
       "facd.invest": "build {n} × {p}",
@@ -3527,6 +3532,9 @@
       "dip.errNeedPact": "A pact is required before an alliance.",
       "dip.errNeedRelation":
         "Alliance needs relations of 55+ (Friendly level).",
+      "dip.errLowTrust":
+        "This country no longer trusts you: no alliance until trust is back to 50.",
+      "dip.flagTrust": "trust {n}",
       "dip.errTooClose": "You cannot sanction an ally.",
       "dip.errAlreadyGood": "Relations are already good.",
       "dip.errCooldown":

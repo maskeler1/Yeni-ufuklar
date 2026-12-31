@@ -371,6 +371,60 @@ const { openGame, report } = require("./harness");
     JSON.stringify(legacy),
   );
 
+  // ---- 9b 0.0.0-a16 — barışçı risk: güven, tarafsız kal, kabul şansı ----
+  const risk = await page.evaluate(() => {
+    const D = globalThis.YeniUfuklarData;
+    const rel = (id) => state.diplomacy.find((d) => d.countryId === id);
+    for (const id of ["almanya", "japonya"])
+      Object.assign(rel(id), {
+        alliance: true,
+        pact: true,
+        trade: true,
+        relation: 75,
+        trust: 70,
+      });
+    state.money = 1e9;
+    D.rivalWars.ensure(state).wars.push({
+      id: "rw-e2e",
+      a: "japonya",
+      b: "almanya",
+      start: state.day,
+      front: 60,
+      phase: "active",
+      support: null,
+    });
+    D.diplomacy.allyRequestTick(state, () => 0);
+    render();
+    const list = document.getElementById("diplomacy-list");
+    const neutral = list.querySelector('[data-ally-answer="neutral"]');
+    const mediateText =
+      list.querySelector('[data-rw-action="mediate"]')?.textContent ?? "";
+    const flagText = list.textContent;
+    const box = neutral?.getBoundingClientRect();
+    neutral?.click();
+    return {
+      neutral: Boolean(neutral),
+      tall: box ? box.height >= 44 : false,
+      closed: state.allyRequest === null,
+      rels: [rel("almanya").relation, rel("japonya").relation],
+      mediateText,
+      trustFlag: /güven 70/.test(flagText),
+    };
+  });
+  add(
+    "İki müttefik savaşta: Tarafsız kal çıkar, ikisiyle −4, istek kapanır",
+    risk.neutral &&
+      risk.tall &&
+      risk.closed &&
+      risk.rels.every((r) => r === 71),
+    JSON.stringify(risk),
+  );
+  add(
+    "Arabulucu düğmesi kabul şansını, ittifak bayrağı güveni yazar",
+    /kabul %\d+/.test(risk.mediateText) && risk.trustFlag,
+    JSON.stringify(risk),
+  );
+
   // ---- 10 Konsol ----
   add(
     "Konsol hatası yok",

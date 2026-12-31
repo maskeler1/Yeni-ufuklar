@@ -19,7 +19,10 @@ test("arabuluculuk itibarı yarım oy ekler, 3 yılda düşer, en çok 1,5", () 
   const { sim } = createSimulation({ countryId: "turkiye", days: 1 });
   assert.equal(sim.read(`${D}.rivalWars.reputation(state).votes`), 0);
   withRivalWar(sim);
-  assert.equal(sim.read(`${D}.rivalWars.mediate(state, "rw1").ok`), true);
+  assert.equal(
+    sim.read(`${D}.rivalWars.mediate(state, "rw1", () => 0).ok`),
+    true,
+  );
   assert.equal(sim.read(`${D}.rivalWars.reputation(state).votes`), 0.5);
   sim.run("state.rivalWars.mediations.push(state.day, state.day, state.day);");
   assert.equal(sim.read(`${D}.rivalWars.reputation(state).votes`), 1.5);

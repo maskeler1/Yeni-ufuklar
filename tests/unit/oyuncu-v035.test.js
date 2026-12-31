@@ -91,7 +91,7 @@ test("0.35.0 · rakipler kendi aralarında savaşır, arabuluculuk bitirir", () 
   assert.ok(started, "savaş başladı");
   const war = json(sim, `${D}.rivalWars.active(state)[0]`);
   sim.run("state.money = 1e9;");
-  const res = json(sim, `${D}.rivalWars.mediate(state, "${war.id}")`);
+  const res = json(sim, `${D}.rivalWars.mediate(state, "${war.id}", () => 0)`);
   assert.equal(res.ok, true);
   assert.equal(json(sim, `${D}.rivalWars.active(state)`).length, 0);
 });
