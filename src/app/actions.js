@@ -6413,7 +6413,7 @@ document
 document
   .getElementById("goods-good")
   ?.addEventListener("change", () => render());
-// 0.0.0-a13 — satıcı değişince miktar seçicisindeki tutarlar yenilenir.
+// 0.85.0 — satıcı değişince miktar seçicisindeki tutarlar yenilenir.
 document
   .getElementById("goods-seller")
   ?.addEventListener("change", () => render());

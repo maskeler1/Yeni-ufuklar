@@ -130,7 +130,7 @@
   const RIVAL_MAX_DAYS = 60;
   const WORLD_PREMIUM = 0.15; // dünya piyasası daha pahalı
   const WORLD_BID = 0.88; // dünya piyasası daha ucuza alır
-  // 0.0.0-a13 — madde 82 (V15): kıtlık günü ürün başına −0,5 istikrar
+  // 0.85.0 — madde 82 (V15): kıtlık günü ürün başına −0,5 istikrar
   // (eskiden her 3 günde −1) ve kıtlıktaki ürün ×1,5 fiyatla alınır.
   const SHORTAGE_STABILITY = 0.5;
   const SHORTAGE_PREMIUM = 1.5;
@@ -225,7 +225,7 @@
     return num(Number(state?.goods?.prices?.[goodId]), good.basePrice);
   }
 
-  // 0.0.0-a13 — madde 82: oyuncunun ödediği ve aldığı fiyat gelirle büyür
+  // 0.85.0 — madde 82: oyuncunun ödediği ve aldığı fiyat gelirle büyür
   // (config.costScale). Eskiden fiyatlar ham birimdeydi: 1.100. günde ithalat
   // gelirin binde biriydi, elle Al/Sat hiçbir kararı değiştirmiyordu.
   // Kayıttaki fiyatlar (state.goods.prices) ham kalır; ölçek işlemde uygulanır.

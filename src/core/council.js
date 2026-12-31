@@ -35,12 +35,12 @@
     gap: 25, // iki kart arası en az gün
     issueCooldown: 60, // aynı konu en az bu kadar gün sonra
     waits: 15, // kart bu kadar gün bekler
-    // 0.0.0-a13 — Ö51: karar verilmeyen kart istikrardan 1 götürür (kart
+    // 0.85.0 — Ö51: karar verilmeyen kart istikrardan 1 götürür (kart
     // yok sayılan bir bildirim olmaktan çıkar).
     lapsePenalty: 1,
     // Kolay'da yarısı: hiçbir şey yapmayan oyuncu 3 yıl dayanır (karar 5).
     lapsePenaltyEasy: 0.5,
-    // 0.0.0-a13 — madde 79 (V15): tetikler günlük gelir cinsinden. Bütçe
+    // 0.85.0 — madde 79 (V15): tetikler günlük gelir cinsinden. Bütçe
     // kartı hazine 5 günlük gelirin altına inince, yatırım kartı hazine 60
     // günlük geliri geçince gelir (en az eski 300 / 3.000 birim). Eskiden ham
     // eşikle geç oyunda bütçe kartı hiç gelmiyor, yatırım kartı hep geliyordu.
@@ -50,7 +50,7 @@
     investFloor: 3000,
   };
 
-  // 0.0.0-a13 — madde 79: kart tutarları ve ödülleri fiyat ölçeğiyle büyür
+  // 0.85.0 — madde 79: kart tutarları ve ödülleri fiyat ölçeğiyle büyür
   // (config.price). Eskiden 1.100. günde Hastane (600 birim) günlük gelirin
   // 0,023'ü ediyordu; istikrar ve sanayi kartları bedavaydı.
   function priced(state, base) {

@@ -768,7 +768,7 @@
     return round2(total / window.length);
   }
 
-  // 0.0.0-a13 — madde 85 (V15): düşük hazine uyarıları günlük gidere göre.
+  // 0.85.0 — madde 85 (V15): düşük hazine uyarıları günlük gidere göre.
   // Günlük gider: defterin son 30 gününün ortalama toplam gideri (rezerv
   // alımı varlık değişimi olduğu için sayılmaz). Eskiden uyarılar ham 100
   // birime bakıyordu: geç oyunda hazine bir günlük giderin altına inse de

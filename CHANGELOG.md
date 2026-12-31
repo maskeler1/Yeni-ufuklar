@@ -6,6 +6,20 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.85.0 — ölçek dışı bedeller II: maden, kabine kartı, ürün, toplum, uyarı
+
+- Madenler artık geç oyunda da kâr ettiriyor (madde 78). Maden geliri sondaj bedeli gibi gelirle büyüyor: keşif sondajı her dönemde ~95–135 günde kendini ödüyor, bir maden ömrü boyunca bedelinin 2,5–4 katını getiriyor. Önceden 30. günden sonra madenler zarar ettiriyordu (180. günde ömür boyu getiri bedelin yirmide biri). Oyunun ilk günlerinde maden eskisinden biraz daha az getiriyor.
+- Maden tablosunun üçüncü sütunu "Ömür": açık madende "N gün kaldı", keşfedilmemiş yatakta "~N gün" (madde 91). USGS rezervi hücrenin ipucunda. Keşfedilecek yatak kalmayınca seçici "Keşfedilecek yatak kalmadı" diyor, seçiciler ve "Sondaj başlat" kapanıyor.
+- Kabine kartlarının tutarları gelirle büyüyor (madde 79): örneğin Hastane her dönemde ~10 günlük gelir, Sosyal paket ~4, Kemer sıkma ~3,3 günlük gelir getiriyor, dış borç ~6,7 günlük gelir. Önceden geç oyunda istikrar ve sanayi kartları bedavaydı.
+- Bütçe kartı hazine 5 günlük gelirin altına inince, yatırım kartı hazine 60 günlük geliri geçince geliyor (en az eski 300 / 3.000). Önceden geç oyunda bütçe kartı hiç gelmiyor, yatırım kartı hep geliyordu.
+- Kabine kartı 15 gün içinde karar verilmezse istikrardan 1 götürüyor, Kolay'da 0,5 (Ö51); kart bunu baştan söylüyor. Seçeneklerin para tutarının yanında kaç günlük gelir olduğu yazıyor ("−₺12,4 milyar (≈10 günlük gelir)").
+- Ürün fiyatları gelirle büyüyor (madde 82): ithalat her dönemde gelirin aşağı yukarı oyun başındaki payı kadar (Japonya ~%6, Almanya ~%3,5, Türkiye ~%3). Önceden 1. yıldan sonra gelirin binde biriydi. Oyunun ilk haftalarında fiyatlar aynı. Miktar seçici seçilen satıcıdan o miktarın kaça mal olacağını yazıyor ("10 · ₺1,2 milyar").
+- Kıtlık sertleşti: kıtlıktaki ürün 1,5 kat pahalı alınıyor, her kıtlık günü ürün başına istikrarı 0,5 düşürüyor (önceden 3 günde 1). Otomatik ithalat açık kalıyor.
+- Toplum teşvikleri ve yaşlanmanın sosyal güvenlik yükü gelirle büyüyor (madde 81). Süren her teşvik ayda +0,5 istikrar veriyor; kart ve "Yürürlükte" satırı bunu yazıyor. 3 yıllık oyunlarda teşvik veren oyuncunun 200. günden sonraki ortalama istikrarı teşviksiz oyuncudan 6–16 puan yüksek, bedeli de belli (3 yılda ~86 günlük gelir). Önceden iki oyun aynı yerde bitiyordu.
+- Hazine uyarıları günlük gidere bakıyor (madde 85): Uyarılar ve danışmanın "Hazine eriyor" ipucu hazine son 30 günün ortalamasıyla 3 günlük giderin altına inince geliyor (en az eski 100 birim), uyarı "≈N günlük gider" diye yazıyor. "Memur maaş eylemi" huzursuzluğu aynı eşiğe bakıyor. Önceden geç oyunda iflas sayacından önce hiçbir uyarı gelmiyordu.
+- "Sanayi yatırımı için hazır" ipucu artık sanayinin gerçek bedeline bakıyor (önceden 240 birimle "hazırsın" diyordu).
+- Eski kayıtlar açılıyor: süren teşvikler, açık madenler ve alınmış dış borç taksitleri aynen sürüyor; kayıt şeması değişmedi.
+
 ## 0.84.0 — ordu dengesi
 
 ## 0.0.0-a14 — ordu dengesi

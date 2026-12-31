@@ -2528,7 +2528,7 @@ function renderAchievements() {
 }
 
 // Danışman kartı (kabine toplantısı): seçeneklerin etkisini kısa yazıyla.
-// 0.0.0-a13 — Ö51: karar verilmeyen kartın istikrar bedeli ("1", "0,5").
+// 0.85.0 — Ö51: karar verilmeyen kartın istikrar bedeli ("1", "0,5").
 function councilPenaltyText(value) {
   const en = globalThis.YeniUfuklarData.i18n.getLang?.() === "en";
   return new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
@@ -2547,7 +2547,7 @@ function councilEffectsText(effects) {
       t(key),
     );
   const parts = [];
-  // 0.0.0-a13 — Ö51: tutarın yanında kaç günlük gelir olduğu da yazar.
+  // 0.85.0 — Ö51: tutarın yanında kaç günlük gelir olduğu da yazar.
   const days = (v) =>
     typeof incomeDaysText === "function" ? incomeDaysText(Math.abs(v)) : "";
   if (effects.money)
@@ -4726,7 +4726,7 @@ function renderGoods() {
       sellerSelect.value = (keep ?? first ?? offers[offers.length - 1]).id;
     }
   }
-  // 0.0.0-a13 — madde 82: miktar seçici seçilen satıcının fiyatıyla kaç
+  // 0.85.0 — madde 82: miktar seçici seçilen satıcının fiyatıyla kaç
   // para tuttuğunu yazar ("10 · ₺1,2 milyar"); yeni düğüm eklemez.
   const qtySelect = document.getElementById("goods-qty");
   if (qtySelect && sellerSelect && goodSelect) {
@@ -5007,7 +5007,7 @@ function renderMines() {
             : s.status === "depleted"
               ? ' class="mine-depleted"'
               : "";
-        // 0.0.0-a13 — madde 91: üçüncü sütun madenin ömrü (gün); USGS
+        // 0.85.0 — madde 91: üçüncü sütun madenin ömrü (gün); USGS
         // rezervi ipucunda. Eskiden "333 milyon t" yazan bor madeni bir yıl
         // içinde bitiyordu.
         const reserve = mines.formatTonnes(s.reserve, lang);
@@ -5021,7 +5021,7 @@ function renderMines() {
   // Sondaj seçimi: yalnız keşfedilmemiş yataklar.
   const options = snap.sites.filter((s) => s.status === "unknown");
   const prevSite = siteSel.value;
-  // 0.0.0-a13 — madde 91: yatak kalmayınca seçici boş ve 22 px kalıyor,
+  // 0.85.0 — madde 91: yatak kalmayınca seçici boş ve 22 px kalıyor,
   // düğme açık kalıp "Bu yatakta sondaj yapılamaz" diyordu. Artık seçici
   // tek satırla nedenini yazar, seçiciler ve düğme kapanır.
   siteSel.innerHTML = options.length

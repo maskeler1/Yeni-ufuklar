@@ -79,13 +79,13 @@
     return [
       {
         type: "hazine",
-        // 0.0.0-a13 — madde 85: hazine 3 günlük giderin altına inince (en az
+        // 0.85.0 — madde 85: hazine 3 günlük giderin altına inince (en az
         // eski 100 birim eşiği).
         hit:
           state.money <
           (data.centralBank?.lowTreasuryLine?.(state, 100) ?? 100),
         // 0.24.0 — tutar ülkenin parasıyla ("₺412 milyon"), birim değil.
-        // 0.0.0-a13 — yanında kaç günlük gidere yettiği de yazar.
+        // 0.85.0 — yanında kaç günlük gidere yettiği de yazar.
         param: `${
           data.currency?.format?.(
             state,

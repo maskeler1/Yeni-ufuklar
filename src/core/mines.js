@@ -883,7 +883,7 @@
     );
   }
 
-  // 0.0.0-a13 — madde 78 (V15): oyuncunun maden geliri sondaj bedeli gibi
+  // 0.85.0 — madde 78 (V15): oyuncunun maden geliri sondaj bedeli gibi
   // fiyat ölçeğiyle büyür. Eskiden sondaj config.price ile pahalanırken
   // gelir sabit kalıyordu: 30. günden sonra madenler zarar ettiriyordu
   // (180. günde ömür boyu getiri bedelin 0,05 katı). VALUE_SHARE ham değeri
@@ -1177,7 +1177,7 @@
             ? Math.round((s.left / Math.max(1, s.total ?? site.life)) * 100)
             : 0,
         stopped: s.stopped,
-        // 0.0.0-a13 — madde 91: kalan ömür gün olarak (tablo "Ömür" sütunu).
+        // 0.85.0 — madde 91: kalan ömür gün olarak (tablo "Ömür" sütunu).
         daysLeft:
           s.status === "open" ? Math.max(0, Math.floor(num(s.left))) : 0,
         daily: s.status === "open" && !s.stopped ? dailyValue(state, site) : 0,

@@ -330,7 +330,7 @@
     return INCENTIVES.find((x) => x.id === id) ?? null;
   }
 
-  // 0.0.0-a13 — madde 81 (V15): teşvik bedelleri ve emeklilik yükü fiyat
+  // 0.85.0 — madde 81 (V15): teşvik bedelleri ve emeklilik yükü fiyat
   // ölçeğiyle büyür. Eskiden ham birimdeydi: Japonya'da 1.100 günde bütün
   // teşviklerin gideri yarım günlük geliri bulmuyor, onaylayan ile reddeden
   // aynı yerde bitiyordu. Süren her teşvik 30 günde bir +0,5 istikrar verir.

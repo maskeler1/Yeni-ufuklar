@@ -61,7 +61,7 @@ test("doğurganlık düşükse teşvik önerisi gelir; onay parayı düşer ve d
   const ev = days(sim, 1);
   assert.ok(ev.some((e) => e.kind === "proposal" && e.id === "dogum"));
   const money = json(sim, "state.money");
-  // 0.0.0-a13 — peşin bedel fiyat ölçeğiyle (config.price) büyür.
+  // 0.85.0 — peşin bedel fiyat ölçeğiyle (config.price) büyür.
   const cost = json(sim, "globalThis.YeniUfuklarData.config.price(state, 120)");
   assert.ok(cost >= 120);
   const res = json(sim, `${S}.approveIncentive(state)`);

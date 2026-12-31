@@ -118,7 +118,7 @@
     },
     {
       id: "hazine-zayif",
-      // 0.0.0-a13 — madde 85: Uyarılar'la aynı eşik (3 günlük gider).
+      // 0.85.0 — madde 85: Uyarılar'la aynı eşik (3 günlük gider).
       match: (state) =>
         Number.isFinite(state.money) &&
         state.money < (data.centralBank?.lowTreasuryLine?.(state, 100) ?? 100),
@@ -287,7 +287,7 @@
     },
   ];
 
-  // 0.0.0-a13 — madde 85: "Sanayi yatırımı için hazır" gerçek yatırım
+  // 0.85.0 — madde 85: "Sanayi yatırımı için hazır" gerçek yatırım
   // bedeline bakar (eskiden ham 240 birim; geç oyunda bedel bunun yüzlerce
   // katıyken de "hazırsın" diyordu).
   function industryCost(state) {

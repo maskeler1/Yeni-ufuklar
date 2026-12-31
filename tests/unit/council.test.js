@@ -44,7 +44,7 @@ test("sorun belirince kart açılır; seçim etkiyi uygular", () => {
   assert.ok(
     out.events.some((e) => e.kind === "card" && e.issue === "istikrar"),
   );
-  // 0.0.0-a13 — tutar fiyat ölçeğiyle (config.price) büyür.
+  // 0.85.0 — tutar fiyat ölçeğiyle (config.price) büyür.
   const cost = json(sim, "globalThis.YeniUfuklarData.config.price(state, 250)");
   const res = json(sim, `${C}.choose(state, "paket")`);
   assert.equal(res.ok, true);

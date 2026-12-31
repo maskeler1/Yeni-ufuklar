@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a13 — aşama 13: ölçek dışı bedeller II — maden, kabine kartı, ürün,
+// 0.85.0 — aşama 13: ölçek dışı bedeller II — maden, kabine kartı, ürün,
 // toplum, uyarı eşikleri (madde 78, 79, 81, 82, 85, 91; Ö51; V15).
 
 const test = require("node:test");

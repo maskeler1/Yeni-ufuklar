@@ -182,7 +182,7 @@
         return L("Memur Maaş Eylemi", "Civil Servants' Pay Action");
       },
       icon: "🏛",
-      // 0.0.0-a13 — madde 85: ağırlık hazine uyarısıyla aynı eşiğe göre
+      // 0.85.0 — madde 85: ağırlık hazine uyarısıyla aynı eşiğe göre
       // (3 günlük gider, en az eski 300 birim).
       weight: (state) => {
         const line = data.centralBank?.lowTreasuryLine?.(state, 300) ?? 300;
