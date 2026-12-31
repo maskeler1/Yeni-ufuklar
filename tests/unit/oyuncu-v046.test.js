@@ -47,12 +47,14 @@ test("0.46.0 · seçim yok: eski seçim kaydı ve muhalefet atılır, meclis kal
 
 test("0.46.0 · olayın istikrar ödülü sınırlı (0.47.0: en çok +6)", () => {
   const { sim } = createSimulation({ days: 1 });
+  // 0.0.0-a9 — madde 22: gün şiddeti yalnız istikrara (ödül en çok +6),
+  // para yalnız gelir ölçeğiyle büyür.
   const out = json(
     sim,
     "scaleEventEffect({ stability: 10, money: -100 }, 4.5, 1)",
   );
   assert.equal(out.stability, 6);
-  assert.equal(out.money, -450);
+  assert.equal(out.money, -100);
   assert.equal(
     json(sim, "scaleEventEffect({ stability: 3 }, 2, 1)").stability,
     6,

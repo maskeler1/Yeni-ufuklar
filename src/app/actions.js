@@ -72,6 +72,8 @@ function startGame() {
     decisionsBuiltDay: 0,
     // 0.58.0 — açık olayın adı (yüklemede pencere yeniden açılır).
     pendingEvent: null,
+    // 0.0.0-a9 — fiyat ölçeğinin 30 günlük brüt gelir örnekleri.
+    incomeSamples: [],
     // Ülke parası (fiyat seviyesi + kur kayması); normalizeState kurar
     currency: null,
     // 1. aşama — merkez bankası defteri, piyasalar, ürün stokları
@@ -577,6 +579,9 @@ function advanceDay() {
   // Merkez bankası: dünkü defteri kapat, bugünün defterini aç.
   const bank = globalThis.YeniUfuklarData.centralBank;
   bank?.beginDay(state);
+  // 0.0.0-a9 — madde 20: fiyat ölçeğinin 30 günlük ortalaması için bugünün
+  // brüt geliri (günün bütün bedelleri bu ölçekle hesaplanır).
+  globalThis.YeniUfuklarData.config.recordIncomeSample?.(state);
 
   // FAZ10 — öğretici 30 günlük hedefi: süre dolarsa kapat.
   if (globalThis.YeniUfuklarData.tutorial.expire(state)) {
@@ -1617,16 +1622,30 @@ const EVENT_STABILITY_FLOOR = -12;
 // seçenekler +20…+45 istikrar veriyordu ve istikrar bedavaya 100'de
 // kalıyordu (29 uzun oyunda ortalama %87–95).
 const EVENT_STABILITY_CEIL = 6;
-function scaleEventEffect(effect, severity, moneyScale = 1) {
+// 0.0.0-a9 — madde 22: olay parası yalnız gelir ölçeğiyle (`moneyScale`)
+// büyür; gün şiddeti (`severity` = 1 + gün/400) yalnız istikrara uygulanır
+// (kayıp en çok −12, ödül en çok +6). Eskiden bütün etkiler (para dahil)
+// `(1 + gün/400) × zorluk` ile çarpılıyordu: 5. yılda aynı olay günlük
+// gelire oranla 5,5 kat pahalıydı ve geç oyunda istikrarı koruyan seçenek
+// alınamıyordu. Ödülden de gün çarpanı kalkınca Kolay'da hiçbir şey
+// yapmayan oyuncu 3 yılı dolduramıyordu (Almanya 770., Japonya 1.037. gün;
+// Mehmet'in 5. kararı), bu yüzden ödül tavanlı hâliyle gün çarpanını
+// korur. Zorluk çarpanı (`difficulty`) para dışındaki etkilerde kalır.
+function scaleEventEffect(effect, severity, moneyScale = 1, difficulty = 1) {
   if (!effect || typeof effect !== "object") return effect;
   const scaled = { ...effect };
   for (const key of Object.keys(scaled)) {
     const value = scaled[key];
-    if (typeof value === "number" && Number.isFinite(value))
-      scaled[key] =
-        key === "stability" && value > 0
-          ? Math.min(EVENT_STABILITY_CEIL, Math.round(value * severity))
-          : Math.round(value * severity * (key === "money" ? moneyScale : 1));
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    if (key === "money") scaled[key] = Math.round(value * moneyScale);
+    else if (key === "stability" && value > 0)
+      scaled[key] = Math.min(
+        EVENT_STABILITY_CEIL,
+        Math.round(value * severity * difficulty),
+      );
+    else if (key === "stability")
+      scaled[key] = Math.round(value * severity * difficulty);
+    else scaled[key] = Math.round(value * difficulty);
   }
   if (typeof scaled.stability === "number")
     scaled.stability = Math.max(EVENT_STABILITY_FLOOR, scaled.stability);
@@ -1755,16 +1774,17 @@ function triggerRandomEvent() {
 // bedelsiz siliyordu.
 function showEvent(picked) {
   state.pendingEvent = picked.title.tr;
-  const severity =
-    (1 + state.day / EVENT_SEVERITY_DAY_FACTOR) *
-    (difficultySettings[state.difficulty]?.eventSeverity ?? 1);
+  const dayFactor = 1 + state.day / EVENT_SEVERITY_DAY_FACTOR;
+  const difficultyFactor =
+    difficultySettings[state.difficulty]?.eventSeverity ?? 1;
   // 0.35.0 — olay parası gelirle büyür (config.price ölçeği); eskiden 3.
   // yılda "₺9,5 milyar harca, 26 bilim kazan" hazinenin on binde üçüydü ve
   // her seçimin doğru cevabı belliydi. Tek olayın istikrar kaybı en çok
   // EVENT_STABILITY_FLOOR (bir günde 16–19 puanlık düşüşler vardı).
   const moneyScale = globalThis.YeniUfuklarData.config.costScale?.(state) ?? 1;
   const event =
-    severity === 1 &&
+    dayFactor === 1 &&
+    difficultyFactor === 1 &&
     moneyScale === 1 &&
     !picked.choices.some(
       (c) => Number(c.effect?.stability) > EVENT_STABILITY_CEIL,
@@ -1775,8 +1795,9 @@ function showEvent(picked) {
           choices: picked.choices.map((choice) => {
             const scaledEffect = scaleEventEffect(
               choice.effect,
-              severity,
+              dayFactor,
               moneyScale,
+              difficultyFactor,
             );
             const changed =
               JSON.stringify(scaledEffect) !== JSON.stringify(choice.effect);

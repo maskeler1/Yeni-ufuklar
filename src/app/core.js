@@ -228,8 +228,10 @@ globalThis.YeniUfuklarData.i18n?.setMoneyFormatter?.((value) =>
   formatMoney(value),
 );
 // 0.35.0 — sabit bedeller gelirle büyür; sözlükteki "¤150" yazıları da.
+// 0.0.0-a9 — madde 20: ölçeğin kaynağı brüt yapısal gelir (yasa parası
+// hariç); config 30 günlük kayan ortalamasını alır.
 globalThis.YeniUfuklarData.config.setIncomeProvider?.((game) =>
-  Math.max(0, ratesFor(game).money),
+  Math.max(0, grossRates(game).money),
 );
 globalThis.YeniUfuklarData.i18n?.setPriceScale?.(
   () => globalThis.YeniUfuklarData.config.costScale?.(state) ?? 1,
@@ -513,7 +515,9 @@ function researchEraOpen(game, topic) {
   );
 }
 
-function ratesFor(game) {
+// 0.0.0-a9 — madde 20: yasa etkisi hariç günlük üretim (brüt yapısal
+// gelir). Fiyat ölçeği bundan beslenir; ratesFor yasa etkisini üstüne ekler.
+function grossRates(game) {
   const treaties = game.diplomacy ?? [];
   // 0.41.0 — dünya kongresi kararları da çarpana katılır.
   const congress = globalThis.YeniUfuklarData.congress;
@@ -543,11 +547,7 @@ function ratesFor(game) {
   const factionBonus = globalThis.YeniUfuklarData.factions?.incomeBonus
     ? globalThis.YeniUfuklarData.factions.incomeBonus(game)
     : { money: 1, food: 1, science: 1 };
-  // Yasa kartları: kalıcı günlük bütçe ve üretim etkisi (asgari ücret, …).
-  const law = globalThis.YeniUfuklarData.laws?.dailyEffects
-    ? globalThis.YeniUfuklarData.laws.dailyEffects(game)
-    : { money: 0, food: 0, science: 0 };
-  const rates = {
+  return {
     money: Math.floor(
       (20 + game.industry * 13 + routeIncome(game, treaties) * 5) *
         incomeMultiplier *
@@ -581,6 +581,14 @@ function ratesFor(game) {
         factionBonus.science,
     ),
   };
+}
+
+function ratesFor(game) {
+  const rates = grossRates(game);
+  // Yasa kartları: kalıcı günlük bütçe ve üretim etkisi (asgari ücret, …).
+  const law = globalThis.YeniUfuklarData.laws?.dailyEffects
+    ? globalThis.YeniUfuklarData.laws.dailyEffects(game)
+    : { money: 0, food: 0, science: 0 };
   rates.money += law.money;
   rates.food += law.food;
   rates.science += law.science;

@@ -97,31 +97,115 @@
   // aynı oranda büyür. Eskiden 3. yılda normalizasyon hazinenin binde biri
   // bile değildi.
   const PRICE_BASE_INCOME = 60;
+  // 0.0.0-a9 — madde 20: ölçek brüt yapısal gelirin 30 günlük kayan
+  // ortalamasından gelir. Eskiden net gelirden (yasa parası dahil) ve tek
+  // günden hesaplanıyordu: yasa parası gelirin kendisinden ölçekleniyor,
+  // gelir bir gün gecikmeli geri beslemeyle gün gün salınıyor, para yasaları
+  // geliri kartta yazandan çok büyütüyordu. Gelir sağlayıcı (`app/core.js`)
+  // yasa parasını ve fiyat ölçekli kalemleri saymaz; olaylar zaten günlük
+  // gelirin dışındadır. Günlük örnekler kayda yazılır (`state.incomeSamples`,
+  // [gün, brüt gelir] çiftleri); eski kayıtta alan yoksa o günün brüt geliri
+  // kullanılır ve ortalama 30 günde dolar.
+  const INCOME_AVERAGE_DAYS = 30;
   let incomeProvider = null;
   let priceCache = { state: null, day: null, value: 1 };
-  // 0.61.0 — gelir hesabının içinden (yasa parası gibi) ölçek sorulursa
-  // sonsuz döngüye girmez: o an bilinen ölçek (ya da 1) döner.
+  // 0.61.0 — gelir hesabının içinden ölçek sorulursa sonsuz döngüye girmez:
+  // o güne kadar kaydedilmiş örnekler (ya da 1) kullanılır.
   let computing = false;
   function setIncomeProvider(fn) {
     incomeProvider = typeof fn === "function" ? fn : null;
     priceCache = { state: null, day: null, value: 1 };
   }
+  // Kayıttan gelen örnek listesini temizler: [gün, gelir] çiftleri, gün
+  // sırasıyla, en çok INCOME_AVERAGE_DAYS tane, gelir 0…tavan.
+  function normalizeIncomeSamples(list, cap = 1e15) {
+    if (!Array.isArray(list)) return [];
+    const byDay = new Map();
+    for (const entry of list) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [day, value] = entry;
+      if (!Number.isInteger(day) || day < 0) continue;
+      if (!Number.isFinite(value)) continue;
+      byDay.set(day, Math.min(cap, Math.max(0, value)));
+    }
+    return [...byDay.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .slice(-INCOME_AVERAGE_DAYS);
+  }
+  function liveIncome(state) {
+    computing = true;
+    try {
+      return Math.max(0, Number(incomeProvider(state)) || 0);
+    } catch {
+      return 0;
+    } finally {
+      computing = false;
+    }
+  }
+  // Son 30 günün (bugün dahil) brüt gelir ortalaması. Bugünün örneği henüz
+  // yazılmadıysa o anki brüt gelir sayılır; pencere dışındaki eski örnekler
+  // (gün atlayan kayıt) sayılmaz. Ortalama bugünkü gelirin üçte biri ile üç
+  // katı arasında tutulur: elle değiştirilmiş bir kayıttaki uç örnekler
+  // fiyatları 30 gün boyunca bedavaya ya da ulaşılmaz yapamaz (oyun içinde
+  // 30 günde gelir bu kadar oynamaz; ölçüm: erken oyunda en çok ~×1,9).
+  const INCOME_AVERAGE_BAND = 3;
+  function averageIncome(state) {
+    const day = Number.isInteger(state.day) ? state.day : 0;
+    const samples = Array.isArray(state.incomeSamples)
+      ? state.incomeSamples
+      : [];
+    let sum = 0;
+    let count = 0;
+    let today = null;
+    for (const entry of samples) {
+      if (!Array.isArray(entry)) continue;
+      const [d, v] = entry;
+      if (!Number.isInteger(d) || !Number.isFinite(v)) continue;
+      if (d > day || d <= day - INCOME_AVERAGE_DAYS) continue;
+      if (d === day) today = Math.max(0, v);
+      sum += Math.max(0, v);
+      count += 1;
+    }
+    let partial = false;
+    if (today === null) {
+      if (computing) {
+        if (!count) return null;
+        partial = true;
+      } else {
+        today = liveIncome(state);
+        sum += today;
+        count += 1;
+      }
+    }
+    let value = sum / count;
+    if (today !== null)
+      value = Math.min(
+        today * INCOME_AVERAGE_BAND,
+        Math.max(today / INCOME_AVERAGE_BAND, value),
+      );
+    return { value, partial };
+  }
   function costScale(state) {
     if (!state || !incomeProvider) return 1;
     if (priceCache.state === state && priceCache.day === state.day)
       return priceCache.value;
-    if (computing) return priceCache.state === state ? priceCache.value : 1;
-    let income;
-    computing = true;
-    try {
-      income = Number(incomeProvider(state)) || 0;
-    } catch {
-      income = 0;
-    } finally {
-      computing = false;
-    }
-    const value = Math.max(1, income / PRICE_BASE_INCOME);
-    priceCache = { state, day: state.day, value };
+    const avg = averageIncome(state);
+    if (!avg) return priceCache.state === state ? priceCache.value : 1;
+    const value = Math.max(1, avg.value / PRICE_BASE_INCOME);
+    if (!avg.partial) priceCache = { state, day: state.day, value };
+    return value;
+  }
+  // advanceDay'in başında bir kez: bugünün brüt gelirini örneğe yazar.
+  function recordIncomeSample(state) {
+    if (!state || typeof state !== "object" || !incomeProvider) return null;
+    if (!Number.isInteger(state.day)) return null;
+    const samples = normalizeIncomeSamples(state.incomeSamples).filter(
+      ([d]) => d < state.day && d > state.day - INCOME_AVERAGE_DAYS,
+    );
+    state.incomeSamples = samples;
+    const value = Math.round(liveIncome(state) * 100) / 100;
+    samples.push([state.day, value]);
+    priceCache = { state: null, day: null, value: 1 };
     return value;
   }
   function price(state, base) {
@@ -303,8 +387,11 @@
     projectCostMultiplier,
     PROJECT_INCOME_DAYS,
     PRICE_BASE_INCOME,
+    INCOME_AVERAGE_DAYS,
     setIncomeProvider,
     costScale,
+    recordIncomeSample,
+    normalizeIncomeSamples,
     price,
     ERAS,
     eraOf,
