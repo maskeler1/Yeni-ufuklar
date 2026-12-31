@@ -58,6 +58,18 @@
     return true;
   }
 
+  // " (≈1,5 günlük gider)": hazinenin kaç günlük gidere yettiği.
+  function expenseDaysText(state, t) {
+    const daily = Number(data.centralBank?.dailyExpense?.(state)) || 0;
+    if (!(daily > 0)) return "";
+    const days = Math.max(0, Number(state.money) || 0) / daily;
+    const lang = data.i18n?.getLang?.() === "en" ? "en-US" : "tr-TR";
+    const n = new Intl.NumberFormat(lang, {
+      maximumFractionDigits: days < 10 ? 1 : 0,
+    }).format(days);
+    return t("alerts.expenseDays").replace("{d}", n);
+  }
+
   function rulesFor(state) {
     const i18n = data.i18n;
     const t = (key) => (i18n ? i18n.t(key) : key);
@@ -67,13 +79,19 @@
     return [
       {
         type: "hazine",
-        hit: state.money < 100,
+        // 0.0.0-a13 — madde 85: hazine 3 günlük giderin altına inince (en az
+        // eski 100 birim eşiği).
+        hit:
+          state.money <
+          (data.centralBank?.lowTreasuryLine?.(state, 100) ?? 100),
         // 0.24.0 — tutar ülkenin parasıyla ("₺412 milyon"), birim değil.
-        param:
+        // 0.0.0-a13 — yanında kaç günlük gidere yettiği de yazar.
+        param: `${
           data.currency?.format?.(
             state,
             Math.max(0, Number(state.money) || 0),
-          ) ?? Math.max(0, Math.round(state.money)),
+          ) ?? Math.max(0, Math.round(state.money))
+        }${expenseDaysText(state, t)}`,
       },
       {
         type: "istikrar",

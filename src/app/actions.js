@@ -6413,6 +6413,10 @@ document
 document
   .getElementById("goods-good")
   ?.addEventListener("change", () => render());
+// 0.0.0-a13 — satıcı değişince miktar seçicisindeki tutarlar yenilenir.
+document
+  .getElementById("goods-seller")
+  ?.addEventListener("change", () => render());
 document.getElementById("goods-body")?.addEventListener("change", (event) => {
   const box = event.target.closest?.(".goods-auto");
   const goods = globalThis.YeniUfuklarData.goods;
@@ -7130,7 +7134,10 @@ function advanceCouncil() {
       addEvent(
         "⌛",
         t("council.ev.lapsedTitle").replace("{n}", name),
-        t("council.ev.lapsedDetail"),
+        t("council.ev.lapsedDetail").replace(
+          "{p}",
+          councilPenaltyText(council.lapsePenaltyOf?.(state) ?? 0),
+        ),
         "sistem",
       );
     }
@@ -7162,7 +7169,10 @@ document.getElementById("advisor-tip")?.addEventListener("click", (event) => {
     ),
     t("council.ev.chosenDetail")
       .replace("{b}", councilByText({ ...result.by }))
-      .replace("{e}", councilEffectsText(result.option.effects)),
+      .replace(
+        "{e}",
+        councilEffectsText(result.effects ?? result.option.effects),
+      ),
     "sistem",
   );
   showToast(
@@ -7196,8 +7206,8 @@ function announceSocietyEvent(ev) {
       inc?.icon ?? "👶",
       title,
       societyText("soc.ev.proposalDetail", {
-        c: formatMoney(inc?.upfront ?? 0),
-        d: formatMoney(inc?.daily ?? 0),
+        c: formatMoney(soc.costOf?.(state, inc).upfront ?? inc?.upfront ?? 0),
+        d: formatMoney(soc.costOf?.(state, inc).daily ?? inc?.daily ?? 0),
       }),
       "ekonomi",
     );
@@ -7283,7 +7293,7 @@ document.getElementById("society-body")?.addEventListener("click", (event) => {
       societyText("soc.ev.approvedTitle", { n: incName(result.incentive) }),
       societyText("soc.ev.approvedDetail", {
         c: formatMoney(result.cost),
-        d: formatMoney(result.incentive.daily),
+        d: formatMoney(result.daily ?? result.incentive.daily),
       }),
       "ekonomi",
     );

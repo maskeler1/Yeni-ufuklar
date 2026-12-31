@@ -118,7 +118,10 @@
     },
     {
       id: "hazine-zayif",
-      match: (state) => Number.isFinite(state.money) && state.money < 100,
+      // 0.0.0-a13 — madde 85: Uyarılar'la aynı eşik (3 günlük gider).
+      match: (state) =>
+        Number.isFinite(state.money) &&
+        state.money < (data.centralBank?.lowTreasuryLine?.(state, 100) ?? 100),
       tip: {
         icon: "$",
         title: { tr: "Hazine eriyor", en: "Treasury is draining" },
@@ -256,7 +259,7 @@
       id: "sanayi-yatirimi",
       match: (state) =>
         Number.isFinite(state.money) &&
-        state.money >= 240 &&
+        state.money >= industryCost(state) &&
         !(Number(state.industry) >= 8),
       tip: {
         icon: "↗",
@@ -283,6 +286,14 @@
       },
     },
   ];
+
+  // 0.0.0-a13 — madde 85: "Sanayi yatırımı için hazır" gerçek yatırım
+  // bedeline bakar (eskiden ham 240 birim; geç oyunda bedel bunun yüzlerce
+  // katıyken de "hazırsın" diyordu).
+  function industryCost(state) {
+    const cost = Number(global.projectCost?.(state, "industry"));
+    return Number.isFinite(cost) && cost > 0 ? cost : 240;
+  }
 
   function getAdvisorTip(state, ctx) {
     if (!state || typeof state !== "object") return null;

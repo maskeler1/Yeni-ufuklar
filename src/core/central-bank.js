@@ -768,6 +768,31 @@
     return round2(total / window.length);
   }
 
+  // 0.0.0-a13 — madde 85 (V15): düşük hazine uyarıları günlük gidere göre.
+  // Günlük gider: defterin son 30 gününün ortalama toplam gideri (rezerv
+  // alımı varlık değişimi olduğu için sayılmaz). Eskiden uyarılar ham 100
+  // birime bakıyordu: geç oyunda hazine bir günlük giderin altına inse de
+  // iflas sayacından önce hiçbir uyarı gelmiyordu.
+  const LOW_TREASURY_DAYS = 3;
+  function dailyExpense(state) {
+    const cb = state?.centralBank;
+    if (!isRecord(cb) || !Array.isArray(cb.days)) return 0;
+    const window = cb.days
+      .filter((d) => isRecord(d) && isRecord(d.expense))
+      .slice(-LEDGER_DAYS);
+    if (!window.length) return 0;
+    let total = 0;
+    for (const d of window)
+      for (const [k, v] of Object.entries(d.expense))
+        if (k !== "rezerv") total += num(v);
+    return round2(total / window.length);
+  }
+  // Hazine bu çizginin altındaysa "hazine azaldı" sayılır. floor eski ham
+  // eşiktir (oyun başı aynı kalır).
+  function lowTreasuryLine(state, floor = 100) {
+    return Math.max(num(floor, 100), LOW_TREASURY_DAYS * dailyExpense(state));
+  }
+
   data.centralBank = {
     RATE_MAX,
     RATE_INFLATION,
@@ -779,6 +804,9 @@
     rateWaitDays,
     previewRate,
     setRate,
+    dailyExpense,
+    lowTreasuryLine,
+    LOW_TREASURY_DAYS,
     hoardDays,
     hoardInflation,
     HOARD_DAYS,

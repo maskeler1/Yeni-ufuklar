@@ -330,6 +330,30 @@
     return INCENTIVES.find((x) => x.id === id) ?? null;
   }
 
+  // 0.0.0-a13 — madde 81 (V15): teşvik bedelleri ve emeklilik yükü fiyat
+  // ölçeğiyle büyür. Eskiden ham birimdeydi: Japonya'da 1.100 günde bütün
+  // teşviklerin gideri yarım günlük geliri bulmuyor, onaylayan ile reddeden
+  // aynı yerde bitiyordu. Süren her teşvik 30 günde bir +0,5 istikrar verir.
+  // (Ö48: nüfusun iş gücü ve asker havuzuna bağlanması sonraki aşamada;
+  // teşvik etkisi buradaki tek yerden büyütülebilir.)
+  const INCENTIVE_STABILITY = { every: 30, gain: 0.5 };
+  function scaleOf(state) {
+    return Math.max(1, num(data.config?.costScale?.(state), 1));
+  }
+  function costOf(state, inc) {
+    if (!inc) return { upfront: 0, daily: 0 };
+    return {
+      upfront: data.config?.price
+        ? data.config.price(state, num(inc.upfront))
+        : num(inc.upfront),
+      daily: r2(num(inc.daily) * scaleOf(state)),
+    };
+  }
+  function incentiveStability(state) {
+    const s = ensure(state);
+    return r2(s.incentives.length * INCENTIVE_STABILITY.gain);
+  }
+
   function incentiveBoost(state) {
     const s = ensure(state);
     let total = 0;
@@ -341,7 +365,7 @@
     const s = ensure(state);
     let total = 0;
     for (const id of s.incentives) total += num(incentiveById(id)?.daily);
-    return r2(total);
+    return r2(total * scaleOf(state));
   }
 
   // Yaş yapısı: ortanca yaş ve doğurganlığın başlangıçtan farkından.
@@ -360,7 +384,9 @@
   // Yaşlanmanın sosyal güvenlik yükü (günlük, oyun birimi).
   function pensionLoad(state) {
     const b = baseOf(state.countryId);
-    return r2(Math.max(0, (shares(state).elder - b.elder) * 0.6));
+    return r2(
+      Math.max(0, (shares(state).elder - b.elder) * 0.6) * scaleOf(state),
+    );
   }
 
   // Ticaret ortaklarının istikrarı ihracata yansır: ortalama 50 → 1.
@@ -415,18 +441,19 @@
     if (!s?.proposal) return { ok: false, error: "none" };
     if (state.ended) return { ok: false, error: "ended" };
     const inc = incentiveById(s.proposal.id);
-    if (!(num(state.money) >= inc.upfront))
-      return { ok: false, error: "money", cost: inc.upfront, incentive: inc };
-    state.money = r2(num(state.money) - inc.upfront);
-    if (inc.upfront > 0)
-      data.centralBank?.record?.(state, "tesvik", -inc.upfront);
+    const cost = costOf(state, inc);
+    if (!(num(state.money) >= cost.upfront))
+      return { ok: false, error: "money", cost: cost.upfront, incentive: inc };
+    state.money = r2(num(state.money) - cost.upfront);
+    if (cost.upfront > 0)
+      data.centralBank?.record?.(state, "tesvik", -cost.upfront);
     if (inc.stability)
       state.stability = clamp(num(state.stability, 50) + inc.stability, 0, 100);
     s.incentives.push(inc.id);
     s.rejected = s.rejected.filter((x) => x !== inc.id);
     s.proposal = null;
     note(state, "approved", { id: inc.id });
-    return { ok: true, incentive: inc, cost: inc.upfront };
+    return { ok: true, incentive: inc, cost: cost.upfront, daily: cost.daily };
   }
 
   function rejectIncentive(state) {
@@ -743,6 +770,13 @@
       if (paid > 0) data.centralBank?.record?.(state, "sosyal", -paid);
       out.pension = r2(paid);
     }
+    // Süren teşvikler 30 günde bir istikrar verir.
+    const day = num(state.day, 1);
+    if (s.incentives.length && day % INCENTIVE_STABILITY.every === 0) {
+      const gain = incentiveStability(state);
+      state.stability = clamp(num(state.stability, 50) + gain, 0, 100);
+      out.stability = gain;
+    }
     // Senin istikrarın ticaret ortaklarına yansır.
     const mine = clamp(num(state.stability, 50), 0, 100);
     for (const r of state.rivals ?? []) {
@@ -773,8 +807,7 @@
       icon: inc.icon,
       name: pick(inc.name),
       ref: pick(inc.ref),
-      upfront: inc.upfront,
-      daily: inc.daily,
+      ...costOf(state, inc),
       boost: inc.boost,
       stability: inc.stability ?? 0,
     });
@@ -789,6 +822,8 @@
       welfare: welfare(state),
       pension: pensionLoad(state),
       incentiveDaily: incentiveDaily(state),
+      incentiveStability: incentiveStability(state),
+      incentiveGain: INCENTIVE_STABILITY.gain,
       partnerFactor: partnerFactor(state),
       proposal: s.proposal
         ? {
@@ -876,6 +911,9 @@
     partnerFactor,
     unemployment,
     incentiveById,
+    costOf,
+    incentiveStability,
+    INCENTIVE_STABILITY,
     approveIncentive,
     rejectIncentive,
     cancelIncentive,

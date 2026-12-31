@@ -199,13 +199,13 @@
       "mines.title": "Maden yatakları",
       "mines.col.place": "Yer",
       "mines.col.mineral": "Maden",
-      "mines.col.reserve": "Rezerv",
+      "mines.col.reserve": "Ömür",
       "mines.col.status": "Durum",
       "mines.tier": "Sondaj",
       "mines.drill": "Sondaj başlat",
       "mines.days": "gün",
       "mines.note":
-        "İlk sondajda da maden çıkabilir; çıkmazsa sıradaki sondajın ihtimali artar, maden bulununca başa döner. Rezervler USGS 2026 verisinden.",
+        "İlk sondajda da maden çıkabilir; çıkmazsa sıradaki sondajın ihtimali artar, maden bulununca başa döner. Ömür, madenin kaç gün daha üreteceğidir; USGS 2026 rezervi ömür hücresinin ipucunda.",
       "mines.chanceTitle": "Sıradaki sondajın çıkma ihtimali: {c}",
       "mines.next":
         "Sıradaki keşif sondajının ihtimali {c}. Üst üste başarısız sondaj: {n}.",
@@ -238,6 +238,10 @@
       "mines.noMoney": "Sondaj için hazine yetmiyor ({m}).",
       "mines.busy": "Önce süren sondaj bitmeli.",
       "mines.cannot": "Bu yatakta sondaj yapılamaz.",
+      "mines.noneLeft": "Keşfedilecek yatak kalmadı",
+      "mines.life.left": "{d} gün kaldı",
+      "mines.life.expected": "~{d} gün",
+      "mines.reserveTitle": "USGS rezervi: {r}",
       "mines.rivals": "Diğer ülkelerin açık madenleri: {r}.",
       "yb.titleDone": "{y}. yılın karnesi",
       "yb.titleNow": "{y}. yıl, şimdiye kadar ({d} gün)",
@@ -331,6 +335,8 @@
       "council.byMinistry": "{m} Bakanlığı",
       "council.choose": "Seç",
       "council.left": "{d} gün içinde karar ver.",
+      "council.leftPenalty":
+        "{d} gün içinde karar ver; karar verilmezse istikrar −{p}.",
       "council.timed": "Süren kararlar: {l}.",
       "council.issue.savas": "Savaş uzuyor",
       "council.issue.savasDetail":
@@ -418,7 +424,8 @@
       "council.ev.cardDetail":
         "Üç bakanlık farklı çözüm öneriyor. Devlet grubunda danışman panelinden seç.",
       "council.ev.lapsedTitle": "Kabine kararı verilmedi: {n}",
-      "council.ev.lapsedDetail": "Süre doldu; sorun yerinde duruyor.",
+      "council.ev.lapsedDetail":
+        "Süre doldu; sorun yerinde duruyor. Karar verilmediği için istikrar −{p}.",
       "council.ev.chosenTitle": "Kabine kararı: {o}",
       "council.ev.chosenDetail": "Öneren: {b}. Etki: {e}.",
       "council.noMoney": "Bu karar için hazine yetmiyor: {m} gerekiyor.",
@@ -436,10 +443,10 @@
         "Nüfusun kendini yenilemesi için kadın başına 2,1 çocuk gerekir; altında nüfus yaşlanır. Sosyal güvenlik yükü {p}/gün, teşvikler {i}/gün. Ticaret ortaklarının istikrarı ihracat gelirini {f} yapıyor.",
       "soc.proposalTitle": "Çalışma Bakanlığı önerisi: {n}",
       "soc.proposalDetail":
-        "Peşin {c}, günlük {d}; doğurganlığa +{b}. {l} gün içinde karar ver.",
+        "Peşin {c}, günlük {d}; doğurganlığa +{b}, sürdükçe ayda +{s} istikrar. {l} gün içinde karar ver.",
       "soc.approve": "Onayla",
       "soc.reject": "Reddet",
-      "soc.active": "Yürürlükte:",
+      "soc.active": "Yürürlükte (ayda +{s} istikrar):",
       "soc.cancelTitle": "{n} kaldırılır (günlük {d}); istikrar −2.",
       "soc.req.afet": "{c} afet yardımı istiyor ({p})",
       "soc.req.gida": "{c} gıda yardımı istiyor",
@@ -619,7 +626,7 @@
       "goods.buy": "Satın al",
       "goods.sell": "Sat",
       "goods.note":
-        "Satıcı ülke kendi stoğuna, seninle ilişkisine ve kişiliğine bakarak ne kadar satacağına karar verir. Kimse satmazsa dünya piyasası daha pahalıya satar.",
+        "Satıcı ülke kendi stoğuna, seninle ilişkisine ve kişiliğine bakarak ne kadar satacağına karar verir. Kimse satmazsa dünya piyasası daha pahalıya satar. Kıtlıktaki ürün 1,5 kat pahalıdır; her kıtlık günü istikrarı 0,5 düşürür.",
       "goods.days": "gün",
       "goods.autoAria": "{g} için otomatik ithalat ve ihracat",
       "goods.world": "Dünya piyasası",
@@ -1458,6 +1465,7 @@
       "alerts.type.savas": "Savaş riski",
       "alerts.type.meclis": "Meclis desteği",
       "alerts.hazine": "Hazine kritik: {n} kaldı.",
+      "alerts.expenseDays": " (≈{d} günlük gider)",
       "alerts.istikrar": "İstikrar düşüyor: {n}%.",
       "alerts.enflasyon":
         "Yıllık enflasyon %{n}; para basmayı azaltmak fiyatları yatıştırır.",
@@ -2089,13 +2097,13 @@
       "mines.title": "Mineral deposits",
       "mines.col.place": "Site",
       "mines.col.mineral": "Mineral",
-      "mines.col.reserve": "Reserve",
+      "mines.col.reserve": "Life",
       "mines.col.status": "Status",
       "mines.tier": "Drilling",
       "mines.drill": "Start drilling",
       "mines.days": "days",
       "mines.note":
-        "A mine can turn up on the first drill; if not, the next drill's odds rise and reset once a mine is found. Reserves from USGS 2026.",
+        "A mine can turn up on the first drill; if not, the next drill's odds rise and reset once a mine is found. Life is how many more days a mine will produce; the USGS 2026 reserve is in the life cell's tooltip.",
       "mines.chanceTitle": "Odds of the next drill: {c}",
       "mines.next": "Next survey drill odds {c}. Failed drills in a row: {n}.",
       "mines.drilling": "Drilling: {p} · {m} ({a}/{b} days).",
@@ -2126,6 +2134,10 @@
       "mines.noMoney": "Not enough treasury to drill ({m}).",
       "mines.busy": "The current drill must finish first.",
       "mines.cannot": "This site cannot be drilled.",
+      "mines.noneLeft": "No sites left to explore",
+      "mines.life.left": "{d} days left",
+      "mines.life.expected": "~{d} days",
+      "mines.reserveTitle": "USGS reserve: {r}",
       "mines.rivals": "Open mines abroad: {r}.",
       "yb.titleDone": "Year {y} report card",
       "yb.titleNow": "Year {y} so far ({d} days)",
@@ -2222,6 +2234,8 @@
       "council.byMinistry": "Ministry of {m}",
       "council.choose": "Choose",
       "council.left": "Decide within {d} days.",
+      "council.leftPenalty":
+        "Decide within {d} days; no decision costs {p} stability.",
       "council.timed": "Decisions in effect: {l}.",
       "council.issue.savas": "The war drags on",
       "council.issue.savasDetail":
@@ -2308,7 +2322,8 @@
       "council.ev.cardDetail":
         "Three ministries propose different answers. Choose in the advisor panel of the State group.",
       "council.ev.lapsedTitle": "No cabinet decision: {n}",
-      "council.ev.lapsedDetail": "Time ran out; the problem remains.",
+      "council.ev.lapsedDetail":
+        "Time ran out; the problem remains. No decision cost {p} stability.",
       "council.ev.chosenTitle": "Cabinet decision: {o}",
       "council.ev.chosenDetail": "Proposed by: {b}. Effect: {e}.",
       "council.noMoney": "Not enough treasury for this decision: {m} needed.",
@@ -2326,10 +2341,10 @@
         "A population replaces itself at 2.1 children per woman; below that it ages. Social security load {p}/day, incentives {i}/day. Trade partners' stability puts export income at {f}.",
       "soc.proposalTitle": "Labour ministry proposal: {n}",
       "soc.proposalDetail":
-        "Upfront {c}, daily {d}; fertility +{b}. Decide within {l} days.",
+        "Upfront {c}, daily {d}; fertility +{b}, and +{s} stability a month while it runs. Decide within {l} days.",
       "soc.approve": "Approve",
       "soc.reject": "Reject",
-      "soc.active": "In force:",
+      "soc.active": "In force (+{s} stability a month):",
       "soc.cancelTitle": "Remove {n} (daily {d}); stability −2.",
       "soc.req.afet": "{c} asks for disaster aid ({p})",
       "soc.req.gida": "{c} asks for food aid",
@@ -2514,7 +2529,7 @@
       "goods.buy": "Buy",
       "goods.sell": "Sell",
       "goods.note":
-        "The selling country decides how much to sell from its own stock, its relations with you and its personality. If nobody sells, the world market sells at a higher price.",
+        "The selling country decides how much to sell from its own stock, its relations with you and its personality. If nobody sells, the world market sells at a higher price. A good in shortage costs 1.5 times as much; each shortage day costs 0.5 stability.",
       "goods.days": "days",
       "goods.autoAria": "Automatic import and export for {g}",
       "goods.world": "World market",
@@ -3352,6 +3367,7 @@
       "alerts.type.savas": "War risk",
       "alerts.type.meclis": "Parliament support",
       "alerts.hazine": "Treasury critical: {n} left.",
+      "alerts.expenseDays": " (≈{d} days of spending)",
       "alerts.istikrar": "Stability falling: {n}%.",
       "alerts.enflasyon":
         "Annual inflation {n}%; printing less money calms prices.",

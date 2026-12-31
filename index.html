@@ -499,7 +499,7 @@
             <p class="bank-note" id="mines-status" aria-live="polite"></p>
             <div class="goods-table-wrap">
               <table class="goods-table mines-table">
-                <thead><tr><th scope="col" data-i18n="mines.col.place">Yer</th><th scope="col" data-i18n="mines.col.mineral">Maden</th><th scope="col" data-i18n="mines.col.reserve">Rezerv</th><th scope="col" data-i18n="mines.col.status">Durum</th></tr></thead>
+                <thead><tr><th scope="col" data-i18n="mines.col.place">Yer</th><th scope="col" data-i18n="mines.col.mineral">Maden</th><th scope="col" data-i18n="mines.col.reserve">Ömür</th><th scope="col" data-i18n="mines.col.status">Durum</th></tr></thead>
                 <tbody id="mines-body"></tbody>
               </table>
             </div>
@@ -510,7 +510,7 @@
               <select id="mine-tier"></select>
               <button type="button" class="small-action" id="mine-drill" data-i18n="mines.drill">Sondaj başlat</button>
             </div>
-            <p class="bank-note" data-i18n="mines.note">İlk sondajda da maden çıkabilir; çıkmazsa sıradaki sondajın ihtimali artar, maden bulununca başa döner. Diğer ülkeler de sondaj yapar; dünyada aynı madenden çok işletme açıldıkça gelir düşer. Rezervler USGS 2026 verisinden.</p>
+            <p class="bank-note" data-i18n="mines.note">İlk sondajda da maden çıkabilir; çıkmazsa sıradaki sondajın ihtimali artar, maden bulununca başa döner. Ömür, madenin kaç gün daha üreteceğidir; USGS 2026 rezervi ömür hücresinin ipucunda.</p>
           </section>
           <section role="tabpanel" class="panel tax-panel" data-group="ekonomi" id="tax-panel" aria-labelledby="tab-ekonomi">
                       <div class="panel-heading compact-heading">
@@ -617,7 +617,7 @@
               <button type="button" class="small-action" id="goods-buy" data-i18n="goods.buy">Satın al</button>
               <button type="button" class="ghost-button" id="goods-sell" data-i18n="goods.sell">Sat</button>
             </div>
-            <p class="bank-note" id="goods-note" aria-live="polite" data-i18n="goods.note">Satıcı ülke kendi stoğuna, seninle ilişkisine ve kişiliğine bakarak ne kadar satacağına karar verir. Kimse satmazsa dünya piyasası daha pahalıya satar.</p>
+            <p class="bank-note" id="goods-note" aria-live="polite" data-i18n="goods.note">Satıcı ülke kendi stoğuna, seninle ilişkisine ve kişiliğine bakarak ne kadar satacağına karar verir. Kimse satmazsa dünya piyasası daha pahalıya satar. Kıtlıktaki ürün 1,5 kat pahalıdır; her kıtlık günü istikrarı 0,5 düşürür.</p>
           </section>
           <section role="tabpanel" class="panel markets-panel" data-group="ekonomi" id="markets-panel" aria-labelledby="markets-title">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="mkt.label">PİYASALAR</p><h2 id="markets-title" data-i18n="mkt.title">Altın ve döviz</h2></div></div>

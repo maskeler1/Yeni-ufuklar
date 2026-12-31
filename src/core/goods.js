@@ -130,7 +130,10 @@
   const RIVAL_MAX_DAYS = 60;
   const WORLD_PREMIUM = 0.15; // dünya piyasası daha pahalı
   const WORLD_BID = 0.88; // dünya piyasası daha ucuza alır
-  const SHORTAGE_DIVISOR = 3; // her 3 kıtlık günü istikrar −1 (ürün başına)
+  // 0.0.0-a13 — madde 82 (V15): kıtlık günü ürün başına −0,5 istikrar
+  // (eskiden her 3 günde −1) ve kıtlıktaki ürün ×1,5 fiyatla alınır.
+  const SHORTAGE_STABILITY = 0.5;
+  const SHORTAGE_PREMIUM = 1.5;
   const PERSONALITY_SHARE = { aggressive: 0.6, diplomatic: 1, tech: 0.85 };
   const WORLD = "dunya";
 
@@ -222,6 +225,34 @@
     return num(Number(state?.goods?.prices?.[goodId]), good.basePrice);
   }
 
+  // 0.0.0-a13 — madde 82: oyuncunun ödediği ve aldığı fiyat gelirle büyür
+  // (config.costScale). Eskiden fiyatlar ham birimdeydi: 1.100. günde ithalat
+  // gelirin binde biriydi, elle Al/Sat hiçbir kararı değiştirmiyordu.
+  // Kayıttaki fiyatlar (state.goods.prices) ham kalır; ölçek işlemde uygulanır.
+  // Yapay zekâ ülkelerinin hazinesi ham birimdedir: onlara giden ya da
+  // onlardan gelen tutar ölçeksiz hesaplanır.
+  // PRICE_SHARE ölçeği kısar: oyun başında (ölçek < 5) fiyatlar eskisi gibi,
+  // sonra ithalatın gelire oranı her dönemde oyun başındaki gibi kalır
+  // (Japonya ~%6, Almanya ~%3,5, Türkiye ~%3). Tam ölçek ithalatı gelirin
+  // %15–30'una çıkarıyordu.
+  const PRICE_SHARE = 0.2;
+  function scaleOf(state) {
+    return Math.max(
+      1,
+      num(Number(data.config?.costScale?.(state)), 1) * PRICE_SHARE,
+    );
+  }
+
+  // Oyuncunun bugün bir parti için ödediği taban fiyat (kıtlıkta ×1,5).
+  function unitPrice(state, goodId) {
+    const short = num(Number(state?.goods?.shortage?.[goodId])) > 0;
+    return (
+      marketPrice(state, goodId) *
+      scaleOf(state) *
+      (short ? SHORTAGE_PREMIUM : 1)
+    );
+  }
+
   function relationOf(state, countryId) {
     const entry = (state?.diplomacy ?? []).find(
       (d) => d && d.countryId === countryId,
@@ -238,7 +269,7 @@
     const g = ensure(state);
     const good = goodById(goodId);
     if (!g || !good) return { qty: 0, price: 0, reason: "good" };
-    const base = marketPrice(state, goodId);
+    const base = unitPrice(state, goodId);
     if (sellerId === WORLD)
       return {
         qty: Infinity,
@@ -318,7 +349,9 @@
           Math.max(0, g.rivals[seller.id][goodId] - take),
         );
         const rival = state.rivals.find((r) => r.id === seller.id);
-        if (rival) rival.money = num(rival.money) + take * seller.price;
+        if (rival)
+          rival.money =
+            num(rival.money) + (take * seller.price) / scaleOf(state);
       }
       want = r2(want - take);
       bought = r2(bought + take);
@@ -344,6 +377,7 @@
     let left = Math.min(Number(qty), g.stock[goodId]);
     if (!(left > 0)) return { ok: false, error: "amount" };
     const base = marketPrice(state, goodId);
+    const scale = scaleOf(state);
     let earned = 0;
     let sold = 0;
     const buyers = (state.rivals ?? [])
@@ -371,10 +405,10 @@
       g.rivals[rival.id][goodId] = r2(num(g.rivals[rival.id][goodId]) + take);
       left -= take;
       sold += take;
-      earned += value;
+      earned += value * scale;
     }
     if (left > 0) {
-      earned += left * base * WORLD_BID;
+      earned += left * base * WORLD_BID * scale;
       sold += left;
     }
     sold = r2(sold);
@@ -510,7 +544,7 @@
         g.stock[id] = 0;
         g.shortage[id] += 1;
         report.shortage.push(id);
-        if (g.shortage[id] % SHORTAGE_DIVISOR === 0) report.stability -= 1;
+        report.stability -= SHORTAGE_STABILITY;
       } else {
         g.shortage[id] = 0;
       }
@@ -538,7 +572,7 @@
         cons,
         net: r2(prod - cons),
         days: cons > 0 ? stock / cons : Infinity,
-        price: marketPrice(state, good.id),
+        price: unitPrice(state, good.id),
         auto: g.auto[good.id],
         shortageDays: g.shortage[good.id],
       };
@@ -563,6 +597,11 @@
     normalizeState,
     ensure,
     marketPrice,
+    unitPrice,
+    scaleOf,
+    PRICE_SHARE,
+    SHORTAGE_STABILITY,
+    SHORTAGE_PREMIUM,
     offerFrom,
     sellers,
     buy,

@@ -44,10 +44,12 @@ test("sorun belirince kart açılır; seçim etkiyi uygular", () => {
   assert.ok(
     out.events.some((e) => e.kind === "card" && e.issue === "istikrar"),
   );
+  // 0.0.0-a13 — tutar fiyat ölçeğiyle (config.price) büyür.
+  const cost = json(sim, "globalThis.YeniUfuklarData.config.price(state, 250)");
   const res = json(sim, `${C}.choose(state, "paket")`);
   assert.equal(res.ok, true);
   assert.equal(json(sim, "state.stability"), 37);
-  assert.equal(json(sim, "state.money"), 750);
+  assert.equal(json(sim, "state.money"), 1000 - cost);
   assert.equal(json(sim, "state.council.card"), null);
   // Aynı konu 60 gün tekrar gelmez; iki kart arasında 25 gün olur.
   sim.run("state.stability = 30;");
@@ -74,8 +76,10 @@ test("karar verilmezse kart 15 gün sonra düşer", () => {
 test("parası yetmeyen seçenek seçilemez", () => {
   const sim = game();
   sim.run(
-    "state.day = 20; state.money = 3500; state.council.lastCardDay = -100; state.council.lastIssue = { enflasyon: 19 };",
+    "state.day = 20; state.council.lastCardDay = -100; state.council.lastIssue = { enflasyon: 19 };",
   );
+  // Yatırım kartı hazine 60 günlük geliri geçince gelir.
+  sim.run(`state.money = ${C}.investLine(state) + 500;`);
   tick(sim);
   assert.equal(json(sim, "state.council.card.issue"), "yatirim");
   sim.run("state.money = 100;");
@@ -107,16 +111,22 @@ test("dış borç bugün para getirir, taksitle geri ödenir", () => {
   sim.run(
     "state.day = 30; state.money = 100; state.council.card = { issue: 'butce', day: 30, until: 45 };",
   );
+  const amount = json(
+    sim,
+    "globalThis.YeniUfuklarData.config.price(state, 400)",
+  );
+  assert.ok(amount >= 400);
   json(sim, `${C}.choose(state, "borc")`);
-  assert.equal(json(sim, "state.money"), 500);
+  assert.equal(json(sim, "state.money"), 100 + amount);
   const out = tick(sim);
-  assert.ok(Math.abs(out.repaid - 2.4) < 0.01);
+  const daily = (amount * 1.2) / 200;
+  assert.ok(Math.abs(out.repaid - daily) < 0.01, `${out.repaid}`);
   // Toplam geri ödeme borcun 1,2 katı.
   const total = json(
     sim,
-    `(() => { let t = 0; for (let i = 0; i < 250; i += 1) { state.day += 1; state.money = 1000; t += ${C}.tickDaily(state).repaid || 0; } return t; })()`,
+    `(() => { let t = 0; for (let i = 0; i < 250; i += 1) { state.day += 1; state.money = 1e6; t += ${C}.tickDaily(state).repaid || 0; } return t; })()`,
   );
-  assert.ok(Math.abs(total + 2.4 - 480) < 0.5, `${total}`);
+  assert.ok(Math.abs(total + out.repaid - amount * 1.2) < 0.5, `${total}`);
 });
 
 test("atanmış bakan öneriyi getirir; seçilen bakanın sadakati artar", () => {
