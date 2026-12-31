@@ -22,7 +22,7 @@ const ISO = Object.fromEntries(
 const SESSIZ = [
   "render = function () {};",
   "renderTutorial = function () {};",
-  "showToast = function () {};",
+  "globalThis.__tost = []; showToast = function (m) { globalThis.__tost.push(String(m)); if (globalThis.__tost.length > 40) globalThis.__tost.splice(0, 20); };",
   "globalThis.YeniUfuklarData.sfx.play = function () {};",
   "globalThis.YeniUfuklarData.sfx.startMusic = function () {};",
   "globalThis.YeniUfuklarData.sfx.stopMusic = function () {};",
@@ -70,12 +70,15 @@ const DURUM = `JSON.stringify({
     d: w.defender && w.defender.countryId,
     front: w.front,
   })),
+  rivalWars: ((state.rivalWars && state.rivalWars.wars) || []).map(
+    (w) => w.a + ">" + w.b + "@" + w.start,
+  ),
   achievements: Object.keys(state.achievements || {}).length,
 })`;
 
 // Personaların kullandığı oyun yüzü. Mümkün olan her yerde oyuncunun
 // tıkladığı fonksiyon çağrılır (invest, research, conductDiplomacy...).
-function oyunYuzu(sim, gunluk, konsol) {
+function oyunYuzu(sim, gunluk, konsol, denetci) {
   const data = "globalThis.YeniUfuklarData";
   const json = (expr) => JSON.parse(sim.read(`JSON.stringify(${expr})`));
   const yuz = {
@@ -86,6 +89,11 @@ function oyunYuzu(sim, gunluk, konsol) {
     durum: () => JSON.parse(sim.read(DURUM)),
     not(tur, mesaj) {
       gunluk.push({ gun: sim.read("state.day"), tur, mesaj });
+    },
+    // Personanın kendi gördüğü sorun (ör. kayıt yüklenince senaryo kayboldu)
+    // denetimin bulgusu olur.
+    bulgu(kod, onem, baslik, gun, ayrinti = "") {
+      denetci.bulgu(kod, onem, baslik, gun, ayrinti);
     },
     // — olaylar —
     olay() {
@@ -110,14 +118,15 @@ function oyunYuzu(sim, gunluk, konsol) {
       json(
         `${data}.researchTopics.filter((t) => { const c = researchCostOf(state, t); return !state.researched.includes(t.id) && (!t.prerequisite || state.researched.includes(t.prerequisite)) && !${data}.research.branchLocked(t.id, state.researched) && (typeof researchEraOpen !== "function" || researchEraOpen(state, t)) && state.science >= c.science && state.money >= c.money; }).map((t) => t.id)`,
       ),
-    // Bilimi hazır bir çağ konusunun para bedeli (yoksa 0): akıllı oyuncu
-    // bu kadar parayı yatırıma harcamaz.
-    cagParasi: () =>
-      Number(
-        sim.read(
-          `Math.min(Infinity, ...${data}.researchTopics.filter((t) => t.era && !state.researched.includes(t.id) && (!t.prerequisite || state.researched.includes(t.prerequisite)) && !${data}.research.branchLocked(t.id, state.researched) && (typeof researchEraOpen !== "function" || researchEraOpen(state, t)) && state.science >= researchCostOf(state, t).science).map((t) => researchCostOf(state, t).money))`,
-        ),
-      ) || 0,
+    // Bilimi hazır bir çağ konusunun para bedeli; alınabilir konu yoksa
+    // null (eskiden `Math.min(Infinity)` → Infinity, `|| 0` ile 0 sanılıyordu).
+    // Akıllı oyuncu bu kadar parayı yatırıma harcamaz.
+    cagParasi() {
+      const bedeller = json(
+        `${data}.researchTopics.filter((t) => t.era && !state.researched.includes(t.id) && (!t.prerequisite || state.researched.includes(t.prerequisite)) && !${data}.research.branchLocked(t.id, state.researched) && (typeof researchEraOpen !== "function" || researchEraOpen(state, t)) && state.science >= researchCostOf(state, t).science).map((t) => researchCostOf(state, t).money)`,
+      ).filter(Number.isFinite);
+      return bedeller.length ? Math.min(...bedeller) : null;
+    },
     agacBitti: () => sim.read("researchTreeDone()"),
     // Ağaç bitince sürekli araştırmalar (seviye seviye).
     tekrarArastir(id) {
@@ -132,9 +141,20 @@ function oyunYuzu(sim, gunluk, konsol) {
       sim.call("research", id);
       return sim.read("state.researched.length") > once;
     },
+    // Ekonomi politikası arayüzdeki seçicinin yolundan değişir: 30 günlük
+    // bekleme ve olay kaydı işler. Dönüş: politika gerçekten değişti mi.
     vergiPolitikasi(policy) {
-      sim.run(`state.taxPolicy = ${JSON.stringify(policy)};`);
+      const once = sim.read("state.taxPolicy");
+      sim.call("changeTaxPolicy", policy);
+      return sim.read("state.taxPolicy") !== once;
     },
+    // Politika değişikliğine kalan gün (0: değiştirilebilir).
+    politikaBekleme: () => Number(sim.read("policyDaysLeft()")) || 0,
+    // Oyunun fiyat ölçeği: bir oyun birimi bugün kaç birim para eder
+    // (geç oyunda 30–100). Personalar para tutarlarını buna böler.
+    fiyat: () =>
+      Math.max(1, Number(sim.read(`${data}.config.price(state, 1)`)) || 1),
+    gelir: () => Number(sim.read("ratesFor(state).money")) || 0,
     vergiOranlari: () => json("state.taxRates || {}"),
     vergiUygula(rates) {
       return json(`${data}.taxes.apply(state, ${JSON.stringify(rates)})`);
@@ -167,10 +187,30 @@ function oyunYuzu(sim, gunluk, konsol) {
       sim.call("conductDiplomacy", countryId, "attack");
       sim.call("conductDiplomacy", countryId, "attack");
     },
-    savasIlan(countryId) {
-      return json(
-        `${data}.war.declareWar(state, ${JSON.stringify(countryId)}, Math.random, state.day, { approved: true })`,
-      );
+    // Savaş ilanı. Varsayılan iç işlev (onaylı); `{ arayuz: true }` ile
+    // oyuncunun yolu: istihbarat penceresi açılır, "Savaşı Başlat"a basılır
+    // (dokunmatikte iki basış). Arayüz yolu hata kodu yerine bildirimi döndürür.
+    savasIlan(countryId, { arayuz = false } = {}) {
+      const id = JSON.stringify(countryId);
+      if (!arayuz)
+        return json(
+          `${data}.war.declareWar(state, ${id}, Math.random, state.day, { approved: true })`,
+        );
+      return json(`(() => {
+        const once = (state.wars || []).length;
+        const tost = [];
+        const asil = showToast;
+        showToast = (m) => tost.push(String(m));
+        try {
+          openWarIntel(${id});
+          confirmDeclareWar();
+          confirmDeclareWar();
+        } finally {
+          showToast = asil;
+        }
+        const w = (state.wars || []).slice(once).find((x) => x.defender && x.defender.countryId === ${id});
+        return w ? { ok: true, warId: w.id, arayuz: true } : { ok: false, error: tost.at(-1) || "arayuz", arayuz: true };
+      })()`);
     },
     savaslar: () =>
       json(
@@ -221,12 +261,77 @@ function oyunYuzu(sim, gunluk, konsol) {
         konsol.bekleniyor = false;
       }
     },
+    // — kayıt, arayüz yolu (eşzamansız; yalnız oynaAsenkron'da) —
+    // Oyunun son bildirimleri (showToast), en yeni sonda.
+    bildirimler: () => json("globalThis.__tost.slice(-5)"),
+    // Oyun içinde bir eşzamansız ifadeyi bekler, sonucu JSON olarak döndürür.
+    async bekle(expr) {
+      const sonuc = await sim.read(`(async () => (${expr}))()`);
+      return sonuc === undefined ? null : JSON.parse(JSON.stringify(sonuc));
+    },
+    kayitKodu() {
+      return yuz.bekle(`${data}.saveCode.encode(buildCodePayload())`);
+    },
+    dosyaKaydi: () => sim.read("buildExportPayload(false)"),
+    // Kod kutusuna yapıştırma ya da dosya seçme (origin: "code" | "file").
+    // Bozuk metnin konsol hatası beklenen bir hatadır.
+    async metinAc(raw, origin = "code") {
+      konsol.bekleniyor = true;
+      try {
+        return Boolean(
+          await yuz.bekle(
+            `applySaveText(${JSON.stringify(raw)}, ${JSON.stringify(origin)})`,
+          ),
+        );
+      } finally {
+        konsol.bekleniyor = false;
+      }
+    },
+    // A/B/C yuvaları: dolu yuvaya kayıt ve yükleme iki basış ister.
+    async yuvayaKaydet(yuva) {
+      await yuz.bekle(`saveToSlot(${JSON.stringify(yuva)})`);
+      await yuz.bekle(`saveToSlot(${JSON.stringify(yuva)})`);
+    },
+    async yuvadanYukle(yuva) {
+      konsol.bekleniyor = true;
+      try {
+        await yuz.bekle(`loadFromSlot(${JSON.stringify(yuva)})`);
+        if (sim.read("slotConfirm") === `load-${yuva}`)
+          await yuz.bekle(`loadFromSlot(${JSON.stringify(yuva)})`);
+      } finally {
+        konsol.bekleniyor = false;
+      }
+    },
+    yuvaYaz(yuva, raw) {
+      sim.run(
+        `localStorage.setItem(SAVE_KEY + "-slot-" + ${JSON.stringify(yuva)}, ${JSON.stringify(raw)});`,
+      );
+    },
+    // Başka bir cihaz: yerel imza anahtarı değişir (kod "foreign" olur).
+    baskaCihaz() {
+      sim.run(
+        `localStorage.setItem(${data}.saveIntegrity.SECRET_STORAGE_KEY, "baska-cihaz-" + state.day);`,
+      );
+    },
   };
   return yuz;
 }
 
-// Bir personayı tek oyunda oynatır. Dönüş: metrikler + bulgular.
-export function oyna(persona, secenek = {}) {
+// Kayıt kodu sıkıştırma akışlarıyla çalışır; başsız örnekte Node'unkiler.
+const AKISLAR = {
+  CompressionStream: globalThis.CompressionStream,
+  DecompressionStream: globalThis.DecompressionStream,
+  Response: globalThis.Response,
+  Blob: globalThis.Blob,
+  ReadableStream: globalThis.ReadableStream,
+  TextEncoder,
+  TextDecoder,
+  btoa: globalThis.btoa,
+  atob: globalThis.atob,
+};
+
+// Bir oyunu kurar; `oyna` ve `oynaAsenkron` aynı gün döngüsünü kullanır.
+function kur(persona, secenek = {}) {
   const {
     ulke = persona.ulke ?? "turkiye",
     zorluk = persona.zorluk ?? "normal",
@@ -235,20 +340,35 @@ export function oyna(persona, secenek = {}) {
     kayitAraligi = 180,
     // Denge ajanı için: 30 günde bir sim'den ek sayılar okuyan işlev.
     olc = null,
+    // true: sonuçta oyunun son günkü kayıt dosyası (telefon denetimi geç
+    // oyunu tarayıcıda bununla açar).
+    kayitMetni = false,
   } = secenek;
-  const zorlukKodu = { kolay: "easy", zor: "hard" }[zorluk] ?? zorluk;
+  // Başsız yükleyicide zorluk boş kalırsa startGame fırlatıyordu; arayüzde
+  // seçicinin varsayılanı "normal".
+  const zorlukKodu =
+    { kolay: "easy", zor: "hard" }[zorluk] ?? (zorluk || "normal");
   const baslangic = Date.now();
   const sim = loadGame({ seed: tohum });
+  Object.assign(sim.ctx, AKISLAR);
   sim.run(`selectedCountryId = ${JSON.stringify(ulke)};`);
   sim.run(`elements.difficulty.value = ${JSON.stringify(zorlukKodu)};`);
   sim.run(
     `globalThis.YeniUfuklarData.worldMap.playerIsoFor = (id) => (${JSON.stringify(ISO)})[id] ?? null;`,
   );
+  if (typeof persona.kurulum === "function")
+    persona.kurulum(sim, { ulke, zorluk, tohum });
   sim.run("startGame();");
   sim.run(SESSIZ);
 
   const gunluk = [];
-  const denetci = denetciKur({ persona: persona.id, ulke, zorluk, tohum });
+  const denetci = denetciKur({
+    persona: persona.id,
+    tarz: persona.tarz ?? persona.id,
+    ulke,
+    zorluk,
+    tohum,
+  });
   // Oyunun console.error/warn çağrıları bulgu olur (tarayıcıdaki gibi).
   const konsol = { bekleniyor: false };
   const yaz = (tur) =>
@@ -257,66 +377,108 @@ export function oyna(persona, secenek = {}) {
       denetci.konsol(tur, sim.read("state ? state.day : 0"), args);
     };
   sim.ctx.console = { ...console, error: yaz("error"), warn: yaz("warn") };
-  const oyun = oyunYuzu(sim, gunluk, konsol);
+  const oyun = oyunYuzu(sim, gunluk, konsol, denetci);
   const ornekler = [];
   const olcumler = [];
-  let son = oyun.durum();
-  denetci.gun(son);
-
-  while (son.day < gun && !son.ended) {
-    try {
-      persona.oyna(oyun, son);
-    } catch (error) {
-      denetci.hata("persona-eylemi", son.day, error);
-    }
-    try {
-      sim.run("advanceDay();");
-    } catch (error) {
-      denetci.hata("advanceDay", son.day, error);
-      break;
-    }
-    son = oyun.durum();
-    denetci.gun(son);
-    if (son.day % 30 === 0) {
-      ornekler.push(ozetSatiri(son));
-      if (olc && !son.ended) {
-        try {
-          olcumler.push({ gun: son.day, ...olc(sim) });
-        } catch (error) {
-          denetci.hata("olcum", son.day, error);
+  const k = {
+    sim,
+    oyun,
+    denetci,
+    son: oyun.durum(),
+    devam: () => k.son.day < gun && !k.son.ended,
+    // Gün sonu: gün ilerler, denetim, örnek ve kayıt turu.
+    ilerle() {
+      try {
+        sim.run("advanceDay();");
+      } catch (error) {
+        denetci.hata("advanceDay", k.son.day, error);
+        return false;
+      }
+      const son = (k.son = oyun.durum());
+      denetci.gun(son);
+      if (son.day % 30 === 0) {
+        ornekler.push(ozetSatiri(son));
+        if (olc && !son.ended) {
+          try {
+            olcumler.push({ gun: son.day, ...olc(sim) });
+          } catch (error) {
+            denetci.hata("olcum", son.day, error);
+          }
         }
       }
-    }
-    // Kayıt turu: 30. günde, sonra her `kayitAraligi` günde bir.
-    if (
-      kayitAraligi &&
-      (son.day === 30 || son.day % kayitAraligi === 0) &&
-      !son.ended
-    ) {
-      try {
-        const tur = oyun.kayitTuru();
-        denetci.kayit(son.day, tur);
-      } catch (error) {
-        denetci.hata("kayit", son.day, error);
+      // Kayıt turu: 30. günde, sonra her `kayitAraligi` günde bir.
+      if (
+        kayitAraligi &&
+        (son.day === 30 || son.day % kayitAraligi === 0) &&
+        !son.ended
+      ) {
+        try {
+          denetci.kayit(son.day, oyun.kayitTuru());
+        } catch (error) {
+          denetci.hata("kayit", son.day, error);
+        }
       }
-    }
-  }
-
-  const sonuc = denetci.bitir(son);
-  return {
-    persona: persona.id,
-    ulke,
-    zorluk,
-    tohum,
-    hedefGun: gun,
-    oynananGun: son.day,
-    sureMs: Date.now() - baslangic,
-    son: ozetSatiri(son),
-    ornekler,
-    ...(olc ? { olcumler } : {}),
-    gunluk: gunluk.slice(-200),
-    ...sonuc,
+      return true;
+    },
+    sonuc() {
+      const son = k.son;
+      return {
+        persona: persona.id,
+        ulke,
+        zorluk,
+        tohum,
+        hedefGun: gun,
+        oynananGun: son.day,
+        sureMs: Date.now() - baslangic,
+        son: ozetSatiri(son),
+        ornekler,
+        ...(olc ? { olcumler } : {}),
+        gunluk: gunluk.slice(-200),
+        ...(kayitMetni ? { kayitMetni: oyun.dosyaKaydi() } : {}),
+        ...denetci.bitir(son),
+      };
+    },
   };
+  denetci.gun(k.son);
+  return k;
+}
+
+// Bir personayı tek oyunda oynatır. Dönüş: metrikler + bulgular.
+// Eşzamanlıdır; personanın eşzamansız adımı (`ara`, ör. kayıt kodu ve
+// yuvalar) yalnız `oynaAsenkron`'da koşar.
+export function oyna(persona, secenek = {}) {
+  const k = kur(persona, secenek);
+  while (k.devam()) {
+    try {
+      persona.oyna(k.oyun, k.son);
+    } catch (error) {
+      k.denetci.hata("persona-eylemi", k.son.day, error);
+    }
+    if (!k.ilerle()) break;
+  }
+  return k.sonuc();
+}
+
+// `oyna` ile aynı; her gün personanın `ara(oyun, durum)` adımını da bekler.
+export async function oynaAsenkron(persona, secenek = {}) {
+  const k = kur(persona, secenek);
+  while (k.devam()) {
+    try {
+      persona.oyna(k.oyun, k.son);
+      if (typeof persona.ara === "function")
+        await persona.ara(k.oyun, k.oyun.durum());
+    } catch (error) {
+      k.denetci.hata("persona-eylemi", k.son.day, error);
+    }
+    // Kayıt yüklemesi günü ya da oyunu değiştirmiş olabilir: denetçi gün
+    // atlamasını bulgu saymasın.
+    const yeni = k.oyun.durum();
+    if (yeni.day !== k.son.day) k.denetci.yuklendi(yeni);
+    k.son = yeni;
+    if (!k.devam()) break;
+    if (!k.ilerle()) break;
+  }
+  return k.sonuc();
 }
 
 function ozetSatiri(d) {

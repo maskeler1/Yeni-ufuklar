@@ -38,9 +38,12 @@ raporlamak. Rapor dili Türkçe, sade ve oyuncu gözüyle.
 
 - Fırlatılan hatalar, konsol hataları, NaN/Infinity, eksiye düşen stoklar,
   0–100 dışına çıkan istikrar ya da ilişki.
-- Kaydet → yükle sonrası her şey aynı mı (gün, hazine, savaşlar, görevler)?
-  3 kayıt yuvası, otomatik kayıt, kayıt kodu, paylaşım kodu, senaryo kodu;
-  yarım ya da değiştirilmiş kod oyunu çökertmeden reddediliyor mu?
+- Kaydet → yükle sonrası her şey aynı mı (gün, hazine, savaşlar, görevler,
+  senaryo)? Oyunun kayıt modeli: tek ana kayıt (otomatik kayıt) + yedek +
+  A/B/C yuvaları; bunlara kayıt kodu, paylaşım kodu, dosya, senaryo kodu,
+  başka cihazın kodu (onayla açılır) ve imzasız eski (v1) kayıt eklenir.
+  Yarım ya da değiştirilmiş kod oyunu çökertmeden reddediliyor mu? Tarzın
+  bunları her 97 günde bir dener (`oyna.mjs`; ilk turda 24 tür bozuk kod).
 - Eski sürüm kayıtları (tests/fixtures) açılıyor mu?
 - Aynı anda birden çok pencere (olay, isyan, afet, zirve) açılınca ne oluyor?
 - Klavye kısayolları, iki hız (1× ve 2×), duraklatma.

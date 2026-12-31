@@ -25,8 +25,17 @@ export function denetciKur(baglam) {
     farkliOlaylar: new Set(),
     isyanGunu: 0,
     koalisyonGunu: 0,
+    // Kesintisiz en uzun koalisyon (toplam gün değil; 10 yıllık oyunda
+    // 540 + 540 + 150 gün üç ayrı koalisyondur).
+    koalisyonEnUzun: 0,
+    rakipSavasi: 0,
     kayitBoyutlari: [],
   };
+  // Muafiyet persona adına değil tarza bağlıdır: barışçı tarz rakipler
+  // arası savaşları arabuluculukla bitirir.
+  const tarz = baglam.tarz ?? baglam.persona;
+  const gorulenRakipSavasi = new Set();
+  let koalisyonSeri = 0;
   const gorulenSavas = new Map();
   let onceki = null;
   let paraAyniGun = 0;
@@ -44,6 +53,7 @@ export function denetciKur(baglam) {
   }
 
   return {
+    bulgu,
     hata(yer, gun, error) {
       const mesaj = String(error?.message || error).slice(0, 300);
       bulgu(
@@ -140,8 +150,17 @@ export function denetciKur(baglam) {
           );
       } else olayAcikGun = 0;
       sonOlay = d.event;
+      for (const key of d.rivalWars ?? []) {
+        if (gorulenRakipSavasi.has(key)) continue;
+        gorulenRakipSavasi.add(key);
+        sayac.rakipSavasi += 1;
+      }
       if (d.unrest) sayac.isyanGunu += 1;
-      if (d.coalition) sayac.koalisyonGunu += 1;
+      if (d.coalition) {
+        sayac.koalisyonGunu += 1;
+        koalisyonSeri += 1;
+        sayac.koalisyonEnUzun = Math.max(sayac.koalisyonEnUzun, koalisyonSeri);
+      } else koalisyonSeri = 0;
 
       // Hazine takılı kalıyor mu (tavan ya da donma)?
       if (onceki && d.money === onceki.money && d.money > 0) paraAyniGun += 1;
@@ -176,6 +195,14 @@ export function denetciKur(baglam) {
         );
       onceki = d;
     },
+    // Kayıt yüklendi: gün geriye ya da ileri gidebilir, atlama bulgusu
+    // ve donma sayaçları bu güne göre yeniden başlar.
+    yuklendi(d) {
+      onceki = d;
+      paraAyniGun = 0;
+      olayAcikGun = 0;
+      sonOlay = d?.event ?? null;
+    },
     kayit(gun, tur) {
       sayac.kayitBoyutlari.push(tur.boyut);
       if (tur.hata)
@@ -203,10 +230,11 @@ export function denetciKur(baglam) {
           `Oyun yenilgiyle bitti (${son.endReason})`,
           son.day,
         );
+      // Dünyada savaş: oyuncunun savaşları ve rakipler arası savaşlar.
       if (
-        gorulenSavas.size === 0 &&
+        gorulenSavas.size + gorulenRakipSavasi.size === 0 &&
         son.day >= 1095 &&
-        baglam.persona !== "tuccar"
+        tarz !== "barisci"
       )
         bulgu(
           "savassiz-dunya",
@@ -214,13 +242,13 @@ export function denetciKur(baglam) {
           "Üç yıl boyunca dünyada hiç savaş çıkmadı",
           son.day,
         );
-      if (sayac.koalisyonGunu > 540)
+      if (sayac.koalisyonEnUzun > 540)
         bulgu(
           "koalisyon-uzun",
           "B",
-          "Koalisyon 540 günden uzun açık kaldı",
+          "Koalisyon 540 günden uzun kesintisiz açık kaldı",
           son.day,
-          `${sayac.koalisyonGunu} gün`,
+          `en uzun ${sayac.koalisyonEnUzun} gün, toplam ${sayac.koalisyonGunu} gün`,
         );
       return {
         bulgular: [...bulgular.values()].sort((a, b) =>

@@ -7,7 +7,7 @@
 // hepsinin özeti ozet.md yazılır. Oyun koduna dokunmaz.
 import fs from "node:fs";
 import path from "node:path";
-import { oyna } from "./surucu.mjs";
+import { oynaAsenkron } from "./surucu.mjs";
 import { personalar } from "./personalar.mjs";
 
 function argumanlar(argv) {
@@ -68,7 +68,8 @@ for (const id of secilen) {
     if (arg.zorluk) secenek.zorluk = arg.zorluk;
     if (arg.gun) secenek.gun = Number(arg.gun);
     process.stdout.write(`▶ ${persona.ad} (tohum ${tohum}) … `);
-    const sonuc = oyna(persona, secenek);
+    // Eşzamansız sürücü: kaotik personanın kayıt kodu ve yuva turu da koşar.
+    const sonuc = await oynaAsenkron(persona, secenek);
     sonuclar.push(sonuc);
     const dosya = `${id}-${sonuc.ulke}-${sonuc.zorluk}-t${tohum}.json`;
     fs.writeFileSync(

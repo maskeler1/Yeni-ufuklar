@@ -390,6 +390,9 @@ function loadGame(options = {}) {
   }
 
   const run = (code) => vm.runInContext(code, ctx);
+  // Arayüzde zorluk seçicisinin varsayılanı "normal"; başsız örnekte seçici
+  // boş kalınca startGame fırlatıyordu.
+  run('if (!elements.difficulty.value) elements.difficulty.value = "normal";');
   return {
     ctx,
     run,
@@ -403,6 +406,27 @@ function loadGame(options = {}) {
   };
 }
 
+// İyi oyuncunun kabinesi (bakan ataması ve öneri kararı).
+function cabinet(sim) {
+  sim.run(`(() => {
+    const M = globalThis.YeniUfuklarData.ministers;
+    if (!M || !state || state.ended) return;
+    for (const m of M.MINISTRIES) {
+      if (M.ministerOf(state, m.id)) continue;
+      const best = M.candidatesFor(state, m.id)
+        .slice()
+        .sort((a, b) => M.fitScore(b, m.id) - M.fitScore(a, m.id))[0];
+      if (best) M.appoint(state, m.id, best.id);
+    }
+    for (const p of M.pendingProposals(state)) {
+      const cost = Number(p.cost) || 0;
+      const money = Number(state.money) || 0;
+      if (cost <= money * 0.2 && money - cost >= 200) M.approveProposal(state, p.id);
+      else M.rejectProposal(state, p.id);
+    }
+  })();`);
+}
+
 // ——— Stratejiler ————————————————————————————————————————
 // Her strateji `sim` nesnesini alır ve gün başı kararlarını verir.
 
@@ -412,13 +436,21 @@ const strategies = {
   // öncelik verir ve bütün açılabilir araştırmaları satın alır.
   // Not: skaler okumalar kullanılır — tam state'i JSON ile taşımak
   //60 günlük koşuyu ~8× yavaşlatıyordu.
-  good(sim) {
+  // `kabine: false`: bakan ataması ve öneri kararı ölçüm betiğine kalır
+  // (tools/oyuncu/olcum/kabine.mjs onaylayanla reddedeni karşılaştırır).
+  good(sim, { kabine = true } = {}) {
     //1) Aktif isyan varsa barışçıl yolla çöz (istikrar çökmesin).
     if (sim.read("state.unrest && state.unrest.active")) {
       sim.run(
         'globalThis.YeniUfuklarData.unrest.resolve(state, "negotiate", Math.random);',
       );
     }
+
+    //1b) Kabine: boş bakanlığa uyumu en yüksek adayı bir kez atar; bekleyen
+    // önerilerden bedeli hazinenin %20'sini aşmayan ve ≥200 tampon bırakanı
+    // onaylar, ötekini reddeder (önceden bakan atanmadığı için toplu
+    // oyunlarda öneri hiç gelmiyordu).
+    if (kabine) cabinet(sim);
 
     //2) Vergi politikası: istikrar yüksekse büyümeye, düşükse tasarrufa geç.
     const stability = sim.read("state.stability");
@@ -576,7 +608,9 @@ function createSimulation(options = {}) {
 
   const sim = loadGame({ seed });
   sim.run(`selectedCountryId = ${JSON.stringify(countryId)};`);
-  sim.run(`elements.difficulty.value = ${JSON.stringify(difficulty)};`);
+  sim.run(
+    `elements.difficulty.value = ${JSON.stringify(difficulty || "normal")};`,
+  );
   sim.run("startGame();");
   if (!defeat) sim.run("endDefeat = function () {};");
   // Denge simülasyonunda çizim gerekmez: `render`/`showToast`/`playSfx`

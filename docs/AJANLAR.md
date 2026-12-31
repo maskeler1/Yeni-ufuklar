@@ -34,25 +34,42 @@ girmez.
 | `oyuncu-telefon` | Ada | 360 ve 412 px telefon, 1366×768 masaüstü, gerçek tarayıcı | Yerleşim, taşma, dokunma hedefleri |
 | `oyuncu-denge` | Mizan | Oynamaz, ölçer: bütün tarzların uzun oyunlarını ve savaşlarını sayılarla izler | Kazanma şansı, gelir eğrisi, yatırımın geri dönüşü, sürekli araştırma, çağlar, hayatta kalma süresi |
 
-Ajanlar iki araç kullanır:
+Ajanlar şu araçları kullanır:
 
 - `tools/oyuncu/oyna.mjs` — gerçek oyun kodunu tarayıcısız açar
   (`tests/helpers/simulate.js` ile aynı yükleyici) ve tarzı gün gün oynatır.
   Her gün değişmezleri denetler: fırlatılan hata, konsol hatası, sayı
   olmayan değer, eksiye düşen stok, 0–100 dışı istikrar ya da ilişki, 2
   yıldan uzun savaş, 60 gün donan hazine, bir yıl 100'de kalan istikrar,
-  kaydın geri okunması ve boyutu. Tarzlar `tools/oyuncu/personalar.mjs`
-  içinde; ayrıca kıyas için hiçbir şey yapmayan `acemi` tarzı var.
+  540 günden uzun kesintisiz koalisyon, üç yıl hiç savaşsız dünya (oyuncunun
+  ve rakiplerin savaşları; barışçı tarz muaf), kaydın geri okunması ve
+  boyutu. Tarzlar `tools/oyuncu/personalar.mjs` içinde; ayrıca kıyas için
+  hiçbir şey yapmayan `acemi` tarzı var. Personalar para tutarlarını fiyat
+  ölçeğine böler, ekonomi politikasını arayüzün yolundan (30 gün bekleme)
+  değiştirir; kaotik tarz kayıt kodunu, dosyayı, A/B/C yuvalarını, başka
+  cihazın kodunu, imzasız eski kaydı ve 24 tür bozuk kodu da dener.
 - `tools/oyuncu/denge.mjs` — denge ajanının ölçüm aracı. Her ülke çifti
   için gösterilen kazanma şansını savaşın gerçek sonucuyla karşılaştırır;
-  ekonomist ve tüccarın uzun oyununda 30 günde bir gelir, fiyat ölçeği,
-  sanayinin geri dönüş süresi, sürekli araştırma ve çağ konularını okur;
-  hiçbir şey yapmayan oyuncunun her zorlukta kaç gün yaşadığını ölçer.
-  Eşikler (`ESIKLER`) dosyanın başında; eşik dışı değerler `denge.md`
-  raporunun başına bulgu olarak yazılır.
-- `tools/oyuncu/telefon.mjs` — oyunu Chromium'da açar, her sekmenin ekran
-  görüntüsünü alır; yatay taşmayı, ekran dışı düğmeleri, 44 px'ten küçük
-  dokunma hedeflerini, boş paneli ve tarayıcı hatalarını yazar.
+  ordu ölçekli kalibrasyonla (oyuncu ordusu rakibin k katı) şansın gerçek
+  sonuçla ve eşit ordudaki %31 kararıyla tutup tutmadığına bakar; ekonomist
+  ve tüccarın altı ülkedeki uzun oyununda 30 günde bir gelir, fiyat ölçeği,
+  bütün yatırım türlerinin, maden keşfinin ve kabine kartlarının geri
+  dönüşünü, sürekli araştırma ve çağ konularını okur; hiçbir şey yapmayan
+  oyuncunun ve dikkatli aceminin her zorlukta kaç gün yaşadığını üç tohumla
+  ölçer (Normal ve Zor için V2 eşikleri). Eşikler (`ESIKLER`) dosyanın
+  başında; eşik dışı değerler `denge.md` raporunun başına bulgu olarak
+  yazılır.
+- `tools/oyuncu/telefon.mjs` — oyunu Chromium'da açar; dikey telefon
+  (360, 412), yatay telefon (800×360, 640×360), tablet (768×1024) ve
+  1366 px masaüstünde, yeni oyunda ve 1.100. günlük kayıtla, koyu ve açık
+  temada her sekmeyi bütün kartları açık gezer ve pencereleri açar. Yatay
+  taşmayı (`visualViewport` ile), ekran dışı düğmeleri, açılamayan kartı,
+  dokunmatikte 44 px'ten küçük hedefleri, sabit çubuklardan sonra içeriğe
+  kalan alanı, boş paneli ve tarayıcı hatalarını yazar.
+- `tools/oyuncu/olcum/` — hedefli ölçümler (kabine ve bakan önerisi,
+  rezerv, altın, maden, casus ve sabotaj, din görevlisi, senaryo, toplum ve
+  ürün, kayıt sistemi, Merkez Bankası defteri, yatay ekran). Her betik
+  sonucu JSON yazdırır; `--cikti dosya` ile dosyaya da yazar.
 
 Ajanlar otomatik bulguları körü körüne kopyalamaz; koda ve oyuna bakıp
 doğrular, kendi gözlemlerini ve özellik önerilerini ekler.
@@ -86,7 +103,8 @@ node tools/oyuncu/oyna.mjs --hepsi                       # bütün tarzlar, vars
 node tools/oyuncu/oyna.mjs --persona savasci --ulke almanya --zorluk zor --gun 730 --tohum 1,2,3
 node tools/oyuncu/denge.mjs --hizli                      # denge ölçümü, kısa deneme (tam koşu: seçeneksiz)
 npx playwright install chromium                          # telefon için bir kez
-node tools/oyuncu/telefon.mjs --genislik 360,412,1366
+node tools/oyuncu/telefon.mjs --genislik 360,412,1366       # varsayılan: bütün görünümler, 1.100. gün, iki tema
+node tools/oyuncu/olcum/kabine.mjs --cikti /tmp/kabine.json # hedefli ölçüm (kabine-taban: öneriler reddedilir)
 ```
 
 Başka bir Chromium kullanmak için `NOVA_CHROMIUM=/yol/chromium` verin.
@@ -94,9 +112,12 @@ Uzun oyun yavaştır: ekonomist tarzının 10 yılı birkaç dakika sürer.
 
 ## Yeni tarz eklemek
 
-`tools/oyuncu/personalar.mjs` dosyasına `{ id, ad, anlatim, ulke, gun,
-oyna(oyun, durum) }` biçiminde bir tarz ekleyin ve `personalar` listesine
-koyun. `oyun` nesnesinin eylemleri (`yatirim`, `arastir`, `diplomasi`,
+`tools/oyuncu/personalar.mjs` dosyasına `{ id, tarz, ad, anlatim, ulke,
+gun, oyna(oyun, durum) }` biçiminde bir tarz ekleyin ve `personalar`
+listesine koyun. `tarz` denetimin muafiyetini seçer (ör. `barisci`); isteğe
+bağlı `kurulum(sim, { tohum })` oyun başlamadan kurulum seçimlerini yapar,
+`ara(oyun, durum)` ise her gün beklenen eşzamansız adımdır (kayıt kodu,
+yuvalar; yalnız `oynaAsenkron`, yani `oyna.mjs`). `oyun` nesnesinin eylemleri (`yatirim`, `arastir`, `diplomasi`,
 `savasIlan`, `baris`, `vergiUygula`, `yasaDegistir`, `kayitTuru`…)
 `tools/oyuncu/surucu.mjs` içinde. Tarz yalnız oyuncunun da yapabildiğini
 yapmalı; state'i elle değiştirmemeli. Sonra `.claude/agents/` altına aynı
