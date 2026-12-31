@@ -3017,6 +3017,7 @@ function render() {
   renderFaith();
   renderUnrest();
   renderDanger();
+  renderDecisionBadge();
   renderDisaster();
   renderAiGoals();
   renderNews();
@@ -3356,6 +3357,26 @@ function renderFaith() {
   box.querySelectorAll(".faith-bar i[data-value]").forEach((el) => {
     el.style.width = `${el.dataset.value}%`;
   });
+}
+
+// ---- 0.0.0-a6 — Ö32: Esc ile kapatılan karar üst çubukta bekler ----
+function renderDecisionBadge() {
+  const badge = document.getElementById("decision-badge");
+  if (!badge) return;
+  const show = Boolean(
+    state && !state.ended && currentEvent && !elements.eventDialog.open,
+  );
+  if (!show) {
+    if (!badge.hidden) badge.hidden = true;
+    return;
+  }
+  const text = `⏸ ${i18nApiT("decision.badge")}`;
+  const title = i18nApiT("decision.badgeTitle");
+  if (badge.textContent !== text) badge.textContent = text;
+  if (badge.title !== title) badge.title = title;
+  if (badge.getAttribute("aria-label") !== title)
+    badge.setAttribute("aria-label", title);
+  badge.hidden = false;
 }
 
 // ---- Üst çubukta kırmızı uyarı: isyan, iflas, ayaklanma, çöküş sayacı ----

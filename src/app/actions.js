@@ -318,7 +318,8 @@ function startTicker() {
   const CHECK_MS = Math.min(1000, TICK_DURATION);
   ticker = window.setInterval(() => {
     const now = Date.now();
-    if (!state || state.paused || state.ended) {
+    // 0.0.0-a6 — Ö32: bekleyen karar varken gün ilerlemez.
+    if (!state || state.paused || state.ended || currentEvent) {
       // Duraklatırken bekleyen süre birikmesin.
       lastDayAt = now;
       return;
@@ -1027,7 +1028,9 @@ function advanceDay() {
     if (disasterNew.domestic) {
       showToast(`${disasterNew.title} — ${disasterNew.city}`, true);
       playSfx("disaster");
-      openDisaster();
+      // 0.0.0-a6 — madde 18: afet raporu açık bir pencerenin üstüne
+      // açılmaz; o pencere kapanınca sırası gelir.
+      whenNoDialogOpen(openDisaster);
     } else if (rivalHit) {
       showToast(`${disasterNew.title} — ${disasterNew.countryName}`);
     }
@@ -1342,7 +1345,14 @@ function advanceDay() {
   // 0.21.0 — isyan, iflas ya da ayaklanma sayacı yeni başladıysa oyun durur;
   // yüksek hızda 7 günlük süre birkaç saniyede geçiyordu.
   if (!state.ended) checkDangerPause();
-  if (!state.ended && state.day >= state.nextEventDay) triggerRandomEvent();
+  // 0.0.0-a6 — Ö16 pencere kuyruğu: zirve, kongre, hikâye, hedef ya da
+  // başka bir pencere açıkken (ya da Esc ile kapatılmış bir karar
+  // beklerken) olay onun üstüne yazılmaz, ertesi güne kalır. Eskiden aynı
+  // gün çıkan olay zirve davetini ve kongreyi sessizce siliyordu.
+  if (!state.ended && state.day >= state.nextEventDay) {
+    if (eventSlotBusy()) state.nextEventDay = state.day + 1;
+    else triggerRandomEvent();
+  }
   // FAZ C10 — gün sonu yuvası: C12'de dünya haberleri buradan çağrılacak.
   globalThis.YeniUfuklarData.daily?.tick(state);
   state.history = pushHistory(
@@ -3331,13 +3341,12 @@ async function loadFromSlot(slot) {
   }
   await writeSave(SINGLE_SLOT, raw);
   document.getElementById("slots-dialog")?.close();
-  await loadGame();
-  showToast(
-    tl(
+  await loadGame({
+    text: tl(
       `Yuva ${slot.toUpperCase()} yüklendi.`,
       `Slot ${slot.toUpperCase()} loaded.`,
     ),
-  );
+  });
 }
 
 document.getElementById("slots-list")?.addEventListener("click", (event) => {
@@ -3565,7 +3574,10 @@ function parseSave(raw) {
   return { saved };
 }
 
-function applyLoadedGame(saved) {
+// 0.0.0-a6 — madde 65: `note` yüklemenin nereden yapıldığını söyler (yuva,
+// kod, yedek); "oynat'a bas" ile tek bildirimde birleşir. Eskiden iki
+// bildirim üst üste çıkıyor, ikincisi "oynat'a bas"ı örtüyordu.
+function applyLoadedGame(saved, note = null) {
   const game = saved?.state;
   state = game;
   // Kaldırılan modlar (challenge/story/sandbox/survival) ve modsuz eski
@@ -3676,12 +3688,12 @@ function applyLoadedGame(saved) {
       : null;
   if (pendingEvent) showEvent(pendingEvent);
   else state.pendingEvent = null;
-  showToast(
-    tl(
-      "Kayıt yüklendi. Devam etmek için oynat düğmesine bas.",
-      "Save loaded. Press play to continue.",
-    ),
-  );
+  const i18nLoad = globalThis.YeniUfuklarData.i18n;
+  const lead =
+    typeof note?.text === "string" && note.text
+      ? note.text
+      : tl("Kayıt yüklendi.", "Save loaded.");
+  showToast(`${lead} ${i18nLoad.t("save.pressPlay")}`, Boolean(note?.error));
   // Dönüşte bekleyen kararlar: ülkenin şu anki durumundan en çok 3 kart;
   // bir kez belirgin pencerede gösterilir (zaman akmaz, yalnız karar bekler).
   // Yalnız oturumun ilk yüklemesinde (oyuna dönüşte) çıkar; oyun içinde
@@ -3779,7 +3791,7 @@ document.getElementById("laws-list")?.addEventListener("click", (event) => {
   persistGame(false);
 });
 
-async function loadGame() {
+async function loadGame(note = null) {
   resetRecentEvents();
   taxDraft = null;
   openMinistry = null;
@@ -3790,7 +3802,7 @@ async function loadGame() {
     console.error("Kayıt okunamadı.", error);
     outcome = { error: "parse" };
   }
-  if (outcome.saved) return applyLoadedGame(outcome.saved);
+  if (outcome.saved) return applyLoadedGame(outcome.saved, note);
 
   // Birincil yok ya da doğrulanamadı → yedek yuvaya düş.
   let backupOutcome;
@@ -3800,14 +3812,13 @@ async function loadGame() {
     backupOutcome = { error: "parse" };
   }
   if (backupOutcome.saved) {
-    applyLoadedGame(backupOutcome.saved);
-    showToast(
-      tl(
+    applyLoadedGame(backupOutcome.saved, {
+      text: tl(
         "Kayıt doğrulanamadı veya bozuk; yedek kaydı yükleniyor.",
         "Save could not be verified or is damaged; loading the backup.",
       ),
-      true,
-    );
+      error: true,
+    });
     return;
   }
   if (outcome.error === "size")
@@ -3963,8 +3974,7 @@ async function applySaveText(raw, origin) {
       return false;
     }
     await writeSave(SINGLE_SLOT, json);
-    await loadGame();
-    showToast(i18n.t("save.codeLoaded"));
+    await loadGame({ text: i18n.t("save.codeLoaded") });
     return true;
   } catch {
     // Kullanıcı kodu/JSON'u bozuksa beklenen durum — yalnız uyarı göster.
@@ -4547,7 +4557,7 @@ elements.saveButton.addEventListener("click", () => {
   }
   persistGame(true);
 });
-elements.loadButton.addEventListener("click", loadGame);
+elements.loadButton.addEventListener("click", () => loadGame());
 elements.exportButton.addEventListener("click", exportGame);
 elements.importButton.addEventListener("click", () =>
   elements.importFile.click(),
@@ -4559,6 +4569,34 @@ elements.eventChoices.addEventListener("click", (event) => {
   const button = event.target.closest("[data-choice]");
   if (button) resolveEvent(Number(button.dataset.choice));
 });
+// 0.0.0-a6 — madde 19: Esc yalnız bilgi penceresini ("Anladım", "Devam et")
+// onaylar; seçimli olay, zirve, kongre ve hikâye kapanır ama kararı
+// bekler (üst çubukta rozet, oyun durur).
+elements.eventDialog.addEventListener("cancel", (event) => {
+  if (!currentEvent) return;
+  const only = currentChoices.length === 1 ? currentChoices[0] : null;
+  const infoOnly =
+    only &&
+    typeof only.apply !== "function" &&
+    Object.keys(only.effect ?? {}).length === 0;
+  if (infoOnly) {
+    event.preventDefault();
+    resolveEvent(0);
+    return;
+  }
+  state.paused = true;
+});
+elements.eventDialog.addEventListener("close", () => {
+  if (decisionHidden()) state.paused = true;
+  renderDecisionBadge();
+  if (decisionHidden()) {
+    render();
+    showToast(i18nApiT("decision.toast"));
+  }
+});
+document
+  .getElementById("decision-badge")
+  ?.addEventListener("click", () => reopenPendingDecision());
 elements.regionList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-region]");
   if (button) selectRegion(button.dataset.region);
@@ -4669,6 +4707,8 @@ elements.pauseButton.addEventListener("click", () => {
     );
     return;
   }
+  // 0.0.0-a6 — Ö32: bekleyen karar varken oynat düğmesi kararı yeniden açar.
+  if (reopenPendingDecision()) return;
   state.paused = !state.paused;
   render();
 });
@@ -4684,6 +4724,7 @@ function applyShortcut(action) {
       );
       return;
     }
+    if (reopenPendingDecision()) return;
     state.paused = !state.paused;
     render();
     return;
@@ -4992,12 +5033,25 @@ function openShortcutHelp() {
   if (!dialog.open) dialog.showModal();
 }
 
-// Kısayollar form alanlarında (input/textarea/select/button) ve
-// düzenlenebilir metin alanlarında (contenteditable) devre dışıdır.
+// Kısayollar yazı alanlarında (input/textarea/select) ve düzenlenebilir
+// metin alanlarında (contenteditable) devre dışıdır. 0.0.0-a6 — madde 33:
+// düğme artık sayılmaz. Tıklanan düğmede odak kalınca Boşluk oyunu
+// durdurmuyor, aynı düğmeye yeniden basıp para harcatıyordu; S, L, 1, 2,
+// +, − de çalışmıyordu.
 function isFormFieldTarget(target) {
   if (!target || typeof target.matches !== "function") return false;
-  if (target.matches("input, select, textarea, button")) return true;
+  if (target.matches("input, select, textarea")) return true;
   return target.isContentEditable === true;
+}
+
+// Boşluk bir düğmede kısayol olarak kullanıldıysa bırakışta (keyup) da
+// tarayıcının düğmeye tıklaması engellenir.
+let spaceShortcutDown = false;
+function handleShortcutKeyup(event) {
+  if (!spaceShortcutDown) return;
+  if (event.key !== " " && event.key !== "Spacebar") return;
+  spaceShortcutDown = false;
+  event.preventDefault();
 }
 
 function handleShortcut(event) {
@@ -5033,10 +5087,12 @@ function handleShortcut(event) {
   const action = resolveShortcut(event);
   if (!action) return;
   event.preventDefault();
+  if (event.key === " " || event.key === "Spacebar") spaceShortcutDown = true;
   applyShortcut(action);
 }
 
 document.addEventListener("keydown", handleShortcut);
+document.addEventListener("keyup", handleShortcutKeyup);
 // 0.48.0 — telefon genişliğine geçince (≤700 px) üst çubuk kısa birime,
 // geri dönünce uzun birime geçsin; oyun duraklatılmışken de.
 if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
@@ -6952,6 +7008,34 @@ function announceQuest(done) {
 
 function anyDialogOpen() {
   return [...document.querySelectorAll("dialog")].some((d) => d.open === true);
+}
+
+// 0.0.0-a6 — Ö16: olay penceresi doluysa (açık ya da Esc ile kapatılmış
+// ama kararı verilmemiş) ya da başka bir pencere açıksa yeni olay beklemeli.
+function eventSlotBusy() {
+  return Boolean(currentEvent) || anyDialogOpen();
+}
+
+// 0.0.0-a6 — madde 19 / Ö32: Esc olay, zirve, kongre ya da hikâye
+// penceresini kapatır ama karar silinmez; üst çubukta "1 karar bekliyor"
+// rozeti kalır ve karar verilene kadar oyun ilerlemez.
+function decisionPending() {
+  return Boolean(state && !state.ended && currentEvent);
+}
+
+function decisionHidden() {
+  return decisionPending() && !elements.eventDialog.open;
+}
+
+function reopenPendingDecision() {
+  if (!decisionHidden()) return false;
+  state.paused = true;
+  whenNoDialogOpen(() => {
+    if (decisionHidden()) elements.eventDialog.showModal();
+    renderDecisionBadge();
+  });
+  renderDecisionBadge();
+  return true;
 }
 
 // 0.30.0 — zirve daveti olay penceresinde sorulur.
