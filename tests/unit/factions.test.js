@@ -246,3 +246,55 @@ test("tek bakan sistemi: kabine ataması bağlı hizbi memnun eder", () => {
       `bağsız bakanlık: ${ministry.id}`,
     );
 });
+
+test("0.73.0 — hizip etkisi bakanlık başına 60 günde bir", () => {
+  const state = freshState({ day: 21 });
+  assert.equal(F.APPOINT_COOLDOWN, 60);
+  assert.equal(F.appointmentWait(state, "savunma"), 0);
+  assert.equal(F.applyAppointment(state, "savunma"), "ordu");
+  assert.equal(state.factions.ordu, 56);
+  assert.equal(state.cabinet.factionGainDay.savunma, 21);
+  // Aynı bakanlığa 60 tık: hiçbir hizip değişmez, kalan gün yazılır.
+  const before = JSON.stringify(state.factions);
+  for (let i = 0; i < 60; i += 1)
+    assert.equal(F.applyAppointment(state, "savunma"), null);
+  assert.equal(JSON.stringify(state.factions), before);
+  assert.equal(F.appointmentWait(state, "savunma"), 60);
+  state.day = 80;
+  assert.equal(F.appointmentWait(state, "savunma"), 1);
+  assert.equal(F.applyAppointment(state, "savunma"), null);
+  // Başka bakanlığın beklemesi ayrı.
+  assert.equal(F.applyAppointment(state, "tarim"), "ciftciler");
+  // 60 gün dolunca yine +6.
+  state.day = 81;
+  const ordu = state.factions.ordu;
+  assert.equal(F.applyAppointment(state, "savunma"), "ordu");
+  assert.equal(state.factions.ordu, ordu + F.APPOINT_GAIN);
+  assert.equal(state.cabinet.factionGainDay.savunma, 81);
+});
+
+test("0.73.0 — 21. günde dört bakanlıkta 60 atama hizipleri en çok bir tur değiştirir", () => {
+  const M = data.ministers;
+  const state = freshState({
+    day: 21,
+    countryId: "turkiye",
+    cabinet: { pool: [], appointed: {} },
+  });
+  M.ensurePool(state, () => 0.42);
+  const ministries = ["tarim", "savunma", "egitim", "sanayi"];
+  for (let round = 0; round < 15; round += 1)
+    for (const ministryId of ministries) {
+      const current = M.ministerOf(state, ministryId);
+      const next = M.candidatesFor(state, ministryId).find(
+        (c) => c.id !== current,
+      );
+      const outcome = M.appoint(state, ministryId, next.id);
+      assert.equal(outcome.ok, true);
+      F.applyAppointment(state, ministryId);
+    }
+  // Her hizip bir kez +6, üç kez −1: 50 → 53.
+  for (const { id } of F.FACTIONS) assert.equal(state.factions[id], 53);
+  // Görevden alma etkiyi geri almaz.
+  M.dismiss(state, "tarim");
+  assert.equal(state.factions.ciftciler, 53);
+});

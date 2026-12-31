@@ -93,7 +93,12 @@ function startGame() {
     researchLevels: {},
     dipIncidents: {},
     resourceExportNoted: false,
-    cabinet: { pool: [], appointed: {} },
+    cabinet: {
+      pool: [],
+      appointed: {},
+      factionGainDay: {},
+      proposalGain: { money: 0, science: 0 },
+    },
     ministerHistory: [],
     cabinetProposals: [],
     // FAZ C2 — dünya ekonomileri (ensure() ile kurulur)
@@ -5663,21 +5668,27 @@ elements.ministryList?.addEventListener("click", (event) => {
     const candidateId = card?.dataset.candidate;
     if (!candidateId) return;
     const outcome = ministers.appoint(state, ministryId, candidateId);
-    showToast(outcome.toast ?? i18n.t(outcome.error ?? ""), !outcome.ok);
-    if (outcome.ok) {
-      // Tek bakan sistemi: atama, bakanlığın bağlı olduğu hizbi memnun eder.
-      const faction = globalThis.YeniUfuklarData.factions.applyAppointment(
-        state,
-        ministryId,
-      );
-      addEvent(
-        "\u{1f3db}\ufe0f",
-        i18n.t("ministry.appoint"),
-        `${outcome.name} — ${i18n.t(`ministry.${ministryId}`)}${faction ? ` · ${i18n.t(`fac.${faction}`)} +${globalThis.YeniUfuklarData.factions.APPOINT_GAIN}` : ""}`,
-        "sistem",
-      );
-      render();
+    if (!outcome.ok) {
+      showToast(outcome.toast ?? i18n.t(outcome.error ?? ""), true);
+      return;
     }
+    // Tek bakan sistemi: atama, bakanlığın bağlı olduğu hizbi memnun eder.
+    // 0.73.0 — bakanlık başına 60 günde bir; dolmadıysa kaç gün kaldığı
+    // bildirimde yazar.
+    const factions = globalThis.YeniUfuklarData.factions;
+    const faction = factions.applyAppointment(state, ministryId);
+    const wait = faction ? 0 : factions.appointmentWait(state, ministryId);
+    const waitText = wait
+      ? i18n.t("ministry.factionWait").replace("{d}", String(wait))
+      : "";
+    showToast(waitText ? `${outcome.toast} ${waitText}.` : outcome.toast);
+    addEvent(
+      "\u{1f3db}\ufe0f",
+      i18n.t("ministry.appoint"),
+      `${outcome.name} — ${i18n.t(`ministry.${ministryId}`)}${faction ? ` · ${i18n.t(`fac.${faction}`)} +${factions.APPOINT_GAIN}` : waitText ? ` · ${waitText}` : ""}`,
+      "sistem",
+    );
+    render();
     return;
   }
 

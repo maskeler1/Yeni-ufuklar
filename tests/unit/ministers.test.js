@@ -467,7 +467,7 @@ test("STATE_KEYS bakanlık alanlarını içerir ve startGame ile eşleşir", () 
   const gameSource = readProjectFile("src/app/actions.js");
   assert.match(
     gameSource,
-    /cabinet:\s*\{\s*pool:\s*\[\],\s*appointed:\s*\{\}\s*\}/,
+    /cabinet:\s*\{\s*pool:\s*\[\],\s*appointed:\s*\{\},\s*factionGainDay:\s*\{\},\s*proposalGain:\s*\{\s*money:\s*0,\s*science:\s*0\s*\},?\s*\}/,
   );
   assert.match(gameSource, /ministerHistory:\s*\[\]/);
   assert.match(gameSource, /cabinetProposals:\s*\[\]/);
@@ -532,4 +532,121 @@ test("0.20.0: en çok 3 öneri bekler, 20 gün içinde karar verilmeyen düşer"
   assert.ok(maxPending >= 1);
   assert.ok(maxPending <= M.PROPOSAL_MAX_PENDING);
   assert.ok(state.cabinetProposals.some((p) => p.status === "expired"));
+});
+
+// 0.73.0 — öneri bedelinin tabanı ve tavanı fiyat ölçeğiyle; kalıcı
+// çarpan katkısı azalan ve en çok +%30.
+function proposalState(over = {}) {
+  const state = baseState({ day: 40, money: 0, ...over });
+  state.multipliers = { money: 1, food: 1, science: 1 };
+  M.ensurePool(state, seeded(77));
+  const candidate = M.candidatesFor(state, "sanayi")[0];
+  M.appoint(state, "sanayi", candidate.id);
+  return state;
+}
+
+test("öneri bedelinin tabanı ve tavanı price() ile ölçeklenir", () => {
+  data.config.setIncomeProvider(() => 600); // ölçek ×10
+  try {
+    const low = proposalState({ money: 0 });
+    // rng 0,001: öneri çıkar, tür "project", pay %10.
+    M.advanceDaily(low, () => 0.001);
+    const cheap = M.pendingProposals(low)[0];
+    assert.equal(cheap.kind, "project");
+    assert.equal(cheap.cost, 2000, "taban price(200)");
+
+    const high = proposalState({ money: 1e9 });
+    M.advanceDaily(high, () => 0.001);
+    assert.equal(M.pendingProposals(high)[0].cost, 26000, "tavan price(2600)");
+
+    const mid = proposalState({ money: 100000 });
+    M.advanceDaily(mid, () => 0.001);
+    assert.equal(M.pendingProposals(mid)[0].cost, 10010, "hazinenin %10,01'i");
+  } finally {
+    data.config.setIncomeProvider(null);
+  }
+});
+
+function incomeProposal(id, pct, key = "incomePct") {
+  return {
+    id,
+    day: 40,
+    ministryId: "hazine",
+    candidateId: "x",
+    name: "Deney",
+    kind: "reform",
+    cost: 0,
+    benefit: { [key]: pct },
+    status: "pending",
+  };
+}
+
+test("öneri çarpan katkısı azalan ve tavanlı (+%30)", () => {
+  const state = proposalState({ money: 1000 });
+  state.multipliers.money = 1.5; // araştırmadan gelen pay korunur
+  assert.equal(M.PROPOSAL_GAIN_CAP, 0.3);
+  assert.deepEqual(plain(M.proposalGain(state)), { money: 0, science: 0 });
+
+  state.cabinetProposals = [incomeProposal("a", 2)];
+  const first = M.approveProposal(state, "a");
+  assert.equal(first.ok, true);
+  assert.equal(first.applied.incomePct, 2, "ilk onay yazılı yüzdeyi verir");
+  assert.ok(Math.abs(state.multipliers.money - 1.5 * 1.02) < 1e-9);
+  assert.ok(Math.abs(M.proposalGain(state).money - 0.02) < 1e-9);
+
+  // Katkı arttıkça aynı öneri daha az ekler.
+  const before = M.effectivePct(state, "incomePct", 3);
+  assert.ok(Math.abs(before - 3 * (1 - 0.02 / 0.3)) < 1e-9);
+  let last = Infinity;
+  for (let i = 0; i < 400; i += 1) {
+    state.cabinetProposals = [incomeProposal(`b${i}`, 3)];
+    const out = M.approveProposal(state, `b${i}`);
+    assert.equal(out.ok, true);
+    assert.ok(out.applied.incomePct <= last + 1e-9);
+    last = out.applied.incomePct;
+  }
+  const gain = M.proposalGain(state).money;
+  assert.ok(gain <= 0.3 + 1e-12 && gain > 0.29, String(gain));
+  assert.ok(state.multipliers.money / 1.5 <= 1.3 + 1e-9);
+  assert.ok(M.proposalRoom(state).money < 1);
+  // Bilim payı ayrı sayılır.
+  assert.equal(M.proposalGain(state).science, 0);
+  assert.equal(M.effectivePct(state, "sciencePct", 3), 3);
+});
+
+test("eski kayıt: birikmiş katkı mevcut çarpandan hesaplanır, çarpan korunur", () => {
+  const state = baseState({ day: 400, money: 1000 });
+  state.multipliers = { money: 1.12, food: 1, science: 2.5 };
+  delete state.cabinet.proposalGain;
+  M.normalizeState(state, seeded(5));
+  assert.ok(Math.abs(state.cabinet.proposalGain.money - 0.12) < 1e-9);
+  assert.equal(state.cabinet.proposalGain.science, 0.3, "tavanda kırpılır");
+  assert.equal(state.multipliers.money, 1.12);
+  assert.equal(state.multipliers.science, 2.5);
+  // Tavanı geçmiş bilim çarpanına yeni öneri bir şey eklemez.
+  state.cabinetProposals = [incomeProposal("s", 3, "sciencePct")];
+  const out = M.approveProposal(state, "s");
+  assert.equal(out.ok, true);
+  assert.equal(out.applied.sciencePct, 0);
+  assert.equal(state.multipliers.science, 2.5);
+  // Bozuk değerler onarılır.
+  state.cabinet.proposalGain = { money: "x", science: 9 };
+  state.cabinet.factionGainDay = { tarim: 999, savunma: -3, yok: 5, sanayi: 7 };
+  M.normalizeState(state, seeded(5));
+  assert.deepEqual(plain(state.cabinet.proposalGain), {
+    money: 0,
+    science: 0.3,
+  });
+  assert.deepEqual(plain(state.cabinet.factionGainDay), {
+    tarim: 400,
+    sanayi: 7,
+  });
+});
+
+test("i18n: hizip bekleme ve öneri tavanı metinleri TR/EN", () => {
+  for (const key of ["ministry.factionWait", "benefit.room", "benefit.capped"])
+    for (const lang of ["tr", "en"])
+      assert.ok(data.i18n.DICT[lang][key], `${lang}.${key} eksik`);
+  assert.match(data.i18n.DICT.tr["ministry.factionWait"], /\{d\}/);
+  assert.match(data.i18n.DICT.en["benefit.room"], /\{n\}/);
 });

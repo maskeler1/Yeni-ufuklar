@@ -239,6 +239,15 @@
   // 0.27.0: pay %10–20'ye indi (Japonya'da 30 günde öneriler vergi
   // gelirinin çoğunu yutuyordu) ve her öneri ülkeye somut bir şey verir.
   const PROPOSAL_SHARE = [0.1, 0.2];
+  // 0.73.0 — bedelin tabanı ve tavanı fiyat ölçeğiyle (`config.price`)
+  // büyür. Eskiden ham birimle kırpılıyordu (en çok 2.600/1.400/4.200); geç
+  // oyunda en pahalı öneri günlük gelirin %5–20'si kalıyordu.
+  // Önerilerden gelen kalıcı gelir ve bilim katkısı azalan ve tavanlı: toplam
+  // en çok +%30; her onay yazılı yüzdeyi (1 − birikmiş / %30) ile çarparak
+  // ekler. Birikmiş katkı kayıtta (`cabinet.proposalGain`, kesir). Eskiden
+  // her onay çarpanı ×1,02–1,03 büyütüyordu; 3 yılda gelir 4,7–9,2 kat.
+  const PROPOSAL_GAIN_CAP = 0.3;
+  const GAIN_KEYS = { incomePct: "money", sciencePct: "science" };
   // Bu istikrarın üstünde +istikrar önerisi gelmez (fayda boşa gider).
   const STABILITY_FULL = 90;
   // Bakana yazılan faydalar (oyun durumuna değil).
@@ -1308,8 +1317,8 @@
         const cost = Math.round(
           clamp(
             (Number(state.money) || 0) * share,
-            spec.min ?? spec.cost[0],
-            spec.cost[1],
+            scaled(state, spec.min ?? spec.cost[0]),
+            scaled(state, spec.cost[1]),
           ),
         );
         const proposal = {
@@ -1332,6 +1341,42 @@
     if (state.cabinetProposals.length > PROPOSAL_LIMIT)
       state.cabinetProposals.length = PROPOSAL_LIMIT;
     return { reports, proposals };
+  }
+
+  const scaled = (state, base) =>
+    data.config?.price ? data.config.price(state, base) : base;
+
+  /** Önerilerden birikmiş kalıcı katkı (kesir): { money, science }. */
+  function proposalGain(state) {
+    const gain = isRecord(state?.cabinet?.proposalGain)
+      ? state.cabinet.proposalGain
+      : {};
+    const out = {};
+    for (const key of Object.values(GAIN_KEYS))
+      out[key] = clamp(Number(gain[key]) || 0, 0, PROPOSAL_GAIN_CAP);
+    return out;
+  }
+
+  /**
+   * Yazılı yüzdenin (ör. incomePct 2) bugün onaylanınca gerçekten eklediği
+   * yüzde: tavana yaklaştıkça azalır, tavanda 0.
+   */
+  function effectivePct(state, key, value) {
+    const target = GAIN_KEYS[key];
+    if (!target) return Number(value) || 0;
+    const have = proposalGain(state)[target];
+    const room = Math.max(0, 1 - have / PROPOSAL_GAIN_CAP);
+    const pct = Math.max(0, Number(value) || 0) * room;
+    return Math.min(pct, (PROPOSAL_GAIN_CAP - have) * 100);
+  }
+
+  /** Tavana kalan pay (yüzde puanı): { money, science }. */
+  function proposalRoom(state) {
+    const gain = proposalGain(state);
+    const out = {};
+    for (const key of Object.values(GAIN_KEYS))
+      out[key] = Math.max(0, (PROPOSAL_GAIN_CAP - gain[key]) * 100);
+    return out;
   }
 
   /** Oyuncunun onayladığı öneri: maliyet düşer, fayda uygulanır. */
@@ -1369,13 +1414,23 @@
         applied[key] = next;
         continue;
       }
-      // Kalıcı çarpan faydaları (gelir/bilim yüzdesi).
-      const pct = { incomePct: "money", sciencePct: "science" }[key];
+      // Kalıcı çarpan faydaları (gelir/bilim yüzdesi): azalan ve tavanlı.
+      // Önerilerin toplam payı (1 + birikmiş) olarak çarpanın içinde durur;
+      // birikmiş a'dan b'ye çıkınca çarpan (1 + b) / (1 + a) ile büyür.
+      const pct = GAIN_KEYS[key];
       if (pct) {
         if (!isRecord(state.multipliers)) continue;
+        const have = proposalGain(state)[pct];
+        const add = effectivePct(state, key, value) / 100;
+        const next = Math.min(PROPOSAL_GAIN_CAP, have + add);
         const before = Number(state.multipliers[pct]) || 1;
-        state.multipliers[pct] = before * (1 + Number(value) / 100);
-        applied[key] = Number(value);
+        state.multipliers[pct] = (before * (1 + next)) / (1 + have);
+        if (!isRecord(state.cabinet)) state.cabinet = {};
+        state.cabinet.proposalGain = {
+          ...proposalGain(state),
+          [pct]: next,
+        };
+        applied[key] = Math.round((next - have) * 1000) / 10;
         continue;
       }
       if (!Number.isFinite(Number(state[key]))) continue;
@@ -1429,6 +1484,35 @@
     if (!Array.isArray(state.cabinet.pool)) state.cabinet.pool = [];
     if (!isRecord(state.cabinet.appointed)) state.cabinet.appointed = {};
     ensurePool(state, rng);
+
+    // 0.73.0 — önerilerin birikmiş katkısı. Eski kayıtta alan yoksa
+    // mevcut çarpan korunur ve katkı çarpandan hesaplanır (tavanı geçmişse
+    // yeni öneri çarpan eklemez).
+    if (!isRecord(state.cabinet.proposalGain)) {
+      const multipliers = isRecord(state.multipliers) ? state.multipliers : {};
+      const derived = {};
+      for (const key of Object.values(GAIN_KEYS))
+        derived[key] = clamp(
+          (Number(multipliers[key]) || 1) - 1,
+          0,
+          PROPOSAL_GAIN_CAP,
+        );
+      state.cabinet.proposalGain = derived;
+    } else {
+      state.cabinet.proposalGain = proposalGain(state);
+    }
+    // Hizip etkisinin son günü (bakanlık başına; factions.applyAppointment).
+    const gainDay = isRecord(state.cabinet.factionGainDay)
+      ? state.cabinet.factionGainDay
+      : {};
+    const today = Number.isInteger(state.day) ? state.day : 0;
+    const days = {};
+    for (const ministry of MINISTRIES) {
+      const value = gainDay[ministry.id];
+      if (Number.isInteger(value) && value >= 0)
+        days[ministry.id] = Math.min(value, today);
+    }
+    state.cabinet.factionGainDay = days;
 
     // Atamalar: yalnız geçerli aday kimlikleri; tek aday tek bakanlık.
     const seen = new Set();
@@ -1491,6 +1575,10 @@
     PROPOSAL_SHARE,
     PROPOSAL_MAX_PENDING,
     PROPOSAL_DAYS,
+    PROPOSAL_GAIN_CAP,
+    proposalGain,
+    proposalRoom,
+    effectivePct,
     normalizeState,
   };
 })(globalThis);
