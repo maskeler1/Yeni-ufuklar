@@ -262,6 +262,56 @@
     return { growth: 0, inflation: 0, unemp: 0 };
   }
 
+  // 0.0.0-a4 — madde 24, V6: oyuncunun ekonomi politikası enflasyonuna
+  // kemer sıkmada −1, büyümede +1 puan ekler (dengeli 0).
+  const PLAYER_POLICY_INFLATION = { growth: 1, balanced: 0, austerity: -1 };
+  const PLAYER_POLICY_LABEL = {
+    growth: "stimulus",
+    balanced: "neutral",
+    austerity: "austerity",
+  };
+  function playerPolicyInflation(state) {
+    return PLAYER_POLICY_INFLATION[state?.taxPolicy] ?? 0;
+  }
+
+  // Taban enflasyonun yapısal tabana günlük kayma payı (yarı ömür ≈ 2 yıl).
+  const BASE_INFLATION_DRIFT = 0.001;
+  function playerCountryOf(state) {
+    const playerIso = data.worldMap?.playerIsoFor?.(state?.countryId) ?? null;
+    return playerIso
+      ? (state?.worldEcon?.countries?.[playerIso] ?? null)
+      : null;
+  }
+
+  // Oyuncu ülkesinin yapısal enflasyon tabanı: canlı tablodaki kayma hedefi
+  // ya da (tablo yoksa) aynı formülle başlangıç enflasyonundan.
+  function structuralInflationOf(state, fallbackInflation) {
+    const c = playerCountryOf(state);
+    if (c && Number.isFinite(c.structuralInflation))
+      return c.structuralInflation;
+    const base = Number.isFinite(c?.baseInflation)
+      ? c.baseInflation
+      : Number(fallbackInflation) || 0;
+    return Math.max(3, base * 0.4);
+  }
+
+  // 0.0.0-a4 — madde 3: oyuncu hiçbir şey yapmazsa enflasyonu `days` gün
+  // sonra nerede olur? Taban yapısal tabana kayar; canlı değerin tabandan
+  // farkı (petrol, büyüme) olduğu gibi kalır. Oyuncunun kendi eklemeleri
+  // (para basma, sıcak para, savaş, politika) sayılmaz.
+  function expectedPlayerInflation(state, fallbackInflation, days) {
+    const c = playerCountryOf(state);
+    const floor = structuralInflationOf(state, fallbackInflation);
+    const fallback = Number(fallbackInflation) || 0;
+    const base = Number.isFinite(c?.baseInflation) ? c.baseInflation : fallback;
+    const live = Number.isFinite(c?.inflation) ? c.inflation : base;
+    const keep = Math.pow(
+      1 - BASE_INFLATION_DRIFT,
+      Math.max(0, Number(days) || 0),
+    );
+    return floor + (base - floor) * keep + (live - base);
+  }
+
   // ---- Günlük tik ---------------------------------------------------------
   function tickDaily(state, rng) {
     const w = ensure(state);
@@ -281,13 +331,22 @@
     let sumGrowth = 0;
     let sumInflation = 0;
     let count = 0;
+    // 0.0.0-a4 — madde 24 (politika yarısı): oyuncu ülkesinin enflasyonunu
+    // dünya tablosunun kendi gizli kararı (genişleyici +1,4 / kısıtlayıcı
+    // −1,6) değil, oyuncunun ekonomi politikası belirler
+    // (`playerPolicyInflation`, doğrudan oyuncu enflasyonuna girer). Kararın
+    // büyüme ve işsizlik etkisi eskisi gibi kalır (toplum refahı ona bakar).
+    const playerIso = data.worldMap?.playerIsoFor?.(state.countryId) ?? null;
 
     for (const iso of Object.keys(w.countries)) {
       const c = w.countries[iso];
       const staticCountry = data.world.COUNTRIES.find((x) => x.id === iso);
       if (!staticCountry) continue;
 
-      const pe = policyEffect(c);
+      const pe =
+        iso === playerIso
+          ? { ...policyEffect(c), inflation: 0 }
+          : policyEffect(c);
       const shockAge = day - c.shockDay;
       const shockActive = c.shockDay > 0 && shockAge >= 0 && shockAge <= 20;
       const shockDecay = shockActive ? 1 - shockAge / 20 : 0;
@@ -324,7 +383,12 @@
       let targetInfl = c.baseInflation;
       targetInfl += pe.inflation;
       targetInfl += c.oilBeta * oilDelta * 7;
-      targetInfl -= (growth - c.baseGrowth) * 0.4;
+      // Oyuncu ülkesinde kararın büyüme payı da enflasyona yansımaz.
+      targetInfl -=
+        (growth -
+          (iso === playerIso ? policyEffect(c).growth : 0) -
+          c.baseGrowth) *
+        0.4;
       if (shockActive && c.shockKind === "war")
         targetInfl += -c.shockPower * 0.5 * shockDecay;
       if (shockActive && c.shockKind === "disaster")
@@ -340,7 +404,8 @@
       // kaybetmeye devam ediyordu. Kayma da yarı hızda (yarı ömür ≈ 2 yıl).
       if (!Number.isFinite(c.structuralInflation))
         c.structuralInflation = Math.max(3, c.baseInflation * 0.4);
-      c.baseInflation += (c.structuralInflation - c.baseInflation) * 0.001;
+      c.baseInflation +=
+        (c.structuralInflation - c.baseInflation) * BASE_INFLATION_DRIFT;
       targetInfl = clamp(targetInfl + (rnd() - 0.5) * 0.6, INFL_MIN, INFL_MAX);
       c.inflation = clamp(
         c.inflation + (targetInfl - c.inflation) * 0.05,
@@ -469,7 +534,11 @@
       agriculture: r0(c.agriculture),
       energy: r0(c.energy),
       tourism: r0(c.tourism),
-      policy: c.policy,
+      // Oyuncu ülkesinde görünen politika oyuncunun kendi politikasıdır.
+      policy:
+        c.isPlayer && PLAYER_POLICY_LABEL[state.taxPolicy]
+          ? PLAYER_POLICY_LABEL[state.taxPolicy]
+          : c.policy,
       tradePartners: [...c.tradePartners],
       isPlayer: c.isPlayer,
       oilPrice: r1(state.worldEcon.oilPrice),
@@ -514,6 +583,9 @@
     snapshot,
     oilPrice,
     syncPlayer,
+    playerPolicyInflation,
+    structuralInflationOf,
+    expectedPlayerInflation,
     // Test/denetim için
     initCountry,
     baseGrowth,

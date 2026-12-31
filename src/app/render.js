@@ -3671,7 +3671,7 @@ function renderGoal() {
   let html;
   if (v && !v.done && !v.failed) {
     html = `<p><strong>${escapeHtml(`${v.goal.icon} ${pick(v.goal.name)}`)}</strong></p>
-      <p class="goal-text">${escapeHtml(pick(v.goal.text))}</p>
+      <p class="goal-text">${escapeHtml(pick(v.text ?? v.goal.text))}</p>
       <p class="goal-progress">${escapeHtml(goalProgressText(v))}</p>
       <button type="button" class="small-action" data-goal-drop>${escapeHtml(tl("Hedeften vazgeç", "Drop the goal"))}</button>`;
   } else {
@@ -3685,7 +3685,8 @@ function renderGoal() {
         `<option value="${escapeHtml(g.id)}">${escapeHtml(`${g.icon} ${pick(g.name)} — ${pick(g.text)}`)}</option>`,
     ).join("");
     html = `${done}<select id="goal-select" aria-label="${escapeHtml(tl("Hedef", "Goal"))}">${options}</select>
-      <button type="button" class="small-action" data-goal-choose>${escapeHtml(tl("Hedefi seç", "Set the goal"))}</button>`;
+      <button type="button" class="small-action" data-goal-choose>${escapeHtml(tl("Hedefi seç", "Set the goal"))}</button>
+      <p class="goal-preview" data-part="preview" aria-live="polite" hidden></p>`;
   }
   if (!box.querySelector("[data-part=goal]"))
     box.innerHTML =
@@ -3695,6 +3696,7 @@ function renderGoal() {
     goalBox.dataset.html = html;
     goalBox.innerHTML = html;
   }
+  renderGoalPreview();
   const C = globalThis.YeniUfuklarData.congress;
   const res = C?.active?.(state);
   const line = box.querySelector("[data-part=congress]");
@@ -4785,6 +4787,43 @@ function tenseFlag(relation) {
 
 // 0.72.0 — B17: ekonomi hedeflerinde ilerleme parayla ve enflasyon hedefiyle
 // yazılır.
+// 0.0.0-a4 — Ö28: ekonomi hedefini seçmeden önce bu ülke için hedef sayısı.
+function goalPreviewText(p) {
+  if (!p) return "";
+  const pct = (x) =>
+    formatPercent(
+      globalThis.YeniUfuklarData.i18n.getLang?.() === "en"
+        ? String(x)
+        : x.toLocaleString("tr-TR"),
+    );
+  if (p.id === "fiyat")
+    return tl(
+      `Bu ülkede hedefin: enflasyon ${pct(p.target)} altı. Bugün ${pct(p.now)}, ülkenin yapısal tabanı ${pct(p.floor)}.`,
+      `Your target in this country: inflation below ${pct(p.target)}. Today ${pct(p.now)}, the country's structural floor ${pct(p.floor)}.`,
+    );
+  if (p.id === "buyume")
+    return p.lockedDays > 0
+      ? tl(
+          `180. günden önce seçilemez (${p.lockedDays} gün kaldı). Yapısal gelir bugün ${formatMoney(p.now)}.`,
+          `Cannot be chosen before day 180 (${p.lockedDays} days left). Structural income today ${formatMoney(p.now)}.`,
+        )
+      : tl(
+          `Bu ülkede hedefin: yapısal gelir ${formatMoney(p.target)}. Bugün ${formatMoney(p.now)}.`,
+          `Your target in this country: structural income ${formatMoney(p.target)}. Today ${formatMoney(p.now)}.`,
+        );
+  return "";
+}
+function renderGoalPreview() {
+  const line = document.querySelector("#goal-body [data-part=preview]");
+  if (!line || !state) return;
+  const select = document.getElementById("goal-select");
+  const text = goalPreviewText(
+    globalThis.YeniUfuklarData.goals.preview?.(state, select?.value),
+  );
+  if (line.textContent !== text) line.textContent = text;
+  line.hidden = !text;
+}
+
 function goalProgressText(v) {
   const p = v.progress;
   const now = p.money ? formatMoney(p.now) : p.now;

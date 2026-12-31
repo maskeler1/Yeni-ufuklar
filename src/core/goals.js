@@ -20,15 +20,107 @@
   // 0.72.0 — B17: isteğe bağlı ekonomi hedefleri (Mehmet'in kararı, 30
   // Aralık). Hedef, seçildiği günün değerine göre konur; sıralama yok.
   const FIYAT_DAYS = 365;
-  const FIYAT_SHARE = 0.6; // enflasyon seçildiği günün %60'ının altında
-  const FIYAT_FLOOR = 2; // ama hedef en az %2
-  const BUYUME_FACTOR = 2; // günlük gelir seçildiği günün 2 katı
+  // 0.72.0 kuralı: fiyat hedefi seçilen günün %60'ı (en az %2), büyüme
+  // hedefi net gelirin 2 katıydı. Eski kayıtta seçili hedef kaydındaki
+  // sayıyla ve eski ölçüyle sürer.
+  const FIYAT_FLOOR = 2;
+  // 0.0.0-a4 — madde 3, V6: hedefler kendiliğinden gelmesin, oyuncunun
+  // eylemine bağlı olsun. Yeni seçimler `rule: 2` taşır.
+  //  - Fiyat: hedef, oyuncu hiçbir şey yapmazsa 10 yıl içinde enflasyonun
+  //    inebileceği en düşük düzeyin (bugünkü ya da 10 yıl sonraki, hangisi
+  //    düşükse; taban yapısal tabana kayar) %85'i, en az %1,5. Türkiye'de
+  //    beklemek yetmez; enflasyonu yükselen ülkede bugünün altına inmek
+  //    gerekir. Ekonomi politikası oyuncu enflasyonuna −1/+1 puan ekler;
+  //    kemer sıkma düşük enflasyonlu ülkede hedefi getirir.
+  //  - Büyüme: 180. günden önce seçilemez; ölçü, yasa ve olay parası
+  //    hariç brüt yapısal gelir (vergi oranları, politika ve oyuncu temposu
+  //    seçilen günde sabitlenir), hedef 1,5 katı.
+  const RULE = 2;
+  const FIYAT_EXPECT_SHARE = 0.85;
+  const FIYAT_MIN = 1.5;
+  const BUYUME_MIN_DAY = 180;
+  const BUYUME_FACTOR_V2 = 1.5;
+  const POLICIES = ["balanced", "growth", "austerity"];
   const inflationNow = (state) => num(data.currency?.inflationOf?.(state), 0);
   // Oyunun gelir hesabı (app/core.js ratesFor); yoksa 0.
   const incomeNow = (state) =>
     typeof global.ratesFor === "function"
       ? num(global.ratesFor(state)?.money, 0)
       : 0;
+  const startInflation = (state) =>
+    num(data.currency?.infoFor?.(state?.countryId)?.inflation, 0);
+  const floorOf = (state) =>
+    num(
+      data.worldEcon?.structuralInflationOf?.(state, startInflation(state)),
+      Math.max(3, startInflation(state) * 0.4),
+    );
+  // Yapısal gelir: app/core.js `goals.structuralIncome` (ratesFor'un
+  // sabitlenmiş vergi ve politikayla, yasa parası hariç hâli).
+  const structuralIncome = (state, frozen) =>
+    typeof data.goals?.structuralIncome === "function"
+      ? num(data.goals.structuralIncome(state, frozen), 0)
+      : incomeNow(state);
+  const frozenOf = (g) => ({
+    taxRates: isRecord(g?.taxRates) ? g.taxRates : undefined,
+    taxPolicy: g?.taxPolicy,
+    since: Number.isFinite(g?.since) ? g.since : undefined,
+  });
+  const r1 = (x) => Math.round(x * 10) / 10;
+
+  // Seçilirse konacak hedef (önizleme ve seçim aynı hesabı kullanır).
+  function targetFor(state, id) {
+    if (id === "fiyat") {
+      // Seçilen günün enflasyonu politikasız sayılır: kemer sıkmadayken
+      // seçen oyuncunun hedefi bir puan daha aşağı inmez.
+      const now =
+        inflationNow(state) -
+        num(data.worldEcon?.playerPolicyInflation?.(state), 0);
+      const expected = num(
+        data.worldEcon?.expectedPlayerInflation?.(
+          state,
+          startInflation(state),
+          SPAN,
+        ),
+        floorOf(state),
+      );
+      return r1(
+        Math.max(FIYAT_MIN, Math.min(expected, now) * FIYAT_EXPECT_SHARE),
+      );
+    }
+    if (id === "buyume") {
+      const frozen = {
+        taxRates: isRecord(state?.taxRates) ? { ...state.taxRates } : undefined,
+        taxPolicy: state?.taxPolicy,
+      };
+      return Math.round(
+        Math.max(1, structuralIncome(state, frozen)) * BUYUME_FACTOR_V2,
+      );
+    }
+    return null;
+  }
+
+  // Seçmeden önce ülkeye göre önizleme (Ö28).
+  function preview(state, id) {
+    if (!isRecord(state)) return null;
+    const day = Math.round(num(state.day, 1));
+    if (id === "fiyat")
+      return {
+        id,
+        target: targetFor(state, id),
+        now: r1(inflationNow(state)),
+        floor: r1(floorOf(state)),
+      };
+    if (id === "buyume") {
+      const lockedDays = Math.max(0, BUYUME_MIN_DAY - day);
+      return {
+        id,
+        lockedDays,
+        target: lockedDays ? null : targetFor(state, id),
+        now: Math.round(Math.max(0, structuralIncome(state, {}))),
+      };
+    }
+    return null;
+  }
 
   const GOALS = [
     {
@@ -69,6 +161,10 @@
       icon: "💹",
       name: L("Fiyat istikrarı", "Price stability"),
       text: L(
+        "10 yıl içinde enflasyonu 365 gün üst üste hedefin altında tut. Hedef, beklemekle inilecek düzeyin altındadır; kemer sıkma enflasyonu 1 puan düşürür.",
+        "Within 10 years, keep inflation below the target for 365 days in a row. The target is below where inflation would drift on its own; austerity lowers inflation by 1 point.",
+      ),
+      oldText: L(
         "10 yıl içinde enflasyonu 365 gün üst üste seçtiğin günkünün %60'ının altında tut (hedef en az %2).",
         "Within 10 years, keep inflation below 60% of its level on the day you chose this goal for 365 days in a row (target at least 2%).",
       ),
@@ -79,11 +175,22 @@
       icon: "📈",
       name: L("Büyüyen ekonomi", "Growing economy"),
       text: L(
+        "10 yıl içinde yapısal günlük gelirini seçtiğin günkünün 1,5 katına çıkar. Vergi oranları ve politika seçtiğin günkü gibi sayılır; yasa geliri ve zamanla kendiliğinden gelen büyüme sayılmaz. 180. günden önce seçilemez.",
+        "Within 10 years, raise your structural daily income to 1.5 times its level on the day you chose this goal. Tax rates and policy count as on that day; law income and the growth that comes on its own over time do not count. Cannot be chosen before day 180.",
+      ),
+      oldText: L(
         "10 yıl içinde günlük gelirini seçtiğin günkünün 2 katına çıkar.",
         "Within 10 years, double your daily income from the day you chose this goal.",
       ),
       progress: (state) => ({
-        now: Math.round(Math.max(0, incomeNow(state))),
+        now: Math.round(
+          Math.max(
+            0,
+            state.goal?.rule >= RULE
+              ? structuralIncome(state, frozenOf(state.goal))
+              : incomeNow(state),
+          ),
+        ),
         of: Math.round(num(state.goal?.target)),
         money: true,
       }),
@@ -92,6 +199,13 @@
 
   function byId(id) {
     return GOALS.find((g) => g.id === id) ?? null;
+  }
+
+  // Eski kuralla seçilmiş hedef eski metniyle görünür.
+  function textOf(g) {
+    const goal = byId(g?.id);
+    if (!goal) return null;
+    return goal.oldText && !(g.rule >= RULE) ? goal.oldText : goal.text;
   }
 
   function normalizeState(state) {
@@ -117,6 +231,18 @@
       ...(Number.isFinite(g.target) && g.target >= 0
         ? { target: g.target }
         : {}),
+      // 0.0.0-a4 — yeni kural; alanı olmayan eski kayıt 0.72.0 kuralıyla sürer.
+      ...(Number.isInteger(g.rule) && g.rule >= RULE ? { rule: RULE } : {}),
+      ...(isRecord(g.taxRates)
+        ? {
+            taxRates: Object.fromEntries(
+              Object.entries(g.taxRates)
+                .filter(([, v]) => Number.isFinite(v))
+                .map(([k, v]) => [k, Math.max(0, Math.min(100, v))]),
+            ),
+          }
+        : {}),
+      ...(POLICIES.includes(g.taxPolicy) ? { taxPolicy: g.taxPolicy } : {}),
     };
     return state;
   }
@@ -127,6 +253,9 @@
     if (state.goal && !state.goal.done && !state.goal.failed)
       return { ok: false, error: "active" };
     const day = Math.round(num(state.day, 1));
+    if (goal.id === "buyume" && day < BUYUME_MIN_DAY)
+      return { ok: false, error: "early", days: BUYUME_MIN_DAY - day };
+    const target = targetFor(state, goal.id);
     state.goal = {
       id: goal.id,
       since: day,
@@ -137,15 +266,16 @@
       doneDay: null,
       failed: false,
     };
-    if (goal.id === "fiyat")
-      state.goal.target =
-        Math.round(
-          Math.max(FIYAT_FLOOR, inflationNow(state) * FIYAT_SHARE) * 10,
-        ) / 10;
-    if (goal.id === "buyume")
-      state.goal.target = Math.round(
-        Math.max(1, incomeNow(state)) * BUYUME_FACTOR,
-      );
+    if (target !== null) {
+      state.goal.target = target;
+      state.goal.rule = RULE;
+    }
+    if (goal.id === "buyume") {
+      if (isRecord(state.taxRates)) state.goal.taxRates = { ...state.taxRates };
+      state.goal.taxPolicy = POLICIES.includes(state.taxPolicy)
+        ? state.taxPolicy
+        : "balanced";
+    }
     return { ok: true, goal };
   }
 
@@ -178,7 +308,10 @@
       g.streak = num(state.stability) > HUZUR_MIN ? g.streak + 1 : 0;
     if (g.id === "fiyat")
       g.streak =
-        inflationNow(state) < num(g.target, FIYAT_FLOOR) ? g.streak + 1 : 0;
+        inflationNow(state) <
+        num(g.target, g.rule >= RULE ? FIYAT_MIN : FIYAT_FLOOR)
+          ? g.streak + 1
+          : 0;
     if (g.id === "baris")
       g.streak =
         (state.diplomacy ?? []).filter((d) => d.alliance).length >= BARIS_ALLIES
@@ -207,6 +340,7 @@
     const goal = byId(g.id);
     return {
       goal,
+      text: textOf(g),
       progress: goal.progress(state),
       daysLeft: Math.max(0, g.deadline - num(state.day, 1)),
       done: g.done,
@@ -216,9 +350,16 @@
     };
   }
 
+  // app/core.js daha önce `structuralIncome` eklemiş olabilir; koru.
   data.goals = {
+    ...(isRecord(data.goals) ? data.goals : {}),
     GOALS,
     SPAN,
+    RULE,
+    BUYUME_MIN_DAY,
+    targetFor,
+    preview,
+    textOf,
     normalizeState,
     choose,
     drop,

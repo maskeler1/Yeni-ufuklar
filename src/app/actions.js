@@ -7098,9 +7098,10 @@ function handleGoal() {
       tr: `🏆 Hedefine ulaştın: ${ev.goal.name.tr}`,
       en: `🏆 Goal reached: ${ev.goal.name.en}`,
     };
+    const goalText = G.textOf?.(state.goal) ?? ev.goal.text;
     const text = {
-      tr: `${ev.goal.text.tr} Bunu ${state.day}. günde başardın. Oyun sürüyor; Kayıtlar sekmesinden yeni bir hedef seçebilirsin.`,
-      en: `${ev.goal.text.en} You did it on day ${state.day}. The game goes on; pick a new goal in the Records tab.`,
+      tr: `${goalText.tr} Bunu ${state.day}. günde başardın. Oyun sürüyor; Kayıtlar sekmesinden yeni bir hedef seçebilirsin.`,
+      en: `${goalText.en} You did it on day ${state.day}. The game goes on; pick a new goal in the Records tab.`,
     };
     addEvent("🏆", pick(title), pick(text), "sistem");
     if (!currentEvent && !anyDialogOpen())
@@ -7136,10 +7137,21 @@ document.getElementById("goal-body")?.addEventListener("click", (event) => {
       addEvent(
         res.goal.icon,
         tl(`Yeni hedef: ${res.goal.name.tr}`, `New goal: ${res.goal.name.en}`),
-        globalThis.YeniUfuklarData.i18n.pick(res.goal.text),
+        globalThis.YeniUfuklarData.i18n.pick(
+          G.textOf?.(state.goal) ?? res.goal.text,
+        ),
         "sistem",
       );
       render();
+    } else if (res.error === "early") {
+      // 0.0.0-a4 — madde 3: büyüme hedefi 180. günden önce seçilemez.
+      showToast(
+        tl(
+          `Bu hedef ${G.BUYUME_MIN_DAY}. günden önce seçilemez (${res.days} gün kaldı).`,
+          `This goal cannot be chosen before day ${G.BUYUME_MIN_DAY} (${res.days} days left).`,
+        ),
+        true,
+      );
     }
     return;
   }
@@ -7147,6 +7159,10 @@ document.getElementById("goal-body")?.addEventListener("click", (event) => {
     G.drop(state);
     render();
   }
+});
+// 0.0.0-a4 — Ö28: seçici değişince önizleme satırı yenilenir.
+document.getElementById("goal-body")?.addEventListener("change", (event) => {
+  if (event.target?.id === "goal-select") renderGoalPreview();
 });
 
 // 0.40.0 — hikâye zinciri adımı: seçimli pencere ya da son sonucu.
