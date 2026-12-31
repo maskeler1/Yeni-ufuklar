@@ -2793,7 +2793,10 @@ function renderAmbitions() {
               : "";
       // 0.33.0 — seçenek kısa kalır; süre ve etki alttaki satırda yazar.
       const label = `${m.icon} ${data.i18n.pick(m.name)} — ${costs[i]}${tag}`;
-      const detail = `${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}`;
+      // 0.0.0-a3 — Ö23: gelir veren projede "kendini ~N günde öder".
+      const gain = m.income ? megaReturn(state, m) : 0;
+      const payback = gain > 0 ? Math.round(amb.costFor(state, m) / gain) : 0;
+      const detail = `${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}${payback ? ` · ${t("amb.payback").replace("{n}", String(payback))}` : ""}`;
       return `<option value="${m.id}" data-detail="${escapeHtml(detail)}"${blocked(m.id) ? " disabled" : ""}>${escapeHtml(label)}</option>`;
     }).join("");
     const firstOpen = amb.MEGA.find((m) => !blocked(m.id));
@@ -4275,22 +4278,30 @@ function renderCentralBank() {
   }
 
   // Para basma seçenekleri ülke parasıyla yazılır; önizleme etkiyi söyler.
+  // 0.0.0-a3 — Ö46: "Hepsi", "%50" ve "30 günlük gelir" yalnız rezerv
+  // içindir; seçiliyken Bas kapalı, önizleme bunu söyler.
   const select = document.getElementById("bank-print-amount");
   if (select) {
     for (const option of select.options) {
+      if (!bank.PRINT_STEPS.includes(Number(option.value))) continue;
       const label = formatMoney(price(Number(option.value)));
       if (option.textContent !== label) option.textContent = label;
     }
-    const preview = bank.previewPrint(state, Number(select.value));
+    const step = bank.PRINT_STEPS.includes(Number(select.value));
     const note = document.getElementById("bank-print-preview");
     if (note) {
-      const text = t("bank.printPreview")
-        .replace("{i}", pctText(preview.inflationRise))
-        .replace("{d}", pctText(preview.depreciation * 100));
+      const preview = step
+        ? bank.previewPrint(state, Number(select.value))
+        : null;
+      const text = preview
+        ? t("bank.printPreview")
+            .replace("{i}", pctText(preview.inflationRise))
+            .replace("{d}", pctText(preview.depreciation * 100))
+        : t("bank.printStepsOnly");
       if (note.textContent !== text) note.textContent = text;
     }
     const button = document.getElementById("bank-print-button");
-    if (button) button.disabled = Boolean(state.ended);
+    if (button) button.disabled = Boolean(state.ended) || !step;
   }
   const list = document.getElementById("bank-reserve-list");
   if (list) {
@@ -4438,7 +4449,32 @@ function renderMarkets() {
       return `<div class="market-row"><span class="market-name">${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong><span class="market-change ${tone}" title="${escapeHtml(t("mkt.day"))}">${escapeHtml(`${signedPct(day)} · ${t("mkt.month")} ${signedPct(month)}`)}</span></div>`;
     })
     .join("");
-  if (list.innerHTML !== html) list.innerHTML = html;
+  // 0.0.0-a3 — Ö55: son şokun nedeni (salt okunur; rezerv kararına bağlar).
+  const shockText = marketShockText(state);
+  const full = shockText
+    ? `${html}<p class="market-shock">${escapeHtml(shockText)}</p>`
+    : html;
+  if (list.innerHTML !== full) list.innerHTML = full;
+}
+
+// "Son şok (gün 412): altın +%4,0 · Savaş: Türkiye–Almanya"
+function marketShockText(game) {
+  const data = globalThis.YeniUfuklarData;
+  const shock = game?.markets?.lastShock;
+  if (!shock || !Number.isFinite(shock.gold)) return "";
+  const t = data.i18n.t;
+  const names = Array.isArray(shock.names)
+    ? shock.names.map((n) => data.i18n.pick(n))
+    : (shock.countries ?? []).map(
+        (c) => data.news?.countryNameOf?.(game, c) ?? c,
+      );
+  const unique = [...new Set(names.filter(Boolean))].slice(0, 2);
+  const kind = t(`mkt.kind.${shock.kind}`);
+  const reason = unique.length ? `${kind}: ${unique.join("–")}` : kind;
+  return t("mkt.lastShock")
+    .replace("{d}", String(shock.day))
+    .replace("{g}", signedPct(shock.gold))
+    .replace("{r}", reason);
 }
 
 // 2. aşama — takvim, mevsim, rüzgar ve risk kartı. Gün değişmedikçe

@@ -123,8 +123,13 @@
 
   // Zirvenin bedeli: hazinenin payı, en az birkaç günlük gelir kadar değil
   // yalnız hazineye göre; hazine boşsa bedel küçük kalır.
+  // 0.0.0-a3 — "hazine" rezervlerin satış değerini de sayar
+  // (centralBank.wealth); hazineyi rezerve park edip zirveyi ~60 kat ucuza
+  // getirmek kapandı.
   function costOf(state, summit) {
-    return Math.max(50, Math.round(num(state?.money) * summit.share));
+    const w = Number(data.centralBank?.wealth?.(state));
+    const base = Number.isFinite(w) ? w : num(state?.money);
+    return Math.max(50, Math.round(base * summit.share));
   }
 
   // Günlük: zamanı geldiyse zirve önerisi döndürür (oyuncuya sorulur).

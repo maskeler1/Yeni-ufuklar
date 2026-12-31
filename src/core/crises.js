@@ -112,14 +112,27 @@
       scienceDelta: effects.science ?? 0,
       buildings: {},
     };
+    // 0.0.0-a3 — yüzdeli kayıp "hazine + rezervlerin satış değeri"nden
+    // (centralBank.wealth) hesaplanır; hazine yetmezse kalanı rezervden
+    // satılır. Eskiden hazineyi rezerve park eden kaybı ~60 kat küçültüyordu.
+    let fromReserve = 0;
     if (effects.moneyPct) {
-      result.moneyDelta -= Math.round(state.money * effects.moneyPct);
+      const w = Number(data.centralBank?.wealth?.(state));
+      const base = Number.isFinite(w) ? w : state.money;
+      const loss = Math.round(base * effects.moneyPct);
+      result.moneyDelta -= loss;
+      const short = loss - Math.max(0, state.money);
+      if (short > 0) {
+        // Satış hazineye girer ve hemen kayba gider.
+        fromReserve = Number(data.centralBank?.liquidate?.(state, short)) || 0;
+      }
     }
     state.stability = Math.max(
       0,
       Math.min(100, state.stability + result.stabilityDelta),
     );
     state.money = Math.max(0, state.money + result.moneyDelta);
+    if (fromReserve) result.fromReserve = fromReserve;
     state.food = Math.max(0, (state.food ?? 0) + result.foodDelta);
     state.science = Math.max(0, (state.science ?? 0) + result.scienceDelta);
     for (const [key, delta] of Object.entries(effects.buildings ?? {})) {
@@ -156,7 +169,13 @@
     state.crisisLastDay = day;
     // 1. aşama: kriz deftere "olaylar" gideri olarak yazılır, piyasalar
     // güvenli limana kaçar (altın ve dolar yükselir).
-    data.centralBank?.record?.(state, "olaylar", state.money - moneyBefore);
+    // 0.0.0-a3 — rezervden satılan kısım deftere zaten "rezerv" geliri
+    // olarak yazıldı; olay gideri yalnız kaybın kendisidir.
+    data.centralBank?.record?.(
+      state,
+      "olaylar",
+      state.money - moneyBefore - (outcome.fromReserve ?? 0),
+    );
     data.markets?.shock?.(state, "crisis", { countries: [state.countryId] });
     return {
       kind: type.id,

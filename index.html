@@ -566,6 +566,9 @@
                 <option value="100">100</option>
                 <option value="250">250</option>
                 <option value="500">500</option>
+                <option value="all" data-i18n="bank.amountAll">Hepsi</option>
+                <option value="half" data-i18n="bank.amountHalf">%50</option>
+                <option value="income30" data-i18n="bank.amountIncome30">30 günlük gelir</option>
               </select>
               <button type="button" class="small-action" id="bank-print-button" data-i18n="bank.printButton">Bas</button>
               <small class="bank-preview" id="bank-print-preview" aria-live="polite"></small>
@@ -582,7 +585,7 @@
               <button type="button" class="ghost-button" id="bank-reserve-buy" data-i18n="bank.buy">Al</button>
               <button type="button" class="ghost-button" id="bank-reserve-sell" data-i18n="bank.sell">Sat</button>
             </div>
-            <p class="bank-note" id="bank-note" data-i18n="bank.note">Basılan para hazineye hemen girer; karşılığında enflasyon yükselir, para değer kaybeder ve vergi gelirinin gerçek değeri erir. Rezerv kur kaybını yumuşatır.</p>
+            <p class="bank-note" id="bank-note" data-i18n="bank.note">Basılan para hazineye hemen girer; karşılığında enflasyon yükselir, para değer kaybeder ve vergi gelirinin gerçek değeri erir. Rezerv kur kaybını yumuşatır; hazineye göre belirlenen bedeller ve sıcak para rezervi de hazineden sayar.</p>
           </section>
           <section role="tabpanel" class="panel goods-panel" data-group="ekonomi" id="goods-panel" aria-labelledby="goods-title">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="goods.label">DIŞ TİCARET</p><h2 id="goods-title" data-i18n="goods.title">Ürün ticareti</h2></div></div>
@@ -612,7 +615,7 @@
           <section role="tabpanel" class="panel markets-panel" data-group="ekonomi" id="markets-panel" aria-labelledby="markets-title">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="mkt.label">PİYASALAR</p><h2 id="markets-title" data-i18n="mkt.title">Altın ve döviz</h2></div></div>
             <div class="market-list" id="market-list"></div>
-            <p class="bank-note" data-i18n="mkt.note">Savaş, kriz ve afet olunca altın ve dolar yükselir; savaşta Avrupa varsa euro zayıflar.</p>
+            <p class="bank-note" data-i18n="mkt.note">Savaş, kriz ve afet olunca altın ve dolar yükselir; savaşta Avrupa varsa euro zayıflar. Senin açtığın savaş ve akın altını oynatmaz.</p>
           </section>
           <section role="tabpanel" class="panel projects-panel" data-group="ekonomi" aria-labelledby="tab-ekonomi">
             <div class="panel-heading compact-heading"><div><p class="eyebrow"><span data-i18n="dec.label">KARARLAR</span> <span class="heading-dot">·</span> <span data-i18n="dec.sub">YATIRIM</span></p><h2 data-i18n="dec.title">Ulusunu geliştir</h2></div><span class="decision-count">01—06</span></div>

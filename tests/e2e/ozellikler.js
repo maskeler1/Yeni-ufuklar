@@ -1229,6 +1229,61 @@ const { openGame, report } = require("./harness");
     JSON.stringify(done),
   );
 
+  // 0.0.0-a3 — Ö46: 400 günlük hazine "Hepsi" + "Al" ile (2 işlem) rezerve
+  // geçer ve geri döner; bu seçenekte Bas kapalı. Ö55: piyasa kartı son
+  // şokun nedenini yazar. Ö23: mega proje satırı "kendini ~N günde öder".
+  const rezerv = await page.evaluate(() => {
+    const D = globalThis.YeniUfuklarData;
+    setSideTab("ekonomi");
+    const daily = Math.max(60, D.config.costScale(state) * 60);
+    state.money = daily * 400;
+    render();
+    const amount = document.getElementById("bank-print-amount");
+    const out = { options: [...amount.options].map((o) => o.value) };
+    let actions = 0;
+    amount.value = "all";
+    amount.dispatchEvent(new Event("change"));
+    actions += 1;
+    document.getElementById("bank-reserve-buy").click();
+    actions += 1;
+    out.actions = actions;
+    out.moneyAfterBuy = state.money;
+    out.reserveDays = D.centralBank.saleValue(state) / daily;
+    out.printDisabled = document.getElementById("bank-print-button").disabled;
+    out.preview = document.getElementById("bank-print-preview").textContent;
+    document.getElementById("bank-reserve-sell").click();
+    out.moneyBack = state.money / daily;
+    amount.value = "50";
+    amount.dispatchEvent(new Event("change"));
+    D.markets.shock(state, "crisis", { countries: [state.countryId] });
+    render();
+    out.shock =
+      document.querySelector("#market-list .market-shock")?.textContent ?? "";
+    setSideTab("devlet");
+    render();
+    out.mega =
+      document.querySelector('#mega-select option[value="rail"]')?.dataset
+        .detail ?? "";
+    return out;
+  });
+  add(
+    "0.0.0-a3 Rezerv: Hepsi/%50/30 günlük gelir, 400 günlük hazine 2 işlemde rezerve",
+    ["all", "half", "income30"].every((v) => rezerv.options.includes(v)) &&
+      rezerv.actions <= 3 &&
+      rezerv.moneyAfterBuy < 1 &&
+      rezerv.reserveDays > 390 &&
+      rezerv.printDisabled === true &&
+      rezerv.preview.includes("yalnız rezerv") &&
+      rezerv.moneyBack > 385,
+    JSON.stringify(rezerv).slice(0, 400),
+  );
+  add(
+    "0.0.0-a3 Piyasa kartı son şokun nedenini yazar; mega satırı geri dönüşü",
+    /Son şok \(gün \d+\): altın .* · Kriz: /.test(rezerv.shock) &&
+      /kendini ~\d+ günde öder/.test(rezerv.mega),
+    JSON.stringify({ shock: rezerv.shock, mega: rezerv.mega }),
+  );
+
   // Madde19/20 — PWA: çevrimdışı + "yeni sürüm hazır" bildirimi
   const pwa = await (async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);

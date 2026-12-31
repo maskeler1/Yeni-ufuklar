@@ -83,8 +83,10 @@
 
     player.money -= attackCost(player);
     relation.lastAttackDay = currentDay;
+    // 0.0.0-a3 — oyuncunun kendi akını da altını oynatmaz (V14).
     data.markets?.shock?.(player, "attack", {
       countries: [player.countryId, rival?.id],
+      metals: false,
     });
 
     if (success) {
@@ -695,8 +697,12 @@
     // 1. aşama: savaş ilanı piyasaları oynatır (altın, dolar, euro) ve
     // tahıl/yağ fiyatlarını yükseltir; bedel merkez bankası defterine yazılır.
     data.centralBank?.record?.(state, "savas", -cost.money);
+    // 0.0.0-a3 — V14: oyuncunun kendi ilanı altın ve gümüşü oynatmaz
+    // (altına geçip ilan edip satmak ilan bedelini çıkarıyordu); rakiplerin
+    // ilanı oynatmaya devam eder.
     data.markets?.shock?.(state, "war", {
       countries: [attackerIso, defenderIso, state.countryId, countryId],
+      metals: false,
     });
     data.goods?.shock?.(state, 0.05);
     return { ok: true, war, cost };
@@ -997,6 +1003,16 @@
     return { ok: true, ...res, terms };
   }
 
+  // 0.0.0-a3 — savaşı oyuncu mu açtı (rakibin ilanı değil)?
+  function playerDeclared(state, war) {
+    return Boolean(
+      war &&
+      !war.aiDeclared &&
+      state?.countryId &&
+      war.attacker?.countryId === state.countryId,
+    );
+  }
+
   function day0(state) {
     return Number.isFinite(state?.day) ? state.day : 1;
   }
@@ -1107,7 +1123,10 @@
       terms.white = true;
     }
     const result = settlePeace(state, war, terms, rng, day0(state));
-    data.markets?.shock?.(state, "peace", {});
+    // 0.0.0-a3 — oyuncunun açtığı savaşın barışı da altını oynatmaz.
+    data.markets?.shock?.(state, "peace", {
+      metals: !playerDeclared(state, war),
+    });
     return result;
   }
 
@@ -1124,6 +1143,10 @@
     let repPaid = 0;
     if (rep > 0) {
       if (loserIso === playerIso) {
+        // 0.0.0-a3 — V14: hazine yetmezse kalanı rezervden satılarak
+        // ödenir (eskiden hazineyi rezerve park eden tazminatı atlatıyordu).
+        const short = rep - Math.max(0, state.money);
+        if (short > 0) data.centralBank?.liquidate?.(state, short);
         repPaid = Math.min(rep, Math.max(0, state.money));
         state.money -= repPaid;
       } else if (winnerIso === playerIso) {
@@ -1354,6 +1377,7 @@
     surrender,
     peaceOptions,
     makePeace,
+    playerDeclared,
     normalizeState,
     inRecovery,
     recoveryRemaining,
