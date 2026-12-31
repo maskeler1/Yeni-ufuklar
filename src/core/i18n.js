@@ -646,6 +646,12 @@
       "mil.noMoney": "Yetersiz hazine.",
       "mil.recruited": "{n} asker alındı · toplam {total} · −{cost}",
       "mil.badCount": "100 ile 100.000 arasında bir sayı gir.",
+      "mil.capLine":
+        "En çok {n} {branch} askeri daha alabilirsin · tavan {cap} (gerçek ordunun %130'u)",
+      "mil.capFull":
+        "{branch} kuvveti tavanda: {cap} (gerçek ordunun %130'u). Bu kola asker alınamaz.",
+      "mil.capReached":
+        "Tavan aşılıyor: bu kola en çok {n} asker daha alabilirsin (tavan {cap}).",
       "war.declare": "Savaş",
       "war.declareTitle": "Savaş Öncesi İstihbarat",
       "war.intro":
@@ -2431,6 +2437,12 @@
       "mil.noMoney": "Not enough treasury.",
       "mil.recruited": "{n} soldiers recruited · total {total} · −{cost}",
       "mil.badCount": "Enter a number between 100 and 100,000.",
+      "mil.capLine":
+        "You can recruit at most {n} more {branch} soldiers · cap {cap} (130% of the real army)",
+      "mil.capFull":
+        "{branch} forces are at the cap: {cap} (130% of the real army). No more can be recruited in this branch.",
+      "mil.capReached":
+        "Over the cap: you can recruit at most {n} more soldiers in this branch (cap {cap}).",
       "war.declare": "War",
       "war.declareTitle": "Pre-war Intelligence",
       "war.intro":

@@ -293,3 +293,154 @@ test("0.17.0 · büyük ordunun başlangıç bakımı geliri tek başına bitirm
   M.recruit(state, "ground", 50000);
   assert.ok(M.playerUpkeep(mil).total > total);
 });
+
+// ---- 0.74.0 — asker alımı fiyat ölçeği ve tavanı (V9) -----------------
+// Testler data.config ve data.war'ı geçici olarak taklit eder, sonra geri
+// koyar (bu dosya yalnız dünya verisi ve askeri modülü yükler).
+function withStubs(stubs, fn) {
+  const saved = {};
+  for (const key of Object.keys(stubs)) {
+    saved[key] = data[key];
+    data[key] = stubs[key];
+  }
+  try {
+    return fn();
+  } finally {
+    for (const key of Object.keys(stubs)) {
+      if (saved[key] === undefined) delete data[key];
+      else data[key] = saved[key];
+    }
+  }
+}
+const scaleStub = (s) => ({ costScale: () => s });
+const turIso = { isoFor: () => "TUR" };
+
+test("0.74.0 · asker bedeli fiyat ölçeğiyle doğrusal büyür, terhis iadesi de", () => {
+  withStubs({ config: scaleStub(30) }, () => {
+    const state = freshState();
+    state.money = 1e6;
+    M.ensure(state);
+    const expected = Math.ceil(10000 * M.RECRUIT_COST.ground * 30);
+    assert.equal(M.recruitCost(state, "ground", 10000), expected);
+    const out = M.recruit(state, "ground", 10000);
+    assert.equal(out.ok, true, JSON.stringify(out));
+    assert.equal(out.cost, expected);
+    assert.equal(state.money, 1e6 - expected);
+    const back = M.dismiss(state, "ground", 1000);
+    assert.equal(
+      back.refund,
+      Math.ceil(1000 * M.RECRUIT_COST.ground * 30 * 0.4),
+    );
+  });
+  // Ölçek yoksa (eski kurulum) taban bedel geçer.
+  const plainState = freshState();
+  M.ensure(plainState);
+  assert.equal(
+    M.recruitCost(plainState, "air", 1000),
+    Math.ceil(1000 * M.RECRUIT_COST.air),
+  );
+});
+
+test("0.74.0 · 100 bin kara askeri her ölçekte en az bir savaş ilanı (290 × ölçek)", () => {
+  for (const s of [1, 1.27, 30, 80]) {
+    withStubs({ config: scaleStub(s) }, () => {
+      const state = freshState();
+      M.ensure(state);
+      const cost = M.recruitCost(state, "ground", 100000);
+      assert.ok(cost >= Math.round(290 * s), `ölçek ${s}: ${cost}`);
+      // Kollar arası oran korunur: hava ve deniz kara askerinden pahalı.
+      assert.ok(M.recruitCost(state, "air", 100000) > cost);
+      assert.ok(M.recruitCost(state, "navy", 100000) > cost);
+    });
+  }
+});
+
+test("0.74.0 · tavan gerçek ordunun %130'u: aşan alım reddedilir, hazine aynı", () => {
+  withStubs({ war: turIso }, () => {
+    const state = freshState();
+    state.money = 1e9;
+    const mil = M.ensure(state);
+    const real = data.world.COUNTRIES.find((c) => c.id === "TUR").military;
+    assert.equal(
+      M.recruitCap(state, "ground"),
+      Math.round(real.groundForces * M.RECRUIT_CAP_SHARE),
+    );
+    assert.equal(
+      M.recruitCap(state, "navy"),
+      Math.round(real.navy * M.RECRUIT_CAP_SHARE),
+    );
+    const room = M.recruitRoom(state, "ground");
+    assert.equal(room, M.recruitCap(state, "ground") - Math.ceil(mil.ground));
+    assert.ok(room > 100000, `oda ${room}`);
+    // Tek emir 100 bin; tavana kadar parça parça alınır.
+    let left = room;
+    while (left > 0) {
+      const n = Math.min(100000, left);
+      const out = M.recruit(state, "ground", n);
+      assert.equal(out.ok, true, JSON.stringify(out));
+      left -= n;
+    }
+    assert.equal(M.recruitRoom(state, "ground"), 0);
+    const money = state.money;
+    const ground = state.military.ground;
+    const over = M.recruit(state, "ground", 100);
+    assert.equal(over.ok, false);
+    assert.equal(over.error, "cap");
+    assert.equal(over.room, 0);
+    assert.equal(over.cap, M.recruitCap(state, "ground"));
+    assert.equal(state.money, money, "para düşülmedi");
+    assert.equal(state.military.ground, ground, "ordu değişmedi");
+    // Öteki kolların tavanı ayrı.
+    assert.equal(M.recruit(state, "air", 1000).ok, true);
+  });
+});
+
+test("0.74.0 · dünya verisi yoksa tavan başlangıç şablonundan hesaplanır", () => {
+  const state = freshState();
+  const mil = M.ensure(state);
+  const t = M.playerTemplate(state);
+  assert.equal(
+    M.recruitCap(state, "ground"),
+    Math.round((t.ground / 0.35) * M.RECRUIT_CAP_SHARE),
+  );
+  assert.ok(M.recruitRoom(state, "ground") > 0);
+  assert.equal(M.recruitCap(state, "space"), 0);
+  assert.equal(M.recruitRoom(state, "space"), 0);
+  assert.ok(mil.ground < M.recruitCap(state, "ground"));
+});
+
+test("0.74.0 · eski kayıtta tavanı aşan ordu kesilmez, yalnız yeni alım durur", () => {
+  withStubs({ war: turIso }, () => {
+    const state = freshState();
+    state.money = 1e9;
+    const mil = M.ensure(state);
+    const cap = M.recruitCap(state, "ground");
+    mil.ground = cap + 250000; // 0.72.0'da sınırsız alınmış ordu
+    M.ensure(state);
+    assert.equal(state.military.ground, cap + 250000);
+    assert.equal(M.recruitRoom(state, "ground"), 0);
+    assert.equal(M.recruit(state, "ground", 100).error, "cap");
+    // Terhis yine çalışır ve ordu tavanın altına inince alım açılır.
+    M.dismiss(state, "ground", 260000);
+    assert.ok(M.recruitRoom(state, "ground") > 0);
+  });
+});
+
+test("0.74.0 · 'en çok N asker' sınırı tavanla hazinenin küçüğü", () => {
+  withStubs({ war: turIso, config: scaleStub(10) }, () => {
+    const state = freshState();
+    M.ensure(state);
+    const unit = M.RECRUIT_COST.ground * 10;
+    state.money = 1500; // 10.000 asker
+    let lim = M.recruitLimit(state, "ground");
+    assert.equal(lim.affordable, Math.floor(1500 / unit));
+    assert.equal(lim.max, Math.min(lim.room, lim.affordable));
+    assert.equal(lim.max, 10000);
+    assert.equal(lim.cap, M.recruitCap(state, "ground"));
+    state.money = 1e9;
+    lim = M.recruitLimit(state, "ground");
+    assert.equal(lim.max, lim.room, "hazine bolken tavan belirler");
+    state.money = Number.NaN;
+    assert.equal(M.recruitLimit(state, "ground").max, 0);
+  });
+});

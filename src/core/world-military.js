@@ -16,10 +16,25 @@
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
-  // Oyuncu birim maliyetleri (oyun parası)
+  // Oyuncu birim maliyetleri (oyun parası, fiyat ölçeği 1'de)
   // 0.28.0: 1.000 kara askeri ₺13,6 milyar tutuyordu (asker başı ~$250 bin,
   // bir sanayi bölgesinden pahalı). Asker başı eğitim ve donatım ~$75 bin.
-  const RECRUIT_COST = { ground: 0.15, air: 0.6, navy: 0.8 };
+  // 0.74.0 — asker bedeli de öteki bedeller gibi gelirle büyür
+  // (config.costScale, doğrusal). Eskiden sabit 0,15'ti: 3. günde Japonya'nın
+  // Türkiye'ye %31 şansa çıkması ~590 günlük gelir tutuyordu, geç oyunda
+  // (fiyat çarpanı 30+) 100 bin asker savaş ilanından ucuzdu. Taban onda
+  // birine iner: eşit güce (%31) çıkmak her dönemde ~60–120 günlük gelir,
+  // 100 bin kara askeri her dönemde ~5 savaş ilanı bedelinde.
+  const RECRUIT_COST = { ground: 0.015, air: 0.06, navy: 0.08 };
+  // 0.74.0 — tavan: her kol en çok gerçek ordudaki karşılığının %130'u
+  // (rakipler kendi gerçek ordularının %115'ine kadar yenilenir; üstü
+  // savunma payı). Eskiden alım sayısının sınırı yoktu, ABD ve Hindistan
+  // 4 yılda 27–30 savaşı kaybetmeden kazanıyordu. Tek alım en çok 100 bin.
+  const RECRUIT_CAP_SHARE = 1.3;
+  const RECRUIT_ORDER_MAX = 100000;
+  const BRANCHES = ["ground", "air", "navy"];
+  // Oyuncu gerçek ordunun bu payıyla başlar (playerTemplate).
+  const PLAYER_SHARE = 0.35;
   const EQUIP_COST = { tank: 8, aircraft: 60, ship: 200 };
   // Günlük kişi başı bakım (oyun parası) — başlangıç ordusu ~5/gün gelirin ~%12'si
   const UPKEEP_PER_SOLDIER = 0.0002;
@@ -58,7 +73,7 @@
     const m = world?.military;
     // Oyuncu gerçek ülkesinin ordusunun bir bölümünü devralır (başlangıç
     // dengesi: tamamı değil, ileride asker alımıyla büyür).
-    const share = 0.35;
+    const share = PLAYER_SHARE;
     const active = m ? Math.max(20000, r0(m.active * share)) : 60000;
     const ground = m ? r0(m.groundForces * share) : Math.round(active * 0.62);
     const air = m ? r0(m.airForce * share) : Math.round(active * 0.2);
@@ -153,15 +168,83 @@
     return Math.max(0, r0(mil.ground + mil.air + mil.navy));
   }
 
+  // ---- Asker alımı: bedel ve tavan ----------------------------------------
+  // 0.74.0 — fiyat ölçeği (savaş ilanı, akın, seferberlikle aynı).
+  function costScale(state) {
+    const s = Number(data.config?.costScale?.(state));
+    return Number.isFinite(s) && s > 0 ? s : 1;
+  }
+
+  function unitCost(state, branch) {
+    return (RECRUIT_COST[branch] ?? 0) * costScale(state);
+  }
+
+  function recruitCost(state, branch, count) {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    return Math.ceil(n * unitCost(state, branch));
+  }
+
+  // Oyuncu ülkesinin gerçek ordusu (kol başına). Dünya verisi yoksa
+  // başlangıç şablonundan geri hesaplanır (şablon gerçeğin %35'i).
+  function realForces(state) {
+    const iso = playerIsoOf(state);
+    const m = data.world?.COUNTRIES?.find((c) => c.id === iso)?.military;
+    if (m)
+      return {
+        ground: Number(m.groundForces) || 0,
+        air: Number(m.airForce) || 0,
+        navy: Number(m.navy) || 0,
+      };
+    const t = playerTemplate(state);
+    return {
+      ground: t.ground / PLAYER_SHARE,
+      air: t.air / PLAYER_SHARE,
+      navy: t.navy / PLAYER_SHARE,
+    };
+  }
+
+  function recruitCap(state, branch) {
+    if (!BRANCHES.includes(branch)) return 0;
+    return r0((realForces(state)[branch] || 0) * RECRUIT_CAP_SHARE);
+  }
+
+  // Tavana kadar alınabilecek asker (eski kayıtta tavanı aşan ordu
+  // kesilmez; yalnız yeni alım durur).
+  function recruitRoom(state, branch) {
+    const mil = ensure(state);
+    if (!mil || !BRANCHES.includes(branch)) return 0;
+    return Math.max(
+      0,
+      recruitCap(state, branch) - Math.ceil(Number(mil[branch]) || 0),
+    );
+  }
+
+  // Ordu sekmesindeki "en çok N asker" satırı: tavan ve hazine birlikte.
+  function recruitLimit(state, branch) {
+    const room = recruitRoom(state, branch);
+    const unit = unitCost(state, branch);
+    const money = Number.isFinite(state?.money) ? Math.max(0, state.money) : 0;
+    const affordable = unit > 0 ? Math.floor(money / unit) : room;
+    return {
+      max: Math.max(0, Math.min(room, affordable)),
+      room,
+      affordable,
+      cap: recruitCap(state, branch),
+      unit,
+    };
+  }
+
   function recruit(state, branch, count) {
     const mil = ensure(state);
     if (!mil) return { ok: false, error: "no-state" };
-    if (!["ground", "air", "navy"].includes(branch))
-      return { ok: false, error: "bad-branch" };
+    if (!BRANCHES.includes(branch)) return { ok: false, error: "bad-branch" };
     const n = Math.floor(Number(count));
-    if (!Number.isFinite(n) || n < 1 || n > 100000)
+    if (!Number.isFinite(n) || n < 1 || n > RECRUIT_ORDER_MAX)
       return { ok: false, error: "bad-count" };
-    const cost = Math.ceil(n * RECRUIT_COST[branch]);
+    const room = recruitRoom(state, branch);
+    if (n > room)
+      return { ok: false, error: "cap", room, cap: recruitCap(state, branch) };
+    const cost = recruitCost(state, branch, n);
     if (!Number.isFinite(state.money) || state.money < cost)
       return { ok: false, error: "no-money", cost };
     state.money -= cost;
@@ -180,7 +263,7 @@
 
   function dismiss(state, branch, count) {
     const mil = ensure(state);
-    if (!mil || !["ground", "air", "navy"].includes(branch))
+    if (!mil || !BRANCHES.includes(branch))
       return { ok: false, error: "bad-branch" };
     const n = Math.floor(Number(count));
     if (!Number.isFinite(n) || n < 1) return { ok: false, error: "bad-count" };
@@ -190,10 +273,11 @@
     mil[branch] = current - remove;
     mil.active = totalForces(mil);
     mil.morale = clamp(mil.morale - 2, 0, 100);
+    // 0.74.0 — iade alım bedeliyle aynı ölçekte (bugünkü bedelin %40'ı).
     return {
       ok: true,
       count: remove,
-      refund: Math.ceil(remove * RECRUIT_COST[branch] * 0.4),
+      refund: Math.ceil(remove * unitCost(state, branch) * 0.4),
     };
   }
 
@@ -458,6 +542,8 @@
 
   data.worldMil = {
     RECRUIT_COST,
+    RECRUIT_CAP_SHARE,
+    RECRUIT_ORDER_MAX,
     EQUIP_COST,
     UPKEEP_PER_SOLDIER,
     ensure,
@@ -466,6 +552,10 @@
     upkeepScaleFor,
     totalForces,
     recruit,
+    recruitCost,
+    recruitCap,
+    recruitRoom,
+    recruitLimit,
     dismiss,
     tickPlayer,
     tickWorld,

@@ -91,6 +91,7 @@ const { openGame, report } = require("./harness");
         "mil-upkeep",
         "mil-pay",
         "mil-cost",
+        "mil-cap",
       ].filter((id) => !g(id) || g(id) === "—"),
     };
   });
