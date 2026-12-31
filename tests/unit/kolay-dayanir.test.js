@@ -92,6 +92,23 @@ test("Kolay'da hizip krizleri daha seyrek", () => {
   assert.equal(at(0.07), 1);
 });
 
+test("Kolay'da küsen hizip iki kat hızlı toparlanır; memnun hizip ve Normal aynen", () => {
+  const step = (difficulty, value) => {
+    const { sim } = createSimulation({
+      countryId: "japonya",
+      difficulty,
+      days: 1,
+    });
+    // Japonya'da ordunun olağan değeri 42; günlük baskı yok (savaş yok).
+    sim.run(`state.factions.ordu = ${value}; state.factionLoyal = {};`);
+    sim.run(`${D}.factions.advance(state, () => 0.99);`);
+    return sim.read("state.factions.ordu");
+  };
+  assert.equal(step("normal", 22), Math.round((22 + 20 * 0.015) * 100) / 100);
+  assert.equal(step("easy", 22), Math.round((22 + 20 * 0.03) * 100) / 100);
+  assert.equal(step("easy", 62), Math.round((62 - 20 * 0.015) * 100) / 100);
+});
+
 test("Kolay'da hiçbir şey yapmayan oyuncu 3 yıl dayanır", () => {
   for (const countryId of ["almanya", "japonya"]) {
     const { sim } = createSimulation({

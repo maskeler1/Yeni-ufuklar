@@ -244,10 +244,19 @@
     // hiç görülmüyordu. Dönüş artık uzaklığın günde %1,5'i (yarı ömür ~46
     // gün) ve her hizip ülkenin gidişatına göre kendiliğinden kıpırdar.
     const pressure = dailyPressure(state);
+    // 0.0.0-a14 — Kolay'da küsen hizip ülkenin olağan değerine iki kat hızlı
+    // döner (karar 5); memnun hizip eskisi gibi döner. Normal ve Zor aynı.
+    const recovery =
+      Number(
+        data.config?.difficultySettings?.[state.difficulty]?.factionRecovery,
+      ) || 1;
     for (const { id } of FACTIONS) {
       let value = state.factions[id] + (pressure[id] ?? 0);
       // Talebi karşılanan hizip 120 gün 50'ye dönmez.
-      if (!isLoyal(state, id)) value -= (value - homeOf(state, id)) * DRIFT;
+      if (!isLoyal(state, id)) {
+        const home = homeOf(state, id);
+        value -= (value - home) * (value < home ? DRIFT * recovery : DRIFT);
+      }
       state.factions[id] = clamp(Math.round(value * 100) / 100);
     }
     return outcomes;
