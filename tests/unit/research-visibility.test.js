@@ -99,7 +99,11 @@ test("madde-C · kapalı konunun nedeni yalnız düğmede yazar, kartta tekrar e
   sim.run("state.science = 0; state.money = 0; renderResearch();");
   const html = sim.read("elements.researchList.innerHTML");
   const cards = html.split('<div class="research-card').slice(1);
-  assert.equal(cards.length, data.researchTopics.length);
+  // 0.0.0-a27 — Yapay zekâ çağının konuları çağ gelene kadar çizilmez.
+  assert.equal(
+    cards.length,
+    data.researchTopics.filter((t) => t.era !== "yapayzeka").length,
+  );
   let checked = 0;
   for (const card of cards) {
     const button = card.match(/<button[^>]*>([^<]*)<\/button>/);
