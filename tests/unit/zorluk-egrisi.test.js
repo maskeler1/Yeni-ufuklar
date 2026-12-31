@@ -2,7 +2,7 @@
 
 // 0.0.0-a19 — aşama 19: zorluk eğrisi (madde 29; Ö7, Ö13, Ö31; V2, V5).
 // Normal'de istikrar kaybı yumuşar ve danışman acil gıda ithalatı önerir;
-// Zor'un kendi baskısı (toparlanma 18 günde bir, kayıp ×1,4: tabloda);
+// Zor'un kendi baskısı (toparlanma 18 günde bir, kayıp ×1,2: tabloda);
 // diplomasi ve
 // savaşta zorluk tablosu (ret bedeli, sefer kuvveti, ültimatom ve olay
 // sıklığı).
@@ -29,8 +29,8 @@ test("zorluk tablosu V5 değerlerini taşır; bilinmeyen zorluk Normal sayılır
   );
   assert.deepEqual(table, {
     easy: [0.7, 1.2, 0.5, 1, 0.35, 6],
-    normal: [1, 1.4, 1, 1, 0.6, 12],
-    hard: [1.3, 1.6, 1.3, 1.3, 1.4, 18],
+    normal: [1, 1.4, 1, 1, 0.55, 12],
+    hard: [1.3, 1.6, 1.3, 1.3, 1.2, 18],
   });
   assert.equal(
     sim.read(`${D}.config.difficultyOf({ difficulty: "yok" }).label`),

@@ -372,7 +372,7 @@ function updateMusicMood() {
 // 0.66.0 — Kolay: istikrar kaybı yumuşar (Mehmet'in 5. kararı: hiçbir şey
 // yapmayan oyuncu en az 3 yıl dayanır). Eskiden zorluk yalnız huzursuzluğun
 // sıklığını değiştiriyordu; Kolay'da oyuncu 159–567. günde düşüyordu.
-// 0.0.0-a19 — oran zorluk tablosundan: Kolay ×0,35, Normal ×0,6, Zor ×1,4
+// 0.0.0-a19 — oran zorluk tablosundan: Kolay ×0,35, Normal ×0,55, Zor ×1,2
 // (Zor'da kayıp büyür).
 function softenStabilityLoss(before) {
   const loss = difficultySettings[state.difficulty]?.stabilityLoss ?? 1;

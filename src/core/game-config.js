@@ -379,7 +379,7 @@
       // 3 yıl dolmadan düşüyordu; 0,35'le tohum 1–10'da 60/60.
       stabilityLoss: 0.35,
       // Cevapsız kalan protesto 3 günde kendiliğinden müzakereyle çözülür
-      // (0.0.0-a19 — Normal'de 4, Zor'da 5 günde; eskiden 7 günde orduyla).
+      // (0.0.0-a19 — Normal ve Zor'da 4 günde; eskiden 7 günde orduyla).
       unrestDays: 3,
       unrestForced: "negotiate",
       // 70'in altındaki istikrar her 6 günde +1 toparlanır (Normal 12, Zor 18).
@@ -403,7 +403,9 @@
       // kapanır. Hiçbir şey yapmayan oyuncu Normal'de 72–397. günde
       // düşüyordu (medyan 182). Günün istikrar kaybı ×0,6 (Kolay ×0,35);
       // ölçümde ×0,7 medyanı 358 günde bırakıyordu (V2 hedefi ≥ 1 yıl).
-      stabilityLoss: 0.6,
+      // 0.0.0-a19 (yeniden taban) — 0,6'dan 0,55'e: aşama 14–17'den sonra ×0,6 medyanı 346
+      // güne indirdi; ×0,55 tohum 1–3'te 377,5 gün.
+      stabilityLoss: 0.55,
       // Cevapsız protesto 4 günde müzakereyle kapanır (Kolay 3 gün; eskiden
       // 7 günde orduyla, istikrar −8 ve üç hizip −6/−8: protesto sarmalı
       // hiçbir şey yapmayan oyuncuyu öldüren asıl kalemdi).
@@ -421,14 +423,18 @@
       crisisScale: 1.3,
       eventSeverity: 1.15,
       // 0.0.0-a19 — Zor'un kendi baskısı: 70'in altındaki istikrar 18 günde
-      // bir toparlanır (Normal 12, Kolay 6) ve günün istikrar kaybı ×1,4.
+      // bir toparlanır (Normal 12, Kolay 6) ve günün istikrar kaybı büyür.
       // Eskiden dikkatli oyuncu Zor'da Normal'den uzun yaşıyordu (medyan
       // 1.154 / 997 gün).
       recoveryEvery: 18,
-      stabilityLoss: 1.4,
-      // Cevapsız protesto 5 günde müzakereyle kapanır (eskiden 7 günde
-      // orduyla); ×1,4 kayıpla hiçbir şey yapmayan oyuncu yine ≥ 6 ay yaşar.
-      unrestDays: 5,
+      // 0.0.0-a19 (yeniden taban) — aşama 14–17'den sonra ×1,4 ve 5 günlük protestoyla hiçbir
+      // şey yapmayan oyuncunun medyanı 150 güne indi (V2 hedefi ≥ 6 ay).
+      // ×1,2 ve 4 günle tohum 1–3'te 190,5 gün; Zor yine Normal'in iki
+      // katından sert kaybediyor ve üç kat yavaş toparlanıyor.
+      stabilityLoss: 1.2,
+      // Cevapsız protesto 4 günde müzakereyle kapanır (eskiden 7 günde
+      // orduyla).
+      unrestDays: 4,
       unrestForced: "negotiate",
       ...DIFFICULTY_WAR.hard,
     },
