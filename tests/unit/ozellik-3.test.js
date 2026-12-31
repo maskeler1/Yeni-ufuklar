@@ -38,7 +38,8 @@ test("B9: büyükelçi ve gerginlik bayrağı kalan günü yazar", () => {
     `Object.assign(${rel("almanya")}, { embassy: true, embassyDay: state.day - 30, tenseUntil: state.day + 12 });`,
   );
   assert.match(sim.read(`embassyFlag(${rel("almanya")})`), /60 gün/);
-  assert.equal(sim.read(`tenseFlag(${rel("almanya")})`), "Gergin 12 gün");
+  // 0.88.0 — madde 48: seviye rozetiyle karışmasın diye "Gerginlik".
+  assert.equal(sim.read(`tenseFlag(${rel("almanya")})`), "Gerginlik 12 gün");
   sim.run(`${rel("almanya")}.tenseUntil = state.day - 1;`);
   assert.equal(sim.read(`tenseFlag(${rel("almanya")})`), null);
 });

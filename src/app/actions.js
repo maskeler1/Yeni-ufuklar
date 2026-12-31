@@ -586,6 +586,26 @@ function relationMark(label) {
   const list = state.relationLedger;
   while (list?.length && list[0].day <= day - LEDGER_DAYS) list.shift();
 }
+// 0.88.0 — Ö14: ilişki defterine diplomasiye özel kaynak. relationTag
+// yalnız ilişki farkını yazar (istikrar defteri kendi etiketleriyle kalır);
+// withRelationTag bir oyuncu kararını öncesi ve sonrasıyla ayırır. Eskiden
+// sınır olayı günlük sürüklenmeyle, büyükelçi yardımla aynı satırdaydı.
+function relationTag(label) {
+  if (!state) return;
+  if (ledgerOwner !== state) {
+    ledgerMark("decision");
+    return;
+  }
+  relationMark(label);
+}
+function withRelationTag(label, fn) {
+  relationTag("decision");
+  try {
+    return fn();
+  } finally {
+    relationTag(label);
+  }
+}
 function ledgerMark(label) {
   if (!state) return;
   const s = Number(state.stability);
@@ -957,15 +977,18 @@ function advanceDay() {
 
   // FAZ C6 —6 seviyeli günlük ilişki sürüklemesi (seviye ↔ ilişki döngüsü).
   globalThis.YeniUfuklarData.diplomacy?.driftDaily?.(state, Math.random);
+  relationTag("drift");
   // 0.65.0 — ittifak ilişki uzun süre düşük kalırsa çözülür; savaştaki
   // müttefik yardım ister (Mehmet'in 4. kararı).
   allyNews();
+  relationTag("alliance");
   // 0.35.0 — güç dengesi (koalisyon) ve rakipler arası savaşlar.
   const balance = globalThis.YeniUfuklarData.diplomacy?.balanceTick?.(
     state,
     scoreFor(state),
   );
   if (balance) announceCoalition(balance);
+  relationTag("coalition");
   for (const ev of globalThis.YeniUfuklarData.rivalWars?.tick?.(
     state,
     Math.random,
@@ -973,12 +996,14 @@ function advanceDay() {
     addEvent(ev.kind === "start" ? "⚔" : "☮", ev.title, ev.detail, "savas");
     if (ev.kind === "start") showToast(ev.title);
   }
+  relationTag("rivalwar");
   // 0.24.0 — ara sıra diplomatik sorun (sınır, ticaret, casusluk).
   const incident = globalThis.YeniUfuklarData.diplomacy?.incidentTick?.(
     state,
     Math.random,
   );
   if (incident) announceIncident(incident);
+  relationTag("incident");
   announceRelationChanges();
 
   ledgerMark("diplomacy");
@@ -1315,7 +1340,9 @@ function advanceDay() {
   // kişisel hedef.
   if (!state.ended && pendingCongress && !currentEvent && !anyDialogOpen())
     offerCongress();
+  relationTag("other");
   if (!state.ended) globalThis.YeniUfuklarData.congress?.tickDaily(state);
+  relationTag("congress");
   if (!state.ended) handleGoal();
   // 0.40.0 — hikâye zincirleri (seçim kampanyası ve öteki pencereler
   // açıkken bekler).
@@ -1323,6 +1350,7 @@ function advanceDay() {
   // 0.50.0 — rakiplerde lider değişimi ve ticaret anlaşmalarının süresi.
   if (!state.ended) {
     const D = globalThis.YeniUfuklarData;
+    relationTag("other");
     for (const change of D.leaders?.tickDaily(state, Math.random) ?? []) {
       const rival = state.rivals.find((r) => r.id === change.rivalId);
       const label = D.rivalAI.personalityLabels[change.personality] ?? "";
@@ -1350,6 +1378,7 @@ function advanceDay() {
       addEvent(change.how === "coup" ? "⚠" : "🗳", title, detail, "diplomasi");
       showToast(`${rival?.flag ?? ""} ${title}: ${detail}`);
     }
+    relationTag("leader");
     for (const id of D.tradeDeals?.tickDaily(state) ?? []) {
       const rival = state.rivals.find((r) => r.id === id);
       const text = tl(
@@ -1364,6 +1393,7 @@ function advanceDay() {
       );
       showToast(text);
     }
+    relationTag("tariff");
   }
   // 0.30.0 — ülke görevi ve zirveler.
   if (!state.ended) {
@@ -1386,6 +1416,7 @@ function advanceDay() {
     }
   }
   ledgerMark("crisis");
+  relationTag("other");
   if (!state.ended) {
     for (const outcome of globalThis.YeniUfuklarData.espionage.resolveDue(
       state,
@@ -1436,6 +1467,7 @@ function advanceDay() {
       renderAlerts();
     }
   }
+  relationTag("spy");
   if (!state.ended) {
     for (const alert of globalThis.YeniUfuklarData.alerts.check(state)) {
       showToast(alert.text, true);
@@ -1997,6 +2029,8 @@ function resolveEvent(choiceIndex) {
     globalThis.YeniUfuklarData.i18n.pick(currentEvent.title),
     globalThis.YeniUfuklarData.i18n.pick(choice.title),
   );
+  // 0.88.0 — Ö14: zirve ve kongre kararı ilişki defterinde kendi adıyla.
+  relationTag(currentEvent.relationLabel ?? "event");
   currentEvent = null;
   state.pendingEvent = null;
   elements.eventDialog.close();
@@ -2271,7 +2305,27 @@ function researchRepeat(itemId) {
   persistGame(false);
 }
 
+// 0.88.0 — Ö14: diplomasi kararının ilişki defterindeki adı.
+const DIPLOMACY_LEDGER = {
+  trade: "treaty",
+  pact: "treaty",
+  alliance: "treaty",
+  tariff: "tariff",
+  quota: "tariff",
+  renew: "tariff",
+  sanction: "embargo",
+  ambassador: "ambassador",
+  normalize: "normalize",
+  attack: "raid",
+  spy: "spy",
+  sabotage: "spy",
+};
 function conductDiplomacy(countryId, action, extra = {}) {
+  return withRelationTag(DIPLOMACY_LEDGER[action] ?? "decision", () =>
+    runDiplomacy(countryId, action, extra),
+  );
+}
+function runDiplomacy(countryId, action, extra = {}) {
   if (!state || state.ended) {
     showToast(
       tl(
@@ -2362,7 +2416,7 @@ function conductDiplomacy(countryId, action, extra = {}) {
       countryId,
       action,
     );
-    if (gate && !gate.ok) return showToast(dipError(gate.error), true);
+    if (gate && !gate.ok) return showToast(dipError(gate.error, gate), true);
   }
   if (action === "trade") {
     if (relation.trade) return;
@@ -2421,13 +2475,13 @@ function conductDiplomacy(countryId, action, extra = {}) {
   } else if (action === "sanction") {
     const dip = globalThis.YeniUfuklarData.diplomacy;
     const res = dip.sanction(state, countryId, { cost: price(100) });
-    if (!res.ok) return showToast(dipError(res.error), true);
+    if (!res.ok) return showToast(dipError(res.error, res), true);
     addEvent(
       "⛨",
       `${country.shortName} ambargosu`,
       tl(
-        `Ambargo uygulandı; −${res.drop} ilişki.`,
-        `Embargo applied; −${res.drop} relations.`,
+        `Ambargo uygulandı; −${res.drop} ilişki. ${res.days} gün sürer; bu sürede ticaret anlaşması imzalanamaz.`,
+        `Embargo applied; −${res.drop} relations. It lasts ${res.days} days; no trade deal can be signed meanwhile.`,
       ),
       "diplomasi",
     );
@@ -2441,7 +2495,7 @@ function conductDiplomacy(countryId, action, extra = {}) {
   } else if (action === "ambassador") {
     const dip = globalThis.YeniUfuklarData.diplomacy;
     const res = dip.ambassador(state, countryId, { cost: price(200) });
-    if (!res.ok) return showToast(dipError(res.error), true);
+    if (!res.ok) return showToast(dipError(res.error, res), true);
     addEvent(
       "🏛",
       tl(
@@ -2449,8 +2503,8 @@ function conductDiplomacy(countryId, action, extra = {}) {
         `Ambassador to ${country.shortName}`,
       ),
       tl(
-        `Büyükelçi atandı; +${res.gain} ilişki.`,
-        `Ambassador appointed; +${res.gain} relations.`,
+        `Büyükelçi atandı; +${res.gain} ilişki. Bu ülkeye bir sonraki büyükelçi ${dip.AMBASSADOR_COOLDOWN} gün sonra.`,
+        `Ambassador appointed; +${res.gain} relations. The next ambassador to this country in ${dip.AMBASSADOR_COOLDOWN} days.`,
       ),
       "diplomasi",
     );
@@ -2465,7 +2519,7 @@ function conductDiplomacy(countryId, action, extra = {}) {
   } else if (action === "normalize") {
     const dip = globalThis.YeniUfuklarData.diplomacy;
     const res = dip.normalize(state, countryId, { cost: price(150) });
-    if (!res.ok) return showToast(dipError(res.error), true);
+    if (!res.ok) return showToast(dipError(res.error, res), true);
     addEvent(
       "☮",
       `${country.shortName} ile normalizasyon`,
@@ -3389,7 +3443,8 @@ function sendDisasterAid() {
 }
 
 // ---- FAZ C6 — diplomasi yardımcıları ve yardım dialogu -------------------
-function dipError(errorKey) {
+// 0.88.0 — info.left: bekleme ya da ambargonun kalan günü ({n}).
+function dipError(errorKey, info = null) {
   const i18n = globalThis.YeniUfuklarData.i18n;
   const map = {
     ended: "dip.errEnded",
@@ -3401,12 +3456,16 @@ function dipError(errorKey) {
     "too-close": "dip.errTooClose",
     "already-good": "dip.errAlreadyGood",
     cooldown: "dip.errCooldown",
+    "ambassador-wait": "dip.errAmbassadorWait",
+    "embargo-active": "dip.errEmbargo",
     level: "dip.errLevel",
     insufficient: "dip.errInsufficient",
     "not-approved": "dip.errNotApproved",
     unknown: "dip.errUnknown",
   };
-  return i18n.t(map[errorKey] || "dip.errUnknown");
+  return i18n
+    .t(map[errorKey] || "dip.errUnknown")
+    .replace("{n}", String(info?.left ?? ""));
 }
 
 let aidTargetCountryId = null;
@@ -3486,7 +3545,9 @@ function confirmAid() {
     document.querySelector('input[name="aid-tier"]:checked')?.value || "small";
   const target = aidTargetCountryId;
   // FAZ C6 — İZİNSIZ YARDIM YOK: yalnız bu açık onay çağrısı approved:true verir.
-  const res = dip.aid(state, target, { type, tier, approved: true });
+  const res = withRelationTag("aid", () =>
+    dip.aid(state, target, { type, tier, approved: true }),
+  );
   if (!res.ok) {
     const note = document.getElementById("aid-note");
     if (note) {
@@ -5201,8 +5262,10 @@ document.addEventListener("click", (event) => {
   const askerId = pendingAsk?.warId === warId ? pendingAsk.countryId : null;
   const res =
     button.dataset.rwAction === "mediate"
-      ? rw.mediate(state, warId)
-      : rw.support(state, warId, button.dataset.rwSide);
+      ? withRelationTag("mediation", () => rw.mediate(state, warId))
+      : withRelationTag("support", () =>
+          rw.support(state, warId, button.dataset.rwSide),
+        );
   if (!res.ok) {
     showToast(
       res.error === "money"
@@ -5323,7 +5386,11 @@ function allyNews() {
     );
     showToast(title, true);
   }
+  // Cevapsız kalan istek ilişkiyi düşürür: defterde "Ret" satırına yazılır
+  // (çözülen ittifaklar ve güven "İttifak" satırında kalır).
+  relationTag("alliance");
   const ev = dip.allyRequestTick(state, Math.random);
+  relationTag("refusal");
   if (ev?.kind === "asked") {
     const title = tl(
       `Müttefikin ${name(ev.countryId)} yardım istiyor`,
@@ -5412,13 +5479,16 @@ function answerAllyRequest(help) {
 }
 document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-ally-answer]");
-  if (button)
-    answerAllyRequest(
-      button.dataset.allyAnswer === "neutral"
-        ? "neutral"
-        : button.dataset.allyAnswer === "help",
-    );
+  if (button) answerAllyButton(button.dataset.allyAnswer);
 });
+// 0.87.0 — üç cevap: yardım, tarafsız kal (iki taraf da müttefikse), ret.
+// İlişki farkı defterde cevabın kendi satırına yazılır (Ö14).
+function answerAllyButton(kind) {
+  const answer = kind === "neutral" ? "neutral" : kind === "help";
+  const tag =
+    answer === "neutral" ? "neutral" : answer ? "allyhelp" : "refusal";
+  withRelationTag(tag, () => answerAllyRequest(answer));
+}
 
 function announceCoalition(balance) {
   const rw = globalThis.YeniUfuklarData.rivalWars;
@@ -7681,6 +7751,7 @@ function offerSummit(offer) {
   currentEvent = {
     title: { tr: `${s.icon} ${s.name.tr}`, en: `${s.icon} ${s.name.en}` },
     description: s.text,
+    relationLabel: "summit",
   };
   currentChoices = [
     {
@@ -7746,22 +7817,57 @@ function offerCongress() {
   const guests = pendingCongress.guests;
   pendingCongress = null;
   const [a, b] = C.propose(state, Math.random);
-  // 0.71.0 — B10: arabuluculuk itibarı metinde yazılır.
+  // 0.88.0 — Ö12, madde 15: pencere iki tarafı yazar (senin tarafın:
+  // ülkeler + arabuluculuk itibarı; karşı taraf: ülkeler + saldırgan
+  // liderlerin lobisi). Payda bütün oylardır; pay paydayı aşmaz.
   const rep = globalThis.YeniUfuklarData.rivalWars?.reputation?.(state);
-  const repVotes = rep?.votes ?? 0;
-  const repText = repVotes
+  const tally = C.tally(state);
+  const one = (v, tr) => {
+    const text = v.toFixed(1);
+    return tr ? text.replace(".", ",") : text;
+  };
+  const capPct = Math.round(C.voteCap(state) * 100);
+  const repText = tally.reputation
     ? {
-        tr: ` Arabuluculuk itibarın (son 3 yılda ${rep.count} arabuluculuk) desteğine +${String(repVotes).replace(".", ",")} oy ekliyor.`,
-        en: ` Your mediation reputation (${rep.count} mediations in the last 3 years) adds +${repVotes} votes.`,
+        tr: ` Arabuluculuk itibarın (son 3 yılda ${rep.count} arabuluculuk) senin tarafına +${tally.reputation} oy ekliyor.`,
+        en: ` Your mediation reputation (${rep.count} mediations in the last 3 years) adds +${tally.reputation} votes to your side.`,
       }
     : { tr: "", en: "" };
-  const fmtVotes = (v, tr) => (tr ? String(v).replace(".", ",") : String(v));
+  const lobbyText = tally.lobbyists
+    ? {
+        tr: ` Saldırgan liderli ${tally.lobbyists} ülke öteki kararı destekliyor; seninle oy vermeyen her biri karşı tarafa +1 lobi oyu getirir (en çok ${C.LOBBY_MAX}).`,
+        en: ` ${tally.lobbyists} countries with aggressive leaders back the other resolution; each one that does not vote with you brings +1 lobby vote to the other side (at most ${C.LOBBY_MAX}).`,
+      }
+    : { tr: "", en: "" };
+  const sideText = {
+    tr: ` Beklenen: senin tarafın ${one(tally.yours, true)}, karşı taraf ${one(tally.theirs, true)} (toplam ${one(tally.total, true)} oy).`,
+    en: ` Expected: your side ${one(tally.yours)}, the other side ${one(tally.theirs)} (${one(tally.total)} votes in all).`,
+  };
+  const resultLine = (res, tr) => {
+    const head = tr
+      ? res.won
+        ? "Desteklediğin karar geçti"
+        : "Desteklediğin karar geçmedi"
+      : res.won
+        ? "Your pick passed"
+        : "Your pick failed";
+    const mine = tr
+      ? `${res.yes} ülke${res.reputation ? ` + ${res.reputation} itibar` : ""}`
+      : `${res.yes} countries${res.reputation ? ` + ${res.reputation} reputation` : ""}`;
+    const theirs = tr
+      ? `${res.no} ülke${res.lobby ? ` + ${res.lobby} lobi` : ""}`
+      : `${res.no} countries${res.lobby ? ` + ${res.lobby} lobby` : ""}`;
+    return tr
+      ? `${head}: ${res.votes}–${res.against} (senin tarafın ${mine}; karşı taraf ${theirs}).`
+      : `${head}: ${res.votes}–${res.against} (your side ${mine}; the other side ${theirs}).`;
+  };
   currentEvent = {
     title: { tr: "🏛 Dünya kongresi oylaması", en: "🏛 World congress vote" },
     description: {
-      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. İlişkin ne kadar iyiyse bir ülkenin seninle oy verme olasılığı o kadar yüksek (ilişki ${C.VOTE_RELATION}'ta yarı yarıya); seninle savaşta ya da sana karşı koalisyonda olan ülke oy vermez. ${C.PASS_VOTES} oy gerekir. Beklenen destek: ${C.expectedVotes(state).toFixed(1).replace(".", ",")}/${state.diplomacy.length}.${repText.tr} Geçmezse öteki karar geçer. Karar ${C.DURATION} gün geçerli.`,
-      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. The better your relations, the likelier a country votes with you (even odds at ${C.VOTE_RELATION}); countries at war with you or in a coalition against you do not. ${C.PASS_VOTES} votes are needed. Expected support: ${C.expectedVotes(state).toFixed(1)}/${state.diplomacy.length}.${repText.en} If it fails, the other one passes. It lasts ${C.DURATION} days.`,
+      tr: `Zirvede iki karar oylanıyor; birini destekle. Destek diplomatik itibar ister: katılımcılarla ilişki −2. Her ülke bir oy verir; ilişkin ne kadar iyiyse seninle oy verme olasılığı o kadar yüksek (ilişki ${C.VOTE_RELATION}'ta yarı yarıya, en çok %${capPct}); seninle savaşta ya da sana karşı koalisyonda olan ülke karşı oy verir.${lobbyText.tr}${repText.tr}${sideText.tr} Çoğunluğu alan karar geçer; eşitlikte öteki karar geçer. Karar ${C.DURATION} gün geçerli.`,
+      en: `Two resolutions are on the table; back one. Backing costs diplomatic standing: relations with attendees −2. Every country casts one vote; the better your relations, the likelier it votes with you (even odds at ${C.VOTE_RELATION}, at most ${capPct}%); countries at war with you or in a coalition against you vote against.${lobbyText.en}${repText.en}${sideText.en} The resolution with the majority passes; on a tie the other one passes. It lasts ${C.DURATION} days.`,
     },
+    relationLabel: "congress",
   };
   currentChoices = [a, b].map((r, i) => {
     const other = i === 0 ? b : a;
@@ -7778,7 +7884,7 @@ function offerCongress() {
               `Kongre kararı: ${res.passed.name.tr}`,
               `Congress resolution: ${res.passed.name.en}`,
             ),
-            `${pick(res.passed.text)} ${res.won ? tl(`Desteklediğin karar geçti (${fmtVotes(res.votes, true)}/${res.voters} oy).`, `Your pick passed (${fmtVotes(res.votes)}/${res.voters} votes).`) : tl(`Desteklediğin karar geçmedi (${fmtVotes(res.votes, true)}/${res.voters} oy).`, `Your pick failed (${fmtVotes(res.votes)}/${res.voters} votes).`)}`,
+            `${pick(res.passed.text)} ${tl(resultLine(res, true), resultLine(res, false))}`,
             "diplomasi",
           );
       },

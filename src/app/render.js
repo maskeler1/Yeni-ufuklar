@@ -522,11 +522,31 @@ function dipTitle(base, dip, countryId, action, minMoney) {
       reason = i18n
         .t("dip.errLevelNeed")
         .replace("{l}", level ? i18n.t(level.key) : "");
-    } else reason = dipError(check.error);
+    } else reason = dipError(check.error, check);
   }
   if (!reason && minMoney > 0 && state.money < minMoney)
     reason = i18n.t("dip.errMoneyNeed").replace("{n}", formatMoney(minMoney));
   return reason ? `${base} — ${reason}` : base;
+}
+
+// 0.88.0 — Ö19: bekleyen işlemin düğmesi kalan günü yazar ("Büyükelçi ·
+// 23 gün", "Ambargo sürüyor · 60 gün"); yeni düğüm eklemez.
+function dipWaitLabel(dip, countryId, action) {
+  const t = globalThis.YeniUfuklarData.i18n.t;
+  const days = (n) => tl(`${n} gün`, `${n} d`);
+  if (action === "ambassador") {
+    const left = dip?.ambassadorWait?.(state, countryId) ?? 0;
+    return left > 0
+      ? `${t("dip.opAmbassador")} · ${days(left)}`
+      : t("dip.opAmbassador");
+  }
+  if (action === "sanction") {
+    const left = dip?.sanctionLeft?.(state, countryId) ?? 0;
+    return left > 0
+      ? `${t("dip.sanctionOn")} · ${days(left)}`
+      : t("dip.opSanction");
+  }
+  return t(dip?.OPS?.[action]?.key ?? "");
 }
 
 function dipGate(dip, countryId, action) {
@@ -878,11 +898,11 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(`${t("dip.pactTitle")} · ${formatMoney(price(100))}`, dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(`${t("dip.allianceTitle")} · ${formatMoney(price(180))} · ${tl("20 bilim", "20 science")}`, dip, country.id, "alliance", price(180)))}" ${relation.alliance || !relation.pact || relation.relation < 55 || state.money < price(180) || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidBtnTitle"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < price(200) || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", price(200)))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < price(200) || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", price(200)))}">🏛 ${escapeHtml(dipWaitLabel(dip, country.id, "ambassador"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < price(150) || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.normTitle"), dip, country.id, "normalize", price(150)))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
         <details class="diplomacy-more" data-dip-more="${escapeHtml(country.id)}"${dipMoreOpen.has(country.id) ? " open" : ""}><summary>${escapeHtml(t("dip.more"))}</summary><div class="diplomacy-more-body">
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="envoy" ${state.ended ? "disabled" : ""} title="${escapeHtml(t("faith.envoyNote"))}">🕊 ${escapeHtml(t("faith.envoyBtn"))}</button>
-          <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < price(100) || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.sanctionTitle"), dip, country.id, "sanction", price(100)))}">⛨ ${escapeHtml(t("dip.opSanction"))}</button>
+          <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sanction" ${state.ended || state.money < price(100) || !dipGate(dip, country.id, "sanction") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.sanctionTitle"), dip, country.id, "sanction", price(100)))}">⛨ ${escapeHtml(dipWaitLabel(dip, country.id, "sanction"))}</button>
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="spy" ${esp.canSend(state, country.id) ? "" : "disabled"} title="${escapeHtml(t("spy.costTitle"))}">🔍 ${escapeHtml(t("spy.send"))}</button>
           <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="sabotage" ${esp.canSabotage(state, country.id) ? "" : "disabled"} title="${escapeHtml(sabotageTitle(esp, country.id))}">🧨 ${escapeHtml(t("sab.send"))}</button>
           <button type="button" class="attack-button${raidArmed(country.id) ? " is-armed" : ""}" data-diplomacy="${escapeHtml(country.id)}" data-action="attack" ${!war.canAttack(state, relation, state.day) || state.ended ? "disabled" : ""} title="${escapeHtml(raidTitle(war, relation, country.id))}">${raidLabel(war, relation, country.id)}</button>
@@ -5228,12 +5248,24 @@ function relationWhy(countryId) {
   const rows = Object.entries(totals).filter(([, v]) => Math.abs(v) >= 1);
   if (!rows.length) return "";
   const i18n = globalThis.YeniUfuklarData.i18n;
-  const fmt = (v) => `${v >= 0 ? "+" : "−"}${Math.round(Math.abs(v))}`;
-  const total = rows.reduce((a, [, v]) => a + v, 0);
+  // 0.88.0 — madde 48: toplam bütün kaynakların gerçek net değişimi
+  // (eskiden yalnız gösterilen satırlardan) ve yuvarlanınca 0 olan değer
+  // "−0" değil "0" yazılır. Kaynak adı diplomasiye özel (relLedger.*);
+  // eski kayıttaki kaba etiket istikrar defterinin adıyla kalır.
+  const fmt = (v) => {
+    const n = Math.round(Math.abs(v));
+    return n === 0 ? "0" : `${v >= 0 ? "+" : "−"}${n}`;
+  };
+  const label = (k) => {
+    const key = `relLedger.${k}`;
+    const text = i18n.t(key);
+    return text === key ? i18n.t(`ledger.${k}`) : text;
+  };
+  const total = Object.values(totals).reduce((a, v) => a + v, 0);
   const top = rows
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, 3)
-    .map(([k, v]) => `${i18n.t(`ledger.${k}`)} ${fmt(v)}`)
+    .map(([k, v]) => `${label(k)} ${fmt(v)}`)
     .join(", ");
   return tl(
     `Son 30 gün ${fmt(total)}: ${top}`,
@@ -5261,7 +5293,8 @@ function tenseFlag(relation) {
   const left = Number.isFinite(relation.tenseUntil)
     ? relation.tenseUntil - state.day
     : 0;
-  return left > 0 ? tl(`Gergin ${left} gün`, `Tense ${left} days`) : null;
+  // 0.88.0 — madde 48: seviye rozetindeki "Gergin" ile karışmasın.
+  return left > 0 ? tl(`Gerginlik ${left} gün`, `Tension ${left} days`) : null;
 }
 
 // 0.72.0 — B17: ekonomi hedeflerinde ilerleme parayla ve enflasyon hedefiyle

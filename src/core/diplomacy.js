@@ -106,6 +106,32 @@
 
   // İşlem mümkün mü? Değilse neden (i18n anahtarı).
   const NORMALIZE_COOLDOWN = 60;
+  // 0.88.0 — madde 17, Ö19: aynı ülkeye büyükelçi 30 günde bir; ambargo
+  // 90 gün yürürlükte kalır, sürerken yeniden uygulanamaz ve ticaret
+  // anlaşması imzalanamaz. Eskiden aynı gün 20 büyükelçi ilişkiyi 36'dan
+  // 100'e çıkarıyor, 20 ambargo 0'a indiriyordu. Kalan gün `left` ile döner.
+  const AMBASSADOR_COOLDOWN = 30;
+  const SANCTION_DAYS = 90;
+  function waitLeft(rel, field, span, day) {
+    if (!Number.isFinite(rel?.[field])) return 0;
+    return Math.max(0, Math.ceil(rel[field] + span - day));
+  }
+  function ambassadorWait(state, countryId) {
+    return waitLeft(
+      relationOf(state, countryId),
+      "ambassadorDay",
+      AMBASSADOR_COOLDOWN,
+      Number(state?.day) || 0,
+    );
+  }
+  function sanctionLeft(state, countryId) {
+    return waitLeft(
+      relationOf(state, countryId),
+      "sanctionUntil",
+      0,
+      Number(state?.day) || 0,
+    );
+  }
   function canOperate(state, countryId, action) {
     if (!state || state.ended) return { ok: false, error: "ended" };
     const op = OPS[action];
@@ -132,6 +158,14 @@
     // Ambargo müttefike uygulanamaz.
     if (action === "sanction" && idx >= LEVELS.length - 1)
       return { ok: false, error: "too-close" };
+    if (action === "sanction" || action === "trade") {
+      const left = sanctionLeft(state, countryId);
+      if (left > 0) return { ok: false, error: "embargo-active", left };
+    }
+    if (action === "ambassador") {
+      const left = ambassadorWait(state, countryId);
+      if (left > 0) return { ok: false, error: "ambassador-wait", left };
+    }
 
     // Normalizasyon yalnız gerçekten bozuk ilişkide anlamlı.
     if (action === "normalize" && idx >= 4 && !war)
@@ -284,6 +318,7 @@
     if (rel) {
       rel.relation = clamp(rel.relation - drop, 0, 100);
       rel.trade = false;
+      rel.sanctionUntil = Math.round(Number(state.day) || 0) + SANCTION_DAYS;
     }
 
     const rival = state.rivals?.find((r) => r.id === countryId);
@@ -298,6 +333,7 @@
       approved: true,
       cost,
       drop,
+      days: SANCTION_DAYS,
       toast: t("dip.sanctionDone").replace("{n}", countryId),
     };
   }
@@ -329,6 +365,7 @@
       rel.relation = clamp(rel.relation + gain, 0, 100);
       rel.embassy = true;
       rel.embassyDay = state.day;
+      rel.ambassadorDay = Math.round(Number(state.day) || 0);
     }
 
     return {
@@ -971,8 +1008,16 @@
       if (rel.aidDay !== undefined && !Number.isInteger(rel.aidDay))
         delete rel.aidDay;
       // 0.87.0 — ittifak güveni (eski kayıtta yok: 70); sayaçlar tam gün.
+      // 0.88.0 — son büyükelçinin günü ve ambargonun bitişi (eski kayıtta
+      // yok: bekleme yok; bozuk değer düşer).
       rel.trust = trustOf(rel);
-      for (const key of ["trustLowSince", "allyLowSince", "grudgeUntil"])
+      for (const key of [
+        "trustLowSince",
+        "allyLowSince",
+        "grudgeUntil",
+        "ambassadorDay",
+        "sanctionUntil",
+      ])
         if (rel[key] !== undefined && !Number.isInteger(rel[key]))
           delete rel[key];
       for (const flag of ["trade", "pact", "alliance"]) {
@@ -1004,7 +1049,11 @@
     requireApproval,
     aid,
     sanction,
+    SANCTION_DAYS,
+    sanctionLeft,
     ambassador,
+    AMBASSADOR_COOLDOWN,
+    ambassadorWait,
     ambassadorGain,
     balanceTick,
     inCoalition,

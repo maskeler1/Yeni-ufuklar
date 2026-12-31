@@ -78,6 +78,31 @@
       "ledger.factions": "Hizip krizleri",
       "ledger.easy": "Kolay yumuşatması",
       "ledger.other": "Diğer",
+      // 0.88.0 — Ö14: ilişki defterinin diplomasiye özel kaynakları.
+      "relLedger.decision": "Kararların",
+      "relLedger.event": "Olay",
+      "relLedger.diplomacy": "Diplomasi",
+      "relLedger.drift": "Sürüklenme",
+      "relLedger.alliance": "İttifak",
+      "relLedger.coalition": "Koalisyon",
+      "relLedger.rivalwar": "Ülkeler arası savaş",
+      "relLedger.incident": "Diplomatik olay",
+      "relLedger.congress": "Kongre",
+      "relLedger.leader": "Lider",
+      "relLedger.tariff": "Gümrük",
+      "relLedger.summit": "Zirve",
+      "relLedger.spy": "Casusluk",
+      "relLedger.aid": "Yardım",
+      "relLedger.ambassador": "Büyükelçi",
+      "relLedger.embargo": "Ambargo",
+      "relLedger.normalize": "Normalleşme",
+      "relLedger.treaty": "Anlaşma",
+      "relLedger.mediation": "Arabuluculuk",
+      "relLedger.support": "Savaşta destek",
+      "relLedger.allyhelp": "Müttefike yardım",
+      "relLedger.refusal": "Ret",
+      "relLedger.neutral": "Tarafsızlık",
+      "relLedger.raid": "Akın",
       "save.shared":
         "Kayıt paylaşıldı. Açan kişi İçe aktar ya da Koddan yükle ile devam eder.",
       "save.codeLoad": "Koddan yükle",
@@ -1577,9 +1602,10 @@
       "dip.aidHalf":
         "Bu ülkeye son 30 günde yardım gitti: ilişki etkisi yarıda.",
       "dip.aidFoodUnit": "gıda",
-      "dip.sanctionTitle": "Ambargo uygula (¤100 · −15 ilişki)",
+      "dip.sanctionTitle": "Ambargo uygula (¤100 · −15 ilişki · 90 gün)",
       "dip.sanctionDone": "Ambargo uygulandı.",
-      "dip.ambTitle": "Büyükelçi ata (¤200 · +12 ilişki)",
+      "dip.ambTitle":
+        "Büyükelçi ata (¤200 · +12 ilişki · ülke başına 30 günde bir)",
       "dip.ambassadorDone": "Büyükelçi atandı; ilişki 90 gün boyunca ısınacak.",
       "dip.normTitle":
         "İlişkileri onar (¤150 · +25 ilişki · anlaşmalar korunur · 60 günde bir)",
@@ -1595,6 +1621,11 @@
       "dip.errTooClose": "Müttefike ambargo uygulanamaz.",
       "dip.errAlreadyGood": "İlişkiler zaten iyi durumda.",
       "dip.errCooldown": "Bu ülkeyle ilişkileri 60 günde bir onarabilirsin.",
+      "dip.errAmbassadorWait":
+        "Bu ülkeye büyükelçi 30 günde bir gönderilir: {n} gün sonra.",
+      "dip.errEmbargo":
+        "Ambargo sürüyor: {n} gün kaldı. Bu sürede yeni ambargo ve ticaret anlaşması yok.",
+      "dip.sanctionOn": "Ambargo sürüyor",
       "dip.errLevel": "Bu işlem için ilişki seviyen yetersiz.",
       "dip.errLevelNeed":
         "en az {l} ilişki gerekli; önce Normalleştir ile ilişkiyi onar",
@@ -2014,6 +2045,31 @@
       "ledger.factions": "Faction crises",
       "ledger.easy": "Easy softening",
       "ledger.other": "Other",
+      // 0.88.0 — Ö14: diplomacy-specific sources of the relation ledger.
+      "relLedger.decision": "Your decisions",
+      "relLedger.event": "Event",
+      "relLedger.diplomacy": "Diplomacy",
+      "relLedger.drift": "Drift",
+      "relLedger.alliance": "Alliance",
+      "relLedger.coalition": "Coalition",
+      "relLedger.rivalwar": "War between countries",
+      "relLedger.incident": "Diplomatic incident",
+      "relLedger.congress": "Congress",
+      "relLedger.leader": "Leader",
+      "relLedger.tariff": "Tariff",
+      "relLedger.summit": "Summit",
+      "relLedger.spy": "Espionage",
+      "relLedger.aid": "Aid",
+      "relLedger.ambassador": "Ambassador",
+      "relLedger.embargo": "Embargo",
+      "relLedger.normalize": "Normalisation",
+      "relLedger.treaty": "Treaty",
+      "relLedger.mediation": "Mediation",
+      "relLedger.support": "War support",
+      "relLedger.allyhelp": "Helping an ally",
+      "relLedger.refusal": "Refusal",
+      "relLedger.neutral": "Neutrality",
+      "relLedger.raid": "Raid",
       "save.shared":
         "Save shared. The other person continues with Import or Load from code.",
       "save.codeLoad": "Load from code",
@@ -3518,9 +3574,10 @@
       "dip.aidHalf":
         "Aid went to this country in the last 30 days: the relations effect is halved.",
       "dip.aidFoodUnit": "food",
-      "dip.sanctionTitle": "Impose sanction (¤100 · −15 relation)",
+      "dip.sanctionTitle": "Impose sanction (¤100 · −15 relation · 90 days)",
       "dip.sanctionDone": "Sanction imposed.",
-      "dip.ambTitle": "Appoint ambassador (¤200 · +12 relation)",
+      "dip.ambTitle":
+        "Appoint ambassador (¤200 · +12 relation · once every 30 days per country)",
       "dip.ambassadorDone":
         "Ambassador appointed; relations will warm for 90 days.",
       "dip.normTitle":
@@ -3539,6 +3596,11 @@
       "dip.errAlreadyGood": "Relations are already good.",
       "dip.errCooldown":
         "You can repair relations with this country once every 60 days.",
+      "dip.errAmbassadorWait":
+        "An ambassador can go to this country once every 30 days: in {n} days.",
+      "dip.errEmbargo":
+        "Embargo in force: {n} days left. No new embargo or trade deal meanwhile.",
+      "dip.sanctionOn": "Embargo in force",
       "dip.errLevel": "Your relation level is too low for this operation.",
       "dip.errLevelNeed":
         "needs at least {l}; repair relations with Normalise first",

@@ -59,10 +59,11 @@ test("0.44.0 · kongre: oy çoğunluğu gerekir, dost olmayan dünya kararı dü
   );
   assert.equal(lost.won, false);
   assert.equal(lost.votes, 0);
-  // Üç ülke 70'te: geçer.
+  // Üç ülke 70'te: geçer. 0.88.0 — saldırgan lider lobi yapar (Ö12);
+  // çoğunluk denetimi için liderler teknoloji odaklı.
   const { sim: sim2 } = createSimulation({ days: 1 });
   sim2.run(
-    `${D}.congress.normalizeState(state); state.diplomacy.forEach((d, i) => { d.relation = i < 3 ? 70 : 40; });`,
+    `${D}.congress.normalizeState(state); for (const r of state.rivals) r.personality = "tech"; state.diplomacy.forEach((d, i) => { d.relation = i < 3 ? 70 : 40; });`,
   );
   sim2.ctx.__guests = json(
     sim2,
