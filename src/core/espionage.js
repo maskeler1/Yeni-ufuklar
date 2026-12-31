@@ -354,7 +354,7 @@
   // Rakip ülkeye ajan gönderip altyapısına zarar verme: hazinesinden para,
   // açık bir madeni, fabrikasını ya da savunma sanayisini hedef alır.
   // Hazırlık birkaç gün sürer; yakalanan operasyon diplomatik skandaldır.
-  // 0.0.0-a18 — bedel de hasar da hedefin günlük gelirine oranlı (V16):
+  // 0.89.0 — bedel de hasar da hedefin günlük gelirine oranlı (V16):
   // eskiden bedel oyuncunun geliriyle (price(250)) büyüyor, hasar en çok 400
   // birimde kalıyordu; 365. günde 56.000'lik operasyon 400 götürüyordu.
   // Hasar hedefin 2–5 günlük geliri (en çok hazinesinin %12'si), bedel 3
@@ -571,7 +571,7 @@
     return { loss, hit, place, days: hit === "mine" ? SAB_MINE_DAYS : 0 };
   }
 
-  // 0.0.0-a18 — tutar oyun içi değerdir: formatMoney ile bir kez yazılır
+  // 0.89.0 — tutar oyun içi değerdir: formatMoney ile bir kez yazılır
   // (eskiden localizeMoney onu fiyat ölçeğiyle bir kez daha çarpıyordu).
   function moneyText(value) {
     return data.i18n?.formatMoney

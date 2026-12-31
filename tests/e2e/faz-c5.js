@@ -371,7 +371,7 @@ const { openGame, report } = require("./harness");
     const esp = globalThis.YeniUfuklarData.espionage;
     state.ended = false;
     state.money = 5000;
-    // 0.0.0-a18 — bedel hedefin günlük gelirine oranlı.
+    // 0.89.0 — bedel hedefin günlük gelirine oranlı.
     const target = state.rivals[0];
     const sabCost = esp.sabotageCost(state, target.id);
     state.stability = 70;

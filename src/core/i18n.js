@@ -4001,7 +4001,7 @@
     );
   }
 
-  // 0.0.0-a18 — oyun içi bir tutarı (zaten ölçekli) ülke parasıyla yazar;
+  // 0.89.0 — oyun içi bir tutarı (zaten ölçekli) ülke parasıyla yazar;
   // localizeMoney'den farkı tutarı bir kez daha ölçeklememesi.
   function formatMoney(value) {
     const n = Number(value) || 0;

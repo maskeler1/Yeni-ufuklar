@@ -59,7 +59,7 @@ test("0.33.0 · sabotaj ve hasar metninde ham '¤' kalmaz", () => {
   );
   if (text) assert.doesNotMatch(text, /¤/);
   const render = read("src/app/render.js");
-  // 0.0.0-a18 — bedel hedefin gelirine oranlı; şablonda "¤" yok.
+  // 0.89.0 — bedel hedefin gelirine oranlı; şablonda "¤" yok.
   assert.match(
     render,
     /\.replace\("\{c\}", formatMoney\(esp\.sabotageCost\(state, countryId\)\)\)/,

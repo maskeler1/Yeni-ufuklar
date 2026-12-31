@@ -607,7 +607,7 @@ function sabotageTitle(esp, countryId) {
   const wait = esp.sabotageCooldown(state, countryId);
   if (wait > 0) return t("sab.errCooldown").replace("{d}", String(wait));
   const c = esp.sabotageChances(state, countryId);
-  // 0.0.0-a18 — bedel ve hasar hedefin günlük gelirine oranlı.
+  // 0.89.0 — bedel ve hasar hedefin günlük gelirine oranlı.
   const range = esp.sabotageDamageRange(state, countryId);
   return t("sab.costTitle")
     .replace("{c}", formatMoney(esp.sabotageCost(state, countryId)))

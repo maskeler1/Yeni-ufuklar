@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a18 — aşama 18: sabotajın bedeli ve hasarı hedefin gelirine oranlı,
+// 0.89.0 — aşama 18: sabotajın bedeli ve hasarı hedefin gelirine oranlı,
 // bildirim gerçek tutarı yazar; din görevlisi uyum 0'da gönderilemez, havuz
 // oyunun tohumuyla kurulur ve yılda iki aday değişir, aynı ülkeye 60 günde
 // bir ve tekrar eden gönderim kazancı böler; uyum 65+ ayda +1 istikrar.

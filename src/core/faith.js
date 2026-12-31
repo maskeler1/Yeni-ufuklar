@@ -18,7 +18,7 @@
   // 0.36.0 — görevli bedeli gelirle büyür (config.price).
   const priced = (state, base) =>
     data.config?.price ? data.config.price(state, base) : base;
-  // 0.0.0-a18 — aynı ülkeye 60 günde bir (eskiden 30). İlişki kazancı
+  // 0.89.0 — aynı ülkeye 60 günde bir (eskiden 30). İlişki kazancı
   // uygunluğun 1/16'sı (1–6); aynı ülkeye son 365 günde n görevli gittiyse
   // kazanç 1/(n + 1)'ine iner. 1.100 günde görevlilerden toplam ilişki
   // katkısı +150'yi geçmez (V16); eskiden +640–950 ile ilişkiyi tavana
@@ -28,11 +28,11 @@
   const GAIN_MAX = 6;
   const REPEAT_WINDOW = 365;
   const MIN_SUITABILITY = 35; // uygunluk şartı: eşik
-  // 0.0.0-a18 — kültürel uyum 65 ve üstündeyken ayda +1 istikrar (Ö52).
+  // 0.89.0 — kültürel uyum 65 ve üstündeyken ayda +1 istikrar (Ö52).
   const HARMONY_BONUS_AT = 65;
   const HARMONY_BONUS_EVERY = 30;
   const HARMONY_BONUS = 1;
-  // 0.0.0-a18 — havuz oyunun tohumuyla kurulur, her yıl iki aday değişir.
+  // 0.89.0 — havuz oyunun tohumuyla kurulur, her yıl iki aday değişir.
   const POOL_YEAR_DAYS = 365;
   const POOL_SWAP = 2;
   const TOLERANCE_START = 50;
@@ -167,7 +167,7 @@
   }
 
   // Havuzun kapsaması gereken dinler: oyuncunun baskın dini ve her hedefin
-  // baskın dini (0.0.0-a18: eskiden Japonya'nın Şinto'su hiç yoktu).
+  // baskın dini (0.89.0: eskiden Japonya'nın Şinto'su hiç yoktu).
   function requiredReligions(state) {
     const own = religionOf(state?.countryId)?.dominant ?? "Diğer";
     const list = [own];
@@ -292,7 +292,7 @@
         "Yerel kültür";
     if (!Number.isFinite(f.tolerance)) f.tolerance = TOLERANCE_START;
     if (!Number.isFinite(f.harmony)) f.harmony = HARMONY_START;
-    // 0.0.0-a18 — havuz oyunun tohumuyla kurulur (eskiden her oyunda aynı
+    // 0.89.0 — havuz oyunun tohumuyla kurulur (eskiden her oyunda aynı
     // sabit tohum: aynı beş görevli). Eski kayıtta tohum yoksa yeni tohum
     // alınır ama mevcut havuz korunur; ilk yıl dönümünde yenilenir.
     if (!Number.isInteger(f.seed) || f.seed < 0)
@@ -335,7 +335,7 @@
       ok: true,
       score,
       match: r0(match * 100),
-      // 0.0.0-a18 — hedefte bu dinden topluluk yoksa (uyum 0) gönderilemez.
+      // 0.89.0 — hedefte bu dinden topluluk yoksa (uyum 0) gönderilemez.
       community: r0(match * 100) > 0,
       skill: envoy.skill,
       religion: envoy.religion,
@@ -526,7 +526,7 @@
     else if (before.harmony >= 65 && faith.harmony < 65)
       event = { type: "harmony-down", text: t("faith.harmonyDown") };
 
-    // 0.0.0-a18 — uyum 65+ iken ayda +1 istikrar (eskiden yorumda vardı,
+    // 0.89.0 — uyum 65+ iken ayda +1 istikrar (eskiden yorumda vardı,
     // kodda yoktu).
     const day = Number(state.day) || 1;
     let bonus = 0;
@@ -540,7 +540,7 @@
       bonus = state.stability - prev;
     }
 
-    // 0.0.0-a18 — yıl dönümünde havuzun iki adayı değişir.
+    // 0.89.0 — yıl dönümünde havuzun iki adayı değişir.
     let joined = [];
     const year = yearOf(day);
     if (year > faith.poolYear) {
@@ -598,7 +598,7 @@
     for (const k of Object.keys(f.sentLog)) {
       if (!Number.isFinite(f.sentLog[k])) delete f.sentLog[k];
     }
-    // 0.0.0-a18 — ülke başına son gönderim günleri (en çok 365 gün geriye).
+    // 0.89.0 — ülke başına son gönderim günleri (en çok 365 gün geriye).
     const day = Number(state.day) || 1;
     for (const k of Object.keys(f.sentDays)) {
       const list = Array.isArray(f.sentDays[k])

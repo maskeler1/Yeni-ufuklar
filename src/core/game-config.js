@@ -275,7 +275,7 @@
     const pressure = rivalPressure(state);
     return rivalTempo(day) / (1 + pressure);
   }
-  // 0.0.0-a18 — rakibin bir günlük geliri (advanceRivals ile aynı formül);
+  // 0.89.0 — rakibin bir günlük geliri (advanceRivals ile aynı formül);
   // sabotajın bedeli ve hasarı buna oranlanır.
   function rivalDailyIncome(state, rival) {
     if (!rival) return 0;

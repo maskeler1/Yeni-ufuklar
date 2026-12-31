@@ -1022,7 +1022,7 @@ function advanceDay() {
       "kultur",
     );
   }
-  // 0.0.0-a18 — yıl dönümünde iki yeni din görevlisi havuza katılır.
+  // 0.89.0 — yıl dönümünde iki yeni din görevlisi havuza katılır.
   if (faithTick?.joined?.length) {
     const i18n = globalThis.YeniUfuklarData.i18n;
     addEvent(
@@ -3136,7 +3136,7 @@ function openEnvoy(countryId) {
   const cost = entries[0]?.fx.cost ?? 0;
   const repeat = faith.recentSends(state, countryId);
 
-  // 0.0.0-a18 — bedel, beklenen ilişki ve tekrar notu gönderimden önce.
+  // 0.89.0 — bedel, beklenen ilişki ve tekrar notu gönderimden önce.
   if (targetBox) {
     const top = entries[0];
     targetBox.innerHTML = `${escapeHtml(t("faith.targetDominant"))}: <strong>${escapeHtml(faithWord(top?.s.targetDominant || "—"))}</strong> · ${escapeHtml(t("faith.minSuit"))}: <strong>${faith.MIN_SUITABILITY}</strong> · ${escapeHtml(t("faith.cost"))}: <strong>${escapeHtml(formatMoney(cost))}</strong>${
@@ -3193,7 +3193,7 @@ function openEnvoy(countryId) {
   else dialog?.setAttribute("open", "");
 }
 
-// 0.0.0-a18 — alt not başlıktaki notu tekrarlamaz: seçilen görevlinin
+// 0.89.0 — alt not başlıktaki notu tekrarlamaz: seçilen görevlinin
 // beklenen etkisini ve bedelini yazar (uygun görevli yoksa uyarı).
 function updateEnvoyNote(entries) {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);

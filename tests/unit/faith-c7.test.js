@@ -51,7 +51,7 @@ function freshState() {
     countryId: "turkiye",
     money: 5000,
     ended: false,
-    // 0.0.0-a18 — havuz oyunun tohumuyla kurulur; testler sabit tohum verir.
+    // 0.89.0 — havuz oyunun tohumuyla kurulur; testler sabit tohum verir.
     faith: { seed: 20260712 },
     diplomacy: [
       { countryId: "abd", relation: 40 },
@@ -116,7 +116,7 @@ test("görevli havuzu üretilir ve farklı dinler içerir", () => {
 });
 
 test("havuz oyunun tohumuyla deterministiktir (kayıt uyumu)", () => {
-  // 0.0.0-a18 — havuz sabit tohumla değil oyunun tohumuyla kurulur.
+  // 0.89.0 — havuz sabit tohumla değil oyunun tohumuyla kurulur.
   const a = { ...freshState(), faith: { seed: 77 } };
   const b = { ...freshState(), faith: { seed: 77 } };
   const c = { ...freshState(), faith: { seed: 78 } };
@@ -165,7 +165,7 @@ test("uygunluk eşik altında ise gönderim ENGELLENİR", () => {
   const st = freshState();
   F.ensure(st);
   // Düşük becerili + hedefte çok az temsil edilen din (ABD'de %2 Yahudi).
-  // 0.0.0-a18 — payı 0 olan din artık "no-community" ile ayrıca kapanır.
+  // 0.89.0 — payı 0 olan din artık "no-community" ile ayrıca kapanır.
   const lowSkill = {
     id: "cleric-low",
     name: "Düşük Becerili",

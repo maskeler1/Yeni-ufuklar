@@ -118,7 +118,7 @@ const { openGame, report } = require("./harness");
   const gate = await page.evaluate(() => {
     const faith = globalThis.YeniUfuklarData.faith;
     // Havuza eşik altı bir aday enjekte et (Hindistan'da %2,3 Hristiyan +
-    // çok düşük beceri). 0.0.0-a18 — hedefte hiç topluluğu olmayan din
+    // çok düşük beceri). 0.89.0 — hedefte hiç topluluğu olmayan din
     // (Budizm) ayrıca "topluluk yok" ile kapanır.
     state.faith.pool.push({
       id: "cleric-unsuitable",
