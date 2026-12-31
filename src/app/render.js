@@ -423,7 +423,7 @@ function renderResearch() {
     tiers.get(depth).push(topic);
   }
   const renderTier = (depth, topics) => {
-    // 0.0.0-a27 — Ö27: Yapay zekâ çağı katmanı çağ gelene kadar tek satır;
+    // 0.94.0 — Ö27: Yapay zekâ çağı katmanı çağ gelene kadar tek satır;
     // kilitli üç kart sayfada ~25 düğüm tutuyordu (final.js DOM bütçesi).
     if (
       depth === "era-yapayzeka" &&
@@ -462,7 +462,7 @@ function renderResearch() {
     ...tiers.entries(),
   ]
     .sort((a, b) => {
-      // 0.0.0-a27 — çağ katmanları çağ sırasıyla (Dijital, Uzay, Yapay zekâ).
+      // 0.94.0 — çağ katmanları çağ sırasıyla (Dijital, Uzay, Yapay zekâ).
       const eras = globalThis.YeniUfuklarData.config?.ERAS ?? [];
       const rank = (k) =>
         String(k).startsWith("era-")
@@ -3353,7 +3353,7 @@ function render() {
     // 0.62.0 — sanayi kartı kendini kaç günde ödediğini söyler (B13).
     // 0.83.0 — Ö15: liman kartı da geri dönüşü yazar; ticaret anlaşması
     // yoksa gelir vermediğini söyler.
-    // 0.0.0-a27 — Akıllı fabrika (sanayi +2) da, kartı görünürken.
+    // 0.94.0 — Akıllı fabrika (sanayi +2) da, kartı görünürken.
     const paying = button.dataset.project;
     const industryGain = projects[paying]?.industry ?? 0;
     const paysBack =
@@ -3432,7 +3432,7 @@ function render() {
 // 0.83.0 — liman kartında yazılan en uzun geri dönüş (gün).
 const PORT_PAYBACK_SHOW_MAX = 3650;
 
-// 0.0.0-a27 — Ö27: Akıllı fabrika kartı çağ gelince kurulur. Veri merkezi
+// 0.94.0 — Ö27: Akıllı fabrika kartı çağ gelince kurulur. Veri merkezi
 // ve Uydu üssü gibi gizli durmaz: kilitli kart sayfada 7 düğüm tutuyordu
 // (final.js DOM bütçesi 2150).
 const LAZY_PROJECT_CARDS = [{ id: "smartfactory", after: "satellite" }];
@@ -5522,7 +5522,7 @@ function renderGoalPreview() {
   line.hidden = !text;
 }
 
-// 0.0.0-a27 — Ö27: "Akıllı ülke" hedefinin parçaları tek satırda.
+// 0.94.0 — Ö27: "Akıllı ülke" hedefinin parçaları tek satırda.
 function goalPartsText(parts) {
   if (!parts) return "";
   const t = globalThis.YeniUfuklarData.i18n.t;

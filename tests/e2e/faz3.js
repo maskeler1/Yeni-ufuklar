@@ -1,7 +1,7 @@
 "use strict";
 
 // FAZ 3 — İçerik doğrulaması:
-// 80 olay (0.49.0), 21 araştırma (0.0.0-a27 —), 40 başarım (0.47.0) doğru yükleniyor mu; araştırma akışı,
+// 80 olay (0.49.0), 21 araştırma (0.94.0 —), 40 başarım (0.47.0) doğru yükleniyor mu; araştırma akışı,
 // kilit/ön koşul, çarpan etkisi ve başarım açılışı çalışıyor mu?
 
 const { openGame, report } = require("./harness");
@@ -32,7 +32,7 @@ const { openGame, report } = require("./harness");
   }));
   add("80 rastgele olay yüklendi", content.events === 80, `=${content.events}`);
   add(
-    // 0.0.0-a27 — +3 Yapay zekâ çağı konusu.
+    // 0.94.0 — +3 Yapay zekâ çağı konusu.
     "21 araştırma teknolojisi yüklendi",
     content.research === 21,
     `=${content.research}`,
@@ -61,7 +61,7 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    // 0.0.0-a27 — Yapay zekâ çağının 3 konusu çağ gelince çizilir.
+    // 0.94.0 — Yapay zekâ çağının 3 konusu çağ gelince çizilir.
     "18 araştırma kartı çizildi",
     cards.research === 18,
     `=${cards.research}`,
@@ -307,7 +307,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(progression.severity),
   );
 
-  // 0.0.0-a27 — Ö27: 4. çağ. Akıllı fabrika kartı çağ gelince kurulur,
+  // 0.94.0 — Ö27: 4. çağ. Akıllı fabrika kartı çağ gelince kurulur,
   // sanayi +2 verir ve geri dönüşünü yazar; araştırmada Yapay zekâ çağı
   // katmanı ve kişisel hedeflerde "Akıllı ülke" var.
   const aiEra = await page.evaluate(() => {

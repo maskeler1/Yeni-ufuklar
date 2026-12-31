@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a27 — Ö27: 4. çağ ("Yapay zekâ çağı", 1826. gün). Yeni yatırım
+// 0.94.0 — Ö27: 4. çağ ("Yapay zekâ çağı", 1826. gün). Yeni yatırım
 // (Akıllı fabrika), mega proje (Akıllı şehirler), üç otonom araştırma ve
 // isteğe bağlı "Akıllı ülke" hedefi. Eski kayıtlar açılır.
 

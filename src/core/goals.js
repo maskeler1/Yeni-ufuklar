@@ -42,7 +42,7 @@
   const BUYUME_MIN_DAY = 180;
   const BUYUME_FACTOR_V2 = 1.5;
   const POLICIES = ["balanced", "growth", "austerity"];
-  // 0.0.0-a27 — Ö27: "Akıllı ülke" yalnız Yapay zekâ çağında seçilir;
+  // 0.94.0 — Ö27: "Akıllı ülke" yalnız Yapay zekâ çağında seçilir;
   // çağın üç konusu, Akıllı şehirler (1. aşama) ve 10 akıllı fabrika.
   const AKILLI_ERA = "yapayzeka";
   const AKILLI_FACTORIES = 10;

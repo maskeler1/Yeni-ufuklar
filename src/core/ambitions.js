@@ -241,7 +241,7 @@
         state.stability = Math.min(100, num(state.stability) + 5);
       },
     },
-    // 0.0.0-a27 — Ö27: Yapay zekâ çağının mega projesi. Tabanı sabit sayı
+    // 0.94.0 — Ö27: Yapay zekâ çağının mega projesi. Tabanı sabit sayı
     // değil, `price()` ile 15 günlük gelir (cost × 0,25 / 60): eski sabit
     // tabanlar tüccar için 200, ekonomist için 15 günlük gelirdi. Gelir
     // +%8 ile kendini ~190 günde öder; hazine payı da düşük (%30), dolu

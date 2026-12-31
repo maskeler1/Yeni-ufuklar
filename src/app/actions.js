@@ -368,7 +368,7 @@ function musicMoodFor(game) {
     (Number(game.crisisLastDay) > 0 && day - Number(game.crisisLastDay) < 20)
   )
     return "afet";
-  // 0.0.0-a27 — kendi parçası olmayan çağ (Yapay zekâ) `mood` çalar.
+  // 0.94.0 — kendi parçası olmayan çağ (Yapay zekâ) `mood` çalar.
   const era = D.config?.eraOf?.(day);
   return era?.mood ?? era?.id ?? "sanayi";
 }
@@ -2553,7 +2553,7 @@ function scienceInstitutionTick() {
   if (!state || state.ended) return;
   const use = scienceUseOf(state);
   if (use === "tech" || !researchTreeDone()) return;
-  // 0.0.0-a27 — açık bir çağ konusu varsa (Yapay zekâ çağı ağaç bittikten
+  // 0.94.0 — açık bir çağ konusu varsa (Yapay zekâ çağı ağaç bittikten
   // sonra açılır) kurum, teknoloji çevrimi gibi, konunun bilim bedelini
   // korur; yoksa gelire/istikrara çeviren oyuncu çağ konusunu hiç alamazdı.
   const reserve = Math.max(
@@ -8435,7 +8435,7 @@ document.getElementById("goal-body")?.addEventListener("click", (event) => {
         true,
       );
     } else if (res.error === "era") {
-      // 0.0.0-a27 — Ö27: "Akıllı ülke" Yapay zekâ çağında seçilir.
+      // 0.94.0 — Ö27: "Akıllı ülke" Yapay zekâ çağında seçilir.
       showToast(
         globalThis.YeniUfuklarData.i18n
           .t("goal.eraToast")

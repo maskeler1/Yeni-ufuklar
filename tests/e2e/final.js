@@ -364,7 +364,7 @@ const fixtureSaveRaw = fs.readFileSync(
     ),
   }));
   add(
-    // 0.0.0-a27 — +3 Yapay zekâ çağı konusu.
+    // 0.94.0 — +3 Yapay zekâ çağı konusu.
     "İçerik sayıları tutarlı (6/80/21/40)",
     integrity.countries === 6 &&
       integrity.events === 80 &&

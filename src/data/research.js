@@ -276,7 +276,7 @@
       effect: "scienceMultiplier",
       factor: 1.25,
     },
-    // 0.0.0-a27 — Ö27: Yapay zekâ çağında (1.826. gün) üç konu daha. Bilim
+    // 0.94.0 — Ö27: Yapay zekâ çağında (1.826. gün) üç konu daha. Bilim
     // bedeli 80–100 günlük üretim; Otonom üretimin para bedeli ~20 günlük
     // gelir, geliri %15 artırır (kendini ~130 günde öder).
     {

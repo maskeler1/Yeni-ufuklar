@@ -67,7 +67,7 @@ test("madde6 · aynı olay kısa aralıkta tekrar etmiyor", () => {
 });
 
 test("madde6 · yeni araştırma seçenekleri eklendi (10 → 12)", () => {
-  assert.equal(data.researchTopics.length, 21); // 0.47.0: +6 çağ konusu; 0.0.0-a27 — +3 Yapay zekâ çağı
+  assert.equal(data.researchTopics.length, 21); // 0.47.0: +6 çağ konusu; 0.94.0 — +3 Yapay zekâ çağı
   const ids = data.researchTopics.map((t) => t.id);
   assert.ok(ids.includes("quantum"), "quantum");
   assert.ok(ids.includes("blue-economy"), "blue-economy");
@@ -97,7 +97,7 @@ test("madde6 · yeni yatırım türleri eklendi (4 → 6)", () => {
     "port",
     "power",
     "satellite",
-    // 0.0.0-a27 — Ö27: Yapay zekâ çağının yatırımı.
+    // 0.94.0 — Ö27: Yapay zekâ çağının yatırımı.
     "smartfactory",
     "tech",
   ]);

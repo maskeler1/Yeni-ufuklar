@@ -147,7 +147,7 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
     "port",
     "power",
     "satellite",
-    // 0.0.0-a27 — Ö27: Yapay zekâ çağının yatırımı.
+    // 0.94.0 — Ö27: Yapay zekâ çağının yatırımı.
     "smartfactory",
     "tech",
   ]);
@@ -179,7 +179,7 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
 });
 
 test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => {
-  assert.equal(data.researchTopics.length, 21); // 0.47.0; 0.0.0-a27 — +3
+  assert.equal(data.researchTopics.length, 21); // 0.47.0; 0.94.0 — +3
   const ids = new Set(data.researchTopics.map((topic) => topic.id));
   assert.equal(ids.size, data.researchTopics.length);
 

@@ -52,7 +52,7 @@ test("madde4 · her ülkenin ilk gün açabileceği en az bir konu var", () => {
 });
 
 test("madde4 · konu sayısı ve bedeller korundu", () => {
-  assert.equal(data.researchTopics.length, 21); // 0.47.0; 0.0.0-a27 — +3
+  assert.equal(data.researchTopics.length, 21); // 0.47.0; 0.94.0 — +3
   for (const topic of data.researchTopics) {
     assert.ok(topic.cost > 0 && topic.money > 0, topic.id);
   }
@@ -99,7 +99,7 @@ test("madde-C · kapalı konunun nedeni yalnız düğmede yazar, kartta tekrar e
   sim.run("state.science = 0; state.money = 0; renderResearch();");
   const html = sim.read("elements.researchList.innerHTML");
   const cards = html.split('<div class="research-card').slice(1);
-  // 0.0.0-a27 — Yapay zekâ çağının konuları çağ gelene kadar çizilmez.
+  // 0.94.0 — Yapay zekâ çağının konuları çağ gelene kadar çizilmez.
   assert.equal(
     cards.length,
     data.researchTopics.filter((t) => t.era !== "yapayzeka").length,

@@ -224,7 +224,7 @@
     port: 4,
     datacenter: 5,
     satellite: 6,
-    // 0.0.0-a27 — Ö27: Akıllı fabrika (sanayi +2) iki sanayi bölgesi kadar.
+    // 0.94.0 — Ö27: Akıllı fabrika (sanayi +2) iki sanayi bölgesi kadar.
     smartfactory: 8,
   };
   // 0.29.0 — geç oyun çağları. Her çağ yeni bir yatırım türü ve yeni bir
@@ -254,7 +254,7 @@
         en: "Satellite base investment and the Moon base megaproject are open.",
       },
     },
-    // 0.0.0-a27 — Ö27: 4. çağ, 5 yıl dolunca. Ağaç 1.440–1.800. günde
+    // 0.94.0 — Ö27: 4. çağ, 5 yıl dolunca. Ağaç 1.440–1.800. günde
     // bitiyor, Uzay çağı 1.096. günde açılıyordu; 5. yıldan sonra yeni iş
     // kalmıyordu. Müzikte Dijital çağın parçası çalar (`mood`).
     {

@@ -487,7 +487,7 @@ function tradeGain(game, countryId, tariff) {
 // payı küçülüyordu: ABD zor 750. günde geri dönüş ~1.050 gündü ve 300.
 // günden sonra yatırım duruyordu.
 const INDUSTRY_PAYBACK_MAX = 300;
-// 0.0.0-a27 — Ö27: Akıllı fabrika kendini en erken/en geç bu kadar günde
+// 0.94.0 — Ö27: Akıllı fabrika kendini en erken/en geç bu kadar günde
 // öder (kalabalık bölge ve hizip çarpanı hariç).
 const SMART_FACTORY_PAYBACK_MIN = 60;
 const SMART_FACTORY_PAYBACK_MAX = 180;
@@ -528,7 +528,7 @@ function projectCost(game, projectId) {
       Math.min(1, factor * regionFactor);
     if (cap > 0) cost = Math.min(cost, cap);
   }
-  // 0.0.0-a27 — Ö27: Akıllı fabrikanın (sanayi +2) tabanı getirisine
+  // 0.94.0 — Ö27: Akıllı fabrikanın (sanayi +2) tabanı getirisine
   // bağlı: bedel "günlük gelir artışı × 60–180 gün" bandında kalır. Sanayisi
   // az ülkede sanayi bölgesi daha kârlı kalır (fabrika gelişmiş ekonominin
   // yatırımıdır), sanayisi çok ülkede fabrika 180 günde kendini öder.

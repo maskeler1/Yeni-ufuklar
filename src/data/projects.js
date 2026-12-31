@@ -105,7 +105,7 @@
         state.power = (state.power ?? 0) + 1;
       },
     },
-    // 0.0.0-a27 — Ö27: Yapay zekâ çağının yatırımı. İki sanayi bölgesi
+    // 0.94.0 — Ö27: Yapay zekâ çağının yatırımı. İki sanayi bölgesi
     // kadar üretim; teknoloji vermez (V7 tavanı aynen kalır). Bedeli
     // `app/core.js` projectCost'ta gelire bağlı, geri dönüşü en çok
     // SMART_FACTORY_PAYBACK_MAX gün.
