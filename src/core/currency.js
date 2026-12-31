@@ -117,7 +117,9 @@
     const war =
       Number(data.army?.warInflation?.(state)) +
       // Kabine kararlarının enflasyon etkisi (danışman kartları).
-      (Number(data.council?.inflationAdj?.(state)) || 0);
+      (Number(data.council?.inflationAdj?.(state)) || 0) +
+      // 0.76.0 — madde 24: oyuncunun ekonomi politikası (−1/0/+1).
+      (Number(data.worldEcon?.playerPolicyInflation?.(state)) || 0);
     return (
       base +
       (Number.isFinite(printed) ? printed : 0) +

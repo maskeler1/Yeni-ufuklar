@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.76.0 — ekonomi hedefleri oyuncunun emeğine bağlı
+
+## 0.0.0-a4 — ajan incelemesi, 4. aşama (ekonomi hedefleri)
+
+- Ekonomi hedefleri artık kendiliğinden gelmiyor, oyuncunun eylemine bağlı (madde 3).
+  - Fiyat istikrarı: hedef, ülkenin enflasyonunun beklemekle inebileceği düzeyin altında konuyor (bugünkü ya da 10 yıl sonra kendiliğinden ineceği düzey, hangisi düşükse, %85'i; en az %1,5). Türkiye'de enflasyonun kendiliğinden düşmesi hedefi artık getirmiyor; Japonya, Almanya ve ABD'de kemer sıkma politikasıyla 1–3 yılda ulaşılıyor.
+  - Büyüyen ekonomi: 180. günden önce seçilemiyor. Hedef yapısal gelirin 1,5 katı: vergi oranları ve politika seçtiğin günkü gibi sayılıyor; yasa geliri ve zamanla kendiliğinden gelen büyüme sayılmıyor. Vergi artırmak, politika değiştirmek ya da yasa çıkarmak hedefi bitirmiyor; sanayi, ticaret ve gelir çarpanları bitiriyor.
+- Ekonomi politikası enflasyonu etkiliyor (madde 24'ün politika yarısı): kemer sıkma enflasyonu 1 puan düşürüyor, büyüme 1 puan artırıyor. Ülkenin enflasyonunu artık dünya tablosunun görünmeyen kendi kararı oynatmıyor; Harita'daki ülke kartında oyuncunun ülkesi için oyuncunun politikası yazıyor.
+- Hedef seçmeden önce önizleme (Ö28): Kayıtlar'daki hedef listesinde ekonomi hedefi seçilince altında bu ülke için hedef yazıyor ("Bu ülkede hedefin: enflasyon %12,3 altı. Bugün %34,9, ülkenin yapısal tabanı %14."). Büyüme hedefinde 180. güne kaç gün kaldığı yazıyor.
+- Eski kayıtlarda seçili ekonomi hedefi eski kuralı, eski sayısını ve eski metnini koruyor; yeni kural yalnız yeni seçimlere uygulanıyor.
+
 ## 0.75.0 — rezerv parkı ve hazineye göre fiyatlanan bedeller
 
 - Hazineyi dolar ya da altın rezervine park etmek artık bedelleri düşürmüyor (madde 77). Hazinenin payıyla fiyatlanan her bedel (mega proje, zirve, bakan önerisi, krizin yüzdeli kaybı) ve "sıcak para" enflasyonu hazineyle birlikte rezervlerin satış değerini de sayıyor. Önceden hazineyi rezerve çevirip %2'lik alış-satış farkıyla bu bedelleri ~60 kat düşürmek mümkündü; şimdi rezerv varken ve yokken fark en çok %2.

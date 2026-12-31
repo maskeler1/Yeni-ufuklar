@@ -597,6 +597,35 @@ if (globalThis.YeniUfuklarData.taxes) {
   };
 }
 
+// 0.76.0 — madde 3: "Büyüyen ekonomi" hedefinin ölçüsü. Aynı gelir hesabı;
+// vergi oranları, politika ve oyuncu temposu hedefin seçildiği günkü gibi,
+// yasa parası hariç. Böylece vergi artırmak, politika değiştirmek ya da yasa çıkarmak
+// hedefi getirmez; yalnız gerçek büyüme (sanayi, ticaret, çarpanlar) sayılır.
+if (globalThis.YeniUfuklarData.goals) {
+  globalThis.YeniUfuklarData.goals.structuralIncome = (game, frozen) => {
+    if (!game || typeof game !== "object") return 0;
+    const copy = {
+      ...game,
+      taxRates: { ...(frozen?.taxRates ?? game.taxRates) },
+      taxPolicy: fiscalPolicies[frozen?.taxPolicy]
+        ? frozen.taxPolicy
+        : game.taxPolicy,
+    };
+    const law =
+      Number(
+        globalThis.YeniUfuklarData.laws?.dailyEffects?.(copy)?.money ?? 0,
+      ) || 0;
+    // Oyuncu temposunun (gün geçtikçe kendiliğinden büyüyen gelir çarpanı)
+    // seçilen günden sonraki payı sayılmaz: hedef gerçek büyümeyi ister.
+    const cfg = globalThis.YeniUfuklarData.config;
+    const day = Number.isFinite(game.day) ? game.day : 1;
+    const tempo = Number.isFinite(frozen?.since)
+      ? cfg.playerTempo(Math.min(day, frozen.since)) / cfg.playerTempo(day)
+      : 1;
+    return Math.max(0, ((Number(ratesFor(copy).money) || 0) - law) * tempo);
+  };
+}
+
 function scoreFor(game) {
   return Math.floor(
     game.industry * 10 +
