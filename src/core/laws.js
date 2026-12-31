@@ -200,14 +200,19 @@
   function dailyEffects(state) {
     const total = { money: 0, food: 0, science: 0, stability: 0 };
     for (const option of activeOptions(state)) {
-      for (const key of Object.keys(total))
-        total[key] += option.effects[key] ?? 0;
+      for (const key of Object.keys(total)) {
+        const value = option.effects[key] ?? 0;
+        // 0.61.0 — yasaların günlük parası gelirle büyür. Eskiden ±5–8
+        // birim sabitti: geç oyunda gelirin binde ikisiydi, refah yasaları
+        // bedava istikrar veriyordu. 0.80.0 — madde 20: her yasa kendi
+        // kartında yazan yuvarlanmış tutarla sayılır; kart, Merkez Bankası
+        // defteri ve gerçek etki aynı sayıyı gösterir.
+        total[key] +=
+          key === "money" && value
+            ? (data.config?.price?.(state, value) ?? value)
+            : value;
+      }
     }
-    // 0.61.0 — yasaların günlük parası gelirle büyür. Eskiden ±5–8 birim
-    // sabitti: geç oyunda gelirin binde ikisiydi, refah yasaları bedava
-    // istikrar veriyordu.
-    if (total.money)
-      total.money = data.config?.price?.(state, total.money) ?? total.money;
     return total;
   }
 

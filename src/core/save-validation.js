@@ -385,6 +385,8 @@
     "stabilityLedger",
     // 0.70.0 — ülke başına son 30 günün ilişki değişimi, kaynağına göre.
     "relationLedger",
+    // 0.80.0 — fiyat ölçeği: son 30 günün brüt gelir örnekleri.
+    "incomeSamples",
     "taxRates",
     "taxHistory",
     "cabinet",
@@ -687,6 +689,13 @@
       )
     )
       state.allyRequest = null;
+    // 0.80.0 — fiyat ölçeğinin gelir örnekleri: [gün, gelir] çiftleri,
+    // en çok 30, gelir hazine tavanıyla sınırlı. Eski kayıtta alan yoktur;
+    // ölçek o günün brüt gelirinden başlar.
+    if (state.incomeSamples !== undefined)
+      state.incomeSamples = data.config?.normalizeIncomeSamples
+        ? data.config.normalizeIncomeSamples(state.incomeSamples, MONEY_CAP)
+        : [];
     if (state.relationLedger !== undefined) {
       const list = Array.isArray(state.relationLedger)
         ? state.relationLedger

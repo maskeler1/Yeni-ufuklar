@@ -550,6 +550,16 @@
   }
 
   // Oyuncu ülkesinin FAZ B ekonomisini bozmadan dünya tablosuna yaz
+  // 0.80.0 — madde 23: istikrar 40'ın altındayken enflasyona günde +0,3
+  // puan huzursuzluk primi eklenir; birikmiş prim en çok +15 puan. Eskiden
+  // günde +3'tü: 5'lik günlük geri dönüşle denge hedefin ~60 puan üstüne
+  // çıkıyor (30 günde %2'den %48'e), sanayiciler küsüyor, meclis kapanıyordu.
+  // Prim enflasyonun hedefe dönüş hızıyla (%5/gün) söner; o an ne kadar
+  // olduğu `unrestInflation` ile okunur (defter ve Ekonomi sekmesi için).
+  const UNREST_STABILITY = 40;
+  const UNREST_INFLATION_STEP = 0.3;
+  const UNREST_INFLATION_CAP = 15;
+  const UNREST_INFLATION_DECAY = 0.05;
   function syncPlayer(state) {
     const w = ensure(state);
     if (!w) return;
@@ -559,7 +569,30 @@
     c.isPlayer = true;
     // Oyuncunun yönettiği alanlar dünya simülasyonundan okunmaz;
     // yalnız dış şokların görünür etkisini taşır.
-    c.inflation = r1(c.inflation + (state.stability < 40 ? 3 : 0));
+    const before = Number.isFinite(c.unrestInflation)
+      ? clamp(c.unrestInflation, 0, UNREST_INFLATION_CAP)
+      : 0;
+    let premium = before * (1 - UNREST_INFLATION_DECAY);
+    let add = 0;
+    if (state.stability < UNREST_STABILITY)
+      add = Math.min(
+        UNREST_INFLATION_STEP,
+        Math.max(0, UNREST_INFLATION_CAP - premium),
+      );
+    premium += add;
+    c.inflation = r1(c.inflation + add);
+    // 4 basamak: 2 basamakta 0,1 bir sabit noktaydı (0,095 yine 0,1'e
+    // yuvarlanıyordu), prim hiç sönmüyordu.
+    c.unrestInflation =
+      premium < 0.01 ? 0 : Math.round(premium * 10000) / 10000;
+  }
+
+  // Oyuncu enflasyonunun düşük istikrardan gelen o anki payı (puan).
+  function unrestInflation(state) {
+    const playerIso = data.worldMap?.playerIsoFor?.(state?.countryId);
+    const c = playerIso ? state?.worldEcon?.countries?.[playerIso] : null;
+    const v = Number(c?.unrestInflation);
+    return Number.isFinite(v) ? clamp(v, 0, UNREST_INFLATION_CAP) : 0;
   }
 
   data.worldEcon = {
@@ -583,6 +616,9 @@
     snapshot,
     oilPrice,
     syncPlayer,
+    unrestInflation,
+    UNREST_INFLATION_STEP,
+    UNREST_INFLATION_CAP,
     playerPolicyInflation,
     structuralInflationOf,
     expectedPlayerInflation,

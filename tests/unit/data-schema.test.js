@@ -1092,7 +1092,7 @@ test("dönüm noktaları ve zorluk ölçekleri tanımlı", () => {
   assert.match(game, /1 \+ state\.day \/ EVENT_SEVERITY_DAY_FACTOR/);
   assert.match(
     game,
-    /function scaleEventEffect\(effect, severity, moneyScale = 1\)/,
+    /function scaleEventEffect\(\s*effect,\s*severity,\s*moneyScale = 1,\s*difficulty = 1,?\s*\)/,
   );
   assert.match(game, /function describeEffect\(effect\)/);
   assert.match(
