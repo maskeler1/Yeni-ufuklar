@@ -4691,8 +4691,12 @@ function exportGame() {
   link.href = url;
   link.download = "nova-kayit.json";
   link.click();
-  URL.revokeObjectURL(url);
-  showToast(tl("Kayıt dosyası dışa aktarıldı.", "Save file exported."));
+  // 0.93.0 — madde 98: adres hemen geri alınınca bazı web görünümleri
+  // indirmeyi başlatamıyordu; biraz sonra geri alınır. Android uygulamasında
+  // indirme sessiz kalabilir (kural 6: oyun kodu Tauri'ye özel değişmez),
+  // bu yüzden bildirim kayıt koduna da yönlendirir.
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+  showToast(globalThis.YeniUfuklarData.i18n.t("save.exported"));
 }
 
 // Madde10 — dosya ve yapıştırılan kod aynı doğrulama yolundan geçer.
@@ -6380,6 +6384,62 @@ if (toolsButton && toolsPanel) {
       toolsButton.focus();
     }
   });
+}
+
+// 0.93.0 — Ö40: Android geri tuşu açık pencereyi ya da Menü'yü kapatır
+// (src/core/back-button.js). Kurulum ekranı oyun başlamadan katman sayılmaz:
+// ilk ekranda geri tuşu uygulamadan çıkar.
+function openBackLayers() {
+  const layers = [];
+  if (toolsPanel && !toolsPanel.hidden)
+    layers.push({
+      kind: "menu",
+      dismiss: () => {
+        setToolsMenuOpen(false);
+        return true;
+      },
+    });
+  for (const dialog of document.querySelectorAll("dialog[open]")) {
+    if (dialog === elements.setup && !state) continue;
+    let modal;
+    try {
+      modal = dialog.matches(":modal");
+    } catch {
+      modal = true;
+    }
+    if (!modal) continue;
+    layers.push({
+      kind: dialog.id || "dialog",
+      dismiss: () => {
+        const cancel = new Event("cancel", { cancelable: true });
+        dialog.dispatchEvent(cancel);
+        if (cancel.defaultPrevented) return false;
+        dialog.close();
+        return true;
+      },
+    });
+  }
+  return layers;
+}
+const backButton = globalThis.YeniUfuklarData.backButton?.create({
+  win: window,
+  getLayers: openBackLayers,
+});
+if (backButton && typeof MutationObserver === "function") {
+  let backSyncQueued = false;
+  new MutationObserver(() => {
+    if (backSyncQueued) return;
+    backSyncQueued = true;
+    queueMicrotask(() => {
+      backSyncQueued = false;
+      backButton.sync();
+    });
+  }).observe(document.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["open", "hidden"],
+  });
+  backButton.sync();
 }
 
 function syncThemeButton() {

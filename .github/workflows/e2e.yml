@@ -81,6 +81,7 @@ jobs:
           node tests/e2e/telefon-menu.js
           node tests/e2e/telefon-dokunma.js
           node tests/e2e/telefon-gorunur.js
+          node tests/e2e/yatay-tablet.js
           node tests/e2e/electron-smoke.js
           node tests/e2e/final.js
 

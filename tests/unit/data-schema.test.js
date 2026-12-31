@@ -71,6 +71,7 @@ const dataFiles = [
   "src/core/save-integrity.js",
   "src/core/save-code.js",
   "src/core/theme.js",
+  "src/core/back-button.js",
   "src/core/tutorial.js",
   "src/core/records.js",
   "src/core/scenarios.js",

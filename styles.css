@@ -4630,3 +4630,133 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 :root[data-theme="light"] .ai-sat.good { color: #1a6b40; }
 :root[data-theme="light"] :is(.ai-sat.low, .mil-note.err) { color: #a3401b; }
 :root[data-theme="light"] .news-cat { color: #155c97; }
+
+/* ——— 0.93.0 — Aşama 22 · Yatay telefon, tablet ve Tauri kabuğu ———
+   (madde 86, 97; Ö53) */
+
+/* Madde 86: dokunmatik ekranda (parmakla) her genişlikte dokunma hedefi en
+   az 44×44 px. Telefon kuralları yalnız genişliğe (≤700 px) bakıyordu;
+   800×360 yatay telefonda ve tabletlerde seçiciler 19 px'te kalıyordu.
+   min-* değerleri height/width'ten güçlüdür ve yalnız büyütür; görünüm
+   çoğunlukla aynı kalır, dokunma alanı büyür. Kart kurallarındaki daha özel
+   min-height/min-width (ör. 32 px seçiciler) bu alt sınırı ezmesin diye
+   !important kullanılır. Gizli öğeler (.visually-hidden, dosya seçici) hariç. */
+@media (pointer: coarse) {
+  :is(button, select, summary, textarea, [role="tab"], [role="button"], input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])):not(.skip-link):not(.visually-hidden) {
+    min-height: 44px !important;
+  }
+  :is(button, select, [role="tab"], [role="button"]):not(.skip-link):not(.visually-hidden) {
+    min-width: 44px !important;
+  }
+  details > summary { box-sizing: border-box; padding-top: 13px; padding-bottom: 13px; line-height: 18px; }
+  .dialog-close { width: 44px; height: 44px; flex-shrink: 0; }
+  #pause-button { width: 44px; height: 44px; }
+  .map-zoom-controls button { width: 44px; height: 44px; }
+  .map-card-close { width: 44px; height: 44px; top: 0; right: 0; }
+  .map-card-head { padding-right: 44px; }
+  .bank-row button,
+  .bank-row select,
+  .icon-button { flex-shrink: 0; }
+  input[type="range"] { margin-top: 0; margin-bottom: 0; }
+  /* Etiketli kutular: etiketin kendisi dokunma hedefi. */
+  .peace-check,
+  .alert-mute,
+  .prof-telemetry .choice,
+  .goods-auto-hit { min-width: 44px; min-height: 44px; }
+  .alert-mute { display: inline-flex; align-items: center; gap: 6px; }
+  .goods-auto-hit { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .prof-telemetry .choice { display: flex; align-items: center; gap: 8px; }
+  /* Harita işaretçileri: nokta yerinde kalır, dokunma alanı 44 px. */
+  .map-marker { min-width: 44px; min-height: 44px; justify-content: flex-start; }
+}
+
+/* Ö53 · madde 86: yatay telefon (yükseklik ≤500 px). Üst çubuk tek satır ve
+   sayfayla kayar; sekmeler solda dar bir sütunda durur. 640×360'ta yapışkan
+   üst çubuk (108 px) ve alt sekme çubuğu (61 px) içeriğe 191 px bırakıyordu. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar { position: static; }
+  .side-tabs {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .side-tab { gap: 1px; min-height: 44px; padding-top: 3px; padding-bottom: 3px; }
+  .side-tab-icon { font-size: 16px; }
+  .side-tab-icon svg { width: 18px; height: 18px; }
+  /* Menü kutusu ekrandan taşmaz, kendi içinde kayar. */
+  .tools-panel:not(.tools-sheet) { max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain; }
+  /* Kurulum: Başla düğmesi ilk ekranda, altta sabit. */
+  .setup-dialog { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+  .setup-dialog .setup-footer { position: sticky; bottom: 0; z-index: 2; margin-bottom: -17px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--panel, #0b1220); }
+  /* Pencerelerin onay düğmeleri de altta sabit (elçi, yardım, savaş). */
+  .war-dialog .setup-footer { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel, #0b1220); }
+  .shortcut-hint { display: none; }
+}
+@media (max-width: 1280px) and (orientation: landscape) and (max-height: 500px) {
+  .side-tab { width: 72px; }
+  .dashboard { grid-template-columns: 72px minmax(0, 1fr); }
+  .news-column { position: static; grid-column: 2; max-height: none; }
+  .stage { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 701px) and (max-width: 1050px) and (orientation: landscape) and (max-height: 500px) {
+  /* Tek satırda dört kaynak okunur kalsın: ülke adı ve kaynak simgeleri
+     gizlenir (bayrak ve kaynak adı kalır). */
+  .topbar .country-pill-copy,
+  .top-resource .resource-icon,
+  .top-resource .resource-note { display: none; }
+  .top-resource,
+  .top-resource.money-card { grid-template-columns: minmax(0, 1fr); }
+  .top-resource .eyebrow { display: block; font-size: 10px; letter-spacing: .02em; }
+  .top-resource .resource-trend { grid-column: 1; }
+}
+@media (max-width: 700px) and (orientation: landscape) and (max-height: 500px) {
+  .app-shell {
+    padding-bottom: 20px;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  /* Üst çubuk tek satır: ülke, gün, duraklat, hız, dört kaynak, menü. */
+  .topbar { flex-wrap: nowrap; gap: 6px; margin: 0 calc(-1 * max(12px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(12px, env(safe-area-inset-left, 0px))); }
+  .topbar .country-pill-copy { display: none; }
+  .topbar .tools-toggle [data-i18n="tools.label"] { display: none; }
+  .topbar .date-block { flex-shrink: 0; }
+  .top-resources { order: 0; flex: 1 1 auto; flex-basis: auto; min-width: 0; }
+  .dashboard { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; }
+  /* Alt sekme çubuğu yerine sol sütun. */
+  .side-tabs {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    height: auto;
+    margin: 0;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  :root[data-theme="light"] .side-tabs { background: transparent; }
+  .side-tab { width: 64px; min-height: 44px; padding: 3px 1px; border-radius: 9px; }
+  .side-tab-label { font-size: 10px; }
+  .news-column { grid-column: 2; }
+  .toast { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Madde 97: viewport-fit=cover ile Android'in uçtan uca çiziminde ve
+   çentikli ekranlarda üst çubuk durum çubuğunun altına girmez.
+   Kenarlık saydamdır, arka plan altına uzanır; boşluk yoksa 0 px. Kutu
+   içerik boyuna göre ölçülür ki sabit yükseklikli çubukta düğmeler sığsın. */
+.topbar { box-sizing: content-box; border-top: env(safe-area-inset-top, 0px) solid transparent; }

@@ -53,6 +53,10 @@
       "save.share": "Paylaş",
       "save.copy": "Kopyala",
       "save.copyDone": "Kayıt kodu kopyalandı.",
+      // 0.93.0 — madde 98: indirme sessiz kalabilen yerlerde (Android
+      // uygulaması) oyuncu kayıt koduna yönlendirilir.
+      "save.exported":
+        "Kayıt dosyası indirildi (nova-kayit.json). Dosya görünmüyorsa Menü → Kayıt kodunu al ile kodu kopyala.",
       "save.copyFail": "Kopyalanamadı; kodu seçip elle kopyala.",
       "ledger.title": "Son 30 günde istikrar",
       "ledger.sum": "Son 30 günde istikrar: {p} / {m}",
@@ -2065,6 +2069,8 @@
       "save.share": "Share",
       "save.copy": "Copy",
       "save.copyDone": "Save code copied.",
+      "save.exported":
+        "Save file downloaded (nova-kayit.json). If you can't find the file, use Menu → Get save code to copy the code.",
       "save.copyFail": "Could not copy; select the code and copy it by hand.",
       "ledger.title": "Stability, last 30 days",
       "ledger.sum": "Stability, last 30 days: {p} / {m}",

@@ -20,10 +20,18 @@ on:
       - "src-tauri/**"
       - "tools/tauri-web.mjs"
       - ".github/workflows/tauri.yml"
+  # Oyun kodu PR'larında da derlenir ve açılış duman testi koşar (Ö56):
+  # kabuk bozulursa birleşmeden görülür.
   pull_request:
     branches:
       - main
     paths:
+      - "index.html"
+      - "styles.css"
+      - "src/**"
+      - "icons/**"
+      - "manifest.webmanifest"
+      - "package.json"
       - "src-tauri/**"
       - "tools/tauri-web.mjs"
       - ".github/workflows/tauri.yml"
@@ -94,11 +102,25 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev \
-            librsvg2-dev patchelf libfuse2 rpm
+            librsvg2-dev patchelf libfuse2 rpm xvfb
 
       - name: Build Tauri app
         shell: bash
         run: npm run tauri -- build ${{ matrix.args }}
+
+      # Ö56 — derlenen uygulama sanal ekranda (xvfb) açılır, kurulum ekranı
+      # beklenir (src-tauri/src/lib.rs, NOVA_SMOKE). Electron'daki
+      # electron-smoke.js'in Tauri karşılığı.
+      - name: Launch smoke test (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -o pipefail
+          bin=src-tauri/target/release/nova
+          test -x "$bin" || { echo "$bin yok"; exit 1; }
+          NOVA_SMOKE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1 \
+            timeout 120 xvfb-run -a "$bin" 2>&1 | tee smoke.log
+          grep -q "NOVA_SMOKE_OK" smoke.log
 
       - name: Upload installers
         uses: actions/upload-artifact@v7.0.2
