@@ -423,6 +423,16 @@ function renderResearch() {
     tiers.get(depth).push(topic);
   }
   const renderTier = (depth, topics) => {
+    // 0.0.0-a27 — Ö27: Yapay zekâ çağı katmanı çağ gelene kadar tek satır;
+    // kilitli üç kart sayfada ~25 düğüm tutuyordu (final.js DOM bütçesi).
+    if (
+      depth === "era-yapayzeka" &&
+      !globalThis.YeniUfuklarData.config?.eraReached?.(state.day, "yapayzeka")
+    )
+      return `<div class="research-tier" data-tier="${depth}">
+      <span class="tier-label">${escapeHtml(i18n.t(`sci.tier.${depth}`))}</span>
+      <p class="research-repeat-note">${escapeHtml(i18n.t("sci.era.yapayzeka"))}</p>
+    </div>`;
     const used = new Set();
     const parts = [];
     for (const topic of topics) {

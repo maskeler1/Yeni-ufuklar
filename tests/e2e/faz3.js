@@ -61,8 +61,9 @@ const { openGame, report } = require("./harness");
     };
   });
   add(
-    "21 araştırma kartı çizildi",
-    cards.research === 21,
+    // 0.0.0-a27 — Yapay zekâ çağının 3 konusu çağ gelince çizilir.
+    "18 araştırma kartı çizildi",
+    cards.research === 18,
     `=${cards.research}`,
   );
   add(
