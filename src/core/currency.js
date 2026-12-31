@@ -26,6 +26,11 @@
   const UNIT_USD = 500_000; // 1 oyun birimi = 500 bin ABD doları (piyasa kuruyla)
   const US_INFLATION = 2.7; // kur kayması için ABD referans enflasyonu (%)
   const DAYS_PER_YEAR = 365;
+  // 0.82.0 — madde 58: fiyat seviyesi ve kur kayması başlangıcın en çok
+  // 10.000 katı. Yalnız görünen yerel tutarı etkiler (oynanış birimi
+  // değişmez); eskiden bir yıl azami basımla tutarlar "kentilyon"u aşıyordu.
+  const PRICE_LEVEL_CAP = 10_000;
+  const FX_DRIFT_CAP = 10_000;
 
   // usdRate: yerel para / 1 ABD doları (ECB, 14 Aralık 2026)
   const CURRENCIES = {
@@ -78,6 +83,16 @@
     value !== null && typeof value === "object" && !Array.isArray(value);
   const finite = (value, fallback) =>
     Number.isFinite(value) && value > 0 ? value : fallback;
+  const capLevel = (value, cap) => Math.min(cap, value);
+
+  // Fiyat seviyesini ve kur kaymasını tavanda tutar (basım, savaş, gün).
+  function clampLevels(state) {
+    const c = state?.currency;
+    if (!isRecord(c)) return state;
+    c.priceLevel = capLevel(finite(c.priceLevel, 1), PRICE_LEVEL_CAP);
+    c.fxDrift = capLevel(finite(c.fxDrift, 1), FX_DRIFT_CAP);
+    return state;
+  }
 
   function infoFor(countryId) {
     return CURRENCIES[countryId] ?? CURRENCIES[FALLBACK_ID];
@@ -93,10 +108,12 @@
     state.currency = {
       code: info.code,
       priceLevel:
-        current.code === info.code ? finite(current.priceLevel, 1) : 1,
+        current.code === info.code
+          ? capLevel(finite(current.priceLevel, 1), PRICE_LEVEL_CAP)
+          : 1,
       fxDrift:
         info.code !== "USD" && current.code === info.code
-          ? finite(current.fxDrift, 1)
+          ? capLevel(finite(current.fxDrift, 1), FX_DRIFT_CAP)
           : 1,
     };
     return state;
@@ -120,11 +137,18 @@
       (Number(data.council?.inflationAdj?.(state)) || 0) +
       // 0.76.0 — madde 24: oyuncunun ekonomi politikası (−1/0/+1).
       (Number(data.worldEcon?.playerPolicyInflation?.(state)) || 0);
-    return (
+    // 0.82.0 — madde 24: vergi göstergesinin fiyat baskısı (±1). Ayrı
+    // toplanır: savaş modülü yüklenmemişken de geçerli kalır.
+    const taxPressure =
+      Number(data.taxes?.inflationPressure?.(state?.taxRates)) || 0;
+    const total =
       base +
       (Number.isFinite(printed) ? printed : 0) +
-      (Number.isFinite(war) ? war : 0)
-    );
+      (Number.isFinite(war) ? war : 0) +
+      taxPressure;
+    // 0.82.0 — Ö21: faiz enflasyonu düşürür ama 0'ın altına indirmez.
+    const rate = Number(data.centralBank?.rateInflation?.(state)) || 0;
+    return total - Math.min(Math.max(0, rate), Math.max(0, total));
   }
 
   function tickDaily(state) {
@@ -139,7 +163,7 @@
       state.currency.code === "USD"
         ? 1
         : Math.max(0.05, state.currency.fxDrift * (1 + gap));
-    return state;
+    return clampLevels(state);
   }
 
   // Bir oyun birimi bu ülkede kaç yerel para eder: başlangıç kuru × yerel
@@ -250,6 +274,9 @@
   }
 
   data.currency = {
+    PRICE_LEVEL_CAP,
+    FX_DRIFT_CAP,
+    clampLevels,
     SOURCE,
     UNIT_USD,
     US_INFLATION,

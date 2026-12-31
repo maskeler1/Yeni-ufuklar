@@ -6235,6 +6235,34 @@ document.getElementById("bank-print-button")?.addEventListener("click", () => {
   persistGame(false);
 });
 
+// 0.82.0 — Ö21: faiz kararı (meclisten geçmez, 30 günde bir).
+document
+  .getElementById("bank-rate")
+  ?.addEventListener("change", () => render());
+document.getElementById("bank-rate-button")?.addEventListener("click", () => {
+  const bank = globalThis.YeniUfuklarData.centralBank;
+  if (!bank?.setRate || !state || state.ended) return;
+  const select = document.getElementById("bank-rate");
+  const result = bank.setRate(state, Number(select?.value));
+  if (!result.ok) {
+    if (result.error === "wait")
+      return economyToast("bank.rateWait", { n: String(result.wait) }, true);
+    if (result.error === "same") return economyToast("bank.rateSame", {}, true);
+    return;
+  }
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const text = i18n
+    .t("bank.rateSet")
+    .replace("{r}", String(result.rate))
+    .replace("{i}", String(result.rate * bank.RATE_INFLATION))
+    .replace("{g}", String(Math.round(result.rate * bank.RATE_INCOME * 100)));
+  addEvent("%", i18n.t("bank.rateTitle"), text, "ekonomi");
+  showToast(text);
+  playSfx("click");
+  render();
+  persistGame(false);
+});
+
 function changeReserve(direction) {
   const bank = globalThis.YeniUfuklarData.centralBank;
   if (!bank || !state || state.ended) return;

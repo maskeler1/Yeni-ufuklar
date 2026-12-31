@@ -86,9 +86,41 @@
     "relations",
     "morale",
     "reserve",
+    // 0.82.0 — Ö25: günlük gelir ve yıllık enflasyon. Eski kayıtlarda bu
+    // iki çizgi de yüklemeden sonraki ilk kayıtla başlar.
+    "income",
+    "inflation",
   ];
   const avg = (list) =>
     list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0;
+
+  // Günlük gelir: oyunun gelir hesabı (yüklüyse), yoksa fiyat ölçeğinin son
+  // brüt gelir örneği.
+  function dailyIncome(state) {
+    if (typeof global.ratesFor === "function") {
+      try {
+        const v = Number(global.ratesFor(state)?.money);
+        if (Number.isFinite(v)) return v;
+      } catch {
+        // gelir hesabı kurulmamışsa örneğe düşülür
+      }
+    }
+    const samples = Array.isArray(state.incomeSamples)
+      ? state.incomeSamples
+      : [];
+    const last = samples[samples.length - 1];
+    return Array.isArray(last) && Number.isFinite(last[1]) ? last[1] : null;
+  }
+
+  function economyFields(state) {
+    const out = {};
+    const income = dailyIncome(state);
+    if (Number.isFinite(income)) out.income = Math.round(income);
+    const inflation = Number(data.currency?.inflationOf?.(state));
+    if (Number.isFinite(inflation))
+      out.inflation = Math.round(inflation * 10) / 10;
+    return out;
+  }
 
   function longEntry(state) {
     const factions =
@@ -104,6 +136,7 @@
       stability: Math.round(Number(state.stability) || 0),
       factions: Math.round(avg(factions)),
       relations: Math.round(avg(relations)),
+      ...economyFields(state),
       ...(state.military && typeof state.military === "object"
         ? {
             morale: Math.round(Number(state.military.morale) || 0),

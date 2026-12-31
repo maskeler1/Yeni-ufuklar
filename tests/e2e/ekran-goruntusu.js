@@ -83,11 +83,20 @@ const OUT = path.join(__dirname, "../../screenshots");
     }
   }
 
-  // Açık olay/karar pencereleri tıklamayı engellemesin.
-  const closeDialogs = () =>
-    page.evaluate(() =>
-      document.querySelectorAll("dialog[open]").forEach((d) => d.close()),
-    );
+  // Açık olay/karar pencereleri tıklamayı engellemesin. 0.77.0'dan beri
+  // bir pencere kapanınca sırada bekleyen (ör. afet raporu) açılır; bu
+  // yüzden açık pencere kalmayana dek birkaç kez kapatılır.
+  async function closeDialogs() {
+    for (let i = 0; i < 6; i += 1) {
+      const open = await page.evaluate(() => {
+        const list = [...document.querySelectorAll("dialog[open]")];
+        list.forEach((d) => d.close());
+        return list.length;
+      });
+      if (!open) return;
+      await page.waitForTimeout(80);
+    }
+  }
 
   async function openGroup(group) {
     await closeDialogs();

@@ -515,11 +515,10 @@
     };
     if (effects.money) {
       state.money = r2(Math.max(0, num(state.money) + effects.money));
-      data.centralBank?.record?.(
-        state,
-        effects.money > 0 ? "kabine" : "yatirim",
-        effects.money,
-      );
+      // 0.82.0 — madde 89: kabine kararı tek satırda, "Kabine
+      // kararları"nda (eskiden giderler "Yatırımlar"a yazılıyor, arayüzün
+      // sarmalayıcısı aynı tutarı bir kez daha sayıyordu).
+      data.centralBank?.record?.(state, "kabine", effects.money);
       applied.money = effects.money;
     }
     if (effects.stability) add("stability", effects.stability, 0, 100);
