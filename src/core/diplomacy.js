@@ -635,7 +635,7 @@
     GRUDGE_DAYS: 180,
   };
 
-  // 0.0.0-a19 — zorluk tablosu (V5): ret ve cevapsızlığın ilişki bedeli
+  // 0.90.0 — zorluk tablosu (V5): ret ve cevapsızlığın ilişki bedeli
   // Kolay ×0,7, Zor ×1,3 (0.88.0 aşama 16'nın güven bedeline de); diplomatik olay sıklığı Zor'da ×1,3. Bilinmeyen
   // zorluk Normal (×1).
   function difficultyFactor(state, key) {
@@ -962,7 +962,7 @@
       meta.nextDay =
         Math.max(INCIDENT_START, day) + 30 + Math.floor(rng() * 60);
     if (day < meta.nextDay) return null;
-    // 0.0.0-a19 — Zor'da aralık 54–100 gün (sıklık ×1,3); Kolay ve Normal
+    // 0.90.0 — Zor'da aralık 54–100 gün (sıklık ×1,3); Kolay ve Normal
     // 70–130.
     meta.nextDay =
       day +

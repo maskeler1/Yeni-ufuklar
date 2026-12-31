@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a19 — aşama 19: zorluk eğrisi (madde 29; Ö7, Ö13, Ö31; V2, V5).
+// 0.90.0 — aşama 19: zorluk eğrisi (madde 29; Ö7, Ö13, Ö31; V2, V5).
 // Normal'de istikrar kaybı yumuşar ve danışman acil gıda ithalatı önerir;
 // Zor'un kendi baskısı (toparlanma 18 günde bir, kayıp ×1,2: tabloda);
 // diplomasi ve

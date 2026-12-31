@@ -48,7 +48,7 @@
       proposals = 0;
     }
     const incentive = state?.society?.proposal ? 1 : 0;
-    // 0.0.0-a19 — Normal'de danışmanın acil gıda önerisi.
+    // 0.90.0 — Normal'de danışmanın acil gıda önerisi.
     const foodOffer = state?.foodOffer?.open && !state.ended ? 1 : 0;
     // 0.20.0: başka ülkelerin yardım istekleri de Devlet > Toplum'da bekler;
     // cevapsız kalınca ilişki düşer.

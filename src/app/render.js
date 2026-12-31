@@ -3743,7 +3743,7 @@ function renderUnrest() {
   }
   const type = U.TYPES.find((x) => x.id === active.type);
   const days = active.days ?? 0;
-  // 0.0.0-a19 — cevapsız protestonun süresi zorluğa göre (Kolay 3, Normal 4,
+  // 0.90.0 — cevapsız protestonun süresi zorluğa göre (Kolay 3, Normal 4,
   // Zor 5 gün); eskiden hep 7 yazıyordu.
   const limit = U.daysLimit?.(state) ?? U.ESCALATION_DAYS;
   const left = Math.max(0, limit - days);
@@ -4209,7 +4209,7 @@ function decisionCardsHtml() {
     .join("");
 }
 
-// 0.0.0-a19 — Ö31: Normal'de danışmanın acil gıda ithalatı önerisi.
+// 0.90.0 — Ö31: Normal'de danışmanın acil gıda ithalatı önerisi.
 function foodOfferCardHtml() {
   if (typeof foodOfferOpen !== "function" || !foodOfferOpen()) return "";
   const quote = foodImportQuote();

@@ -330,7 +330,7 @@
     return ENDLESS_DAY_CAP;
   }
 
-  // 0.0.0-a19 — diplomasi ve savaşta zorluk tablosu (V5). Eskiden
+  // 0.90.0 — diplomasi ve savaşta zorluk tablosu (V5). Eskiden
   // diplomasi, kongre, zirve ve rakip savaşlarında zorluk hiç okunmuyordu;
   // barışçı oyun üç zorlukta aynı geçiyordu. Her alan bir çarpandır:
   //  refusalCost  müttefik isteğini reddetme ya da cevapsız bırakmanın
@@ -375,11 +375,11 @@
       eventSeverity: 0.8,
       // 0.66.0 — Mehmet'in 5. kararı: Kolay'da hiçbir şey yapmayan oyuncu
       // en az 3 yıl dayanır. Günün istikrar kaybı bu oranla çarpılır.
-      // 0.0.0-a19 — 0,4'ten 0,35'e: tohum 6–10'da da 30 oyunun biri (0,4'te)
+      // 0.90.0 — 0,4'ten 0,35'e: tohum 6–10'da da 30 oyunun biri (0,4'te)
       // 3 yıl dolmadan düşüyordu; 0,35'le tohum 1–10'da 60/60.
       stabilityLoss: 0.35,
       // Cevapsız kalan protesto 3 günde kendiliğinden müzakereyle çözülür
-      // (0.0.0-a19 — Normal ve Zor'da 4 günde; eskiden 7 günde orduyla).
+      // (0.90.0 — Normal ve Zor'da 4 günde; eskiden 7 günde orduyla).
       unrestDays: 3,
       unrestForced: "negotiate",
       // 70'in altındaki istikrar her 6 günde +1 toparlanır (Normal 12, Zor 18).
@@ -399,11 +399,11 @@
       rivalGrowth: 1,
       crisisScale: 1,
       eventSeverity: 1,
-      // 0.0.0-a19 — zorluk eğrisi (V2): Kolay ile Normal arasındaki uçurum
+      // 0.90.0 — zorluk eğrisi (V2): Kolay ile Normal arasındaki uçurum
       // kapanır. Hiçbir şey yapmayan oyuncu Normal'de 72–397. günde
       // düşüyordu (medyan 182). Günün istikrar kaybı ×0,6 (Kolay ×0,35);
       // ölçümde ×0,7 medyanı 358 günde bırakıyordu (V2 hedefi ≥ 1 yıl).
-      // 0.0.0-a19 (yeniden taban) — 0,6'dan 0,55'e: aşama 14–17'den sonra ×0,6 medyanı 346
+      // 0.90.0 (yeniden taban) — 0,6'dan 0,55'e: aşama 14–17'den sonra ×0,6 medyanı 346
       // güne indirdi; ×0,55 tohum 1–3'te 377,5 gün.
       stabilityLoss: 0.55,
       // Cevapsız protesto 4 günde müzakereyle kapanır (Kolay 3 gün; eskiden
@@ -422,12 +422,12 @@
       rivalGrowth: 1.35,
       crisisScale: 1.3,
       eventSeverity: 1.15,
-      // 0.0.0-a19 — Zor'un kendi baskısı: 70'in altındaki istikrar 18 günde
+      // 0.90.0 — Zor'un kendi baskısı: 70'in altındaki istikrar 18 günde
       // bir toparlanır (Normal 12, Kolay 6) ve günün istikrar kaybı büyür.
       // Eskiden dikkatli oyuncu Zor'da Normal'den uzun yaşıyordu (medyan
       // 1.154 / 997 gün).
       recoveryEvery: 18,
-      // 0.0.0-a19 (yeniden taban) — aşama 14–17'den sonra ×1,4 ve 5 günlük protestoyla hiçbir
+      // 0.90.0 (yeniden taban) — aşama 14–17'den sonra ×1,4 ve 5 günlük protestoyla hiçbir
       // şey yapmayan oyuncunun medyanı 150 güne indi (V2 hedefi ≥ 6 ay).
       // ×1,2 ve 4 günle tohum 1–3'te 190,5 gün; Zor yine Normal'in iki
       // katından sert kaybediyor ve üç kat yavaş toparlanıyor.

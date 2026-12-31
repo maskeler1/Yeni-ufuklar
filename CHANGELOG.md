@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.90.0 — zorluk eğrisi
+
+- Normal ile Kolay arasındaki uçurum kapandı (madde 29, V2). Normal'de günün istikrar kaybı %45 yumuşuyor ve cevapsız kalan protesto 4 günde kendiliğinden müzakereyle kapanıyor; önceden 7 gün sürüp orduyla bastırılıyor, istikrarı 8 puan ve üç hizbi birden düşürüp yeni protestolar doğuruyordu. Hiçbir şey yapmayan oyuncu Normal'de önce yarım yılda (medyan 182. gün) düşüyordu, şimdi yaklaşık 13 ay dayanıyor (medyan 412. gün). Protestoyu müzakereyle çözen, olayda istikrarı seçen dikkatli bir oyuncu önce 18 oyunun 7'sinde 4 yılı görüyordu, şimdi 18'inde.
+- Normal'de gıda bitmek üzereyken danışman acil gıda ithalatı öneriyor (Ö31). Gıda en çok 10 gün yetecekse ya da bittiyse ve hazine bedeli karşılıyorsa Devlet › Bekleyen kararlar'da "Danışman: acil gıda ithalatı" kartı çıkıyor: "İthal et" 30 günlük açığı (en az 80 gıda) getiriyor, "Şimdilik değil" öneriyi 20 gün kapatıyor. Kolay'da kabine bunu eskisi gibi kendiliğinden yapıyor; Zor'da öneri yok. Devlet rozeti ve kartın sayacı bekleyen öneriyi sayıyor.
+- Zor artık gerçekten zor. Önceden yalnız kriz ve olay sıklığı biraz artıyordu; dikkatli oyuncu Zor'da Normal'den bile uzun yaşıyordu (medyan 1.154 / 997 gün). Şimdi Zor'da günün istikrar kaybı %20 büyük ve 70'in altındaki istikrar 18 günde bir toparlanıyor (Normal 12, Kolay 6). Dikkatli oyuncu Zor'da medyan ~3 yıl dayanıyor (1.080. gün), Normal'de 18 oyunun 18'inde 3 yılı görüyor. Cevapsız protesto Zor'da 4 günde müzakereyle kapanıyor; hiçbir şey yapmayan oyuncu yine yarım yıldan uzun dayanıyor (medyan ~190. gün).
+- Kolay biraz daha bağışlayıcı: günün istikrar kaybı %60 yerine %65 yumuşuyor. Hiçbir şey yapmayan oyuncu Kolay'da 60 oyunun 60'ında 3 yılı görüyor (önceden ara sıra 2,5 yılda düşen oyun vardı).
+- Zorluk diplomasi ve savaşta da okunuyor (V5, Ö7, Ö13). Müttefikin yardım isteğini reddetmek ilişkiyi Kolay'da 8, Normal'de 12, Zor'da 16 düşürüyor; cevapsız bırakmak 6 / 8 / 10. Sana saldıran rakibin sefer kuvveti en çok cephe gücünün Kolay'da 1,2, Normal'de 1,4, Zor'da 1,6 katı. Ültimatom Kolay'da yarı, Zor'da %30 daha sık geliyor; diplomatik olaylar Zor'da %30 daha sık. Kongrede oy olasılığının tavanı Kolay %90, Normal %85, Zor %75. Barışçı oyunda üç zorluk artık ayrışıyor: 3. yıl sonunda istikrar ortalaması Kolay 96, Normal 86, Zor 38; kongre Kolay'da oylamaların %88'i, Normal'de %77'si, Zor'da %67'si kazanılıyor.
+- Protesto kartı ve isyan paneli cevapsız protestonun gerçek süresini yazıyor ("Süre: 2/4"); önceden zorluk ne olursa olsun "/7" yazıyordu. Müzakereyle kendiliğinden kapanan protestonun haberi "Protesto müzakereyle kapandı" diyor.
+- İstikrar defterindeki "Kolay yumuşatması" satırının adı "Zorluk ayarı": Kolay ve Normal'de artı (kaybın yumuşayan kısmı), Zor'da eksi (büyüyen kısmı) yazıyor.
+- Eski kayıtlar açılıyor: acil gıda önerisi olmayan kayıtta öneri kapalı başlıyor, bozuk değer düşüyor. Kayıttaki zorluk aynen kalıyor; yeni oranlar yüklemeden sonraki ilk günden işliyor.
+
 ## 0.89.0 — casus, sabotaj ve din görevlisi
 
 - Sabotaj artık işe yarıyor: bedeli ve verdiği hasar hedef ülkenin günlük gelirine göre. Başarılı bir operasyon rakibin 2–5 günlük gelirini götürür (en çok hazinesinin %12'si), bedeli 3 günlük geliri kadardır; başarı şansıyla birlikte beklenen hasar bedelin yaklaşık %65–90'ı. Eskiden 365. günde 2 trilyonluk operasyon 14 milyarlık hasar veriyordu.

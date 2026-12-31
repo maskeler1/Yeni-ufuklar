@@ -372,7 +372,7 @@ function updateMusicMood() {
 // 0.66.0 — Kolay: istikrar kaybı yumuşar (Mehmet'in 5. kararı: hiçbir şey
 // yapmayan oyuncu en az 3 yıl dayanır). Eskiden zorluk yalnız huzursuzluğun
 // sıklığını değiştiriyordu; Kolay'da oyuncu 159–567. günde düşüyordu.
-// 0.0.0-a19 — oran zorluk tablosundan: Kolay ×0,35, Normal ×0,55, Zor ×1,2
+// 0.90.0 — oran zorluk tablosundan: Kolay ×0,35, Normal ×0,55, Zor ×1,2
 // (Zor'da kayıp büyür).
 function softenStabilityLoss(before) {
   const loss = difficultySettings[state.difficulty]?.stabilityLoss ?? 1;
@@ -384,7 +384,7 @@ function softenStabilityLoss(before) {
 
 // Kabine 30 günlük açığı (en az 80 gıda) getirtir; bedel 80 gıda için 150.
 const AUTO_FOOD = { food: 80, money: 150, days: 30, everyDays: 20 };
-// 0.0.0-a19 — acil ithalatın miktarı ve bedeli (Kolay'ın kendiliğinden
+// 0.90.0 — acil ithalatın miktarı ve bedeli (Kolay'ın kendiliğinden
 // ithalatı ve Normal'in elle onaylanan önerisi aynı hesabı kullanır).
 function foodImportQuote() {
   const deficit = Math.max(0, -(Number(ratesFor(state).food) || 0));
@@ -427,7 +427,7 @@ function emergencyFoodImport() {
   return true;
 }
 
-// 0.0.0-a19 — Ö31: Normal'de acil gıda ithalatı önerisi. Gıda en çok
+// 0.90.0 — Ö31: Normal'de acil gıda ithalatı önerisi. Gıda en çok
 // FOOD_OFFER.days gün yetecekse (ya da bittiyse) ve hazine bedeli
 // karşılıyorsa danışman ithalat önerir; oyuncu Devlet › Bekleyen kararlar'da
 // elle onaylar ya da erteler. Ertelenen öneri 20 gün sonra yeniden gelir.
@@ -4309,7 +4309,7 @@ function handleDecisionClick(event) {
 document
   .getElementById("decisions-list")
   ?.addEventListener("click", handleDecisionClick);
-// 0.0.0-a19 — Ö31: acil gıda önerisi kartı (Normal).
+// 0.90.0 — Ö31: acil gıda önerisi kartı (Normal).
 document
   .getElementById("decisions-list")
   ?.addEventListener("click", (event) => {

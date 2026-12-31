@@ -653,7 +653,7 @@
     return war;
   }
 
-  // 0.0.0-a19 — sefer kuvveti tavanı zorluğa göre (V5, Ö7): Kolay 1,2,
+  // 0.90.0 — sefer kuvveti tavanı zorluğa göre (V5, Ö7): Kolay 1,2,
   // Normal 1,4 (WAR_CFG.AI_EXPEDITION), Zor 1,6.
   function aiExpedition(state) {
     return (

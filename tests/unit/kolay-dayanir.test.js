@@ -1,7 +1,7 @@
 "use strict";
 
 // 0.66.0 — Mehmet'in 5. kararı: Kolay'da hiçbir şey yapmayan oyuncu en az
-// 3 yıl dayanır. 0.0.0-a19 — zorluk eğrisi (V2): Normal'de istikrar kaybı
+// 3 yıl dayanır. 0.90.0 — zorluk eğrisi (V2): Normal'de istikrar kaybı
 // ×0,55, Zor'da ×1,2.
 
 const test = require("node:test");
@@ -56,7 +56,7 @@ test("Kolay'da gıda biterse kabine 30 günlük açığı ithal eder, 20 günde 
   assert.equal(normal.read("emergencyFoodImport()"), false);
 });
 
-// 0.0.0-a19 — Normal ve Zor 4 günde müzakereyle (eskiden ikisi de 7 günde
+// 0.90.0 — Normal ve Zor 4 günde müzakereyle (eskiden ikisi de 7 günde
 // orduyla).
 test("Cevapsız protesto Kolay 3, Normal ve Zor 4 günde müzakereyle çözülür", () => {
   for (const [difficulty, limit, solution] of [
