@@ -44,10 +44,10 @@
   const r2 = (v) => Math.round(v * 100) / 100;
 
   // Oyun fiyatı: 1 milyon dolar = 2 oyun birimi.
-  // 0.0.0-a14 — bu oran yalnız eski kayıt ve gerçek fiyat referansı için
+  // 0.84.0 — bu oran yalnız eski kayıt ve gerçek fiyat referansı için
   // kalır; oyundaki fiyat güç başına asker bedelinden türetilir (madde 13).
   const PRICE_PER_MUSD = 2;
-  // 0.0.0-a14 — silah ve paralı asker güç başına askerden %10–20 iyi:
+  // 0.84.0 — silah ve paralı asker güç başına askerden %10–20 iyi:
   // eskiden güç başına asker 0,015, silah 0,23–0,31 (15–21 kat pahalı),
   // paralı asker 90 günde 0,48 (32 kat) tutuyordu ve fiyatlar oyun boyu
   // sabitti. Fiyat artık asker bedeli gibi fiyat ölçeğiyle (config.price'ın
@@ -55,14 +55,14 @@
   // askerin ×0,85'i, en pahalısı ×0,89'u; yerli üretim ×0,95.
   const ARMS_VALUE_MIN = 0.85;
   const ARMS_VALUE_MAX = 0.89;
-  // 0.0.0-a14 — teçhizat tavanı: alınan silahların toplam gücü en çok gerçek
+  // 0.84.0 — teçhizat tavanı: alınan silahların toplam gücü en çok gerçek
   // ordunun %30'u. Ucuzlayan silah, asker tavanını (0.74.0) dolanmasın.
   const EQUIP_CAP_SHARE = 0.3;
   // Günlük işletme gideri (yakıt, mühimmat, mürettebat, yedek parça):
   // oyun fiyatının binde 0,8'i.
   const UPKEEP_RATE = 0.0008;
   // Ülkenin kendi ürettiği silah daha ucuzdur (ithalat yok).
-  // 0.0.0-a14 — 0,85'ten 0,95'e: yerli silah da askerden en çok %20 iyi.
+  // 0.84.0 — 0,85'ten 0,95'e: yerli silah da askerden en çok %20 iyi.
   const DOMESTIC_DISCOUNT = 0.95;
   // Rakiplerin silah alımı eski ölçekte kalır (rakip hazinesi soyut).
   const RIVAL_DOMESTIC_DISCOUNT = 0.85;
@@ -177,7 +177,7 @@
     { id: "tabur", size: 2000, name: { tr: "Tabur", en: "Battalion" } },
     { id: "tugay", size: 5000, name: { tr: "Tugay", en: "Brigade" } },
   ];
-  // 0.0.0-a14 — paralı asker de fiyat ölçeğiyle; 90 günlük sözleşme (peşin
+  // 0.84.0 — paralı asker de fiyat ölçeğiyle; 90 günlük sözleşme (peşin
   // + 90 günlük ücret) güç başına askerin ×0,85'i: bedelin %30'u peşin,
   // %70'i günlük ücret. 90 günden uzun tutulan paralı asker askerden
   // pahalıya gelir. Eskiden peşin 110 ve günde 5,5 (1000 kişi) sabitti.

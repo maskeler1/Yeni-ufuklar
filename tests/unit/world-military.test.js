@@ -136,7 +136,7 @@ test("asker azaltma kuvveti düşürür ve kısmi iade verir", () => {
 test("günlük bakım para düşer ve kuvvet yıpranır", () => {
   const state = freshState();
   M.ensure(state);
-  // 0.0.0-a14 — ikmal açıkken ordu %115'e yenilenir; yıpranma kapalıyken.
+  // 0.84.0 — ikmal açıkken ordu %115'e yenilenir; yıpranma kapalıyken.
   M.setSupply(state, false);
   const activeBefore = M.totalForces(state.military);
   const moneyBefore = state.money;
@@ -447,8 +447,8 @@ test("0.74.0 · 'en çok N asker' sınırı tavanla hazinenin küçüğü", () =
   });
 });
 
-// ---- 0.0.0-a14 — başlangıç payı, ikmal, savaş kayıpları, eğilim (aşama 14) ----
-test("0.0.0-a14 · yeni oyun %70 payla başlar, ilk gün bakımı eski paydaki kadar", () =>
+// ---- 0.84.0 — başlangıç payı, ikmal, savaş kayıpları, eğilim (aşama 14) ----
+test("0.84.0 · yeni oyun %70 payla başlar, ilk gün bakımı eski paydaki kadar", () =>
   withStubs({ war: turIso }, () => {
     const state = freshState();
     const mil = M.ensure(state);
@@ -463,7 +463,7 @@ test("0.0.0-a14 · yeni oyun %70 payla başlar, ilk gün bakımı eski paydaki k
     assert.ok(Math.abs(M.playerUpkeep(mil).total - oldUpkeep) < 0.15);
   }));
 
-test("0.0.0-a14 · eski kayıt: %35'lik ordu büyütülmez, ikmal açık başlar", () => {
+test("0.84.0 · eski kayıt: %35'lik ordu büyütülmez, ikmal açık başlar", () => {
   const state = freshState();
   const old = M.playerTemplate(state, M.LEGACY_SHARE);
   state.military = { ...old, upkeepScale: M.upkeepScaleFor(old) };
@@ -478,7 +478,7 @@ test("0.0.0-a14 · eski kayıt: %35'lik ordu büyütülmez, ikmal açık başlar
   assert.ok(state.military.reserve <= old.reserve + 1e-6);
 });
 
-test("0.0.0-a14 · ikmal orduyu %115'e kadar bakım bütçesiyle yeniler", () => {
+test("0.84.0 · ikmal orduyu %115'e kadar bakım bütçesiyle yeniler", () => {
   const state = freshState();
   const mil = M.ensure(state);
   state.money = 1e6;
@@ -509,7 +509,7 @@ test("0.0.0-a14 · ikmal orduyu %115'e kadar bakım bütçesiyle yeniler", () =>
   assert.ok(keep.n <= realTotal * 0.001, `bakım ikmali ${keep.n}`);
 });
 
-test("0.0.0-a14 · ikmal kapalıyken ya da hazine azken harcamaz", () => {
+test("0.84.0 · ikmal kapalıyken ya da hazine azken harcamaz", () => {
   const state = freshState();
   M.ensure(state);
   state.money = 1e6;
@@ -523,7 +523,7 @@ test("0.0.0-a14 · ikmal kapalıyken ya da hazine azken harcamaz", () => {
   assert.ok(state.military.ground <= before);
 });
 
-test("0.0.0-a14 · savaş kaybı dünya ordusundan düşer ve bir yılda döner", () => {
+test("0.84.0 · savaş kaybı dünya ordusundan düşer ve bir yılda döner", () => {
   const state = freshState();
   M.ensure(state);
   const w = M.ensureWorld(state);
@@ -559,7 +559,7 @@ test("0.0.0-a14 · savaş kaybı dünya ordusundan düşer ve bir yılda döner"
   assert.equal(deu.recover, undefined);
 });
 
-test("0.0.0-a14 · oyuncu kaybı kol başına ordudan düşer", () => {
+test("0.84.0 · oyuncu kaybı kol başına ordudan düşer", () => {
   const state = freshState();
   const mil = M.ensure(state);
   const g = mil.ground;
@@ -569,7 +569,7 @@ test("0.0.0-a14 · oyuncu kaybı kol başına ordudan düşer", () => {
   assert.equal(mil.active, M.totalForces(mil));
 });
 
-test("0.0.0-a14 · yıllık yıpranma ~%14", () => {
+test("0.84.0 · yıllık yıpranma ~%14", () => {
   const a = M.yearlyAttrition();
   assert.ok(a > 0.13 && a < 0.14, String(a));
 });

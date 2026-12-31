@@ -34,7 +34,7 @@
   const RECRUIT_ORDER_MAX = 100000;
   const BRANCHES = ["ground", "air", "navy"];
   // Oyuncu gerçek ordunun bu payıyla başlar (playerTemplate).
-  // 0.0.0-a14 — %35'ten %70'e (V4). Eskiden oyuncu ordusu gerçeğin %35'iyle
+  // 0.84.0 — %35'ten %70'e (V4). Eskiden oyuncu ordusu gerçeğin %35'iyle
   // başlıyor ve yenilenmeden eriyordu, dünya orduları %115'e yenileniyordu:
   // 3. günde gösterilen şansların %87'si %10 altında ya da %90 üstündeydi.
   // V4'ün önerdiği %60 ile 3. gün şanslarının %30'u bantta kalıyordu
@@ -43,7 +43,7 @@
   // olmayan eski kayıt %35 sayılır.
   const PLAYER_SHARE = 0.7;
   const LEGACY_SHARE = 0.35;
-  // 0.0.0-a14 — ikmal (V4, Ö6): oyuncunun ordusu da rakiplerin formülüyle
+  // 0.84.0 — ikmal (V4, Ö6): oyuncunun ordusu da rakiplerin formülüyle
   // yenilenir (günde gerçek ordunun en çok binde 4'ü, gerçek ordunun
   // %115'ine kadar). Bedel bakım bütçesine bağlıdır: yenilenen asker alım
   // bedelinin yarısını öder, günlük ikmal harcaması en çok günlük bakımın
@@ -53,10 +53,10 @@
   const SUPPLY_COST_SHARE = 0.5;
   const SUPPLY_BUDGET_SHARE = 0.5;
   const SUPPLY_FLOOR_DAYS = 20;
-  // 0.0.0-a14 — savaşta kaybeden dünya ordusu kaybını bir yılda geri alır
+  // 0.84.0 — savaşta kaybeden dünya ordusu kaybını bir yılda geri alır
   // (eskiden savaş kayıpları rakip ordusundan hiç düşmüyordu).
   const WAR_RECOVERY_DAYS = 365;
-  // 0.0.0-a14 — rakip kartındaki ordu eğilimi (Ö45): 30 günde bir örnek,
+  // 0.84.0 — rakip kartındaki ordu eğilimi (Ö45): 30 günde bir örnek,
   // %1'den büyük değişim büyüyor/eriyor sayılır.
   const TREND_EVERY = 30;
   const TREND_EPS = 0.01;
@@ -158,7 +158,7 @@
     return target / total;
   }
 
-  // Başlangıç payı kayıttan (0.0.0-a14 öncesi kayıtta yok → %35).
+  // Başlangıç payı kayıttan (0.84.0 öncesi kayıtta yok → %35).
   function shareOf(mil) {
     const s = Number(mil?.baseShare);
     return Number.isFinite(s) && s > 0 && s <= 1 ? s : LEGACY_SHARE;
@@ -250,7 +250,7 @@
     };
   }
 
-  // 0.0.0-a14 — tavan payı tek yerden: ileride nüfusun genç payına
+  // 0.84.0 — tavan payı tek yerden: ileride nüfusun genç payına
   // bağlanabilir (Ö48), çağıranlar değişmez.
   function capShare(state, branch) {
     void state;
@@ -263,7 +263,7 @@
     return r0((realForces(state)[branch] || 0) * capShare(state, branch));
   }
 
-  // ---- İkmal (0.0.0-a14, V4 · Ö6) ------------------------------------------
+  // ---- İkmal (0.84.0, V4 · Ö6) ------------------------------------------
   // Rakiplerin yenilenme hızı: savunma bütçesinin GSYİH payına bağlı.
   function replenishRate(spendShare) {
     const spend = Number.isFinite(spendShare) ? spendShare : 0.02;
@@ -352,7 +352,7 @@
     return 1 - Math.pow(1 - ATTRITION, 365);
   }
 
-  // ---- Savaş kayıpları (0.0.0-a14, madde 6) --------------------------------
+  // ---- Savaş kayıpları (0.84.0, madde 6) --------------------------------
   // Barışta cephedeki kayıplar ordudan düşer. Oyuncu: kol başına.
   function applyPlayerLosses(state, loss) {
     const mil = ensure(state);
@@ -396,7 +396,7 @@
     return out;
   }
 
-  // ---- Ordu eğilimi (0.0.0-a14, Ö45) ----------------------------------------
+  // ---- Ordu eğilimi (0.84.0, Ö45) ----------------------------------------
   function trendOf(state, iso) {
     const c = state?.worldMil?.countries?.[iso];
     if (!c || !Number.isFinite(c.trendPrev) || !(c.trendPrev > 0)) return null;
@@ -490,7 +490,7 @@
     if (Number.isFinite(state.money)) {
       state.money = Math.max(0, state.money - upkeep.total);
     }
-    // 0.0.0-a14 — ikmal: yıpranmadan önce planlanır (bugünkü bütçeyle).
+    // 0.84.0 — ikmal: yıpranmadan önce planlanır (bugünkü bütçeyle).
     const supply = supplyPlan(state);
     if (supply && supply.cost > 0) {
       const pay = Math.min(supply.cost, Math.max(0, state.money));
@@ -629,7 +629,7 @@
       const groundCap = world?.military?.groundForces ?? c.ground;
       const airCap = world?.military?.airForce ?? c.air;
       const navyCap = world?.military?.navy ?? c.navy;
-      // 0.0.0-a14 — savaştan sonraki yıl: yıpranma ve kaybın 1/365'i geri
+      // 0.84.0 — savaştan sonraki yıl: yıpranma ve kaybın 1/365'i geri
       // gelir (kayıp bir yılda döner); yıl dolunca olağan yenilenme.
       const rec = c.recover;
       if (rec && day < rec.until) {
@@ -661,7 +661,7 @@
         c.ships + (world?.military?.ships ?? c.ships) * replenish * 1.5,
       );
       c.active = Math.max(0, r0(c.ground + c.air + c.navy));
-      // 0.0.0-a14 — ordu eğilimi örneği (Ö45).
+      // 0.84.0 — ordu eğilimi örneği (Ö45).
       if (!Number.isFinite(c.trendDay) || day - c.trendDay >= TREND_EVERY) {
         c.trendPrev = Number.isFinite(c.trendNow) ? c.trendNow : c.active;
         c.trendNow = c.active;

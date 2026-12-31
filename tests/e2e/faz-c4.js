@@ -101,7 +101,7 @@ const { openGame, report } = require("./harness");
       intel.vals.length >= 6,
     `${intel.title} · ${intel.rows.join(", ")}`,
   );
-  // 0.0.0-a14 — seferberlik, müttefik ve %31 için asker satırı (Ö1).
+  // 0.84.0 — seferberlik, müttefik ve %31 için asker satırı (Ö1).
   add(
     "İstihbarat penceresi seferberlikli şansı ve %31 için askeri yazar",
     /Hazırlıkla/.test(rowText) &&
@@ -326,7 +326,7 @@ const { openGame, report } = require("./harness");
       active: peaceDone.activeWars,
     }),
   );
-  // 0.0.0-a14 — barışta cephedeki kayıplar ordudan düşer (madde 6); asker
+  // 0.84.0 — barışta cephedeki kayıplar ordudan düşer (madde 6); asker
   // devralma yine yok: ordu büyümez, yalnız kendi kaybı kadar azalır, rakibin
   // cephe kaydı değişmez, teçhizat aynı kalır.
   const lostSum = peaceDone.armyLost

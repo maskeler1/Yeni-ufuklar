@@ -40,7 +40,7 @@ test("katalog gerçek modelleri ve gerçek referans fiyatları taşır", () => {
     assert.ok(m.power > 0 && m.batch > 0, m.id);
     assert.ok(m.ref.tr && m.ref.en && m.maker.tr, m.id);
   }
-  // 0.0.0-a14 — oyun fiyatı güç başına asker bedelinden: her model askerden
+  // 0.84.0 — oyun fiyatı güç başına asker bedelinden: her model askerden
   // %10–20 iyi; pahalı model pahalı kalır.
   const soldier = json(
     sim,
@@ -66,7 +66,7 @@ test("katalog gerçek modelleri ve gerçek referans fiyatları taşır", () => {
   );
 });
 
-test("0.0.0-a14 · silah ve paralı asker fiyatı fiyat ölçeğiyle büyür", () => {
+test("0.84.0 · silah ve paralı asker fiyatı fiyat ölçeğiyle büyür", () => {
   const sim = game();
   const p1 = json(sim, `${A}.priceOf(state, "k2")`);
   const m1 = json(sim, `${A}.mercUpfront(${A}.MERC_PACKS[1], state)`);
@@ -88,7 +88,7 @@ test("0.0.0-a14 · silah ve paralı asker fiyatı fiyat ölçeğiyle büyür", (
   assert.ok(ratio >= 0.8 && ratio <= 0.9, `paralı asker ${ratio}`);
 });
 
-test("0.0.0-a14 · teçhizat tavanı: silah gücü gerçek ordunun %30'unu geçmez", () => {
+test("0.84.0 · teçhizat tavanı: silah gücü gerçek ordunun %30'unu geçmez", () => {
   const sim = game({ countryId: "japonya" });
   sim.run("state.money = 1e9;");
   const cap = json(sim, `${A}.equipCap(state)`);
@@ -159,7 +159,7 @@ test("teçhizat ve paralı asker savaş gücüne sayılır", () => {
     `(() => { const w = ${W}.activeWars(state)[0]; return { ...w.sides[w.attacker.iso], power: ${W}.sidePower(w.sides[w.attacker.iso]) }; })()`,
   );
   assert.equal(side.equip, Math.round(40 * 230 * 0.75));
-  // 0.55.0 — oyuncu artık gerçek ordusuyla başlıyor; 0.0.0-a14 — başlangıç
+  // 0.55.0 — oyuncu artık gerçek ordusuyla başlıyor; 0.84.0 — başlangıç
   // payı %70 (Türkiye ~137 bin kara): 40 K2 ve bir tabur bu orduya göre
   // küçük bir pay.
   assert.ok(side.power > base * 1.02, `${side.power} > ${base}`);
@@ -190,7 +190,7 @@ test("paralı asker: peşin bedel, yüksek günlük ücret, ödenmezse kaçar", 
   const sim = game();
   const res = json(sim, `${A}.hireMercs(state, "tabur")`);
   assert.equal(res.ok, true);
-  // 0.0.0-a14 — bedel ölçekli: peşin bedel 90 günlük ücretten az.
+  // 0.84.0 — bedel ölçekli: peşin bedel 90 günlük ücretten az.
   assert.equal(
     res.cost,
     json(sim, `${A}.mercUpfront(${A}.MERC_PACKS[1], state)`),

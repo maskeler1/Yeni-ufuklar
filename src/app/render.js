@@ -737,7 +737,7 @@ function renderDiplomacy() {
               )}">${escapeHtml(
                 t("spy.intelDay").replace("{n}", String(intel.day)),
               )}${(() => {
-                // 0.0.0-a14 — raporun yaşı ve "eskidi" etiketi (Ö50).
+                // 0.84.0 — raporun yaşı ve "eskidi" etiketi (Ö50).
                 const W = globalThis.YeniUfuklarData.war;
                 const age = W?.spyReportAge?.(state, intel);
                 if (!Number.isFinite(age)) return "";
@@ -760,7 +760,7 @@ function renderDiplomacy() {
         // 0.50.0 — liderin adı, ajan ağı ve ticaret anlaşmasının koşulları.
         const D = globalThis.YeniUfuklarData;
         const leader = D.leaders?.rivalLeader?.(state, country.id);
-        // 0.0.0-a14 — rakibin ordu eğilimi (Ö45): son 30–60 günde büyüyor,
+        // 0.84.0 — rakibin ordu eğilimi (Ö45): son 30–60 günde büyüyor,
         // sabit ya da eriyor.
         const trend = D.worldMil?.trendOf?.(state, D.war?.isoFor?.(country.id));
         const trendText = trend
@@ -3266,7 +3266,7 @@ function renderMilitary() {
   const upkeepEl = document.getElementById("mil-upkeep");
   if (upkeepEl)
     upkeepEl.title = globalThis.YeniUfuklarData.i18n.t("mil.upkeepNote");
-  // 0.0.0-a14 — yıpranma satırı ve ikmal anahtarı (Ö6).
+  // 0.84.0 — yıpranma satırı ve ikmal anahtarı (Ö6).
   const plan = api.supplyPlan?.(state);
   const supplyText = document.getElementById("mil-supply-text");
   const supplyBtn = document.getElementById("mil-supply-toggle");
@@ -3338,7 +3338,7 @@ function renderMilitary() {
 }
 
 // ---- FAZ C4 — savaş cephesi paneli ---------------------------------------
-// 0.0.0-a14 — savunma satırı (Ö2): sefer kuvveti, savunma şansı ve kalan
+// 0.84.0 — savunma satırı (Ö2): sefer kuvveti, savunma şansı ve kalan
 // seferberlik + tahkimatla şans. Bilgi yoksa eski not.
 function defenseLine(w) {
   const D = globalThis.YeniUfuklarData;

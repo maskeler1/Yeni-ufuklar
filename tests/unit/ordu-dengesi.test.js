@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a14 — aşama 14, ordu dengesi: istihbarat penceresi müttefik ve
+// 0.84.0 — aşama 14, ordu dengesi: istihbarat penceresi müttefik ve
 // seferberliği sayar (madde 8, Ö1), casus raporunun güveni yaşla düşer
 // (madde 87, Ö50), sefer kuvveti bonussuz güce (madde 7), savunma penceresi
 // (Ö2), kayıplar iki taraftan düşer (madde 6), ordu eğilimi (Ö45) ve eski

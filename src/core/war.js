@@ -232,7 +232,7 @@
           tech: mil.techLevel,
           morale: mil.morale,
           equip: Number(army?.equipPower?.(state)) || 0,
-          // 0.0.0-a14 — oyuncunun kendi ordusu (paralı asker ve müttefik
+          // 0.84.0 — oyuncunun kendi ordusu (paralı asker ve müttefik
           // hariç): barışta kayıplar bundan düşer.
           own: { ground: mil.ground, air: mil.air, navy: mil.navy },
           isPlayer: true,
@@ -342,7 +342,7 @@
     // riski belirleyici (FAZ C5 köprüsü).
     const spyIntel = state.intel?.[iso] || state.intel?.[countryId] || null;
     let confidence;
-    // 0.0.0-a14 — raporun güveni yaşla düşer (madde 87, V16): taze değerden
+    // 0.84.0 — raporun güveni yaşla düşer (madde 87, V16): taze değerden
     // 180 günde raporsuz değere doğrusal iner. Eskiden 900 günlük rapor da
     // taze kadar güven veriyordu.
     const reportAge = spyIntel ? spyReportAge(state, spyIntel) : null;
@@ -380,7 +380,7 @@
     // 0.55.0 — savunanın cephedeki avantajı ve savaşın talihi hesaba katılır.
     const mine = forcesOf(state, playerIso, state.countryId);
     const bareChance = winChanceOf(sidePower(mine), sidePower(real));
-    // 0.0.0-a14 — pencere müttefikleri ve seferberliği de sayar (madde 8,
+    // 0.84.0 — pencere müttefikleri ve seferberliği de sayar (madde 8,
     // Ö1): ilan edilince gelecek müttefik kuvveti hep sayılır, seferberlik
     // ayrı satırda; "%31 için +N asker" eşit güce eksik kara askeri.
     const outlook = attackOutlook(state, countryId);
@@ -421,7 +421,7 @@
     };
   }
 
-  // 0.0.0-a14 — casus raporunun yaşı (gün). Gün alanı olmayan eski rapor
+  // 0.84.0 — casus raporunun yaşı (gün). Gün alanı olmayan eski rapor
   // taze sayılır.
   const SPY_STALE_DAYS = 180;
   const OPEN_CONFIDENCE = 0.45;
@@ -451,7 +451,7 @@
     };
   }
 
-  // 0.0.0-a14 — oyuncu bu ülkeye saldırsa cephe nasıl kurulur (Ö1, madde 8):
+  // 0.84.0 — oyuncu bu ülkeye saldırsa cephe nasıl kurulur (Ö1, madde 8):
   // savaş kaydı denemeyle kurulur (state'e eklenmez), müttefikler
   // addAllies'in kuralıyla gelir.
   function attackOutlook(state, countryId) {
@@ -490,7 +490,7 @@
     };
   }
 
-  // 0.0.0-a14 — savunma penceresi (Ö2): rakip ilan edince sefer kuvveti,
+  // 0.84.0 — savunma penceresi (Ö2): rakip ilan edince sefer kuvveti,
   // bugünkü savunma şansı ve kalan seferberlik + tahkimle şans.
   function defenseOutlook(state, warId) {
     const war = state?.wars?.find(
@@ -575,7 +575,7 @@
       // 4. aşama: alınan teçhizatın cepheye sürülen payı.
       equip: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
       equipStart: r0((f.equip || 0) * WAR_CFG.COMMIT_SHARE),
-      // 0.0.0-a14 — cepheye sürülen kendi kuvveti (kayıp payı için).
+      // 0.84.0 — cepheye sürülen kendi kuvveti (kayıp payı için).
       start: {
         ground: r0((f.own ?? f).ground * WAR_CFG.COMMIT_SHARE),
         air: r0((f.own ?? f).air * WAR_CFG.COMMIT_SHARE),
@@ -626,7 +626,7 @@
     return war;
   }
 
-  // 0.0.0-a14 — sefer kuvveti oyuncunun bonussuz gücüne ayarlanır (madde 7).
+  // 0.84.0 — sefer kuvveti oyuncunun bonussuz gücüne ayarlanır (madde 7).
   // Eskiden savunma payı da (×1,3) çarpana giriyordu: rakip her zaman
   // savunanın 1,82 katıyla geliyor, ordu büyütmek savunmada işe yaramıyordu.
   function capExpedition(state, war) {
@@ -995,7 +995,7 @@
         s.side.air = Math.max(0, s.side.air - aLoss);
         s.side.navy = Math.max(0, s.side.navy - nLoss);
         s.side.casualties = (s.side.casualties || 0) + loss;
-        // 0.0.0-a14 — kol başına kayıp (barışta ordudan düşer).
+        // 0.84.0 — kol başına kayıp (barışta ordudan düşer).
         const lost =
           s.side.lost || (s.side.lost = { ground: 0, air: 0, navy: 0 });
         lost.ground += gLoss;
@@ -1355,7 +1355,7 @@
     // çağrılan yedeklerin sağ kalanları yedeğe döner, kayıpların yarısı
     // yedekten karşılanır. 0.56.0 — eskiden yedek bir daha dönmüyordu;
     // yedek ve moral yaklaşık bir yılda toparlanır (worldMil.tickPlayer).
-    // 0.0.0-a14 — kayıplar iki tarafın ordusundan düşer (madde 6). Eskiden
+    // 0.84.0 — kayıplar iki tarafın ordusundan düşer (madde 6). Eskiden
     // dünya ordusuna hiç dokunulmuyor, oyuncuda yalnız yedekten kaybın yarısı
     // düşülüyordu. Cephedeki kayıp payı (kayıp ÷ sürülen kuvvet) sürülen
     // kendi kuvvetine uygulanır; müttefik ve paralı asker payı oyuncunun

@@ -343,7 +343,7 @@
       autoFoodImport: true,
       // Danışman protesto sürerken istikrar 40'ın altına inerse uyarır.
       advisorWarnings: true,
-      // 0.0.0-a14 — olağan değerinin altına düşen hizip iki kat hızlı
+      // 0.84.0 — olağan değerinin altına düşen hizip iki kat hızlı
       // toparlanır (yarı ömür ~23 gün; Normal'de ~46).
       factionRecovery: 2,
     },

@@ -142,7 +142,7 @@ const { openGame, report } = require("./harness");
     state.money = 1;
     const before = api.totalForces(api.ensure(state));
     document.getElementById("mil-branch").value = "air";
-    // 0.0.0-a14 — ordu %70'le başlıyor: tavana kalan yer 50 binden az olabilir;
+    // 0.84.0 — ordu %70'le başlıyor: tavana kalan yer 50 binden az olabilir;
     // hazine denetimi tavanın içindeki bir sayıyla sınanır.
     document.getElementById("mil-count").value = String(
       Math.max(100, Math.min(10000, api.recruitRoom(state, "air"))),
@@ -355,7 +355,7 @@ const { openGame, report } = require("./harness");
     stable.bad.length ? `sorun: ${stable.bad.join(",")}` : "temiz",
   );
 
-  // ---- 0.0.0-a14 · Yıpranma satırı ve ikmal anahtarı (Ö6) ----
+  // ---- 0.84.0 · Yıpranma satırı ve ikmal anahtarı (Ö6) ----
   const supply = await page.evaluate(() => {
     render();
     const text = document.getElementById("mil-supply-text")?.textContent || "";

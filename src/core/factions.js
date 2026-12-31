@@ -244,7 +244,7 @@
     // hiç görülmüyordu. Dönüş artık uzaklığın günde %1,5'i (yarı ömür ~46
     // gün) ve her hizip ülkenin gidişatına göre kendiliğinden kıpırdar.
     const pressure = dailyPressure(state);
-    // 0.0.0-a14 — Kolay'da küsen hizip ülkenin olağan değerine iki kat hızlı
+    // 0.84.0 — Kolay'da küsen hizip ülkenin olağan değerine iki kat hızlı
     // döner (karar 5); memnun hizip eskisi gibi döner. Normal ve Zor aynı.
     const recovery =
       Number(

@@ -2559,7 +2559,7 @@ function openWarIntel(countryId) {
       ["war.band", `${fmt(report.low)} – ${fmt(report.high)}`],
       [
         "war.confidence",
-        // 0.0.0-a14 — casus raporunun yaşı (Ö50).
+        // 0.84.0 — casus raporunun yaşı (Ö50).
         report.hasSpyIntel && Number.isFinite(report.reportAge)
           ? `${pct(report.confidence)} · ${i18n
               .t(report.reportStale ? "spy.stale" : "spy.age")
@@ -2567,7 +2567,7 @@ function openWarIntel(countryId) {
           : pct(report.confidence),
       ],
       ["war.winChance", pct(report.winChance)],
-      // 0.0.0-a14 — müttefik, seferberlik ve %31 için gereken asker (Ö1).
+      // 0.84.0 — müttefik, seferberlik ve %31 için gereken asker (Ö1).
       [
         "war.chanceRow",
         i18n
@@ -6670,7 +6670,7 @@ function advanceArmy() {
         ? "army.ev.desertUnpaidDetail"
         : `army.ev.${ev.kind}Detail`;
     const title = fill(t(`army.ev.${ev.kind}Title`), values);
-    // 0.0.0-a14 — rakip ilan edince sefer kuvveti ve savunma şansı (Ö2).
+    // 0.84.0 — rakip ilan edince sefer kuvveti ve savunma şansı (Ö2).
     const declaredWar =
       ev.kind === "declared"
         ? globalThis.YeniUfuklarData.war
@@ -6702,7 +6702,7 @@ function advanceArmy() {
   }
 }
 
-// 0.0.0-a14 — ikmal anahtarı (Ö6).
+// 0.84.0 — ikmal anahtarı (Ö6).
 document.getElementById("mil-supply-toggle")?.addEventListener("click", () => {
   const api = globalThis.YeniUfuklarData.worldMil;
   if (!api?.setSupply || !state || state.ended) return;
