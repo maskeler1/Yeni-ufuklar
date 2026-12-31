@@ -9,7 +9,7 @@
 // önerisi seçilen bakanın sadakati artar, seçilmeyenlerinki biraz düşer.
 //
 // Kart bir bildirimle gelir, pencere açmaz; Devlet grubundaki danışman
-// panelinde 15 gün bekler; karar verilmezse düşer. Aynı konu 60 gün içinde tekrar gelmez; iki kart
+// panelinde 15 gün bekler; karar verilmezse düşer ve istikrardan 1 (Kolay'da 0,5) götürür. Aynı konu 60 gün içinde tekrar gelmez; iki kart
 // arasında en az 25 gün olur.
 //
 // Bazı seçeneklerin etkisi zamana yayılır: enflasyon önlemi 60 gün sürer,
@@ -35,8 +35,61 @@
     gap: 25, // iki kart arası en az gün
     issueCooldown: 60, // aynı konu en az bu kadar gün sonra
     waits: 15, // kart bu kadar gün bekler
-    lapsePenalty: 0, // karar verilmezse istikrar kaybı (şimdilik yok)
+    // 0.85.0 — Ö51: karar verilmeyen kart istikrardan 1 götürür (kart
+    // yok sayılan bir bildirim olmaktan çıkar).
+    lapsePenalty: 1,
+    // Kolay'da yarısı: hiçbir şey yapmayan oyuncu 3 yıl dayanır (karar 5).
+    lapsePenaltyEasy: 0.5,
+    // 0.85.0 — madde 79 (V15): tetikler günlük gelir cinsinden. Bütçe
+    // kartı hazine 5 günlük gelirin altına inince, yatırım kartı hazine 60
+    // günlük geliri geçince gelir (en az eski 300 / 3.000 birim). Eskiden ham
+    // eşikle geç oyunda bütçe kartı hiç gelmiyor, yatırım kartı hep geliyordu.
+    budgetDays: 5,
+    budgetFloor: 300,
+    investDays: 60,
+    investFloor: 3000,
   };
+
+  // 0.85.0 — madde 79: kart tutarları ve ödülleri fiyat ölçeğiyle büyür
+  // (config.price). Eskiden 1.100. günde Hastane (600 birim) günlük gelirin
+  // 0,023'ü ediyordu; istikrar ve sanayi kartları bedavaydı.
+  function priced(state, base) {
+    const n = Number(base) || 0;
+    return data.config?.price ? data.config.price(state, n) : n;
+  }
+
+  function dailyIncome(state) {
+    try {
+      return Math.max(1, num(global.ratesFor?.(state)?.money, 60));
+    } catch {
+      return 60;
+    }
+  }
+
+  // Karar verilmeyen kartın istikrar bedeli (zorluğa göre).
+  function lapsePenaltyOf(state) {
+    return state?.difficulty === "easy"
+      ? CFG.lapsePenaltyEasy
+      : CFG.lapsePenalty;
+  }
+
+  // Bütçe ve yatırım kartının hazine eşiği (oyun birimi).
+  function budgetLine(state) {
+    return Math.max(CFG.budgetFloor, CFG.budgetDays * dailyIncome(state));
+  }
+  function investLine(state) {
+    return Math.max(CFG.investFloor, CFG.investDays * dailyIncome(state));
+  }
+
+  // Seçeneğin bugünkü etkileri: para ve borç tutarı ölçekli; diğerleri aynen.
+  function effectsOf(state, option) {
+    const fx = isRecord(option?.effects) ? option.effects : {};
+    const out = { ...fx };
+    if (fx.money) out.money = priced(state, fx.money);
+    if (isRecord(fx.loan))
+      out.loan = { ...fx.loan, amount: priced(state, fx.loan.amount) };
+    return out;
+  }
 
   function playerIso(state) {
     return data.war?.isoFor?.(state?.countryId) ?? null;
@@ -163,7 +216,7 @@
     {
       id: "butce",
       icon: "₺",
-      when: (s) => num(s.day) >= 20 && num(s.money) < 300,
+      when: (s) => num(s.day) >= 20 && num(s.money) < budgetLine(s),
       options: [
         {
           id: "kemer",
@@ -207,7 +260,7 @@
     {
       id: "yatirim",
       icon: "🏗",
-      when: (s) => num(s.money) >= 3000,
+      when: (s) => num(s.money) >= investLine(s),
       options: [
         {
           id: "ulasim",
@@ -466,7 +519,7 @@
     if (c.card) {
       if (day >= c.card.until) {
         state.stability = clamp(
-          num(state.stability, 50) - CFG.lapsePenalty,
+          num(state.stability, 50) - lapsePenaltyOf(state),
           0,
           100,
         );
@@ -616,9 +669,10 @@
     const issue = issueById(c.card.issue);
     const option = issue.options.find((o) => o.id === optionId);
     if (!option) return { ok: false, error: "option" };
-    const cost = -Math.min(0, num(option.effects.money));
+    const effects = effectsOf(state, option);
+    const cost = -Math.min(0, num(effects.money));
     if (num(state.money) < cost) return { ok: false, error: "money", cost };
-    const applied = apply(state, option.effects);
+    const applied = apply(state, effects);
     // Önerisi seçilen bakanın sadakati artar, diğerlerininki düşer.
     for (const o of issue.options) {
       const p = presenter(state, o.ministry);
@@ -640,6 +694,7 @@
       ok: true,
       issue,
       option,
+      effects,
       applied,
       by: presenter(state, option.ministry),
     };
@@ -665,12 +720,22 @@
             issue: issue.id,
             icon: issue.icon,
             left: Math.max(0, c.card.until - day),
-            options: issue.options.map((o) => ({
-              id: o.id,
-              effects: o.effects,
-              cost: -Math.min(0, num(o.effects.money)),
-              ...presenter(state, o.ministry),
-            })),
+            lapsePenalty: lapsePenaltyOf(state),
+            line:
+              issue.id === "butce"
+                ? budgetLine(state)
+                : issue.id === "yatirim"
+                  ? investLine(state)
+                  : null,
+            options: issue.options.map((o) => {
+              const effects = effectsOf(state, o);
+              return {
+                id: o.id,
+                effects,
+                cost: -Math.min(0, num(effects.money)),
+                ...presenter(state, o.ministry),
+              };
+            }),
           };
         })()
       : null;
@@ -689,6 +754,10 @@
     ensure,
     issueById,
     presenter,
+    effectsOf,
+    lapsePenaltyOf,
+    budgetLine,
+    investLine,
     inflationAdj,
     choose,
     tickDaily,

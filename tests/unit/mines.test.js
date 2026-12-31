@@ -149,8 +149,17 @@ test("işletmedeki maden her gün gelir verir, defterde Maden olarak görünür 
     'state.money = 1000; state.mines.sites["tr-bor-bursa"] = { status: "open", attempts: 1, left: 2, total: 216, stopped: 0, openedDay: 1 };',
   );
   const before = Number(sim.read("state.money"));
+  // 0.85.0 — günlük gelir dailyValue kadar (rekabet en çok −%30).
+  const expected = json(
+    sim,
+    `${M}.dailyValue(state, ${M}.sitesOf("turkiye").find((x) => x.id === "tr-bor-bursa"))`,
+  );
   const day1 = json(sim, `${M}.tickDaily(state, ${seqCode([0.99])})`);
-  assert.ok(day1.income > 5 && day1.income < 30, `gelir ${day1.income}`);
+  assert.ok(
+    day1.income > 2 && day1.income >= expected * 0.7 - 0.01,
+    `gelir ${day1.income} / ${expected}`,
+  );
+  assert.ok(day1.income <= expected + 0.01, `gelir ${day1.income}`);
   assert.ok(
     Math.abs(Number(sim.read("state.money")) - before - day1.income) < 1e-6,
   );

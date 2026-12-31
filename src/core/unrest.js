@@ -182,7 +182,12 @@
         return L("Memur Maaş Eylemi", "Civil Servants' Pay Action");
       },
       icon: "🏛",
-      weight: (state) => clamp((300 - (state.money ?? 0)) / 300, 0, 1),
+      // 0.85.0 — madde 85: ağırlık hazine uyarısıyla aynı eşiğe göre
+      // (3 günlük gider, en az eski 300 birim).
+      weight: (state) => {
+        const line = data.centralBank?.lowTreasuryLine?.(state, 300) ?? 300;
+        return clamp((line - (state.money ?? 0)) / line, 0, 1);
+      },
       cause: (state) =>
         L(
           `Hazine ${data.currency?.format(state, state.money ?? 0) ?? r0(state.money ?? 0)}; kamu maaşları zamanında ödenemiyor.`,

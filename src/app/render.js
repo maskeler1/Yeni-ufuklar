@@ -2528,6 +2528,14 @@ function renderAchievements() {
 }
 
 // Danışman kartı (kabine toplantısı): seçeneklerin etkisini kısa yazıyla.
+// 0.85.0 — Ö51: karar verilmeyen kartın istikrar bedeli ("1", "0,5").
+function councilPenaltyText(value) {
+  const en = globalThis.YeniUfuklarData.i18n.getLang?.() === "en";
+  return new Intl.NumberFormat(en ? "en-US" : "tr-TR", {
+    maximumFractionDigits: 1,
+  }).format(Number(value) || 0);
+}
+
 function councilEffectsText(effects) {
   const t = globalThis.YeniUfuklarData.i18n.t;
   const en = globalThis.YeniUfuklarData.i18n.getLang?.() === "en";
@@ -2539,10 +2547,13 @@ function councilEffectsText(effects) {
       t(key),
     );
   const parts = [];
+  // 0.85.0 — Ö51: tutarın yanında kaç günlük gelir olduğu da yazar.
+  const days = (v) =>
+    typeof incomeDaysText === "function" ? incomeDaysText(Math.abs(v)) : "";
   if (effects.money)
     parts.push(
       fill("council.fx.money", {
-        v: `${effects.money > 0 ? "+" : "−"}${formatMoney(Math.abs(effects.money))}`,
+        v: `${effects.money > 0 ? "+" : "−"}${formatMoney(Math.abs(effects.money))}${days(effects.money)}`,
       }),
     );
   for (const key of ["stability", "food", "science", "industry"])
@@ -2565,7 +2576,7 @@ function councilEffectsText(effects) {
   if (effects.loan)
     parts.push(
       fill("council.fx.loan", {
-        a: formatMoney(effects.loan.amount),
+        a: `${formatMoney(effects.loan.amount)}${days(effects.loan.amount)}`,
         t: formatMoney(effects.loan.amount * effects.loan.rate),
         d: effects.loan.days,
       }),
@@ -2634,7 +2645,11 @@ function renderCouncilCard() {
   elements.advisorTip.innerHTML = `<div class="advisor-card"><span class="advisor-icon" aria-hidden="true">${escapeHtml(card.icon)}</span><span class="advisor-copy"><strong>${escapeHtml(
     `${t("council.label")} · ${t(`council.issue.${card.issue}`)}`,
   )}</strong><small>${escapeHtml(
-    `${t(`council.issue.${card.issue}Detail`).replace("{m}", formatMoney(300))} ${t("council.left").replace("{d}", String(card.left))}`,
+    `${t(`council.issue.${card.issue}Detail`).replace("{m}", formatMoney(card.line ?? 300))} ${t(
+      card.lapsePenalty > 0 ? "council.leftPenalty" : "council.left",
+    )
+      .replace("{d}", String(card.left))
+      .replace("{p}", councilPenaltyText(card.lapsePenalty))}`,
   )}</small></span></div>${options}`;
   return true;
 }
@@ -4364,6 +4379,7 @@ function renderSociety() {
         c: formatMoney(p.upfront),
         d: formatMoney(p.daily),
         b: dec(p.boost, 2),
+        s: dec(snap.incentiveGain ?? 0.5, 1),
         l: p.left,
       }),
     )}</small><small>${escapeHtml(t("soc.refExample").replace("{r}", p.ref))}</small></p><div class="bank-row"><button type="button" class="small-action" data-soc="approve">${escapeHtml(
@@ -4373,7 +4389,7 @@ function renderSociety() {
     )}</button></div></div>`;
   }
   const active = snap.incentives.length
-    ? `<div class="bank-row"><span>${escapeHtml(t("soc.active"))}</span>${snap.incentives
+    ? `<div class="bank-row"><span>${escapeHtml(fill("soc.active", { s: dec(snap.incentiveStability ?? 0, 1) }))}</span>${snap.incentives
         .map(
           (x) =>
             `<button type="button" class="small-action" data-soc="cancel" data-id="${escapeHtml(x.id)}" title="${escapeHtml(
@@ -4710,6 +4726,23 @@ function renderGoods() {
       sellerSelect.value = (keep ?? first ?? offers[offers.length - 1]).id;
     }
   }
+  // 0.85.0 — madde 82: miktar seçici seçilen satıcının fiyatıyla kaç
+  // para tuttuğunu yazar ("10 · ₺1,2 milyar"); yeni düğüm eklemez.
+  const qtySelect = document.getElementById("goods-qty");
+  if (qtySelect && sellerSelect && goodSelect) {
+    const offer = goods
+      .sellers(state, goodSelect.value || goods.GOODS[0].id)
+      .find((o) => o.id === sellerSelect.value);
+    const unit =
+      offer && offer.qty > 0
+        ? offer.price * (Number(data.centralBank?.importFactor?.(state)) || 1)
+        : 0;
+    for (const option of qtySelect.options) {
+      const q = Number(option.value) || 0;
+      const label = unit > 0 ? `${q} · ${formatMoney(q * unit)}` : String(q);
+      if (option.textContent !== label) option.textContent = label;
+    }
+  }
   for (const id of ["goods-buy", "goods-sell"]) {
     const button = document.getElementById(id);
     if (button) button.disabled = Boolean(state.ended);
@@ -4932,6 +4965,12 @@ function renderMines() {
       ? t("mines.st.tried").replace("{n}", String(s.attempts))
       : t("mines.st.unknown");
   };
+  const lifeText = (s) => {
+    if (s.status === "depleted") return "—";
+    if (s.status === "open")
+      return t("mines.life.left").replace("{d}", formatNumber(s.daysLeft));
+    return t("mines.life.expected").replace("{d}", formatNumber(s.life));
+  };
   // 0.25.0 — sadeleştirme: tablo yalnız bilinen yatakları (açık, tükenmiş,
   // denenmiş, sondajda) ve birkaç keşfedilmemişi gösterir; gerisi tek
   // satırlık "daha göster" düğmesinin arkasında. Türkiye'de 28 satırın
@@ -4968,18 +5007,32 @@ function renderMines() {
             : s.status === "depleted"
               ? ' class="mine-depleted"'
               : "";
-        return `<tr${cls}><th scope="row">${escapeHtml(i18n.placeName(s.place))}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td>${escapeHtml(mines.formatTonnes(s.reserve, lang))}</td><td>${escapeHtml(statusText(s))}</td></tr>`;
+        // 0.85.0 — madde 91: üçüncü sütun madenin ömrü (gün); USGS
+        // rezervi ipucunda. Eskiden "333 milyon t" yazan bor madeni bir yıl
+        // içinde bitiyordu.
+        const reserve = mines.formatTonnes(s.reserve, lang);
+        const tip =
+          reserve !== "—"
+            ? ` title="${escapeHtml(t("mines.reserveTitle").replace("{r}", reserve))}"`
+            : "";
+        return `<tr${cls}><th scope="row">${escapeHtml(i18n.placeName(s.place))}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td${tip}>${escapeHtml(lifeText(s))}</td><td>${escapeHtml(statusText(s))}</td></tr>`;
       })
       .join("") + moreRow;
   // Sondaj seçimi: yalnız keşfedilmemiş yataklar.
   const options = snap.sites.filter((s) => s.status === "unknown");
   const prevSite = siteSel.value;
-  siteSel.innerHTML = options
-    .map(
-      (s) =>
-        `<option value="${escapeHtml(s.id)}">${escapeHtml(i18n.placeName(s.place))} · ${escapeHtml(i18n.pick(mines.MINERALS[s.mineral].name))}</option>`,
-    )
-    .join("");
+  // 0.85.0 — madde 91: yatak kalmayınca seçici boş ve 22 px kalıyor,
+  // düğme açık kalıp "Bu yatakta sondaj yapılamaz" diyordu. Artık seçici
+  // tek satırla nedenini yazar, seçiciler ve düğme kapanır.
+  siteSel.innerHTML = options.length
+    ? options
+        .map(
+          (s) =>
+            `<option value="${escapeHtml(s.id)}">${escapeHtml(i18n.placeName(s.place))} · ${escapeHtml(i18n.pick(mines.MINERALS[s.mineral].name))}</option>`,
+        )
+        .join("")
+    : `<option value="">${escapeHtml(t("mines.noneLeft"))}</option>`;
+  siteSel.disabled = !options.length;
   if (options.some((s) => s.id === prevSite)) siteSel.value = prevSite;
   tierSel.innerHTML = snap.chances
     .map(
@@ -4988,8 +5041,12 @@ function renderMines() {
     )
     .join("");
   tierSel.value = chosenTier;
+  tierSel.disabled = !options.length;
   const btn = document.getElementById("mine-drill");
-  if (btn) btn.disabled = Boolean(drill) || !options.length || state.ended;
+  if (btn) {
+    btn.disabled = Boolean(drill) || !options.length || state.ended;
+    btn.title = options.length ? "" : t("mines.noneLeft");
+  }
 }
 
 // 0.69.0 — B18: istikrar defteri. Özet satırı her çizimde, döküm yalnız

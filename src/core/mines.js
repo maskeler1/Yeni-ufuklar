@@ -868,17 +868,32 @@
     return now > 0 && base > 0 ? clamp(now / base, 0.5, 2) : 1;
   }
 
-  function dailyValue(state, site) {
+  // Ham günlük değer (oyun birimi, fiyat ölçeği yok). Yapay zekâ ülkeleri
+  // bunu alır: hazineleri oyuncunun gelir ölçeğinde değil.
+  function rawValue(state, site) {
     const mineral = MINERALS[site.mineral];
     if (!mineral) return 0;
     // Büyük yatak daha çok üretir (pay 0,1 → ×0,8, pay 1 → ×1,4).
     const size = 0.75 + clamp(site.share, 0, 1) * 0.65;
-    return r2(
+    return (
       mineral.value *
-        size *
-        priceFactor(state, site.mineral) *
-        supplyFactor(state, site.mineral),
+      size *
+      priceFactor(state, site.mineral) *
+      supplyFactor(state, site.mineral)
     );
+  }
+
+  // 0.85.0 — madde 78 (V15): oyuncunun maden geliri sondaj bedeli gibi
+  // fiyat ölçeğiyle büyür. Eskiden sondaj config.price ile pahalanırken
+  // gelir sabit kalıyordu: 30. günden sonra madenler zarar ettiriyordu
+  // (180. günde ömür boyu getiri bedelin 0,05 katı). VALUE_SHARE ham değeri
+  // kısar: keşif sondajının geri dönüşü her dönemde ~95–135 gün, ömür boyu
+  // getiri bedelin ~2,5–4 katı (eskiden 1. günde 5–9 kat, 1. yıldan sonra
+  // binde birler).
+  const VALUE_SHARE = 0.41;
+  function dailyValue(state, site) {
+    const scale = num(data.config?.costScale?.(state), 1);
+    return r2(rawValue(state, site) * VALUE_SHARE * Math.max(1, scale));
   }
 
   // Rekabet: dünyada aynı madenden ne kadar çok işletme açıksa her birinin
@@ -1053,7 +1068,7 @@
           x.stopped = Math.floor(num(x.stopped)) - 1;
           continue;
         }
-        rival.money = r2(num(rival.money) + dailyValue(state, site));
+        rival.money = r2(num(rival.money) + rawValue(state, site));
         x.left = Math.max(0, x.left - 1);
         if (x.left <= 0) x.status = "depleted";
       }
@@ -1162,6 +1177,9 @@
             ? Math.round((s.left / Math.max(1, s.total ?? site.life)) * 100)
             : 0,
         stopped: s.stopped,
+        // 0.85.0 — madde 91: kalan ömür gün olarak (tablo "Ömür" sütunu).
+        daysLeft:
+          s.status === "open" ? Math.max(0, Math.floor(num(s.left))) : 0,
         daily: s.status === "open" && !s.stopped ? dailyValue(state, site) : 0,
         drilling: m.drill?.siteId === site.id,
       };
@@ -1210,6 +1228,8 @@
     startDrill,
     finishDrill,
     dailyValue,
+    rawValue,
+    VALUE_SHARE,
     supplyFactor,
     openCount,
     tickDaily,
