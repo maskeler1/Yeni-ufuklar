@@ -6,6 +6,19 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.86.0 — savaş akışı ve barış
+
+- Tazminat iki yönde de aynı ölçekte (madde 9). Barışta kazanan, kendi harp harcamasına göre tazminat alır (oyuncu kazanınca harcamasının 1,2 katı, rakip kazanınca 0,8 katı, artı gelirle büyüyen bir taban); teslimiyette bunun 1,25 katı ödenir. Rakibin harp harcaması da artık gelirle büyüyor. Önceden geç oyunda rakip teslim olunca 14. gündeki barışın ancak %2–3'ü kadar para geliyordu, oyuncu teslim olunca da çoğu zaman hazinesinin neredeyse tamamı gidiyordu. Şimdi tam zafer her ölçümde erken barıştan fazla getiriyor (22 savaşın 22'sinde, en az 1,3 katı).
+- Kaybeden toprak seçemiyor (madde 10). Barış penceresinde cephe senin aleyhineyse işgal edilen bölgelerin hepsi gidiyor ve pencere bunu yazıyor. Önceden kutuları kaldırınca hiç toprak vermeden barış imzalanabiliyordu. Kazanan taraf hangi bölgeleri alacağını yine seçiyor.
+- Cephe bir uca dayanınca savaş bekletmiyor (madde 11, Ö3). Geride kalan taraf barış teklif ediyor; sen geride kalıyorsan rakip şartını bildiriyor. Teklif cephe kartında: Kabul et, Pazarlık (%50 şansla tazminat %25 lehine değişir, tutmazsa teklif geri çekilir) ya da Reddet. Cephe 10 gün uçta kalırsa geride kalan teslim oluyor. Önceden cephe 0'da 65–75 gün bekleniyor, savaş yorgunluğu bu sürede istikrarı eritiyordu; şimdi en çok 11 gün.
+- Cephe kartının saati doğru: cephe uçtayken "Cephe uçta: … 10 gün içinde teslim olur", değilken "En geç N gün sonra barış kendiliğinden imzalanır". 180. günde kendiliğinden imzalanan barışta kazanan oyuncu artık azami tazminatı ve işgal edilen toprağı alıyor (önceden tazminat 0'dı).
+- Rakiplerin zarı her oyunda başka (madde 12). Oyunun kendi tohumu oyun başında rastgele çekiliyor ve kayıtta kalıyor. Önceden aynı ülkeyi oynayan herkes aynı gün aynı savaşla, aynı talihle karşılaşıyordu (Japonya'da 294. gün Türkiye). Eski kayıtlar kendi tohumlarıyla devam ediyor.
+- Barış penceresi daha açık (madde 43). Tazminat ülkenin parasıyla seçiliyor (azaminin tamamı, %75, %50, %25 ya da hiç); bölgeler adıyla yazılıyor (örneğin "Trakya, Doğu Karadeniz" yerine önceden "TUR-1, TUR-2"); toparlanmanın ne yaptığı yazıyor (iki ordu da günde +0,4 moral toplar) ve 0 gün seçilince gerçekten 0 gün uygulanıyor (önceden 30 oluyordu); esir değişiminin getirisi kutunun yanında. İşgal yoksa "İşgal edilen bölge yok" yazıyor. Teslim Ol düğmesi yalnız cephe senin aleyhineyken görünüyor.
+- Savaş ilanı kroniği "İlan bedeli: −…" diyor (seferberlik ayrı bir karar) ve ilanda yalnız savaş sesi çalıyor; ambargoda da başarı sesi çalmıyor (madde 44).
+- Ateşkes sürerken akın yapılamıyor; akın düğmesinin ipucu ateşkesin kalan gününü yazıyor (madde 45). Önceden barıştan 6 gün sonra aynı ülkeye akın yapılabiliyordu.
+- Savaş raporu doğru sayıları yazıyor (madde 46): toprak gelirini tavana dayadıysa rapor bölgeleri ve gelire etkisini ayrı yazıyor ("toprak +2 bölge (gelire etkisi yok, sınırda)"); teslimiyetten sonraki istikrar değişimi de rapordaki istikrar satırına giriyor.
+- Eski kayıtlar açılıyor: süren savaşlar yeni alanlar olmadan devam ediyor, bozuk barış teklifi siliniyor, kayıttan gelen teklif adil tutarın %25'inden fazlasını ödetemiyor.
+
 ## 0.85.0 — ölçek dışı bedeller II: maden, kabine kartı, ürün, toplum, uyarı
 
 - Madenler artık geç oyunda da kâr ettiriyor (madde 78). Maden geliri sondaj bedeli gibi gelirle büyüyor: keşif sondajı her dönemde ~95–135 günde kendini ödüyor, bir maden ömrü boyunca bedelinin 2,5–4 katını getiriyor. Önceden 30. günden sonra madenler zarar ettiriyordu (180. günde ömür boyu getiri bedelin yirmide biri). Oyunun ilk günlerinde maden eskisinden biraz daha az getiriyor.

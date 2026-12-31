@@ -47,7 +47,7 @@
   function canAttack(player, relation, currentDay) {
     if (!player || !relation || !Number.isFinite(currentDay)) return false;
     if (attackBlockedByTreaty(relation)) return false;
-    // 0.0.0-a15 — ateşkeste akın yok (madde 45). Eskiden barıştan 6 gün
+    // 0.86.0 — ateşkeste akın yok (madde 45). Eskiden barıştan 6 gün
     // sonra aynı ülkeye akın yapılabiliyordu.
     if (raidTruce(player, relation)) return false;
     if (!Number.isFinite(player.money) || player.money < attackCost(player))
@@ -208,7 +208,7 @@
     // ordularda saldıranın şansı ~%6 iken ~%31 oldu; denge ajanı gösterilen
     // şansların hepsini %10 altında ya da %90 üstünde ölçmüştü.
     LUCK: 2,
-    // 0.0.0-a15 — tazminat iki yönde aynı ölçekte (madde 9): barışta kazanan
+    // 0.86.0 — tazminat iki yönde aynı ölçekte (madde 9): barışta kazanan
     // tarafın harp harcaması × pay + price(200); teslimiyette bunun 1,25
     // katı. Eskiden teslimiyet kaybedenin harcamasının 1,5 katı + 150'ydi:
     // yapay zekânın harcaması ölçeksiz kaldığı için tam zafer 14. gün
@@ -218,7 +218,7 @@
     REP_LOSE: 0.8, // rakip kazanınca: rakibin harcaması × 0,8
     REP_BASE: 200,
     SURRENDER_REP: 1.25,
-    // 0.0.0-a15 — cephe uca dayanınca (madde 11, Ö3): geride kalan barış
+    // 0.86.0 — cephe uca dayanınca (madde 11, Ö3): geride kalan barış
     // şartı önerir (oyuncu geride kalıyorsa kazanan şart koyar); cephe 10
     // gün uçta kalırsa geride kalan teslim olur. Eskiden cephe 0'da 65–75
     // gün beklenip yorgunluk istikrarı eritiyordu.
@@ -974,7 +974,7 @@
       // 1) Maliyet + lojistik
       for (const s of sides) {
         const forces = s.side.ground + s.side.air + s.side.navy;
-        // 0.0.0-a15 — yapay zekânın (hazineden düşülmeyen) harp gideri de
+        // 0.86.0 — yapay zekânın (hazineden düşülmeyen) harp gideri de
         // gelir ölçeğiyle sayılır: tazminat iki yönde aynı ölçekte (madde 9).
         const cost =
           (WAR_CFG.DAILY_COST_BASE +
@@ -1147,7 +1147,7 @@
         aMorale: aSide.morale,
         dMorale: dSide.morale,
         cost: aSide.dailyCost || 0,
-        // 0.0.0-a15 — cephe uçta: kaç gündür, geride kalan, yeni teklif.
+        // 0.86.0 — cephe uçta: kaç gündür, geride kalan, yeni teklif.
         edgeDays: edge.days,
         edgeLoser: edge.loser,
         edgeEnd: edge.end,
@@ -1178,7 +1178,7 @@
     if (!loserSide || !winnerSide) return { ok: false, error: "bad-sides" };
 
     // Varsayılan ağır teslimiyet şartları: barış tazminatının 1,25 katı
-    // (0.0.0-a15, madde 9).
+    // (0.86.0, madde 9).
     const maxRep = surrenderReparations(state, war, winnerIso);
     const terms = {
       kind: "surrender",
@@ -1207,7 +1207,7 @@
     return Number.isFinite(state?.day) ? state.day : 1;
   }
 
-  // 0.0.0-a15 — barış tazminatı: kazanan tarafın harp harcaması × pay +
+  // 0.86.0 — barış tazminatı: kazanan tarafın harp harcaması × pay +
   // price(200). Oyuncu kazanınca pay 1,2, rakip kazanınca 0,8. Harcama iki
   // tarafta da gelir ölçeğiyle birikir (tickWar).
   function peaceReparations(state, war, winnerIso) {
@@ -1240,7 +1240,7 @@
     return Math.min(due, can);
   }
 
-  // 0.0.0-a15 — toparlanma günü: 0 da geçerli bir seçim (madde 43). Eskiden
+  // 0.86.0 — toparlanma günü: 0 da geçerli bir seçim (madde 43). Eskiden
   // `Number(0) || 30` 0'ı 30 yapıyordu.
   function recoveryDaysOf(value) {
     const n =
@@ -1250,7 +1250,7 @@
     return clamp(r0(Number.isFinite(n) ? n : WAR_CFG.RECOVERY_DAYS), 0, 180);
   }
 
-  // 0.0.0-a15 — işgal bölgesinin adı (madde 43). Eskiden pencerede
+  // 0.86.0 — işgal bölgesinin adı (madde 43). Eskiden pencerede
   // "DEU-1, DEU-2" gibi iç kodlar yazıyordu. Adı olmayan ülkede
   // "<ülke> · N. bölge".
   const TERRITORY_NAMES = {
@@ -1305,7 +1305,7 @@
     return en ? `${name} · region ${m[2]}` : `${name} · ${m[2]}. bölge`;
   }
 
-  // 0.0.0-a15 — cephe uç sayacı (madde 11, Ö3). Cephe ≤5 ya da ≥95'e
+  // 0.86.0 — cephe uç sayacı (madde 11, Ö3). Cephe ≤5 ya da ≥95'e
   // dayanınca sayaç başlar, 15–85 arasına dönünce sıfırlanır. Uçtaki savaşta
   // geride kalan barış şartı önerir (oyuncu geride kalıyorsa kazanan şart
   // koyar); 10 gün uçta kalınca geride kalan teslim olur (actions.js).
@@ -1448,7 +1448,7 @@
       maxReparations: playerWinning
         ? peaceReparations(state, war, winnerIso)
         : 0,
-      // 0.0.0-a15 — kaybeden toprak seçemez (madde 10): işgal edilen
+      // 0.86.0 — kaybeden toprak seçemez (madde 10): işgal edilen
       // bölgelerin hepsi gider; kazanan hangilerini alacağını seçer.
       territoryChoice: playerWinning,
       offer: war.offer ? { ...war.offer } : null,
@@ -1504,7 +1504,7 @@
     };
     if (!opts.playerWinning) {
       terms.reparations = opts.reparationsDue;
-      // 0.0.0-a15 — kaybeden toprak seçemez (madde 10): eskiden kutular
+      // 0.86.0 — kaybeden toprak seçemez (madde 10): eskiden kutular
       // kaldırılınca hiç toprak gitmiyordu.
       terms.territory = [...war.occupied];
     }
@@ -1619,7 +1619,7 @@
         repPaid: loserIso === playerIso ? repPaid : 0,
         repGot: winnerIso === playerIso ? repPaid : 0,
         territory: ceded.length * (winnerIso === playerIso ? 1 : -1),
-        // 0.0.0-a15 — gelire gerçekten yansıyan bölge sayısı (madde 46):
+        // 0.86.0 — gelire gerçekten yansıyan bölge sayısı (madde 46):
         // ganimet tavandayken (+5) rapor "+2 bölge" deyip etkisiz kalıyordu.
         spoils: (Number(state.warSpoils) || 0) - spoilsBefore,
         morale: mil ? r0(mil.morale) : null,
@@ -1772,7 +1772,7 @@
         w.sides &&
         (w.phase === "active" || w.phase === "ended"),
     );
-    // 0.0.0-a15 — cephe uç sayacı ve barış teklifi (eski kayıtta yok).
+    // 0.86.0 — cephe uç sayacı ve barış teklifi (eski kayıtta yok).
     for (const w of state.wars) {
       if (!Number.isFinite(w.edgeSince)) w.edgeSince = null;
       const o = w.offer;

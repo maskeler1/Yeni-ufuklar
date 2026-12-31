@@ -261,7 +261,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(peaceOpen),
   );
 
-  // 0.0.0-a15 — barış penceresi: tazminat ülke parasıyla seçilir, bölgeler
+  // 0.86.0 — barış penceresi: tazminat ülke parasıyla seçilir, bölgeler
   // adıyla yazılır, kaybeden toprak seçemez, toparlanma açıklanır (0 = 0),
   // Teslim Ol yalnız cephe aleyhineyken görünür (madde 10, 43).
   const peaceText = await page.evaluate(() => {
@@ -399,7 +399,7 @@ const { openGame, report } = require("./harness");
     "war sınıfı kalmadı",
   );
 
-  // 0.0.0-a15 — Ö3: cephe uca dayanınca rakip barış teklif eder; cephe
+  // 0.86.0 — Ö3: cephe uca dayanınca rakip barış teklif eder; cephe
   // kartında Kabul et / Pazarlık / Reddet; kabul barışı imzalar.
   const offer = await page.evaluate(() => {
     const W = globalThis.YeniUfuklarData.war;

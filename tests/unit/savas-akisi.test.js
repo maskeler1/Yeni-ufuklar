@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a15 — aşama 15: savaş akışı ve barış. Tazminat iki yönde aynı
+// 0.86.0 — aşama 15: savaş akışı ve barış. Tazminat iki yönde aynı
 // ölçekte (madde 9), kaybeden toprak seçemez (madde 10), cephe uçtayken
 // barış teklifi ve 10 günde teslimiyet (madde 11, Ö3), rakibin tohumu
 // oyun başında rastgele (madde 12), barış penceresinde 0 gün toparlanma ve

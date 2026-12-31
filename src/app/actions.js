@@ -444,7 +444,7 @@ function showWarReports() {
           `reparations received ${formatMoney(r.repGot)}`,
         ),
       );
-    // 0.0.0-a15 — toprak satırı gelire yansıyanı yazar (madde 46): ganimet
+    // 0.86.0 — toprak satırı gelire yansıyanı yazar (madde 46): ganimet
     // tavandaysa bölgeler el değiştirir ama gelir değişmez.
     if (r.territory) {
       const sign = r.territory > 0 ? "+" : "−";
@@ -484,7 +484,7 @@ function showWarReports() {
   }
 }
 
-// 0.0.0-a15 — teslimiyetten sonra eklenen ±8 istikrar savaş raporuna da
+// 0.86.0 — teslimiyetten sonra eklenen ±8 istikrar savaş raporuna da
 // girer (madde 46; rapor settlePeace içinde yazılıyordu).
 function refreshWarReport(war) {
   const r = war?.report;
@@ -492,7 +492,7 @@ function refreshWarReport(war) {
   r.stability = Math.round(state.stability - war.stabilityStart);
 }
 
-// 0.0.0-a15 — Ö3: cephe uca dayanınca rakibin barış teklifi ya da şartı.
+// 0.86.0 — Ö3: cephe uca dayanınca rakibin barış teklifi ya da şartı.
 function announceWarOffer(war, foe, i18nWar) {
   const o = war.offer;
   const lands = o.territory.length
@@ -861,7 +861,7 @@ function advanceDay() {
       // kendi ordusu çökerse bir kez uyarılır (teslim olmak oyuncunun kararı).
       const foeBroke = playerAttacks ? ev.dBreak : ev.aBreak;
       const meBroke = playerAttacks ? ev.aBreak : ev.dBreak;
-      // 0.0.0-a15 — cephe 10 gün uçta kalınca geride kalan teslim olur
+      // 0.86.0 — cephe 10 gün uçta kalınca geride kalan teslim olur
       // (madde 11); eskiden cephe 0'da 65–75 gün bekleniyordu.
       const foeIso = playerAttacks ? war.defender.iso : war.attacker.iso;
       const edgeFoe = ev.edgeEnd && ev.edgeLoser === foeIso;
@@ -925,7 +925,7 @@ function advanceDay() {
       // 180 günü geçen savaş barışla biter. 0.35.0: oyuncunun açtığı savaş
       // da (eskiden yalnız rakibin açtığı savaş bitiyordu).
       if (state.day - war.startDay >= 180) {
-        // 0.0.0-a15 — kendiliğinden barışta kazanan oyuncu azami tazminatı
+        // 0.86.0 — kendiliğinden barışta kazanan oyuncu azami tazminatı
         // ve işgal edilen toprağı alır (eskiden tazminat 0 kalıyordu).
         const res = warApi.makePeace(state, war.id, {
           reparations: Number.MAX_SAFE_INTEGER,
@@ -2431,7 +2431,7 @@ function conductDiplomacy(countryId, action, extra = {}) {
       ),
       "diplomasi",
     );
-    // 0.0.0-a15 — ambargo bir başarı değil: başarı sesi çalmaz (madde 44).
+    // 0.86.0 — ambargo bir başarı değil: başarı sesi çalmaz (madde 44).
     playSfx("event");
     showToast(res.toast);
     syncAchievements();
@@ -2790,7 +2790,7 @@ function confirmDeclareWar() {
   }
   const country = countryById(target);
   closeWarIntel();
-  // 0.0.0-a15 — kronik "İlan bedeli" der (seferberlik ayrı bir karar) ve
+  // 0.86.0 — kronik "İlan bedeli" der (seferberlik ayrı bir karar) ve
   // ilanda yalnız savaş sesi çalar (madde 44).
   addEvent(
     "🏳",
@@ -2829,7 +2829,7 @@ function openPeace(warId) {
     title.textContent = `${warSideLabel(war.attacker)} × ${warSideLabel(war.defender)}`;
   // 0.26.0: kazanan tazminat ister, kaybeden öder. 0.52.0 — tazminat
   // pencerede gösterilen azamiyi geçemez; cephe tam 50'deyse kimse kazanmaz.
-  // 0.0.0-a15 — tutar ülke parasıyla seçilir (madde 43): eskiden kutuda iç
+  // 0.86.0 — tutar ülke parasıyla seçilir (madde 43): eskiden kutuda iç
   // birim ("433"), altında "₺13,6 milyar" yazıyordu.
   if (repInput) {
     const amounts = opts.playerWinning
@@ -2863,7 +2863,7 @@ function openPeace(warId) {
   showRep();
   if (repInput) repInput.onchange = showRep;
 
-  // 0.0.0-a15 — bölgeler adıyla (madde 43); kaybeden toprak seçemez
+  // 0.86.0 — bölgeler adıyla (madde 43); kaybeden toprak seçemez
   // (madde 10): işgal edilen bölgelerin hepsi gider, kutu yok.
   if (terr) {
     const name = (t) => escapeHtml(warApi.territoryName(state, t));
@@ -2900,12 +2900,12 @@ function openPeace(warId) {
       opts.earlyDays > 0
         ? ` · ${i18n.t("war.peaceEarly").replace("{n}", String(opts.earlyDays))}`
         : "";
-    // 0.0.0-a15 — rakibin teklifi varsa cephe kartında hemen kabul edilir.
+    // 0.86.0 — rakibin teklifi varsa cephe kartında hemen kabul edilir.
     const offer = opts.offer ? ` · ${i18n.t("war.offerOnCard")}` : "";
     note.textContent = `${i18n.t("war.powHeld")}: ${opts.powHeld} · ${i18n.t("war.powAgainst")}: ${opts.powAgainst}${early}${offer}`;
     note.className = "war-intel-note";
   }
-  // 0.0.0-a15 — cephe lehineyken (ya da dengedeyken) Teslim Ol görünmez.
+  // 0.86.0 — cephe lehineyken (ya da dengedeyken) Teslim Ol görünmez.
   const surrenderBtn = document.getElementById("peace-surrender");
   if (surrenderBtn) surrenderBtn.hidden = opts.playerWinning || opts.tie;
   const sign = document.getElementById("peace-confirm");
@@ -2997,7 +2997,7 @@ function surrenderWar(warId) {
   ) {
     pendingSurrender = { warId, at: Date.now() };
     setSurrenderLabel(true);
-    // 0.0.0-a15 — gösterilen tutar teslimiyetin gerçek formülünden; 0.75.0 —
+    // 0.86.0 — gösterilen tutar teslimiyetin gerçek formülünden; 0.75.0 —
     // hazine yetmezse kalan rezervden ödenir (V14).
     const can =
       Number(globalThis.YeniUfuklarData.centralBank?.wealth?.(state)) ||

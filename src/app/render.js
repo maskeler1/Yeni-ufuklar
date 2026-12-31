@@ -3375,7 +3375,7 @@ function defenseLine(w) {
     .replace("{p}", String(Math.round(o.prepChance * 100)));
 }
 
-// 0.0.0-a15 — cephe kartının saati (madde 11): cephe uçtaysa geride kalanın
+// 0.86.0 — cephe kartının saati (madde 11): cephe uçtaysa geride kalanın
 // kaç gün içinde teslim olacağı, değilse en geç 180. gündeki barış. Eskiden
 // "165 gün sonra barış kendiliğinden imzalanır" yazıyordu, ama savaşlar
 // teslimiyetle çok daha önce bitiyordu.
@@ -3398,7 +3398,7 @@ function warClockText(w, days) {
   return t("war.peaceIn").replace("{n}", String(Math.max(0, 180 - days)));
 }
 
-// 0.0.0-a15 — Ö3: rakibin barış teklifi (ya da kazanan rakibin şartı) cephe
+// 0.86.0 — Ö3: rakibin barış teklifi (ya da kazanan rakibin şartı) cephe
 // kartında; kabul, pazarlık ve ret oyuncunun.
 function warOfferHtml(w) {
   const o = w.offer;

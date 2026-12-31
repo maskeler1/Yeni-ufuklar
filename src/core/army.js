@@ -290,7 +290,7 @@
   // ------------------------------------------------------------ DURUM
   function fresh(seed) {
     return {
-      // 0.0.0-a15 — tohum oyun başında bir kez rastgele çekilir ve kayıtta
+      // 0.86.0 — tohum oyun başında bir kez rastgele çekilir ve kayıtta
       // kalır (madde 12); eski kayıttaki tohum korunur (normalizeState).
       // Eskiden başlangıç durumundan türetiliyordu, ama rakiplerin başlangıç
       // parası ve istikrarı sabit olduğu için her oyunda aynı çıkıyor: aynı
