@@ -6,6 +6,16 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.77.0 — haber, pencere sırası ve kısayollar
+
+## 0.0.0-a6 — ajan incelemesi, 6. aşama (haber, pencere sırası ve kısayollar)
+
+- "Savaş sürüyor: ? — ?" haberi gitti. Haber artık iki ülkenin adını ve savaşın başladığı günü yazıyor ("Savaş sürüyor: ABD — Almanya (200. günden beri)"), savaş bitince de hemen kesiliyor. Eskiden barıştan sonra da neredeyse her gün çıkıyordu.
+- Pencereler artık sıraya giriyor. Zirve daveti, dünya kongresi, hikâye ya da hedef penceresi açıkken çıkan rastgele olay onları silmiyor, ertesi güne kalıyor. Kendi ülkendeki afetin raporu da başka bir pencerenin (ör. kayıt yuvaları) üstüne açılmıyor; o pencereyi kapatınca geliyor.
+- Esc ile kapattığın olay, zirve, kongre ya da hikâye kararı artık bedelsiz silinmiyor. Üst çubukta "1 karar bekliyor" rozeti çıkıyor ve karar verene kadar oyun ilerlemiyor; rozete ya da oynat düğmesine (veya Boşluk'a) basınca pencere yeniden açılıyor. "Anladım" gibi tek düğmeli bilgi pencereleri Esc ile doğrudan kapanıyor.
+- Bir düğmeye bastıktan sonra Boşluk artık oyunu duraklatıyor; eskiden aynı düğmeye yeniden basıp para harcatıyordu (ör. "Asker al"). S, L, 1, 2, + ve − kısayolları da odak bir düğmedeyken çalışıyor.
+- Yuvadan, koddan ya da yedekten yüklemede tek bildirim çıkıyor ("Yuva A yüklendi. Devam etmek için oynat düğmesine bas."); eskiden ikinci bildirim "oynat'a bas" yazısını örtüyordu.
+
 ## 0.76.0 — ekonomi hedefleri oyuncunun emeğine bağlı
 
 ## 0.0.0-a4 — ajan incelemesi, 4. aşama (ekonomi hedefleri)

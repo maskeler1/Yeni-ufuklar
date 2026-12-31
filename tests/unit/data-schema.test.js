@@ -1186,7 +1186,12 @@ test("performans: tarihçe çizim throttling ve ölçüm sayaçları", () => {
 test("kısayollar form alanlarını ve contenteditable'ı kapsar", () => {
   const game = readGameBundle();
   assert.match(game, /function isFormFieldTarget\(target\)/);
-  assert.match(game, /target\.matches\("input, select, textarea, button"\)/);
+  // 0.77.0 — madde 33: düğme odaktayken de kısayollar çalışır.
+  assert.match(game, /target\.matches\("input, select, textarea"\)/);
+  assert.doesNotMatch(
+    game,
+    /target\.matches\("input, select, textarea, button"\)/,
+  );
   assert.match(game, /target\.isContentEditable === true/);
   assert.match(game, /if \(isFormFieldTarget\(event\.target\)\) return;/);
 });

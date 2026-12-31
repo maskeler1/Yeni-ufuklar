@@ -111,6 +111,23 @@
     return countryId;
   }
 
+  // 0.77.0 — yalnız süren savaş (`phase: "active"`); biten savaş
+  // (`phase: "ended"`) haber olmaz.
+  function activeWarOf(state) {
+    if (!Array.isArray(state?.wars)) return null;
+    return state.wars.find((w) => isRecord(w) && w.phase === "active") ?? null;
+  }
+
+  function sideNameOf(state, side) {
+    if (!isRecord(side)) return "?";
+    return (
+      countryNameOf(state, side.countryId) ||
+      countryNameOf(state, side.iso) ||
+      (typeof side.name === "string" && side.name) ||
+      "?"
+    );
+  }
+
   function langOf() {
     try {
       return data.i18n?.getLang?.() ?? "tr";
@@ -127,20 +144,28 @@
     if (!isRecord(state)) return out;
 
     //1) Savaş
-    const wars = Array.isArray(state.wars)
-      ? state.wars.filter((w) => w && !w.peace)
-      : [];
-    if (wars.length) {
-      const w = wars[0];
-      const sideA = countryNameOf(state, w.attackerId) || "?";
-      const sideB = countryNameOf(state, w.defenderId) || "?";
+    // 0.77.0 — savaş kaydının gerçek alanları okunur (`phase`,
+    // `attacker.countryId`, `defender.countryId`, `startDay`); eskiden
+    // olmayan `peace`/`attackerId` alanlarına bakıldığı için biten savaş da
+    // her gün "Savaş sürüyor: ? — ?" diye haber oluyordu.
+    const war = activeWarOf(state);
+    if (war) {
+      const sideA = sideNameOf(state, war.attacker);
+      const sideB = sideNameOf(state, war.defender);
+      // Metin savaş boyunca aynı kalır ("200. günden beri"); böylece kronik
+      // aynı haberi 30 gün içinde yeniden yazmaz (0.28.0 kuralı).
+      const en = langOf() === "en";
+      const dayText = Number.isFinite(war.startDay)
+        ? en
+          ? ` (since day ${war.startDay})`
+          : ` (${war.startDay}. günden beri)`
+        : "";
       out.push({
         category: "savas",
-        countryId: w.attackerId ?? w.defenderId ?? null,
-        text:
-          langOf() === "en"
-            ? `War continues: ${sideA} vs ${sideB} (day ${w.day ?? state.day}).`
-            : `Savaş sürüyor: ${sideA} — ${sideB} (${w.day ?? state.day}. gün).`,
+        countryId: war.attacker?.countryId ?? war.defender?.countryId ?? null,
+        text: en
+          ? `War continues: ${sideA} vs ${sideB}${dayText}.`
+          : `Savaş sürüyor: ${sideA} — ${sideB}${dayText}.`,
       });
     }
 
@@ -386,6 +411,7 @@
     MIN_GAP,
     CATEGORIES,
     sources,
+    activeWarOf,
     tick,
     normalizeState,
   };

@@ -54,8 +54,21 @@ const { openGame, report } = require("./harness");
   // ---- 2 Zengin durumda9 kategorinin kaynağı var ----
   const sources = await page.evaluate(() => {
     const N = globalThis.YeniUfuklarData.news;
+    // 0.77.0 — savaş kaydının gerçek biçimi (core/war.js); eski sahte
+    // `peace`/`attackerId` alanları oyunda hiç yoktu. Sahte savaş yalnız
+    // kaynak taramasında durur, çizimi bozmasın diye sonra geri alınır.
+    const realWars = state.wars;
     state.wars = [
-      { attackerId: "turkiye", defenderId: "abd", day: 3, peace: false },
+      {
+        id: "war-3-1",
+        phase: "active",
+        startDay: 3,
+        attacker: { iso: "TUR", countryId: "turkiye", name: "Türkiye" },
+        defender: { iso: "USA", countryId: "abd", name: "ABD" },
+        sides: {},
+        allies: [],
+        log: [],
+      },
     ];
     state.unrest = { active: { type: "grev", severity: 2, day: state.day } };
     state.disaster = {
@@ -90,6 +103,7 @@ const { openGame, report } = require("./harness");
     if (!state.diplomacy.some((d) => d.alliance))
       state.diplomacy[0].alliance = true;
     const cats = [...new Set(N.sources(state).map((x) => x.category))];
+    state.wars = realWars;
     return { cats, expected: N.CATEGORIES.map((c) => c.id) };
   });
   add(

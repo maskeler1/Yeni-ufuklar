@@ -56,7 +56,16 @@ function richState(over = {}) {
     newsLastDay: 0,
     chronicle: [],
     faith: { harmony: 60, tolerance: 55 },
-    wars: [{ attackerId: "turkiye", defenderId: "abd", day: 3, peace: false }],
+    // 0.77.0 — savaş kaydının gerçek biçimi (core/war.js).
+    wars: [
+      {
+        id: "war-3-1",
+        phase: "active",
+        startDay: 3,
+        attacker: { iso: "TUR", countryId: "turkiye", name: "Türkiye" },
+        defender: { iso: "USA", countryId: "abd", name: "ABD" },
+      },
+    ],
     unrest: { active: { type: "grev", severity: 2, day: 19 } },
     disaster: {
       reports: [
@@ -280,6 +289,42 @@ test("normalizeState eski kaydı tamamlar ve bozuk haberleri ayıklar", () => {
   assert.equal(dirty.news.length, 1, "yalnız geçerli haber kaldı");
   assert.equal(dirty.news[0].category, "ekonomi");
   assert.equal(dirty.newsLastDay, 0, "negatif gün onarıldı");
+});
+
+// ------------------------------------------------- SAVAŞ HABERİ (madde 4)
+
+test("savaş haberi gerçek tarafları ve savaşın gününü yazar", () => {
+  const st = richState({ day: 20 });
+  const war = N.sources(st).find((x) => x.category === "savas");
+  assert.ok(war, "süren savaş haber kaynağı");
+  assert.doesNotMatch(war.text, /\?/, "taraf adı soru işareti değil");
+  assert.match(war.text, /turkiye — ABD/);
+  assert.match(war.text, /\(3\. günden beri\)/, "savaşın başladığı gün");
+  assert.equal(war.countryId, "turkiye");
+});
+
+test("biten savaş haber olmaz; 30 günlük koşuda 'Savaş sürüyor' yok", () => {
+  const st = richState({ day: 40 });
+  st.wars[0].phase = "ended";
+  st.wars[0].endedDay = 30;
+  assert.equal(N.activeWarOf(st), null);
+  assert.ok(!N.sources(st).some((x) => x.category === "savas"));
+  const rng = seeded(7);
+  for (let i = 0; i < 30; i++) {
+    st.day += 1;
+    N.tick(st, rng);
+  }
+  const lines = st.chronicle.filter((e) =>
+    /Savaş sürüyor|War continues/.test(`${e.title ?? ""} ${e.detail ?? ""}`),
+  );
+  assert.equal(lines.length, 0);
+});
+
+test("eski biçimdeki savaş kaydı (peace/attackerId) haber üretmez", () => {
+  const st = richState({ day: 20 });
+  st.wars = [{ attackerId: "turkiye", defenderId: "abd", peace: false }];
+  assert.equal(N.activeWarOf(st), null);
+  assert.ok(!N.sources(st).some((x) => x.category === "savas"));
 });
 
 // --------------------------------------------------------------- UZUN KOŞU

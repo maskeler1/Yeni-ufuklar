@@ -3478,6 +3478,17 @@ h1 {
 .danger-badge:hover, .danger-badge:focus-visible { border-color: #ff6b60; }
 :root[data-theme="light"] .danger-badge { color: #b3261e; background: rgba(255, 107, 96, .14); }
 :root[data-theme="light"] .danger-badge.urgent { color: #fff; background: #d9473b; }
+/* 0.0.0-a6 — Ö32: Esc ile kapatılan karar ("1 karar bekliyor"). Altın
+   renkli, nabız atmaz; telefonda da 44 px dokunma hedefi. */
+.decision-badge {
+  min-height: 44px;
+  border-color: rgba(242, 182, 64, .75);
+  background: rgba(242, 182, 64, .16);
+  color: var(--gold, #f2b640);
+  animation: none;
+}
+.decision-badge:hover, .decision-badge:focus-visible { border-color: var(--gold, #f2b640); }
+:root[data-theme="light"] .decision-badge { color: #7a5200; background: rgba(242, 182, 64, .22); }
 @keyframes dangerPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 96, .45); }
   50% { box-shadow: 0 0 0 6px rgba(255, 107, 96, 0); }
