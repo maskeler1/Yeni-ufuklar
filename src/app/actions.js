@@ -4455,7 +4455,7 @@ document
     const note = document.getElementById("mil-note");
     if (!outcome.ok) {
       if (note) {
-        // 0.0.0-a2 — kolun tavanı (gerçek ordunun %130'u) aşılıyorsa kalan yer.
+        // 0.74.0 — kolun tavanı (gerçek ordunun %130'u) aşılıyorsa kalan yer.
         const fmtInt = (v) =>
           new Intl.NumberFormat(dict.getLang?.() === "en" ? "en-US" : "tr-TR", {
             maximumFractionDigits: 0,

@@ -3141,7 +3141,7 @@ function renderMilitary() {
       Number(document.getElementById("mil-count")?.value) || 1000,
     ),
   );
-  // 0.0.0-a2 — bedel fiyat ölçeğiyle büyür (worldMil.recruitCost); kolun
+  // 0.74.0 — bedel fiyat ölçeğiyle büyür (worldMil.recruitCost); kolun
   // tavanı ve hazinenin yettiği asker "en çok N asker" satırında.
   const cost = api.recruitCost
     ? api.recruitCost(state, branch, count)

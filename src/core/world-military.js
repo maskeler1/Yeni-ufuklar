@@ -19,14 +19,14 @@
   // Oyuncu birim maliyetleri (oyun parası, fiyat ölçeği 1'de)
   // 0.28.0: 1.000 kara askeri ₺13,6 milyar tutuyordu (asker başı ~$250 bin,
   // bir sanayi bölgesinden pahalı). Asker başı eğitim ve donatım ~$75 bin.
-  // 0.0.0-a2 — asker bedeli de öteki bedeller gibi gelirle büyür
+  // 0.74.0 — asker bedeli de öteki bedeller gibi gelirle büyür
   // (config.costScale, doğrusal). Eskiden sabit 0,15'ti: 3. günde Japonya'nın
   // Türkiye'ye %31 şansa çıkması ~590 günlük gelir tutuyordu, geç oyunda
   // (fiyat çarpanı 30+) 100 bin asker savaş ilanından ucuzdu. Taban onda
   // birine iner: eşit güce (%31) çıkmak her dönemde ~60–120 günlük gelir,
   // 100 bin kara askeri her dönemde ~5 savaş ilanı bedelinde.
   const RECRUIT_COST = { ground: 0.015, air: 0.06, navy: 0.08 };
-  // 0.0.0-a2 — tavan: her kol en çok gerçek ordudaki karşılığının %130'u
+  // 0.74.0 — tavan: her kol en çok gerçek ordudaki karşılığının %130'u
   // (rakipler kendi gerçek ordularının %115'ine kadar yenilenir; üstü
   // savunma payı). Eskiden alım sayısının sınırı yoktu, ABD ve Hindistan
   // 4 yılda 27–30 savaşı kaybetmeden kazanıyordu. Tek alım en çok 100 bin.
@@ -169,7 +169,7 @@
   }
 
   // ---- Asker alımı: bedel ve tavan ----------------------------------------
-  // 0.0.0-a2 — fiyat ölçeği (savaş ilanı, akın, seferberlikle aynı).
+  // 0.74.0 — fiyat ölçeği (savaş ilanı, akın, seferberlikle aynı).
   function costScale(state) {
     const s = Number(data.config?.costScale?.(state));
     return Number.isFinite(s) && s > 0 ? s : 1;
@@ -273,7 +273,7 @@
     mil[branch] = current - remove;
     mil.active = totalForces(mil);
     mil.morale = clamp(mil.morale - 2, 0, 100);
-    // 0.0.0-a2 — iade alım bedeliyle aynı ölçekte (bugünkü bedelin %40'ı).
+    // 0.74.0 — iade alım bedeliyle aynı ölçekte (bugünkü bedelin %40'ı).
     return {
       ok: true,
       count: remove,

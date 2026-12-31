@@ -294,7 +294,7 @@ test("0.17.0 · büyük ordunun başlangıç bakımı geliri tek başına bitirm
   assert.ok(M.playerUpkeep(mil).total > total);
 });
 
-// ---- 0.0.0-a2 — asker alımı fiyat ölçeği ve tavanı (V9) -----------------
+// ---- 0.74.0 — asker alımı fiyat ölçeği ve tavanı (V9) -----------------
 // Testler data.config ve data.war'ı geçici olarak taklit eder, sonra geri
 // koyar (bu dosya yalnız dünya verisi ve askeri modülü yükler).
 function withStubs(stubs, fn) {
@@ -315,7 +315,7 @@ function withStubs(stubs, fn) {
 const scaleStub = (s) => ({ costScale: () => s });
 const turIso = { isoFor: () => "TUR" };
 
-test("0.0.0-a2 · asker bedeli fiyat ölçeğiyle doğrusal büyür, terhis iadesi de", () => {
+test("0.74.0 · asker bedeli fiyat ölçeğiyle doğrusal büyür, terhis iadesi de", () => {
   withStubs({ config: scaleStub(30) }, () => {
     const state = freshState();
     state.money = 1e6;
@@ -341,7 +341,7 @@ test("0.0.0-a2 · asker bedeli fiyat ölçeğiyle doğrusal büyür, terhis iade
   );
 });
 
-test("0.0.0-a2 · 100 bin kara askeri her ölçekte en az bir savaş ilanı (290 × ölçek)", () => {
+test("0.74.0 · 100 bin kara askeri her ölçekte en az bir savaş ilanı (290 × ölçek)", () => {
   for (const s of [1, 1.27, 30, 80]) {
     withStubs({ config: scaleStub(s) }, () => {
       const state = freshState();
@@ -355,7 +355,7 @@ test("0.0.0-a2 · 100 bin kara askeri her ölçekte en az bir savaş ilanı (290
   }
 });
 
-test("0.0.0-a2 · tavan gerçek ordunun %130'u: aşan alım reddedilir, hazine aynı", () => {
+test("0.74.0 · tavan gerçek ordunun %130'u: aşan alım reddedilir, hazine aynı", () => {
   withStubs({ war: turIso }, () => {
     const state = freshState();
     state.money = 1e9;
@@ -395,7 +395,7 @@ test("0.0.0-a2 · tavan gerçek ordunun %130'u: aşan alım reddedilir, hazine a
   });
 });
 
-test("0.0.0-a2 · dünya verisi yoksa tavan başlangıç şablonundan hesaplanır", () => {
+test("0.74.0 · dünya verisi yoksa tavan başlangıç şablonundan hesaplanır", () => {
   const state = freshState();
   const mil = M.ensure(state);
   const t = M.playerTemplate(state);
@@ -409,7 +409,7 @@ test("0.0.0-a2 · dünya verisi yoksa tavan başlangıç şablonundan hesaplanı
   assert.ok(mil.ground < M.recruitCap(state, "ground"));
 });
 
-test("0.0.0-a2 · eski kayıtta tavanı aşan ordu kesilmez, yalnız yeni alım durur", () => {
+test("0.74.0 · eski kayıtta tavanı aşan ordu kesilmez, yalnız yeni alım durur", () => {
   withStubs({ war: turIso }, () => {
     const state = freshState();
     state.money = 1e9;
@@ -426,7 +426,7 @@ test("0.0.0-a2 · eski kayıtta tavanı aşan ordu kesilmez, yalnız yeni alım 
   });
 });
 
-test("0.0.0-a2 · 'en çok N asker' sınırı tavanla hazinenin küçüğü", () => {
+test("0.74.0 · 'en çok N asker' sınırı tavanla hazinenin küçüğü", () => {
   withStubs({ war: turIso, config: scaleStub(10) }, () => {
     const state = freshState();
     M.ensure(state);

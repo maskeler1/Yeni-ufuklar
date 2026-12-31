@@ -6,6 +6,14 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.74.0 — asker alımı fiyat ölçeğiyle, tavanlı
+
+- Asker almanın bedeli artık savaş ilanı, akın ve seferberlik gibi gelirle büyüyor (madde 2, V9). Eskiden asker başı bedel sabitti: oyunun başında eşit güce çıkmak yüzlerce günlük gelir tutuyordu, geç oyunda ise 100 bin asker bir savaş ilanından ucuzdu. Şimdi bir rakiple eşit güce (%31 şans) çıkmak her dönemde aşağı yukarı aynı tutuyor; örneğin Japonya'nın Türkiye'ye karşı 3. günde ~82 günlük gelir (önce ~564). 100 bin kara askeri her dönemde yaklaşık 5 savaş ilanı bedelinde.
+- Ordunun bir tavanı var: her kol (kara, hava, deniz) en çok ülkenin gerçek ordusundaki karşılığının %130'una kadar büyüyebiliyor. Tavanı aşan alım reddediliyor ve hazineden para düşmüyor; bildirim o kola kaç asker daha alınabileceğini yazıyor.
+- Ordu sekmesinde, asker alma formunun üstünde "En çok N … askeri daha alabilirsin · tavan M (gerçek ordunun %130'u)" satırı var. N hem tavanı hem hazinenin yettiği asker sayısını hesaba katıyor; kol tavandaysa satır bunu söylüyor.
+- Terhis iadesi de alım bedeliyle aynı ölçekte (bugünkü bedelin %40'ı).
+- Eski kayıtlar açılıyor. Önceki sürümde tavanın üstüne çıkmış ordu kesilmiyor; yalnız o kola yeni asker alınamıyor.
+
 ## 0.73.0 — kabine: bakan ataması ve önerileri
 
 - Bakan ataması artık meclis desteğini bedavaya şişirmiyor (madde 1). Bir bakanlığa yapılan atamanın hizip etkisi (bağlı hizip +6, ötekiler −1) o bakanlıkta 60 günde bir uygulanıyor. Süre dolmadan yapılan atama bakanı yine değiştiriyor ama hizbe etki etmiyor; bildirim ve haber satırı "Hizip etkisi N gün sonra" diyor. Görevden alma etkiyi geri almıyor. Önceden iki aday arasında 60 tıkla bütün hizipler 90'ın üstüne, meclis desteği %55'ten %88'e çıkıyordu; şimdi en çok +2.
@@ -326,8 +334,7 @@ _Yeni değişiklikler bu başlık altında birikir._
 - **0.34.0 — 0.32.2 incelemesi, 2. aşama (oyun hızı ve geç oyun):**
   - Oyun hızı: 1× hızda bir gün 10 saniye (eskiden 60 saniye; bir yıl 6
     saat sürüyordu). 64× hızda saniyede yaklaşık 6 gün geçer.
-  - Hazine tavanı 10 milyon birimden 1 katrilyon birime çıktı. Eski tavan
-    5. yıl civarında doluyor, gelir sessizce kayboluyor, gelire bağlı
+  - Hazine tavanı 10 milyon birimden 1 katrilyon birime çıktı. Eski tavan 5. yıl civarında doluyor, gelir sessizce kayboluyor, gelire bağlı
     yatırım fiyatları tavanı aşıyordu; 9 yıl hedefli oyunların çoğu 6–8.
     yılda çöküyordu. 3.000 günlük (8 yıl) ABD ve Almanya oyunları artık
     çökmeden bitiyor; sekiz yatırım türü dengeli büyüyor.
@@ -559,8 +566,8 @@ _Yeni değişiklikler bu başlık altında birikir._
   - Mega projenin taksiti günlük net gelirden büyükse Başlat önce uyarır,
     ikinci basışta başlatır.
   - 180. günden sonra 70–130 günde bir diplomatik olay (sınır gerginliği,
-    ticaret anlaşmazlığı, casusluk skandalı) iyi ilişkideki bir ülkeyle
-    ilişkiyi düşürür; diplomasi ikinci yılda da iş ister.
+         ticaret anlaşmazlığı, casusluk skandalı) iyi ilişkideki bir ülkeyle
+         ilişkiyi düşürür; diplomasi ikinci yılda da iş ister.
   - Oyunda olmayan ülkelerdeki afetler kırmızı bildirim vermez (yalnız haber);
     yabancı afetin yeri "Başkent çevresi" diye Türkçe yazılır. Diplomasi'deki
     afet kartı bakanlık listesindeki adları kullanır ve yabancı afette bakanlık
@@ -639,8 +646,7 @@ _Yeni değişiklikler bu başlık altında birikir._
   olimpiyat, uzay programı; 4.000–24.000 birim, 60–180 gün): bedel günlük
   taksitle ödenir, hazine yetmezse inşaat durur, bitince kalıcı etki verir.
   Devlet sekmesinin sayısı artık kabine kararını, bakan ve teşvik önerilerini
-  ve boş bakanlıkları da sayıyor; üzerine gelince neyin beklediği yazıyor;
-  3. günde bakanlar boşsa hatırlatma çıkıyor. Haritadaki açık ülke kartı
+  ve boş bakanlıkları da sayıyor; üzerine gelince neyin beklediği yazıyor; 3. günde bakanlar boşsa hatırlatma çıkıyor. Haritadaki açık ülke kartı
   her gün yenileniyor, oyuncunun nüfusu oyunla değişiyor. Diplomasi
   kartında barış düğmeleri mavi, baskı ve savaş düğmeleri kırmızı, üstte
   ne işe yaradıklarını anlatan bir satır; Ordu'da savaş yokken ordunun
@@ -706,8 +712,7 @@ _Yeni değişiklikler bu başlık altında birikir._
   Enflasyon önlemi ve tarım desteği zamana yayılır; dış borç ve savaş bonosu
   taksitle geri ödenir.
 - **0.11.0 — 5. aşama, toplum:** Devlet grubunda "Toplum ve nüfus" paneli.
-  Gerçek ortanca yaş (BM 2024) ve doğurganlık (TÜİK, CDC, Destatis, Japonya
-  2024) ile başlayan nüfus; refaha göre değişen doğurganlık ve yaşam süresi,
+  Gerçek ortanca yaş (BM 2024) ve doğurganlık (TÜİK, CDC, Destatis, Japonya 2024) ile başlayan nüfus; refaha göre değişen doğurganlık ve yaşam süresi,
   yaşlanmanın sosyal güvenlik gideri. Doğurganlık düşükse Çalışma Bakanlığı
   teşvik önerir (doğum yardımı, çocuk parası, kreş desteği); öneri onaya gelir,
   onaylanırsa bütçeden çıkar. Ülkeler afette ve gıda sıkıntısında yardım ister,
