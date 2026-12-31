@@ -380,6 +380,7 @@
   }
 
   data.news = {
+    countryNameOf,
     NEWS_LIMIT,
     CHANCE,
     MIN_GAP,

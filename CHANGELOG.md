@@ -6,6 +6,18 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.75.0 — rezerv parkı ve hazineye göre fiyatlanan bedeller
+
+- Hazineyi dolar ya da altın rezervine park etmek artık bedelleri düşürmüyor (madde 77). Hazinenin payıyla fiyatlanan her bedel (mega proje, zirve, bakan önerisi, krizin yüzdeli kaybı) ve "sıcak para" enflasyonu hazineyle birlikte rezervlerin satış değerini de sayıyor. Önceden hazineyi rezerve çevirip %2'lik alış-satış farkıyla bu bedelleri ~60 kat düşürmek mümkündü; şimdi rezerv varken ve yokken fark en çok %2.
+- Kriz hazinenin yüzdesini götürdüğünde hazine yetmezse kalanı rezervden satılarak ödeniyor. Teslim olunca ya da kaybedilen barışta tazminat da hazine yetmezse rezervden ödeniyor.
+- Mega projelerin taban bedeli artık gelirle büyüyor ve hazineye bağlı değil (madde 26). Hazineyi boşaltıp başlatılan Hızlı tren geç oyunda 4 günde değil ~210 günde kendini ödüyor. Erken oyunda bedeller aynı.
+- Mega proje satırı gelir veren projelerde "kendini ~N günde öder" diyor (Ö23); en iyi yatırım görünüyor.
+- Merkez Bankası'nın tutar seçicisinde "Hepsi", "%50" ve "30 günlük gelir" seçenekleri var (Ö46, madde 90). 400 günlük hazine iki işlemde rezerve geçiyor ve geri dönüyor; önceden ~48 tık gidiş, ~47 tık dönüş istiyordu. Bu üç seçenek yalnız rezerv içindir; seçiliyken "Bas" kapalı ve not bunu söylüyor.
+- Senin açtığın savaş, akın ve o savaşın barışı altını ve gümüşü oynatmıyor (madde 90). Altına geçip savaş ilan edip satmak ilan bedelini çıkarıyordu (Türkiye 500. gün: +2,8 günlük gelir); şimdi kazanç bırakmıyor. Rakiplerin ilanı, dünya çatışmaları, kriz ve afet piyasayı eskisi gibi oynatıyor.
+- Piyasalar kartı son şokun nedenini yazıyor (Ö55), örneğin "Son şok (gün 412): altın ▲ %4,0 · Savaş: Türkiye–Almanya". Altını oynatmayan küçük günlük kıpırdamalar yazılmıyor.
+- Danışmanın "hazine fazla şişti" ipucu artık rezerv almayı önermiyor; rezervdeki para da sayılıyor.
+- Eski kayıtlar açılıyor: son şok bilgisi olmayan kayıt boş satırla açılıyor, bozuk değer düşüyor.
+
 ## 0.74.0 — asker alımı fiyat ölçeğiyle, tavanlı
 
 - Asker almanın bedeli artık savaş ilanı, akın ve seferberlik gibi gelirle büyüyor (madde 2, V9). Eskiden asker başı bedel sabitti: oyunun başında eşit güce çıkmak yüzlerce günlük gelir tutuyordu, geç oyunda ise 100 bin asker bir savaş ilanından ucuzdu. Şimdi bir rakiple eşit güce (%31 şans) çıkmak her dönemde aşağı yukarı aynı tutuyor; örneğin Japonya'nın Türkiye'ye karşı 3. günde ~82 günlük gelir (önce ~564). 100 bin kara askeri her dönemde yaklaşık 5 savaş ilanı bedelinde.

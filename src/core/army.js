@@ -631,7 +631,10 @@
     // Piyasalar: altın ve gümüş yükselir, dolar güçlenir.
     const countries = [];
     for (const w of wars) countries.push(w.attacker.iso, w.defender.iso);
-    data.markets?.shock?.(state, "war", { power: 0.03, countries });
+    // 0.75.0 — V14: yalnız oyuncunun kendi açtığı savaşlar sürüyorsa
+    // altın ve gümüş oynamaz (altını tutup savaşı uzatmak kazanç bırakmaz).
+    const metals = wars.some((w) => !data.war?.playerDeclared?.(state, w));
+    data.markets?.shock?.(state, "war", { power: 0.03, countries, metals });
     out.warDays = warDays(state);
   }
 

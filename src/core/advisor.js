@@ -53,8 +53,8 @@
           en: "The treasury is overflowing",
         },
         detail: {
-          tr: "Bir yıllık gelirden fazlası hazinede yatıyor ve fiyatları yükseltiyor. Yatırım yap ya da merkez bankasından rezerv al.",
-          en: "More than a year's income sits idle and pushes prices up. Invest or buy reserves at the central bank.",
+          tr: "Hazinede ve rezervlerde bir yıllık gelirden fazlası yatıyor ve fiyatları yükseltiyor. Yatırım yap ya da mega proje başlat; rezerve çevirmek bunu değiştirmez.",
+          en: "More than a year's income sits idle in the treasury and reserves and pushes prices up. Invest or start a mega project; moving it into reserves does not help.",
         },
       },
     },

@@ -2731,10 +2731,14 @@ function surrenderWar(warId) {
     const war = state.wars?.find((w) => w.id === warId);
     const side = war?.sides?.[warApi.isoFor(state.countryId)];
     const due = Math.max(0, Math.round((side?.spent || 0) * 1.5 + 150));
+    // 0.75.0 — hazine yetmezse kalan rezervden ödenir (V14).
+    const can =
+      Number(globalThis.YeniUfuklarData.centralBank?.wealth?.(state)) ||
+      Math.max(0, state.money);
     showToast(
       i18n
         .t("war.surrenderConfirm")
-        .replace("{m}", formatMoney(Math.min(due, Math.max(0, state.money)))),
+        .replace("{m}", formatMoney(Math.min(due, can))),
       true,
     );
     return false;
@@ -5926,6 +5930,9 @@ document.getElementById("bank-print-button")?.addEventListener("click", () => {
   const bank = globalThis.YeniUfuklarData.centralBank;
   if (!bank || !state || state.ended) return;
   const amount = Number(document.getElementById("bank-print-amount").value);
+  // 0.75.0 — "Hepsi/%50/30 günlük gelir" yalnız rezerv içindir.
+  if (!bank.PRINT_STEPS.includes(amount))
+    return economyToast("bank.printStepsOnly", {}, true);
   const result = bank.print(state, amount);
   if (!result.ok) return economyToast("bank.printFail", {}, true);
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -5949,8 +5956,13 @@ function changeReserve(direction) {
   if (!bank || !state || state.ended) return;
   const asset = document.getElementById("bank-reserve-asset").value;
   // Para basma ve rezerv işlemleri aynı tutar seçicisini kullanır.
-  const amount = Number(document.getElementById("bank-print-amount").value);
-  const result = bank.tradeReserve(state, asset, direction * price(amount));
+  // 0.75.0 — Ö46: "Hepsi", "%50" ve "30 günlük gelir" seçenekleri;
+  // 400 günlük hazine iki basışta rezerve geçer (eskiden ~48 basış).
+  const choice = document.getElementById("bank-print-amount").value;
+  const units = bank.reserveTradeUnits(state, asset, direction, choice);
+  const result = units
+    ? bank.tradeReserve(state, asset, units)
+    : { ok: false, error: direction > 0 ? "money" : "reserve" };
   const name = globalThis.YeniUfuklarData.i18n.t(`bank.${asset}`);
   if (!result.ok)
     return economyToast(

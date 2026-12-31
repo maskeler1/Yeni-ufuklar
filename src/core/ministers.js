@@ -1314,13 +1314,7 @@
         const benefit = benefitFor(spec, ministry.id, full);
         const share =
           PROPOSAL_SHARE[0] + rng() * (PROPOSAL_SHARE[1] - PROPOSAL_SHARE[0]);
-        const cost = Math.round(
-          clamp(
-            (Number(state.money) || 0) * share,
-            scaled(state, spec.min ?? spec.cost[0]),
-            scaled(state, spec.cost[1]),
-          ),
-        );
+        const cost = proposalCost(state, spec, share);
         const proposal = {
           id: `p-${ministry.id}-${state.day}-${Math.floor(rng() * 1e6).toString(36)}`,
           day: Number.isInteger(state.day) ? state.day : 0,
@@ -1345,6 +1339,24 @@
 
   const scaled = (state, base) =>
     data.config?.price ? data.config.price(state, base) : base;
+
+  /**
+   * Öneri bedeli: hazinenin `share` payı, taban ve tavan price() ile.
+   * 0.75.0 — "hazine" rezervlerin satış değerini de sayar
+   * (centralBank.wealth, V14); rezerve park edip bedeli tabana indirmek
+   * kapandı.
+   */
+  function proposalCost(state, spec, share) {
+    const w = Number(data.centralBank?.wealth?.(state));
+    const base = Number.isFinite(w) ? w : Number(state?.money) || 0;
+    return Math.round(
+      clamp(
+        base * share,
+        scaled(state, spec.min ?? spec.cost[0]),
+        scaled(state, spec.cost[1]),
+      ),
+    );
+  }
 
   /** Önerilerden birikmiş kalıcı katkı (kesir): { money, science }. */
   function proposalGain(state) {
@@ -1573,6 +1585,7 @@
     pendingProposals,
     PROPOSAL_KINDS,
     PROPOSAL_SHARE,
+    proposalCost,
     PROPOSAL_MAX_PENDING,
     PROPOSAL_DAYS,
     PROPOSAL_GAIN_CAP,

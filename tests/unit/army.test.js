@@ -165,7 +165,7 @@ test("moral düşünce paralı askerler azar azar kaçar", () => {
   assert.ok(desert && desert.n > 0 && desert.n < 5000);
 });
 
-test("savaş ekonomisi: enflasyon ve kur yükselir, ihracat düşer, altın çıkar", () => {
+test("savaş ekonomisi: enflasyon ve kur yükselir, ihracat düşer; oyuncunun savaşı altını oynatmaz", () => {
   const sim = game({ countryId: "turkiye" });
   assert.equal(json(sim, `${A}.warInflation(state)`), 0);
   assert.equal(json(sim, `${A}.tradeFactor(state)`), 1);
@@ -190,7 +190,20 @@ test("savaş ekonomisi: enflasyon ve kur yükselir, ihracat düşer, altın çı
     "({ fx: state.currency.fxDrift, gold: state.markets.prices.gold })",
   );
   assert.ok(after.fx > before.fx);
-  assert.ok(after.gold > before.gold);
+  // 0.75.0 — V14: oyuncunun kendi açtığı savaş altını oynatmaz.
+  assert.equal(after.gold, before.gold);
+});
+
+test("0.75.0 · rakibin açtığı savaşta altın her gün çıkar", () => {
+  const sim = game({ countryId: "turkiye" });
+  const r = json(
+    sim,
+    `(() => { const r = ${W}.rivalDeclaresWar(state, "japonya", () => 0.5, state.day); return { ok: r.ok, error: r.error }; })()`,
+  );
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const before = json(sim, "state.markets.prices.gold");
+  advance(sim, 10, "() => 0.99");
+  assert.ok(json(sim, "state.markets.prices.gold") > before);
 });
 
 test("ihracat geliri savaşta düşer", () => {

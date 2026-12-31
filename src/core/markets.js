@@ -109,7 +109,13 @@
   function fresh() {
     const prices = {};
     for (const [id, asset] of Object.entries(ASSETS)) prices[id] = asset.base;
-    return { prices, prev: { ...prices }, history: [], lastConflictDay: 0 };
+    return {
+      prices,
+      prev: { ...prices },
+      history: [],
+      lastConflictDay: 0,
+      lastShock: null,
+    };
   }
 
   function normalizeState(state) {
@@ -139,6 +145,8 @@
       lastConflictDay: Number.isInteger(src.lastConflictDay)
         ? src.lastConflictDay
         : 0,
+      // 0.75.0 — eski kayıtta yok: null.
+      lastShock: cleanShock(src.lastShock),
     };
     return state.markets;
   }
@@ -161,8 +169,17 @@
     m.prices[id] = r4(clamp(m.prices[id] * (1 + ratio), asset.min, asset.max));
   }
 
+  // 0.75.0 — Ö55: piyasa kartı son şokun nedenini yazar. Yalnız altını
+  // en az bu kadar oynatan şok kaydedilir (savaşın günlük küçük etkisi
+  // son şokun üstüne yazılmaz).
+  const SHOCK_NOTE_MIN = 0.004;
+  const METALS = new Set(["gold", "silver"]);
+
   // kind: war | attack | crisis | disaster | peace; power ölçek (1 = tam).
   // countries: olaya karışan ülkeler (ISO kodu ya da oyun kimliği).
+  // names: isteğe bağlı { tr, en } adları (dünya çatışmaları).
+  // metals: false → altın ve gümüş oynamaz (0.75.0 — oyuncunun kendi
+  // savaş ilanı ve akını; V14: altınla ilan hilesi kapanır).
   function shock(state, kind, options = {}) {
     const m = ensure(state);
     const table = SHOCKS[kind];
@@ -170,8 +187,10 @@
     const power = clamp(Number(options.power ?? 1) || 1, 0, 3);
     const countries = Array.isArray(options.countries) ? options.countries : [];
     const europe = countries.some((c) => EUROPE.has(c));
+    const metals = options.metals !== false;
     const before = { ...m.prices };
     for (const [id, ratio] of Object.entries(table)) {
+      if (!metals && METALS.has(id)) continue;
       const extra =
         id === "eurusd" && europe && kind !== "peace" ? EUROPE_EXTRA : 0;
       move(m, id, (ratio + extra) * power);
@@ -179,7 +198,52 @@
     const change = {};
     for (const id of Object.keys(ASSETS))
       change[id] = before[id] ? m.prices[id] / before[id] - 1 : 0;
+    if (Math.abs(change.gold) >= SHOCK_NOTE_MIN) {
+      const names = Array.isArray(options.names)
+        ? options.names.filter(isRecord).slice(0, 2).map(cleanName)
+        : null;
+      m.lastShock = {
+        day: Number.isInteger(state.day) ? state.day : 0,
+        kind,
+        gold: r4(change.gold),
+        countries: [
+          ...new Set(
+            countries.filter((c) => typeof c === "string" && c).map(String),
+          ),
+        ].slice(0, 4),
+        ...(names && names.length ? { names } : {}),
+      };
+    }
     return { kind, change };
+  }
+
+  const cleanName = (n) => ({
+    tr: String(n.tr ?? "").slice(0, 40),
+    en: String(n.en ?? n.tr ?? "").slice(0, 40),
+  });
+
+  // Kayıttan gelen son şok: biçimi bozuksa düşer.
+  function cleanShock(raw) {
+    if (!isRecord(raw) || !Object.hasOwn(SHOCKS, raw.kind)) return null;
+    const day = Number(raw.day);
+    const gold = Number(raw.gold);
+    if (!Number.isInteger(day) || day < 0 || !Number.isFinite(gold))
+      return null;
+    const out = {
+      day,
+      kind: raw.kind,
+      gold: clamp(gold, -1, 1),
+      countries: Array.isArray(raw.countries)
+        ? raw.countries
+            .filter((c) => typeof c === "string" && c.length <= 40)
+            .slice(0, 4)
+        : [],
+    };
+    if (Array.isArray(raw.names)) {
+      const names = raw.names.filter(isRecord).slice(0, 2).map(cleanName);
+      if (names.length) out.names = names;
+    }
+    return out;
   }
 
   // Günlük hareket; arada bir dünyada çatışma çıkar ve şok uygulanır.
@@ -204,6 +268,7 @@
       const result = shock(state, "war", {
         power: 0.6,
         countries: [pair[0], pair[1]],
+        names: [pair[2], pair[3]],
       });
       // Çatışan ülkelerin ekonomisi de sarsılır (dünya ekonomisi tablosu).
       data.worldEcon?.applyShock?.(state, pair[0], "war", -30, day);
@@ -246,6 +311,7 @@
     ensure,
     price,
     shock,
+    SHOCK_NOTE_MIN,
     tickDaily,
     dayChange,
     monthChange,

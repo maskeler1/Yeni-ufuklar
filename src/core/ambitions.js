@@ -45,9 +45,12 @@
   const STAGE_COST = 1.8;
 
   // ------------------------------------------------------------ MEGA PROJE
+  // 0.75.0 — `income`: projenin gelir çarpanı (apply ile aynı); kart
+  // "kendini ~N günde öder" satırını bununla hesaplar (Ö23).
   const MEGA = [
     {
       id: "rail",
+      income: 1.08,
       share: 0.2,
       icon: "🚄",
       cost: 4000,
@@ -80,6 +83,7 @@
     },
     {
       id: "port",
+      income: 1.1,
       share: 0.45,
       icon: "⚓",
       cost: 9000,
@@ -96,6 +100,7 @@
     },
     {
       id: "olympics",
+      income: 1.04,
       share: 0.65,
       icon: "🏅",
       cost: 14000,
@@ -147,6 +152,7 @@
     },
     {
       id: "grid",
+      income: 1.07,
       share: 0.7,
       icon: "⚡",
       cost: 22000,
@@ -163,6 +169,7 @@
     },
     {
       id: "defense-base",
+      income: 1.03,
       share: 0.75,
       icon: "🛡",
       cost: 26000,
@@ -180,6 +187,7 @@
     },
     {
       id: "ai-center",
+      income: 1.05,
       share: 1,
       icon: "🧠",
       cost: 36000,
@@ -198,6 +206,7 @@
     // 0.29.0 — çağ mega projeleri.
     {
       id: "fiber",
+      income: 1.06,
       era: "dijital",
       share: 0.8,
       icon: "🌐",
@@ -256,11 +265,29 @@
     return Boolean(m?.era && !data.config?.eraReached?.(state?.day, m.era));
   }
 
+  // 0.75.0 — madde 26 / 77: taban bedel price() ile gelirle büyür ve
+  // hazineden bağımsızdır; pay "hazine + rezervlerin satış değeri"nden
+  // (centralBank.wealth) alınır. Eskiden taban ham birimdeydi: hazineyi
+  // boşaltıp (ya da rezerve park edip) başlatan projeyi ~4 günde geri alıyordu.
+  // Ölçekli taban yazılı bedelin dörtte biri: hızlı tren ~17 günlük gelir,
+  // boş hazinede ~210 günde öder (tam bedel ~830 gün olurdu, geç projeler
+  // 400–830 günlük gelire çıkıyordu). Erken oyunda yazılı bedel geçerli.
+  const MEGA_BASE_SCALE = 0.25;
+  function wealthOf(state) {
+    const w = Number(data.centralBank?.wealth?.(state));
+    return Number.isFinite(w) ? w : Math.max(0, num(state?.money));
+  }
+  function baseCost(state, m) {
+    const p = Number(data.config?.price?.(state, m.cost * MEGA_BASE_SCALE));
+    return Number.isFinite(p) ? Math.max(m.cost, p) : m.cost;
+  }
   function costFor(state, m) {
     if (!m) return 0;
-    const scaled = Math.round((num(state?.money) * num(m.share)) / 100) * 100;
+    const scaled = Math.round((wealthOf(state) * num(m.share)) / 100) * 100;
     const stage = stageOf(state, m.id);
-    return Math.round(Math.max(m.cost, scaled) * Math.pow(STAGE_COST, stage));
+    return Math.round(
+      Math.max(baseCost(state, m), scaled) * Math.pow(STAGE_COST, stage),
+    );
   }
 
   // Başlatılabilecek (bitmemiş ve şu an yürümeyen) proje var mı?
@@ -770,6 +797,7 @@
     megaLocked,
     anyMegaLeft,
     costFor,
+    MEGA_BASE_SCALE,
     rewardFor,
     activeMegas,
     megaStatuses,

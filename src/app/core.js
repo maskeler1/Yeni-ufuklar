@@ -376,6 +376,35 @@ function industryReturn(game) {
   return value;
 }
 
+// 0.75.0 — Ö23: mega proje bitince günlük gelir ne kadar artar (yalnız
+// gelir çarpanı; m.income). Gün ve çarpan değişmedikçe yeniden hesaplanmaz.
+const megaReturnCache = new WeakMap();
+function megaReturn(game, mega) {
+  const factor = Number(mega?.income);
+  if (!game || typeof game !== "object" || !(factor > 1)) return 0;
+  const multipliers = game.multipliers;
+  if (!multipliers || typeof multipliers !== "object") return 0;
+  const mult = Number(multipliers.money) || 1;
+  let byId = megaReturnCache.get(game);
+  if (!byId || byId.day !== game.day || byId.mult !== mult) {
+    byId = { day: game.day, mult, values: {} };
+    megaReturnCache.set(game, byId);
+  }
+  if (Object.hasOwn(byId.values, mega.id)) return byId.values[mega.id];
+  let value;
+  try {
+    const before = Math.max(0, Number(ratesFor(game).money) || 0);
+    multipliers.money = mult * factor;
+    value = Math.max(0, (Number(ratesFor(game).money) || 0) - before);
+  } catch {
+    value = 0;
+  } finally {
+    multipliers.money = mult;
+  }
+  byId.values[mega.id] = value;
+  return value;
+}
+
 // 0.68.0 — B11: ticaret ve gümrük düğmelerinde gerçek günlük gelir farkı.
 // Ticaret açılırsa (tariff boşsa) ya da gümrük değişirse günlük gelir ne
 // kadar değişir; durum hesaptan sonra eski hâline döner.

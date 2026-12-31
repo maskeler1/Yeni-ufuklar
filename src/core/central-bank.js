@@ -35,9 +35,10 @@
   const scaled = (state, step) =>
     data.config?.price ? data.config.price(state, step) : step;
   // 0.36.0 — şişen hazine: bir yıllık gelirden fazla para hazinede yatarsa
-  // "sıcak para" enflasyonu çıkar (en çok +25 puan). Yatırım yapmak, rezerv
-  // almak ya da vergiyi indirmek hazineyi eritir. Eskiden trilyonlar
-  // hazinede hiçbir şey yapmadan bekliyordu.
+  // "sıcak para" enflasyonu çıkar (en çok +25 puan). Yatırım yapmak ya da
+  // vergiyi indirmek hazineyi eritir (0.75.0 — rezerv almak artık saymaz:
+  // rezerv de varlığa girer). Eskiden trilyonlar hazinede hiçbir şey
+  // yapmadan bekliyordu.
   const HOARD_DAYS = 365;
   const HOARD_STEP = 5; // her fazladan yıl için +5 puan
   const HOARD_CAP = 25;
@@ -411,10 +412,12 @@
 
   // Hazinenin kaç günlük gelire denk geldiği (gelir config.costScale ile
   // tahmin edilir: 60 birim/gün tabanı).
+  // 0.75.0 — rezervler de sayılır (wealth): hazineyi dolara park etmek
+  // sıcak parayı sıfırlıyordu.
   function hoardDays(state) {
     const scale = Number(data.config?.costScale?.(state)) || 1;
     const income = Math.max(60, scale * 60);
-    return num(state?.money) / income;
+    return wealth(state) / income;
   }
 
   function hoardInflation(state) {
@@ -461,6 +464,82 @@
   // ---- Rezervler -----------------------------------------------------------
   const RESERVE_SPREAD = 0.01; // alış-satış farkı
   const RESERVE_ASSETS = ["gold", "usd", "eur"];
+  // 0.75.0 — zorunlu satışta önce dolar, sonra euro, en son altın.
+  const LIQUIDATE_ORDER = ["usd", "eur", "gold"];
+  // 0.75.0 — rezerv tutar seçicisinin ek seçenekleri (Ö46): "Hepsi",
+  // "%50" ve "30 günlük gelir". Para basma yalnız PRINT_STEPS'i kabul eder.
+  const RESERVE_CHOICES = ["all", "half", "income30"];
+  const RESERVE_INCOME_DAYS = 30;
+
+  // Bir varlığın 1 birimi kaç oyun birimi (orta fiyat).
+  function unitPrice(state, asset) {
+    const unitUsd = data.currency?.UNIT_USD ?? 1000;
+    if (asset === "gold")
+      return num(data.markets?.price?.(state, "gold"), 3700) / unitUsd;
+    if (asset === "eur")
+      return num(data.markets?.price?.(state, "eurusd"), 1.08);
+    return 1;
+  }
+
+  // Rezervin bugün satılınca hazineye getireceği tutar (alış-satış farkı
+  // düşülmüş). asset verilmezse bütün rezervler.
+  function saleValue(state, asset) {
+    const cb = state?.centralBank;
+    if (!isRecord(cb?.reserves)) return 0;
+    const list = asset ? [asset] : RESERVE_ASSETS;
+    let total = 0;
+    for (const a of list) {
+      const qty = num(cb.reserves[a]);
+      if (qty > 0) total += qty * unitPrice(state, a) * (1 - RESERVE_SPREAD);
+    }
+    return total;
+  }
+
+  // 0.75.0 — madde 77 / V14: hazinenin payıyla fiyatlanan bedellerin
+  // (mega proje, zirve, bakan önerisi, krizin yüzdeli kaybı) ve sıcak
+  // paranın baktığı "varlık": hazine + rezervlerin satış değeri. Hazineyi
+  // rezerve park edip bedelleri ~60 kat düşürmek böylece işe yaramaz.
+  function wealth(state) {
+    return Math.max(0, num(state?.money)) + saleValue(state);
+  }
+
+  // Hazine yetmeyince rezervden satarak en çok `units` toplar (önce dolar,
+  // sonra euro, en son altın). Toplanan tutar hazineye girer ve deftere
+  // "rezerv" geliri olarak yazılır; dönen değer toplanan tutardır.
+  function liquidate(state, units) {
+    let need = num(units);
+    if (!isRecord(state) || !(need > 0)) return 0;
+    const cb = state.centralBank;
+    if (!isRecord(cb?.reserves)) return 0;
+    let raised = 0;
+    for (const asset of LIQUIDATE_ORDER) {
+      if (need <= 0.005) break;
+      if (!(num(cb.reserves[asset]) > 0)) continue;
+      const res = tradeReserve(state, asset, -need);
+      if (!res.ok) continue;
+      const got = -num(res.units);
+      raised += got;
+      need -= got;
+    }
+    return raised;
+  }
+
+  // Tutar seçicinin değerini işlem tutarına çevirir. direction 1 = al,
+  // −1 = sat; dönen değer tradeReserve'e verilecek işaretli tutardır.
+  // Sayısal seçim (50/100/250/500) eskisi gibi price() ile ölçeklenir.
+  function reserveTradeUnits(state, asset, direction, choice) {
+    const dir = direction < 0 ? -1 : 1;
+    const have =
+      dir > 0 ? Math.max(0, num(state?.money)) : saleValue(state, asset);
+    let units;
+    if (choice === "all") units = have;
+    else if (choice === "half") units = have / 2;
+    else if (choice === "income30")
+      units = Math.min(have, scaled(state, 60 * RESERVE_INCOME_DAYS));
+    else units = scaled(state, Number(choice));
+    units = num(units);
+    return units > 0 ? dir * units : 0;
+  }
 
   // `units` oyun birimi karşılığı varlık alır (negatifse satar).
   function tradeReserve(state, asset, units) {
@@ -470,13 +549,8 @@
     if (!Number.isFinite(amount) || amount === 0)
       return { ok: false, error: "amount" };
     const cb = ensure(state);
-    const unitUsd = data.currency?.UNIT_USD ?? 1000;
-    const priceUnits =
-      asset === "gold"
-        ? num(data.markets?.price?.(state, "gold"), 3700) / unitUsd // 1 ons kaç birim
-        : asset === "eur"
-          ? num(data.markets?.price?.(state, "eurusd"), 1.08) // 1.000 € kaç birim
-          : 1;
+    // 1 ons altın ya da 1.000 € / $ kaç oyun birimi
+    const priceUnits = unitPrice(state, asset);
     if (amount > 0) {
       if (num(state.money) < amount) return { ok: false, error: "money" };
       const qty = amount / (priceUnits * (1 + RESERVE_SPREAD));
@@ -612,6 +686,11 @@
     reserveValue,
     reserveShield,
     tradeReserve,
+    RESERVE_CHOICES,
+    saleValue,
+    wealth,
+    liquidate,
+    reserveTradeUnits,
     summary,
   };
 })(globalThis);
