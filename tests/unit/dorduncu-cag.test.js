@@ -185,11 +185,12 @@ test("Ö27: Akıllı şehirler çağında açılır, bedeli gelire bağlı", () 
   assert.ok(Math.abs(sim.read("state.multipliers.money") - 1.08) < 1e-9);
   assert.ok(Math.abs(sim.read("state.multipliers.food") - 1.05) < 1e-9);
   assert.ok(sim.read("state.stability") >= 56);
-  // Eski projelerin bedeli değişmedi (priceBase yok).
+  // Eski projelerin bedeli aynı kuralla (yazılı bedelin dörtte birinin
+  // gelire bağlı fiyatı, en az yazılı bedel).
   sim.run("state.money = 0;");
   assert.equal(
     sim.read(`${A}.costFor(state, ${A}.megaById("moonbase"))`),
-    50000,
+    Math.max(50000, sim.read(`${D}.config.price(state, 12500)`)),
   );
 });
 
