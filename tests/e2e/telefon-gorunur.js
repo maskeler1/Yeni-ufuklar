@@ -191,7 +191,11 @@ const GOLD = "rgb(242, 182, 64)";
     }
     state.paused = true;
     document.querySelectorAll("dialog[open]").forEach((d) => d.close());
-    openPeace(state.wars.find((w) => w.phase !== "ended").id);
+    // 0.86.0 — Teslim Ol yalnız cephe aleyhteyken görünür; saldıran
+    // oyuncu için cephe 50'nin altına çekilir.
+    const war = state.wars.find((w) => w.phase !== "ended");
+    war.front = 30;
+    openPeace(war.id);
   });
   await page.waitForTimeout(200);
   const sign = await bg("#peace-confirm");
