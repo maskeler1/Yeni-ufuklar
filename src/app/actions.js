@@ -6233,21 +6233,31 @@ function setSideTab(tab, options = {}) {
   if (persist) writeSavedPanelGroup(next);
 }
 
+// 0.0.0-a21 — sekme çubuğu tuşları: oklar bir yana, Home/End uçlara.
+function sideTabForKey(key, current) {
+  const count = PANEL_GROUPS.length;
+  if (key === "Home") return PANEL_GROUPS[0];
+  if (key === "End") return PANEL_GROUPS[count - 1];
+  const step =
+    key === "ArrowDown" || key === "ArrowRight"
+      ? 1
+      : key === "ArrowUp" || key === "ArrowLeft"
+        ? -1
+        : 0;
+  if (!step) return null;
+  const index = PANEL_GROUPS.indexOf(current);
+  return PANEL_GROUPS[(index + step + count) % count];
+}
+
 document.querySelectorAll(".side-tab").forEach((button) => {
   button.addEventListener("click", () => setSideTab(button.dataset.tab));
-  // Ok tuşlarıyla gruplar arasında gezinme (ARIA tablist deseni).
+  // Ok tuşlarıyla gruplar arasında gezinme (ARIA tablist deseni);
+  // 0.0.0-a21 — Home ilk, End son sekmeye gider.
   button.addEventListener("keydown", (event) => {
-    if (
-      !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key)
-    )
-      return;
+    const next = sideTabForKey(event.key, activeSideTab);
+    if (!next) return;
     event.preventDefault();
-    const step =
-      event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
-    const index = PANEL_GROUPS.indexOf(activeSideTab);
-    const nextIndex =
-      (index + step + PANEL_GROUPS.length) % PANEL_GROUPS.length;
-    setSideTab(PANEL_GROUPS[nextIndex], { focus: true });
+    setSideTab(next, { focus: true });
   });
 });
 

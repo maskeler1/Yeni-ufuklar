@@ -37,6 +37,7 @@ const GOLD = "rgb(242, 182, 64)";
     isMobile: true,
     hasTouch: true,
     deviceScaleFactor: 2,
+    colorScheme: "dark",
   });
   const page = await ctx.newPage();
   const errors = [];

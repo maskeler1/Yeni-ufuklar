@@ -804,19 +804,19 @@
             <div class="advisor-tip" id="advisor-tip" aria-live="polite"></div>
           </section>
           <section role="tabpanel" class="panel tutorial-panel" data-group="devlet" id="tutorial-panel" hidden aria-labelledby="tab-devlet">
-            <button type="button" class="tutorial-strip" id="tut-strip" aria-expanded="false" aria-controls="tutorial-panel"><span id="tut-strip-text">1/5</span> <span class="tutorial-strip-arrow" aria-hidden="true">▸</span></button>
+            <button type="button" class="tutorial-strip" id="tut-strip" aria-expanded="false" aria-controls="tut-body tut-actions"><span id="tut-strip-text">1/5</span> <span class="tutorial-strip-arrow" aria-hidden="true">▸</span></button>
             <div class="panel-heading compact-heading">
               <div><p class="eyebrow" data-i18n="tut.eyebrow">ÖĞRETİCİ</p><h2 data-i18n="tut.title">İlk adımlar</h2></div>
               <span class="tech-badge" id="tut-progress">1 / 5</span>
             </div>
-            <div class="tutorial-body">
+            <div class="tutorial-body" id="tut-body">
               <span class="tutorial-icon" id="tut-icon" aria-hidden="true">👋</span>
               <div class="tutorial-copy">
                 <strong id="tut-step-title">—</strong>
                 <small id="tut-step-detail">—</small>
               </div>
             </div>
-            <div class="tutorial-actions">
+            <div class="tutorial-actions" id="tut-actions">
               <button type="button" class="small-action" id="tut-primary" hidden data-i18n="tut.start">Başla</button>
               <button type="button" class="ghost-button" id="tut-skip" data-i18n="tut.skip">Atla</button>
             </div>
@@ -936,7 +936,7 @@
           <section role="tabpanel" class="panel alerts-panel" data-group="kayitlar" aria-labelledby="tab-kayitlar">
             <div class="panel-heading compact-heading"><div><p class="eyebrow" data-i18n="alerts.label">BİLDİRİMLER</p><h2 data-i18n="alerts.title">Uyarılar</h2></div><span class="leader-icon" aria-hidden="true">🔔</span></div>
             <div class="alerts-mutes" id="alerts-mutes" role="group" data-i18n-attr="aria-label:alerts.muteLabel" aria-label="Uyarı susturma"></div>
-            <ol class="alerts-list" id="alerts-list"></ol>
+            <ol class="alerts-list" id="alerts-list" tabindex="0"></ol>
             <div class="alerts-empty" id="alerts-empty" data-i18n="alerts.empty">Henüz uyarı yok.</div>
             <button type="button" class="ghost-button" id="alerts-clear" data-i18n="alerts.clear">Geçmişi temizle</button>
           </section>
@@ -978,12 +978,12 @@
               <button class="news-tab active" type="button" role="tab" id="news-tab-ulkem" data-news="ulkem" aria-selected="true" aria-controls="news-pane-ulkem" data-i18n="news.tabHome">Ülkem</button>
               <button class="news-tab" type="button" role="tab" id="news-tab-dunya" data-news="dunya" aria-selected="false" tabindex="-1" aria-controls="news-pane-dunya" data-i18n="news.tabWorld">Dünya</button>
             </div>
-            <div class="news-pane" id="news-pane-ulkem" data-news="ulkem" role="tabpanel" aria-labelledby="news-tab-ulkem">
+            <div class="news-pane" id="news-pane-ulkem" data-news="ulkem" role="tabpanel" aria-labelledby="news-tab-ulkem" tabindex="0">
               <div class="event-list" id="event-list" aria-live="polite">
                 <div class="empty-event"><span class="event-symbol">✦</span><span>Ülkeni seç ve ilk kararını ver.</span></div>
               </div>
             </div>
-            <div class="news-pane" id="news-pane-dunya" data-news="dunya" role="tabpanel" aria-labelledby="news-tab-dunya" hidden>
+            <div class="news-pane" id="news-pane-dunya" data-news="dunya" role="tabpanel" aria-labelledby="news-tab-dunya" tabindex="0" hidden>
               <div class="news-list" id="news-body" aria-live="polite"></div>
               <p class="news-note" data-i18n="news.note">Haberler silinmez; tümü kroniğe yazılır.</p>
             </div>

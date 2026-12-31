@@ -151,3 +151,78 @@ test("init tercihleri yükler ve uygular", () => {
     palette: "brezilya",
   });
 });
+
+// 0.0.0-a21 — Ö41: sistem temasına uyum.
+function loadWithSystem(storage, light) {
+  const listeners = [];
+  const media = {
+    matches: light,
+    addEventListener: (type, fn) => listeners.push(fn),
+  };
+  const context = vm.createContext({
+    localStorage: storage,
+    matchMedia: (q) => (q === "(prefers-color-scheme: light)" ? media : null),
+  });
+  for (const file of dataFiles) {
+    vm.runInContext(readProjectFile(file), context, { filename: file });
+  }
+  return {
+    TH: context.YeniUfuklarData.theme,
+    flip(next) {
+      media.matches = next;
+      for (const fn of listeners) fn();
+    },
+  };
+}
+
+test("kayıtlı tema yokken sistem teması kullanılır", () => {
+  const light = loadWithSystem(makeStorage(), true);
+  assert.equal(light.TH.getPrefs().theme, "light");
+  assert.equal(light.TH.followsSystem(), true);
+  const dark = loadWithSystem(makeStorage(), false);
+  assert.equal(dark.TH.getPrefs().theme, "dark");
+});
+
+test("oyuncunun seçtiği tema sistem temasından önce gelir", () => {
+  const storage = makeStorage();
+  storage.setItem(
+    "yeni-ufuklar-theme",
+    JSON.stringify({ theme: "dark", palette: "turkiye" }),
+  );
+  const R = loadWithSystem(storage, true);
+  assert.equal(R.TH.getPrefs().theme, "dark");
+  assert.equal(R.TH.followsSystem(), false);
+  R.flip(false);
+  R.flip(true);
+  assert.equal(R.TH.getPrefs().theme, "dark");
+});
+
+test("seçim yapılmadıysa sistem teması değişince tema da değişir", () => {
+  const R = loadWithSystem(makeStorage(), false);
+  R.flip(true);
+  assert.equal(R.TH.getPrefs().theme, "light");
+  R.TH.setTheme("dark");
+  R.flip(true);
+  assert.equal(R.TH.getPrefs().theme, "dark");
+  assert.equal(R.TH.followsSystem(), false);
+});
+
+test("palet kaydı temayı kilitlemez; tema seçilince kaydedilir", () => {
+  const storage = makeStorage();
+  const R = loadWithSystem(storage, true);
+  R.TH.setPalette("japonya");
+  const stored = JSON.parse(storage.getItem(R.TH.STORAGE_KEY));
+  assert.equal(stored.palette, "japonya");
+  assert.equal("theme" in stored, false);
+  const again = loadWithSystem(storage, false);
+  assert.equal(again.TH.getPrefs().theme, "dark");
+  assert.equal(again.TH.getPrefs().palette, "japonya");
+  again.TH.setTheme("light");
+  assert.equal(JSON.parse(storage.getItem(R.TH.STORAGE_KEY)).theme, "light");
+});
+
+test("matchMedia yoksa koyu tema", () => {
+  const R = loadData(makeStorage());
+  assert.equal(R.theme.systemTheme(), "dark");
+  assert.equal(R.theme.getPrefs().theme, "dark");
+});

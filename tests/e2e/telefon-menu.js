@@ -34,6 +34,7 @@ const { report, BASE_URL } = require("./harness");
       viewport: { width, height: phone ? 780 : 768 },
       isMobile: phone,
       hasTouch: phone,
+      colorScheme: "dark",
     });
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));

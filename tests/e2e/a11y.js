@@ -2,6 +2,7 @@
 
 // A11y — axe-core taraması: kurulum, oyun ve rekor ekranlarında
 // ciddi/kritik erişilebilirlik ihlali olmamalı + mod/rekor ARIA bağları.
+// 0.0.0-a21 — açık tema her sekmede (masaüstü ve 360 px) ve sistem teması.
 //
 // Çalıştırma: node tests/e2e/a11y.js   (sunucu8080 açıkken)
 
@@ -81,6 +82,59 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
     lightTheme === "light" && serious(lightViolations).length === 0,
     `tema=${lightTheme} ${JSON.stringify(lightViolations)}`,
   );
+
+  // 0.0.0-a21 — madde 40: açık temada bütün sekmeler, masaüstünde ve
+  // 360 px'te taranır (eskiden yalnız Harita taranıyordu).
+  const TABS = [
+    "harita",
+    "ekonomi",
+    "devlet",
+    "ordu",
+    "diplomasi",
+    "arastirma",
+    "kayitlar",
+  ];
+  const scanTabs = async () => {
+    const found = [];
+    for (const tab of TABS) {
+      await page.evaluate((t) => {
+        document.querySelector(`.side-tab[data-tab="${t}"]`)?.click();
+        document
+          .querySelectorAll(".panel.is-collapsed .panel-collapse")
+          .forEach((x) => x.click());
+        document
+          .querySelectorAll(".stage details, .panel details")
+          .forEach((d) => {
+            d.open = true;
+          });
+      }, tab);
+      // Sekme geçişinin solma animasyonu bitsin.
+      await page.waitForTimeout(450);
+      for (const v of serious(await scan()))
+        found.push(`${tab}: ${v.id} ${v.targets.slice(0, 3).join(", ")}`);
+    }
+    return found;
+  };
+  const lightDesktop = await scanTabs();
+  add(
+    "Açık temada her sekmede ciddi/kritik axe ihlali yok (masaüstü)",
+    lightDesktop.length === 0,
+    lightDesktop.join(" | "),
+  );
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.waitForTimeout(200);
+  const lightPhone = await scanTabs();
+  add(
+    "Açık temada her sekmede ciddi/kritik axe ihlali yok (360 px)",
+    lightPhone.length === 0,
+    lightPhone.join(" | "),
+  );
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.evaluate(() =>
+    document.querySelector('.side-tab[data-tab="harita"]')?.click(),
+  );
+  await page.waitForTimeout(200);
+
   await openTools();
   await page.click("#theme-button");
   await page.waitForTimeout(150);
@@ -126,6 +180,30 @@ const axeUrl = "/node_modules/axe-core/axe.min.js";
     "Rekor ekranında ciddi/kritik axe ihlali yok",
     serious(resultViolations).length === 0,
     JSON.stringify(resultViolations),
+  );
+
+  // Ö41: kayıtlı tercih yokken sistem teması, seçim yapılınca seçilen tema.
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 960 },
+    colorScheme: "light",
+  });
+  const sysPage = await ctx.newPage();
+  await sysPage.goto(page.url(), { waitUntil: "load" });
+  const sysFirst = await sysPage.evaluate(
+    () => document.documentElement.dataset.theme,
+  );
+  await sysPage.evaluate(() =>
+    globalThis.YeniUfuklarData.theme.setTheme("dark"),
+  );
+  await sysPage.reload({ waitUntil: "load" });
+  const sysChosen = await sysPage.evaluate(
+    () => document.documentElement.dataset.theme,
+  );
+  await ctx.close();
+  add(
+    "Sistem teması açıkken ilk açılış açık; seçilen koyu tema korunuyor",
+    sysFirst === "light" && sysChosen === "dark",
+    JSON.stringify({ sysFirst, sysChosen }),
   );
 
   add(
