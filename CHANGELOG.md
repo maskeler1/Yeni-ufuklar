@@ -6,6 +6,22 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.79.0 — kayıt güveni ve sağlamlık
+
+## 0.0.0-a8 — kayıt güveni ve sağlamlık
+
+- İmzasız eski (v1) kayıtlar yine açılıyor ama artık o sürümde olmayan sistemler (merkez bankası, ordu, madenler, kabine…) kayıttan atılıp varsayılanlarıyla kuruluyor (madde 32). Aralık dışı gelir, gıda ve bilim çarpanı 1'e dönüyor, araştırma listesi ağaca göre düzeltiliyor. Eskiden modern bir kaydın sürümü 1 yapılınca çarpan 1000 ve 1 trilyonluk rezerv sorgusuz açılıyordu.
+- Eski sürüm kaydı açılınca "Bu eski sürüm kaydı; bazı değerler o sürümün sınırlarına indirildi" bildirimi çıkıyor ve olay günlüğüne yazılıyor (Ö34).
+- İmzası hiç tutmayan (değiştirilmiş görünen) kayıt kodu yine onayla açılıyor, ama uç değerler kırpılıyor (V3): çarpanlar en çok ×3, dolar, euro ve altın rezervinin toplamı en çok bir yıllık gelir, araştırmalar ağaçta açılabilecekler. Onay sorusu bunu önceden söylüyor. Başka bir cihazdan gelen bozulmamış kod (karar 3) eskisi gibi onayla tam açılıyor.
+- Açılamayacak kadar bozuk bir kod (eksi hazine, olmayan ülke, gün 0…) artık ilk basışta "geçersiz" deniyor; önce "bir kez daha bas" deyip sonra reddetmiyor (madde 63).
+- Elle değiştirilmiş kayıtta kabine borcunun taksiti (kalan süre en çok 10 yıl, kalan borç en çok bir yıllık gelir) ve dolar, euro, altın rezervi de kırpılıyor (madde 96). Eskiden 1 trilyonluk taksit hazineyi 30 günde sıfırlıyordu.
+- "Özel" senaryo kaydedip açınca korunuyor (madde 83): kriz sıklığı ×2 artık ×1'e dönmüyor. Menüde süren oyunun senaryosu yazıyor, ör. "Senaryo: Özel (kriz ×2, rakip ×1,6)" (Ö54).
+- Yedek kayıt artık bir kayıt geride tutuluyor (Ö33): kayıt bozuk yazılırsa yedekten bir önceki sağlam kayda dönülebiliyor. Yeni oyunun ilk kaydında yedek de yeni oyuna geçiyor.
+- Bozuk bir kayıt yuvası "Boş" yerine "Okunamadı: kayıt bozuk" diyor ve üstüne yazmadan önce soruyor (madde 66).
+- Boş kod kutusunda "Kopyala" artık "önce oyuna başlamalısın" demiyor; "Kutu boş: önce Kayıt kodunu al'a bas ya da bir kod yapıştır" diyor (madde 64).
+- Casus gönderince ve karşı istihbarat alınca oyun hemen kaydediliyor; karşı istihbaratın olay günlüğünde satırı var (madde 95).
+- Oyunun iç işlevleri yalnız gerçek kimlik kabul ediyor (madde 75): bozuk bir yatırım ya da ülke kimliği hazineyi bozmuyor, savaş açmıyor.
+
 ## 0.78.0 — telefonda görünen hatalar
 
 ### Düzeltildi

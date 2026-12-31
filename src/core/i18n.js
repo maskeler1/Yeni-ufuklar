@@ -87,7 +87,15 @@
       "save.foreignAsk":
         "Bu kod başka bir cihazdan geliyor, bu yüzden imzası bu cihazda doğrulanamıyor. Açmak için düğmeye bir kez daha bas.",
       "save.unknownAsk":
-        "Bu kodun imzası doğrulanamadı: başka bir cihazdan ya da değiştirilmiş olabilir. Yine de açmak için düğmeye bir kez daha bas.",
+        "Bu kodun imzası tutmuyor: değiştirilmiş görünüyor (ya da başka bir cihazın eski kodu). Açarsan uç değerler kırpılacak. Yine de açmak için düğmeye bir kez daha bas.",
+      "save.copyEmpty":
+        "Kutu boş: önce “Kayıt kodunu al”a bas ya da bir kod yapıştır.",
+      "save.legacyNoticeTitle": "Eski sürüm kaydı açıldı",
+      "save.legacyNotice":
+        "Bu eski sürüm kaydı; bazı değerler o sürümün sınırlarına indirildi. Devam etmek için oynat'a bas.",
+      "save.clampNoticeTitle": "Kod kırpılarak açıldı",
+      "save.clampNotice":
+        "Kod değiştirilmiş göründüğü için uç değerler kırpıldı (çarpanlar en çok ×3, rezerv en çok bir yıllık gelir, araştırmalar ağaca göre). Devam etmek için oynat'a bas.",
       "save.savedHere": "Oyunun bu cihazda kaydedildi.",
       "save.loadAsk":
         "Son kayda dönülsün mü? Kaydedilmemiş ilerleme kaybolur. Onaylamak için L'ye bir kez daha bas.",
@@ -958,6 +966,8 @@
       "scen.krizEvent": "Senaryo: Krizde Ülke",
       "scen.zenginEvent": "Senaryo: Zengin İstikrarsız",
       "scen.toast": "Senaryo başlıyor: {n}",
+      "scen.menuRow": "Senaryo: {n}",
+      "scen.menuOzel": "Özel (kriz ×{c}, rakip ×{r})",
       "prof.eyebrow": "OYUNCU PROFİLİ",
       "prof.kicker": "KARİYER VE REKORLAR",
       "prof.title": "Kariyerin",
@@ -1332,6 +1342,7 @@
       "spy.counterBought": "Karşı istihbarat yatırımı: seviye {n}.",
       "spy.sent": "Casus yolda: {n} · GÜN {d} dönecek.",
       "spy.sentTitle": "Casus gönderildi",
+      "spy.counterTitle": "Karşı istihbarat güçlendi",
       "spy.caughtTitle": "Casus yakalandı",
       "spy.caughtDetail": "{n} ajanımızı ele geçirdi; ilişkiler bozuldu.",
       "spy.caughtToast": "Casus yakalandı — diplomasi cezası uygulandı.",
@@ -1892,7 +1903,15 @@
       "save.foreignAsk":
         "This code comes from another device, so its signature can't be checked here. Press the button once more to open it.",
       "save.unknownAsk":
-        "This code's signature could not be checked: it may come from another device or have been edited. Press the button once more to open it anyway.",
+        "This code's signature doesn't match: it looks edited (or it is an old code from another device). If you open it, extreme values will be clamped. Press the button once more to open it anyway.",
+      "save.copyEmpty":
+        "The box is empty: press “Get save code” first or paste a code.",
+      "save.legacyNoticeTitle": "Old-version save opened",
+      "save.legacyNotice":
+        "This is an old-version save; some values were lowered to that version's limits. Press play to continue.",
+      "save.clampNoticeTitle": "Code opened with limits",
+      "save.clampNotice":
+        "The code looked edited, so extreme values were clamped (multipliers at most ×3, reserves at most one year of income, research matched to the tree). Press play to continue.",
       "save.savedHere": "Your game was saved on this device.",
       "save.loadAsk":
         "Go back to the last save? Unsaved progress will be lost. Press L once more to confirm.",
@@ -2769,6 +2788,8 @@
       "scen.krizEvent": "Scenario: Country in Crisis",
       "scen.zenginEvent": "Scenario: Rich but Unstable",
       "scen.toast": "Scenario starting: {n}",
+      "scen.menuRow": "Scenario: {n}",
+      "scen.menuOzel": "Custom (crises ×{c}, rivals ×{r})",
       "prof.eyebrow": "PLAYER PROFILE",
       "prof.kicker": "CAREER AND RECORDS",
       "prof.title": "Your career",
@@ -3141,6 +3162,7 @@
       "spy.counterBought": "Counter-intel invested: level {n}.",
       "spy.sent": "Spy en route: {n} · returns DAY {d}.",
       "spy.sentTitle": "Spy deployed",
+      "spy.counterTitle": "Counter-intelligence strengthened",
       "spy.caughtTitle": "Spy captured",
       "spy.caughtDetail": "{n} captured our agent; relations worsened.",
       "spy.caughtToast": "Spy captured — diplomacy penalty applied.",

@@ -205,3 +205,37 @@ test("eski kayıt biçimleri v1/v2/v3 kabul listesinde", () => {
   assert.equal(data.saveIntegrity.verifyPayload(v3), true);
   assert.equal(data.validateSave(v3), true);
 });
+
+// 0.79.0 — imzasız v1 kırpması (madde 32): v1'de bulunabilecek alanlar
+// kalır, sonradan gelen sistemler atılıp yüklemede varsayılandan kurulur.
+test("v1 kırpması eski fikstürün hiçbir alanını düşürmez, değerini değiştirmez", () => {
+  for (const file of ["save-legacy-v1.json", "save-v1.json"]) {
+    const saved = JSON.parse(readProjectFile(`tests/fixtures/${file}`));
+    const before = plain(saved);
+    assert.equal(data.clampLegacyV1(saved), false, file);
+    assert.deepEqual(plain(saved), before, file);
+  }
+});
+
+test("v1 gövdesindeki modern alanlar atılır, çarpan 1000 varsayılana döner", () => {
+  const saved = loadLegacyFixture();
+  Object.assign(saved.state, {
+    centralBank: { reserves: { gold: 1e12, usd: 1e12, eur: 1e12 } },
+    army: { arms: { leopard2a8: 1e6 } },
+    cabinet: { ministers: [] },
+  });
+  saved.state.multipliers.money = 1000;
+  assert.equal(data.clampLegacyV1(saved), true);
+  for (const key of ["centralBank", "army", "cabinet"])
+    assert.equal(saved.state[key], undefined, key);
+  assert.equal(saved.state.multipliers.money, 1);
+  assert.equal(saved.state.multipliers.food, 1.2, "aralıktaki çarpan kalır");
+  // İmzalı (v3) kayda dokunulmaz.
+  const v3 = data.saveIntegrity.signPayload({
+    ...plain(loadLegacyFixture()),
+    version: 3,
+  });
+  v3.state.multipliers.money = 1000;
+  assert.equal(data.clampLegacyV1(v3), false);
+  assert.equal(v3.state.multipliers.money, 1000);
+});

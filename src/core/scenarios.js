@@ -160,6 +160,30 @@
     return SCENARIOS.find((scenario) => scenario.id === id) ?? null;
   }
 
+  // 0.79.0 — yüklemede senaryo tanınıyor mu: listedekiler ve geçerli
+  // ayarı olan "ozel" (madde 83). Eskiden "ozel" listede olmadığı için
+  // kayıt açılınca "none"a dönüyor, kriz sıklığı ×2 → ×1 oluyordu.
+  function isKnown(state) {
+    const id = state?.scenario;
+    if (typeof id !== "string") return false;
+    if (id === "ozel")
+      return (
+        state.customScenario !== null &&
+        typeof state.customScenario === "object" &&
+        !Array.isArray(state.customScenario)
+      );
+    return Boolean(findScenario(id));
+  }
+
+  // Menüdeki "Senaryo: …" satırı için kısa ad ve (Özel'de) ayar özeti.
+  function summary(state) {
+    if (!isKnown(state) || state.scenario === "none") return null;
+    if (state.scenario !== "ozel")
+      return { id: state.scenario, crisis: null, rivals: null };
+    const p = cleanCustom(state.customScenario);
+    return { id: "ozel", crisis: p.crisis, rivals: p.rivals };
+  }
+
   function apply(state, id, params) {
     if (!state || typeof state !== "object") return null;
     if (id === "ozel") {
@@ -209,6 +233,8 @@
   data.scenarios = {
     SCENARIOS,
     findScenario,
+    isKnown,
+    summary,
     apply,
     LASTING,
     LASTING_DAYS,

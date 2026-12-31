@@ -530,6 +530,115 @@
     return Math.min(max, Math.max(min, value));
   }
 
+  // 0.79.0 — kayıttaki gelir tahmini: merkez bankası defterinin son
+  // günlerindeki ortalama toplam gelir, en az oyunun başlangıç geliri (60
+  // birim/gün, config.PRICE_BASE_INCOME). Saf veri okur; config.costScale'i
+  // çağırmaz (yükleme sırasında yarım kurulmuş durumla önbelleği bozardı).
+  const BASE_DAILY_INCOME = 60;
+  function ledgerIncome(state) {
+    const days = state?.centralBank?.days;
+    let total = 0;
+    let count = 0;
+    if (Array.isArray(days))
+      for (const entry of days) {
+        if (!isRecord(entry) || !isRecord(entry.income)) continue;
+        let sum = 0;
+        for (const v of Object.values(entry.income))
+          if (Number.isFinite(v) && v > 0) sum += v;
+        total += sum;
+        count += 1;
+      }
+    const avg = count ? total / count : 0;
+    return Math.max(BASE_DAILY_INCOME, Number.isFinite(avg) ? avg : 0);
+  }
+
+  // Rezerv varlığının bir biriminin oyun birimi cinsinden değeri. Kayıttaki
+  // piyasa fiyatı kullanılır ama piyasanın kendi alt sınırının altına
+  // inmez (fiyatı düşürülmüş bir kayıt tavanı şişiremesin).
+  const RESERVE_FLOOR = { gold: 1500, eur: 0.7, usd: 1 };
+  function reserveUnitValue(state, asset) {
+    if (asset === "usd") return 1;
+    const id = asset === "gold" ? "gold" : "eurusd";
+    const fromState = Number(state?.markets?.prices?.[id]);
+    const market = Number(data.markets?.price?.(state, id));
+    const raw = Number.isFinite(fromState)
+      ? fromState
+      : Number.isFinite(market)
+        ? market
+        : RESERVE_FLOOR[asset];
+    const price = Math.max(RESERVE_FLOOR[asset], raw);
+    if (asset === "eur") return price;
+    const unitUsd = data.currency?.UNIT_USD ?? 1000;
+    return price / unitUsd;
+  }
+
+  // Dolar, euro ve altın rezervini kırpar. `income` verilmezse genel tavan
+  // (her varlık en çok hazine tavanı kadar değer; oyunda bundan fazlası
+  // satın alınamaz). `income` verilirse V3 tavanı: rezervlerin toplam
+  // değeri en çok 365 günlük gelir (güvenilmeyen kayıtta). Genel kayıtta
+  // 365 gün tavanı uygulanmaz: oyun, şişen hazineyi rezerve çevirmeyi
+  // öğütlüyor; dürüst oyuncunun rezervi bir yıllık geliri geçebilir.
+  function clampReserves(state, income) {
+    const reserves = state?.centralBank?.reserves;
+    if (!isRecord(reserves)) return false;
+    let changed = false;
+    const assets = ["gold", "usd", "eur"];
+    for (const asset of assets) {
+      const qty = Number(reserves[asset]);
+      const clean = Number.isFinite(qty) && qty > 0 ? qty : 0;
+      const maxQty = MONEY_CAP / reserveUnitValue(state, asset);
+      const next = Math.min(clean, maxQty);
+      if (next !== reserves[asset]) {
+        reserves[asset] = next;
+        changed = true;
+      }
+    }
+    if (Number.isFinite(income) && income > 0) {
+      const cap = income * UNTRUSTED_RESERVE_DAYS;
+      const value = assets.reduce(
+        (sum, a) => sum + reserves[a] * reserveUnitValue(state, a),
+        0,
+      );
+      if (value > cap) {
+        const ratio = cap / value;
+        for (const asset of assets) reserves[asset] *= ratio;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  // Kabine borcunun günlük taksiti: kalan süre en çok 3.650 gün, kalan
+  // toplam borç en çok 365 günlük gelir. Oyunun verdiği borçlar (en çok
+  // 500 birim, 200 gün) bu sınırların çok altında kalır.
+  const LOAN_MAX_DAYS = 3650;
+  const LOAN_INCOME_DAYS = 365;
+  function clampTimedLoans(state) {
+    const timed = state?.council?.timed;
+    if (!Array.isArray(timed)) return false;
+    const day = Number.isFinite(state.day) ? state.day : 1;
+    const cap = ledgerIncome(state) * LOAN_INCOME_DAYS;
+    let changed = false;
+    for (const t of timed) {
+      if (!isRecord(t) || t.kind !== "loan") continue;
+      if (!Number.isFinite(t.until) || !Number.isFinite(t.value)) continue;
+      if (t.until > day + LOAN_MAX_DAYS) {
+        t.until = day + LOAN_MAX_DAYS;
+        changed = true;
+      }
+      if (t.value < 0) {
+        t.value = 0;
+        changed = true;
+      }
+      const left = Math.max(1, t.until - day);
+      if (t.value * left > cap) {
+        t.value = Math.round((cap / left) * 100) / 100;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
   // Konsoldan veya bozuk kaynaktan gelen imkânsız değerleri oyun akışında zorlar.
   function sanitizeState(state) {
     if (!state || typeof state !== "object" || Array.isArray(state))
@@ -780,6 +889,11 @@
       ];
     }
 
+    // 0.79.0 — elle değiştirilmiş (ama imzası tutan) kayıtta merkez
+    // bankası rezervi ve kabine borcunun taksiti de kırpılır (madde 96).
+    clampReserves(state, null);
+    clampTimedLoans(state);
+
     // Bilinmeyen anahtarlar çöp olarak atılır.
     for (const key of Object.keys(state)) {
       if (!STATE_KEYS.has(key)) delete state[key];
@@ -813,14 +927,192 @@
     farms: 500,
     labs: 500,
   };
+  // 0.79.0 — v1 kaydında bulunabilecek alanlar (imza 0.5.0'da geldi).
+  // Bunların dışındaki her alan (merkez bankası, ordu, madenler, kabine…)
+  // atılır ve yüklemede varsayılanından kurulur (madde 32). Eskiden modern
+  // bir kaydın sürümü 1 yapılıp imzası silinince çarpan 1000 ve rezerv
+  // 10^12 onaysız açılıyordu.
+  const LEGACY_V1_KEYS = new Set([
+    "id",
+    "name",
+    "shortName",
+    "flag",
+    "capital",
+    "population",
+    "x",
+    "y",
+    "countryId",
+    "day",
+    "mode",
+    "difficulty",
+    "money",
+    "food",
+    "science",
+    "stability",
+    "energy",
+    "industry",
+    "power",
+    "farms",
+    "labs",
+    "tech",
+    "techCurve",
+    "multipliers",
+    "researched",
+    "regions",
+    "selectedRegion",
+    "diplomacy",
+    "rivals",
+    "history",
+    "achievements",
+    "paused",
+    "ended",
+    "endReason",
+    "recordScore",
+    "leadershipDays",
+    "treasuryZeroDays",
+    "unrestDays",
+    "storyCompleted",
+    "taxPolicy",
+    "taxRates",
+    "nextEventDay",
+    "eventWasPaused",
+    "tutorialStep",
+    "tutorialDone",
+    "tutorialSkipped",
+    "scenario",
+    "ministerDay",
+    "military",
+    "wars",
+    "spyOps",
+    "intel",
+    "counterIntel",
+    "factions",
+    "faith",
+    "unrest",
+    "disaster",
+    "aiGoals",
+    "news",
+    "newsLastDay",
+    "routes",
+    "crisisLastDay",
+  ]);
+
+  // 0.79.0 — V3: güvenilmeyen kayıtta (imzası tutmayan kod ya da imzasız
+  // v1 kaydı) gelir, gıda ve bilim çarpanı 1–3 arasında, rezervlerin
+  // toplamı en çok 365 günlük gelir, araştırma listesi ağaçta gerçekten
+  // açılabilecek konular.
+  const UNTRUSTED_MULT_MIN = 1;
+  const UNTRUSTED_MULT_MAX = 3;
+  const UNTRUSTED_RESERVE_DAYS = 365;
+
+  // Araştırma listesini ağaçla tutarlı yapar: ön koşulu listede olmayan,
+  // çağına gelinmemiş ya da seçilmiş dalın karşı dalı olan konu düşer.
+  function cleanResearched(state) {
+    if (!Array.isArray(state.researched)) return false;
+    const topics = new Map(
+      (data.researchTopics ?? []).map((topic) => [topic.id, topic]),
+    );
+    const before = state.researched.length;
+    let list = state.researched.filter(
+      (id) =>
+        typeof id === "string" &&
+        topics.has(id) &&
+        (data.config?.eraReached?.(state.day, topics.get(id).era) ?? true),
+    );
+    list = [...new Set(list)];
+    const branchPartner = data.research?.branchPartner;
+    const kept = [];
+    for (const id of list) {
+      const partner = branchPartner?.(id);
+      if (partner && kept.includes(partner)) continue;
+      kept.push(id);
+    }
+    let changed = true;
+    let out = kept;
+    while (changed) {
+      changed = false;
+      const set = new Set(out);
+      const next = out.filter((id) => {
+        const pre = topics.get(id).prerequisite;
+        return !pre || set.has(pre);
+      });
+      if (next.length !== out.length) {
+        out = next;
+        changed = true;
+      }
+    }
+    state.researched = out;
+    return out.length !== before;
+  }
+
+  // Kayıt yüklenmeden önce (imza denetiminden sonra) güvenilmeyen kaydın
+  // çarpanlarını ve araştırma listesini kırpar. `resetOutOfRange` true ise
+  // (v1) aralık dışı çarpan kenara değil varsayılan 1'e döner.
+  function clampUntrusted(saved, { resetOutOfRange = false } = {}) {
+    const st = isRecord(saved?.state) ? saved.state : saved;
+    if (!isRecord(st)) return false;
+    let changed = false;
+    if (isRecord(st.multipliers)) {
+      for (const key of ["money", "food", "science"]) {
+        if (!(key in st.multipliers)) continue;
+        const v = Number(st.multipliers[key]);
+        let next;
+        if (!Number.isFinite(v)) next = 1;
+        else if (v >= UNTRUSTED_MULT_MIN && v <= UNTRUSTED_MULT_MAX) next = v;
+        else if (resetOutOfRange) next = 1;
+        else next = clampNumber(v, UNTRUSTED_MULT_MIN, UNTRUSTED_MULT_MAX);
+        if (next !== st.multipliers[key]) {
+          st.multipliers[key] = next;
+          changed = true;
+        }
+      }
+    }
+    if (cleanResearched(st)) changed = true;
+    return changed;
+  }
+
+  // Yükleme bittikten sonra (gelir hesabı kurulmuşken) rezervleri V3
+  // tavanına indirir. `income` günlük gelirdir (oyun birimi).
+  function clampUntrustedReserves(state, income) {
+    const daily = Math.max(
+      BASE_DAILY_INCOME,
+      Number.isFinite(income) ? income : 0,
+    );
+    return clampReserves(state, daily);
+  }
+
+  // Dönüş: kırpılan bir şey varsa true. İmzalı kayda dokunmaz.
   function clampLegacyV1(saved) {
     if (!isRecord(saved) || saved.version !== 1 || saved.checksum !== undefined)
-      return saved;
+      return false;
     const st = isRecord(saved.state) ? saved.state : saved;
+    let changed = false;
     for (const [key, cap] of Object.entries(LEGACY_V1_CAPS))
-      if (Number.isFinite(st[key])) st[key] = clampNumber(st[key], 0, cap);
-    return saved;
+      if (Number.isFinite(st[key])) {
+        const next = clampNumber(st[key], 0, cap);
+        if (next !== st[key]) {
+          st[key] = next;
+          changed = true;
+        }
+      }
+    for (const key of Object.keys(st))
+      if (!LEGACY_V1_KEYS.has(key)) {
+        delete st[key];
+        changed = true;
+      }
+    if (clampUntrusted(saved, { resetOutOfRange: true })) changed = true;
+    return changed;
   }
   data.clampLegacyV1 = clampLegacyV1;
+  data.clampUntrusted = clampUntrusted;
+  data.clampUntrustedReserves = clampUntrustedReserves;
   data.LEGACY_V1_CAPS = LEGACY_V1_CAPS;
+  data.LEGACY_V1_KEYS = LEGACY_V1_KEYS;
+  data.UNTRUSTED_LIMITS = {
+    multMin: UNTRUSTED_MULT_MIN,
+    multMax: UNTRUSTED_MULT_MAX,
+    reserveDays: UNTRUSTED_RESERVE_DAYS,
+    loanMaxDays: LOAN_MAX_DAYS,
+    loanIncomeDays: LOAN_INCOME_DAYS,
+  };
 })(globalThis);
