@@ -111,7 +111,7 @@
     return countryId;
   }
 
-  // 0.0.0-a6 — yalnız süren savaş (`phase: "active"`); biten savaş
+  // 0.77.0 — yalnız süren savaş (`phase: "active"`); biten savaş
   // (`phase: "ended"`) haber olmaz.
   function activeWarOf(state) {
     if (!Array.isArray(state?.wars)) return null;
@@ -144,7 +144,7 @@
     if (!isRecord(state)) return out;
 
     //1) Savaş
-    // 0.0.0-a6 — savaş kaydının gerçek alanları okunur (`phase`,
+    // 0.77.0 — savaş kaydının gerçek alanları okunur (`phase`,
     // `attacker.countryId`, `defender.countryId`, `startDay`); eskiden
     // olmayan `peace`/`attackerId` alanlarına bakıldığı için biten savaş da
     // her gün "Savaş sürüyor: ? — ?" diye haber oluyordu.

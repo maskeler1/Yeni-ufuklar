@@ -54,7 +54,7 @@ const { openGame, report } = require("./harness");
   // ---- 2 Zengin durumda9 kategorinin kaynağı var ----
   const sources = await page.evaluate(() => {
     const N = globalThis.YeniUfuklarData.news;
-    // 0.0.0-a6 — savaş kaydının gerçek biçimi (core/war.js); eski sahte
+    // 0.77.0 — savaş kaydının gerçek biçimi (core/war.js); eski sahte
     // `peace`/`attackerId` alanları oyunda hiç yoktu. Sahte savaş yalnız
     // kaynak taramasında durur, çizimi bozmasın diye sonra geri alınır.
     const realWars = state.wars;

@@ -118,7 +118,7 @@ test("girdi odaktayken kısayollar tetiklenmez", () => {
     game.indexOf("function isFormFieldTarget("),
     game.indexOf('document.addEventListener("keydown"'),
   );
-  // 0.0.0-a6 — madde 33: düğme yazı alanı sayılmaz; düğme odaktayken de
+  // 0.77.0 — madde 33: düğme yazı alanı sayılmaz; düğme odaktayken de
   // Boşluk oyunu durdurur.
   assert.match(handler, /"input, select, textarea"/);
   assert.doesNotMatch(handler, /textarea, button/);

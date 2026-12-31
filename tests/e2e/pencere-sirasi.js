@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a6 — 6. aşama: pencere sırası, bekleyen karar ve kısayollar
+// 0.77.0 — 6. aşama: pencere sırası, bekleyen karar ve kısayollar
 // (madde 18, 19, 33, 65; Ö16, Ö32). Gerçek tarayıcıda Esc, Boşluk, afet ve
 // yükleme bildirimi.
 

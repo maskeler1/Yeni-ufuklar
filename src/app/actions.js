@@ -318,7 +318,7 @@ function startTicker() {
   const CHECK_MS = Math.min(1000, TICK_DURATION);
   ticker = window.setInterval(() => {
     const now = Date.now();
-    // 0.0.0-a6 — Ö32: bekleyen karar varken gün ilerlemez.
+    // 0.77.0 — Ö32: bekleyen karar varken gün ilerlemez.
     if (!state || state.paused || state.ended || currentEvent) {
       // Duraklatırken bekleyen süre birikmesin.
       lastDayAt = now;
@@ -1028,7 +1028,7 @@ function advanceDay() {
     if (disasterNew.domestic) {
       showToast(`${disasterNew.title} — ${disasterNew.city}`, true);
       playSfx("disaster");
-      // 0.0.0-a6 — madde 18: afet raporu açık bir pencerenin üstüne
+      // 0.77.0 — madde 18: afet raporu açık bir pencerenin üstüne
       // açılmaz; o pencere kapanınca sırası gelir.
       whenNoDialogOpen(openDisaster);
     } else if (rivalHit) {
@@ -1345,7 +1345,7 @@ function advanceDay() {
   // 0.21.0 — isyan, iflas ya da ayaklanma sayacı yeni başladıysa oyun durur;
   // yüksek hızda 7 günlük süre birkaç saniyede geçiyordu.
   if (!state.ended) checkDangerPause();
-  // 0.0.0-a6 — Ö16 pencere kuyruğu: zirve, kongre, hikâye, hedef ya da
+  // 0.77.0 — Ö16 pencere kuyruğu: zirve, kongre, hikâye, hedef ya da
   // başka bir pencere açıkken (ya da Esc ile kapatılmış bir karar
   // beklerken) olay onun üstüne yazılmaz, ertesi güne kalır. Eskiden aynı
   // gün çıkan olay zirve davetini ve kongreyi sessizce siliyordu.
@@ -3574,7 +3574,7 @@ function parseSave(raw) {
   return { saved };
 }
 
-// 0.0.0-a6 — madde 65: `note` yüklemenin nereden yapıldığını söyler (yuva,
+// 0.77.0 — madde 65: `note` yüklemenin nereden yapıldığını söyler (yuva,
 // kod, yedek); "oynat'a bas" ile tek bildirimde birleşir. Eskiden iki
 // bildirim üst üste çıkıyor, ikincisi "oynat'a bas"ı örtüyordu.
 function applyLoadedGame(saved, note = null) {
@@ -4569,7 +4569,7 @@ elements.eventChoices.addEventListener("click", (event) => {
   const button = event.target.closest("[data-choice]");
   if (button) resolveEvent(Number(button.dataset.choice));
 });
-// 0.0.0-a6 — madde 19: Esc yalnız bilgi penceresini ("Anladım", "Devam et")
+// 0.77.0 — madde 19: Esc yalnız bilgi penceresini ("Anladım", "Devam et")
 // onaylar; seçimli olay, zirve, kongre ve hikâye kapanır ama kararı
 // bekler (üst çubukta rozet, oyun durur).
 elements.eventDialog.addEventListener("cancel", (event) => {
@@ -4707,7 +4707,7 @@ elements.pauseButton.addEventListener("click", () => {
     );
     return;
   }
-  // 0.0.0-a6 — Ö32: bekleyen karar varken oynat düğmesi kararı yeniden açar.
+  // 0.77.0 — Ö32: bekleyen karar varken oynat düğmesi kararı yeniden açar.
   if (reopenPendingDecision()) return;
   state.paused = !state.paused;
   render();
@@ -5034,7 +5034,7 @@ function openShortcutHelp() {
 }
 
 // Kısayollar yazı alanlarında (input/textarea/select) ve düzenlenebilir
-// metin alanlarında (contenteditable) devre dışıdır. 0.0.0-a6 — madde 33:
+// metin alanlarında (contenteditable) devre dışıdır. 0.77.0 — madde 33:
 // düğme artık sayılmaz. Tıklanan düğmede odak kalınca Boşluk oyunu
 // durdurmuyor, aynı düğmeye yeniden basıp para harcatıyordu; S, L, 1, 2,
 // +, − de çalışmıyordu.
@@ -7010,13 +7010,13 @@ function anyDialogOpen() {
   return [...document.querySelectorAll("dialog")].some((d) => d.open === true);
 }
 
-// 0.0.0-a6 — Ö16: olay penceresi doluysa (açık ya da Esc ile kapatılmış
+// 0.77.0 — Ö16: olay penceresi doluysa (açık ya da Esc ile kapatılmış
 // ama kararı verilmemiş) ya da başka bir pencere açıksa yeni olay beklemeli.
 function eventSlotBusy() {
   return Boolean(currentEvent) || anyDialogOpen();
 }
 
-// 0.0.0-a6 — madde 19 / Ö32: Esc olay, zirve, kongre ya da hikâye
+// 0.77.0 — madde 19 / Ö32: Esc olay, zirve, kongre ya da hikâye
 // penceresini kapatır ama karar silinmez; üst çubukta "1 karar bekliyor"
 // rozeti kalır ve karar verilene kadar oyun ilerlemez.
 function decisionPending() {

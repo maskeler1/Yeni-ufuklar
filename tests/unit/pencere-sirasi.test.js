@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a6 — 2026-12-30 incelemesi, 6. aşama: haber, pencere sırası ve
+// 0.77.0 — 2026-12-30 incelemesi, 6. aşama: haber, pencere sırası ve
 // kısayollar (madde 4, 18, 19, 33, 65; Ö16, Ö32).
 
 const test = require("node:test");

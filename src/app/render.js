@@ -3359,7 +3359,7 @@ function renderFaith() {
   });
 }
 
-// ---- 0.0.0-a6 — Ö32: Esc ile kapatılan karar üst çubukta bekler ----
+// ---- 0.77.0 — Ö32: Esc ile kapatılan karar üst çubukta bekler ----
 function renderDecisionBadge() {
   const badge = document.getElementById("decision-badge");
   if (!badge) return;

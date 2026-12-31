@@ -56,7 +56,7 @@ function richState(over = {}) {
     newsLastDay: 0,
     chronicle: [],
     faith: { harmony: 60, tolerance: 55 },
-    // 0.0.0-a6 — savaş kaydının gerçek biçimi (core/war.js).
+    // 0.77.0 — savaş kaydının gerçek biçimi (core/war.js).
     wars: [
       {
         id: "war-3-1",

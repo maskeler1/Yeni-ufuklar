@@ -1521,13 +1521,13 @@
       "unrest.resolvedOk": "İsyan çözüldü; istikrar toparlandı.",
       "unrest.resolvedFailed": "Çözüm kısmen başarısız oldu.",
       "unrest.escalateIn": "Kötüleşmeye",
-      // 0.0.0-a6 — Ö32: Esc ile kapatılan karar.
+      // 0.77.0 — Ö32: Esc ile kapatılan karar.
       "decision.badge": "1 karar bekliyor",
       "decision.badgeTitle":
         "Kapattığın pencere bir seçim bekliyor. Açmak için bas; karar verene kadar oyun ilerlemez.",
       "decision.toast":
         "Karar bekliyor: üst çubuktaki rozete ya da oynat düğmesine bas.",
-      // 0.0.0-a6 — madde 65: yüklemede tek bildirim.
+      // 0.77.0 — madde 65: yüklemede tek bildirim.
       "save.pressPlay": "Devam etmek için oynat düğmesine bas.",
       "danger.unrest": "İsyan · {n} gün",
       "danger.autoPause": "Oyun durdu: {t}. Çözümü seç, sonra ▶ ile devam et.",
