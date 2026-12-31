@@ -65,6 +65,11 @@ silinir.
   geçersizse otomatik yuvaya düş → `applyLoadedGame` (üst düzey
   `saved.chronicle`'ı state'e taşır; tüm yeni modüller `normalizeState`;
   senaryo sanitizasyonu; eski challenge/story → endless).
+- Oyuncunun A/B/C yuvaları (`saveToSlot`) sıkıştırılmış kayıt kodunu
+  (`NOVA1:…`) küçük bir JSON zarfında tutar (`kind: "slot-code"`, ülke/gün
+  özeti + `code`). `loadFromSlot` zarfı açar, imzayı denetler ve birincil
+  yuvaya açık kayıt yazar; eski açık JSON yuvalar aynen okunur, başka
+  cihazın kodu kayıt kodu gibi onayla açılır.
 - Dürüst sınır: checksum anahtarı istemcidedir; ayrıntı README
   "Kayıt bütünlüğü".
 

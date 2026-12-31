@@ -2683,6 +2683,26 @@ function syncAchievements() {
   renderAchievements();
 }
 
+// 0.0.0-a25 — Ö44: karnede "en büyük üç istikrar kaybı" satırı. Eski
+// kayıttan gelen karnede (losses yok) satır yazılmaz.
+function yearLossLine(report) {
+  if (!report || !Array.isArray(report.losses)) return "";
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!report.losses.length) return i18n.t("yb.lossesNone");
+  const lang = i18n.getLang?.() === "en" ? "en-US" : "tr-TR";
+  const list = report.losses
+    .map((e) => {
+      const key = `ledger.${e.key}`;
+      const label = i18n.t(key) === key ? i18n.t("ledger.other") : i18n.t(key);
+      const value = Math.abs(e.value).toLocaleString(lang, {
+        maximumFractionDigits: 1,
+      });
+      return `${label} −${value}`;
+    })
+    .join(" · ");
+  return i18n.t("yb.losses").replace("{l}", list);
+}
+
 // Yıl sonu karnesi: Kayıtlar grubundaki "Ulusal karnesi" panelinin başında.
 // Yalnız Kayıtlar grubu açıkken çizilir.
 function yearbookHtml() {
@@ -2751,9 +2771,10 @@ function yearbookHtml() {
           .replace("{g}", gradeText(snap.current.overall)),
       )}</small>`
     : "";
+  const losses = yearLossLine(rep);
   return `<div class="soc-card yearbook-card"><p><strong>${escapeHtml(title)} · ${escapeHtml(
     t("yb.overall"),
-  )}: ${escapeHtml(gradeText(rep.overall))}</strong><small>${escapeHtml(extra)}</small>${now}</p><div class="table-scroll"><table class="goods-table yearbook-table"><thead><tr><th scope="col">${escapeHtml(
+  )}: ${escapeHtml(gradeText(rep.overall))}</strong><small>${escapeHtml(extra)}</small>${losses ? `<small class="yearbook-losses">${escapeHtml(losses)}</small>` : ""}${now}</p><div class="table-scroll"><table class="goods-table yearbook-table"><thead><tr><th scope="col">${escapeHtml(
     t("yb.col.area"),
   )}</th><th scope="col">${escapeHtml(t("yb.col.value"))}</th><th scope="col">${escapeHtml(
     t("yb.col.grade"),
@@ -4921,6 +4942,50 @@ function clearEconomyNode(node) {
   delete node.dataset.html;
 }
 
+// 0.0.0-a25 — Ö22: basım onayındaki önce/sonra tablosu. Yalnız onay
+// beklerken kurulur; öteki zamanlarda sayfaya düğüm eklemez.
+function renderPrintOutlook(row, outlook, t) {
+  if (!row) return;
+  const old = row.querySelector(".bank-print-table");
+  if (!outlook) {
+    old?.remove();
+    return;
+  }
+  const info = globalThis.YeniUfuklarData.currency.infoFor(state.countryId);
+  const money = (s, units) =>
+    globalThis.YeniUfuklarData.currency.format(s, units);
+  const usd = (v) =>
+    info.code === "USD" ? "$1,00" : localRateText(v, info.symbol);
+  const rows = [
+    [
+      t("bank.pt.money"),
+      money(state, outlook.before.money),
+      money(outlook.trial, outlook.after.money),
+    ],
+    [
+      t("bank.inflation"),
+      pctText(outlook.before.inflation),
+      pctText(outlook.after.inflation),
+    ],
+    ["1 $", usd(outlook.before.usdRate), usd(outlook.after.usdRate)],
+    [
+      t("bank.pt.stability"),
+      String(Math.round(outlook.before.stability)),
+      String(Math.round(outlook.after.stability)),
+    ],
+  ];
+  const html = `<table class="bank-print-table"><caption>${escapeHtml(t("bank.pt.caption"))}</caption><tr><th scope="col"></th><th scope="col">${escapeHtml(t("bank.pt.now"))}</th><th scope="col">${escapeHtml(t("bank.pt.after"))}</th></tr>${rows
+    .map(
+      ([k, a, b]) =>
+        `<tr><th scope="row">${escapeHtml(k)}</th><td>${escapeHtml(a)}</td><td>${escapeHtml(b)}</td></tr>`,
+    )
+    .join("")}</table>`;
+  if (old?.dataset.signature === html) return;
+  old?.remove();
+  row.insertAdjacentHTML("beforeend", html);
+  row.querySelector(".bank-print-table").dataset.signature = html;
+}
+
 function renderCentralBank() {
   const body = document.getElementById("bank-ledger-body");
   if (!body || !state) return;
@@ -5022,20 +5087,36 @@ function renderCentralBank() {
       if (option.textContent !== label) option.textContent = label;
     }
     const step = bank.PRINT_STEPS.includes(Number(select.value));
+    // 0.0.0-a25 — Ö22: ilk basıştan sonra onay bekleniyor.
+    const confirming =
+      step &&
+      !state.ended &&
+      typeof printConfirmFor === "function" &&
+      printConfirmFor(select.value);
     const note = document.getElementById("bank-print-preview");
     if (note) {
       const preview = step
         ? bank.previewPrint(state, Number(select.value))
         : null;
-      const text = preview
+      let text = preview
         ? t("bank.printPreview")
             .replace("{i}", pctText(preview.inflationRise))
             .replace("{d}", pctText(preview.depreciation * 100))
         : t("bank.printStepsOnly");
+      if (confirming) text = `${text} ${t("bank.printAsk")}`;
       if (note.textContent !== text) note.textContent = text;
     }
+    renderPrintOutlook(
+      select.closest(".bank-print"),
+      confirming ? bank.printOutlook?.(state, Number(select.value)) : null,
+      t,
+    );
     const button = document.getElementById("bank-print-button");
-    if (button) button.disabled = Boolean(state.ended) || !step;
+    if (button) {
+      button.disabled = Boolean(state.ended) || !step;
+      const label = t(confirming ? "bank.printConfirm" : "bank.printButton");
+      if (button.textContent !== label) button.textContent = label;
+    }
   }
   renderInterestRate(bank, t);
   const list = document.getElementById("bank-reserve-list");

@@ -4869,3 +4869,31 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .goal-option { color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .goal-option strong { grid-column: 1; color: var(--text); font-size: 13px; }
 .goal-option button { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; min-width: 64px; }
+
+/* 0.0.0-a25 — Ö22: para basma onayındaki önce/sonra tablosu. */
+.bank-print-table {
+  flex-basis: 100%;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.bank-print-table caption {
+  text-align: left;
+  color: var(--muted);
+  padding: 0 0 4px;
+}
+.bank-print-table th,
+.bank-print-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(127, 140, 160, 0.2);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 0.0.0-a25 — Ö44: yıl karnesinde en büyük üç istikrar kaybı. */
+.year-losses {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.yearbook-card .yearbook-losses { display: block; }

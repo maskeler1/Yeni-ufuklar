@@ -1287,6 +1287,85 @@ const { openGame, report } = require("./harness");
     JSON.stringify({ shock: rezerv.shock, mega: rezerv.mega }),
   );
 
+  // 0.0.0-a25 — Ö22: para basma iki basış ister, ilk basış önce/sonra
+  // tablosunu açar. Ö35: A yuvası sıkıştırılmış kod tutar ve geri açılır.
+  // Ö44: yıl karnesinde en büyük istikrar kayıpları satırı.
+  const kolaylik = await page.evaluate(async () => {
+    const D = globalThis.YeniUfuklarData;
+    setSideTab("ekonomi");
+    state.paused = true;
+    render();
+    const out = {};
+    const select = document.getElementById("bank-print-amount");
+    select.value = "100";
+    select.dispatchEvent(new Event("change"));
+    const btn = document.getElementById("bank-print-button");
+    const printed = state.centralBank.printed;
+    btn.click();
+    out.firstPrinted = state.centralBank.printed !== printed;
+    out.confirmLabel = btn.textContent.trim();
+    const table = document.querySelector(".bank-print-table");
+    out.rows = table ? table.querySelectorAll("tr").length : 0;
+    out.tableText = table ? table.innerText.replace(/\s+/g, " ") : "";
+    btn.click();
+    out.secondPrinted = state.centralBank.printed > printed;
+    out.tableGone = !document.querySelector(".bank-print-table");
+    out.label = btn.textContent.trim();
+    // Ö35
+    localStorage.removeItem(SAVE_KEY + "-slot-a");
+    await saveToSlot("a");
+    const raw = localStorage.getItem(SAVE_KEY + "-slot-a") || "";
+    out.slotKind = JSON.parse(raw).kind;
+    out.slotKB = Math.round(raw.length / 1024);
+    out.exportKB = Math.round(buildExportPayload(false).length / 1024);
+    const day = state.day;
+    state.day += 3;
+    await loadFromSlot("a");
+    await loadFromSlot("a");
+    out.slotDay = state.day === day;
+    document.getElementById("slots-dialog")?.close();
+    // Ö44
+    D.yearbook.noteStability(state, "tax", -9);
+    D.yearbook.noteStability(state, "war", -2);
+    const report = D.yearbook.snapshot(state).current;
+    showYearDialog(report);
+    out.yearLine =
+      document.querySelector("#year-body .year-losses")?.textContent ?? "";
+    document.getElementById("year-dialog").close();
+    return out;
+  });
+  add(
+    "0.0.0-a25 Ö22 Para basma iki basış ister; önce/sonra tablosu",
+    kolaylik.firstPrinted === false &&
+      kolaylik.confirmLabel === "Basımı onayla" &&
+      kolaylik.rows === 5 &&
+      /Hazine/.test(kolaylik.tableText) &&
+      /İstikrar/.test(kolaylik.tableText) &&
+      kolaylik.secondPrinted === true &&
+      kolaylik.tableGone === true &&
+      kolaylik.label === "Bas",
+    JSON.stringify(kolaylik).slice(0, 500),
+  );
+  add(
+    "0.0.0-a25 Ö35 Yuva sıkıştırılmış kod tutar ve geri açılır",
+    kolaylik.slotKind === "slot-code" &&
+      kolaylik.slotKB * 3 < kolaylik.exportKB &&
+      kolaylik.slotDay === true,
+    JSON.stringify({
+      kind: kolaylik.slotKind,
+      kb: kolaylik.slotKB,
+      exportKB: kolaylik.exportKB,
+      day: kolaylik.slotDay,
+    }),
+  );
+  add(
+    "0.0.0-a25 Ö44 Yıl karnesinde en büyük istikrar kayıpları",
+    /En büyük istikrar kayıpları: Vergi ve politika −9 · Savaş −2/.test(
+      kolaylik.yearLine,
+    ),
+    kolaylik.yearLine,
+  );
+
   // Madde19/20 — PWA: çevrimdışı + "yeni sürüm hazır" bildirimi
   const pwa = await (async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);

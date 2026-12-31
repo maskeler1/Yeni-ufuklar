@@ -453,6 +453,47 @@
     return { ok: true, ...effect, units };
   }
 
+  // 0.0.0-a25 — Ö22: basım onayı için önce/sonra tablosu. Basım gerçek
+  // durumun sığ bir kopyasında (hazine, merkez bankası defteri, kur kaydı,
+  // istikrar) aynı `print` ile denenir; sonuç oyuncunun göreceği değerlerdir
+  // (sıcak para ve kur kaybı dâhil). Gerçek durum değişmez.
+  function snapshotFor(state) {
+    return {
+      money: num(state.money),
+      inflation: num(data.currency?.inflationOf?.(state)),
+      usdRate: num(data.currency?.usdRate?.(state), 1),
+      stability: num(state.stability),
+    };
+  }
+
+  function printOutlook(state, amount) {
+    if (!isRecord(state) || state.ended) return null;
+    if (!PRINT_STEPS.includes(Number(amount))) return null;
+    const cb = ensure(state);
+    if (!cb) return null;
+    const trial = {
+      ...state,
+      centralBank: {
+        ...cb,
+        reserves: { ...cb.reserves },
+        today: {
+          ...cb.today,
+          income: { ...cb.today.income },
+          expense: { ...cb.today.expense },
+        },
+      },
+      currency: isRecord(state.currency) ? { ...state.currency } : undefined,
+    };
+    const result = print(trial, Number(amount));
+    if (!result.ok) return null;
+    return {
+      units: result.units,
+      before: snapshotFor(state),
+      after: snapshotFor(trial),
+      trial,
+    };
+  }
+
   // Hazinenin kaç günlük gelire denk geldiği (gelir config.costScale ile
   // tahmin edilir: 60 birim/gün tabanı).
   // 0.75.0 — rezervler de sayılır (wealth): hazineyi dolara park etmek
@@ -833,6 +874,7 @@
     moneyBase,
     previewPrint,
     print,
+    printOutlook,
     tickDaily,
     incomeFactor,
     importFactor,
