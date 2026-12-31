@@ -258,7 +258,7 @@ function renderRegionMap() {
       const name = place ? pick(place) : def?.label ? pick(def.label) : id;
       const share = (0.15 + 0.7 * (counts[id] / max)).toFixed(2);
       const active = id === state.selectedRegion;
-      return `<g class="region-zone${active ? " active" : ""}" data-region="${id}" role="button" tabindex="0" aria-pressed="${active}" aria-label="${escapeHtml(name)}"><path d="${REGION_MAP_SHAPES[id]}" fill-opacity="${share}"/><text x="150" y="${REGION_MAP_LABEL_Y[id]}" text-anchor="middle">${escapeHtml(name)} · ${counts[id]}</text></g>`;
+      return `<g class="region-zone${active ? " active" : ""}" data-region="${id}" role="button" tabindex="0" aria-pressed="${active}" aria-label="${escapeHtml(`${name} · ${counts[id]}`)}"><path d="${REGION_MAP_SHAPES[id]}" fill-opacity="${share}"/><text x="150" y="${REGION_MAP_LABEL_Y[id]}" text-anchor="middle">${escapeHtml(name)} · ${counts[id]}</text></g>`;
     })
     .join("");
   const html = `<svg viewBox="0 0 308 178" class="region-map-svg" aria-label="${escapeHtml(tl("Bölge haritası", "Region map"))}">${parts}</svg>`;
@@ -3791,8 +3791,9 @@ function renderDecisionBadge() {
   const title = i18nApiT("decision.badgeTitle");
   if (badge.textContent !== text) badge.textContent = text;
   if (badge.title !== title) badge.title = title;
-  if (badge.getAttribute("aria-label") !== title)
-    badge.setAttribute("aria-label", title);
+  // Görünen metin erişilebilir adın kendisi; açıklama title'da kalır
+  // (axe: label-content-name-mismatch).
+  if (badge.hasAttribute("aria-label")) badge.removeAttribute("aria-label");
   badge.hidden = false;
 }
 
@@ -4926,7 +4927,7 @@ function renderGoods() {
           row.shortageDays > 0 ||
           (Number.isFinite(row.days) && row.days < goods.TARGET_DAYS);
         const netText = `${row.net > 0 ? "+" : ""}${n1(row.net)}`;
-        return `<tr class="${low ? "goods-low" : ""}"><th scope="row">${escapeHtml(row.icon)} ${escapeHtml(i18n.pick(row.name))}</th><td>${escapeHtml(`${n1(row.stock)} (${days} ${i18n.t("goods.days")})`)}</td><td class="${row.net < 0 ? "negative" : "positive"}">${escapeHtml(netText)}</td><td>${escapeHtml(formatMoney(row.price))}</td><td><input type="checkbox" class="goods-auto" data-good="${escapeHtml(row.id)}" ${row.auto ? "checked" : ""} ${state.ended ? "disabled" : ""} aria-label="${escapeHtml(i18n.t("goods.autoAria").replace("{g}", i18n.pick(row.name)))}" /></td></tr>`;
+        return `<tr class="${low ? "goods-low" : ""}"><th scope="row">${escapeHtml(row.icon)} ${escapeHtml(i18n.pick(row.name))}</th><td>${escapeHtml(`${n1(row.stock)} (${days} ${i18n.t("goods.days")})`)}</td><td class="${row.net < 0 ? "negative" : "positive"}">${escapeHtml(netText)}</td><td>${escapeHtml(formatMoney(row.price))}</td><td><label class="goods-auto-hit"><input type="checkbox" class="goods-auto" data-good="${escapeHtml(row.id)}" ${row.auto ? "checked" : ""} ${state.ended ? "disabled" : ""} aria-label="${escapeHtml(i18n.t("goods.autoAria").replace("{g}", i18n.pick(row.name)))}" /></label></td></tr>`;
       })
       .join("");
   }

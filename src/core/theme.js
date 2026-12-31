@@ -36,22 +36,56 @@
   }
 
   let prefs = { ...DEFAULT_PREFS };
+  // 0.92.0 — Ö41: oyuncu temayı kendisi seçmediyse sistem temasına
+  // (prefers-color-scheme) uyulur; seçtiği tema sonra hep korunur.
+  let themeChosen = false;
+
+  const LIGHT_QUERY = "(prefers-color-scheme: light)";
+
+  function systemTheme() {
+    try {
+      return globalThis.matchMedia?.(LIGHT_QUERY)?.matches ? "light" : "dark";
+    } catch {
+      return DEFAULT_PREFS.theme;
+    }
+  }
+
+  // Kayıtta geçerli bir tema var mı (oyuncunun kendi seçimi)?
+  function hasStoredTheme(raw) {
+    if (typeof raw !== "string" || !raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed) && THEMES.includes(parsed.theme);
+    } catch {
+      return false;
+    }
+  }
 
   function load() {
+    let raw;
     try {
-      prefs = sanitizePrefs(globalThis.localStorage?.getItem(STORAGE_KEY));
+      raw = globalThis.localStorage?.getItem(STORAGE_KEY);
     } catch {
-      prefs = { ...DEFAULT_PREFS };
+      raw = null;
     }
+    prefs = sanitizePrefs(raw);
+    themeChosen = hasStoredTheme(raw);
+    if (!themeChosen) prefs = { ...prefs, theme: systemTheme() };
     return prefs;
   }
 
   function save() {
     try {
-      globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(prefs));
+      // Tema yalnız oyuncu seçtiyse yazılır; yoksa sistem temasına uyulur.
+      const stored = themeChosen ? prefs : { palette: prefs.palette };
+      globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(stored));
     } catch {
       /* depolama kapalıysa sessizce geç */
     }
+  }
+
+  function followsSystem() {
+    return !themeChosen;
   }
 
   function apply() {
@@ -64,6 +98,7 @@
 
   function setTheme(theme) {
     if (!THEMES.includes(theme)) return prefs;
+    themeChosen = true;
     prefs = { ...prefs, theme };
     save();
     return apply();
@@ -90,8 +125,26 @@
     return { ...prefs };
   }
 
+  // Sistem teması değişirse (ör. telefon gece kipine geçerse) ve oyuncu
+  // kendi seçimini yapmadıysa tema da değişir.
+  function onSystemChange() {
+    if (themeChosen) return prefs;
+    prefs = { ...prefs, theme: systemTheme() };
+    return apply();
+  }
+
+  let listening = false;
   function init() {
     load();
+    if (!listening) {
+      try {
+        const query = globalThis.matchMedia?.(LIGHT_QUERY);
+        query?.addEventListener?.("change", onSystemChange);
+        listening = Boolean(query?.addEventListener);
+      } catch {
+        listening = false;
+      }
+    }
     return apply();
   }
 
@@ -108,6 +161,9 @@
     setPalette,
     getPrefs,
     init,
+    systemTheme,
+    followsSystem,
+    onSystemChange,
   };
 
   // Defer script → documentElement hazır; açılışta uygula.

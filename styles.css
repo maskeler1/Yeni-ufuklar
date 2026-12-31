@@ -4534,3 +4534,99 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .research-settings input[type="checkbox"]:focus-visible { outline: 2px solid var(--green); }
 .research-settings input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }
 .research-settings select { min-height: 44px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel); color: var(--text); font-size: 12px; }
+
+/* ——— 0.92.0 — Aşama 21 · Telefon dokunma ve erişilebilirlik ———
+   (madde 40, 41, 42, 67, 68, 73) */
+
+/* Madde 42: 700 px altında `.brand { display:none }` başlığı ekran
+   okuyucudan da siliyordu; başlık görünmez kalır ama okunur. */
+.topbar h1.brand.visually-hidden { display: block; }
+/* Madde 42: tanımsız `--accent` yüzünden sabit #3a7bd5 iki temada da
+   karşıtlık sınırının altındaydı (3,15–4,13). */
+.region-card .region-specialty,
+.compare-table tr.is-player th { color: var(--mint); }
+
+/* Madde 67: olay seçeneğinin başlığı açıklamasından büyük; kurulum
+   kartında da ülke adı başkent satırından büyük. */
+.event-choice strong { font-size: 13px; line-height: 1.35; }
+.event-choice small { font-size: 11px; }
+.option-copy strong { font-size: 13px; }
+.option-copy small { font-size: 11px; }
+.option-copy .option-facts { font-size: 11px; }
+
+/* Madde 68: karar verilen sayılar telefonda da en az 11 px. */
+.tax-summary,
+.bank-preview,
+.law-note,
+.export-policy-title,
+.tech-badge,
+.mil-recruit .ghost-button small,
+.diplomacy-status .dip-why,
+.tutorial-copy small,
+.tutorial-note { font-size: 11px; }
+@media (max-width: 600px) {
+  .mil-recruit .ghost-button small,
+  .diplomacy-status .dip-why { font-size: 11px; }
+}
+
+/* Madde 41: telefonda kalan küçük dokunma hedefleri (açık kartlar ve
+   pencereler). Görsel boyut çoğunlukla aynı kalır; dokunma alanı büyür. */
+@media (max-width: 700px) {
+  .difficulty-picker select,
+  .scenario-chip,
+  .dialog-actions button,
+  .setup-footer button,
+  .decision-choices button,
+  .peace-field input[type="number"],
+  .bank-row button,
+  .bank-row select,
+  #goods-panel select,
+  #goods-panel button { min-height: 44px; }
+  .scenario-chip { font-size: 11px; }
+  .bank-row button,
+  .bank-row select,
+  .dialog-close,
+  .icon-button { min-width: 44px; flex-shrink: 0; }
+  .dialog-close { height: 44px; }
+  /* Kaydırıcılar: iz ince kalır, başparmak alanı 44 px. */
+  input[type="range"] { min-height: 44px; margin-top: 0; margin-bottom: 0; }
+  /* Açılır özetler (geçmişler, yıl yıl özet); açılır üçgen yerinde kalır. */
+  details > summary { min-height: 44px; padding-top: 13px; padding-bottom: 13px; box-sizing: border-box; line-height: 18px; }
+  /* Etiketli kutular: etiketin kendisi dokunma hedefi. */
+  .peace-check,
+  .alert-mute,
+  .prof-telemetry .choice,
+  .goods-auto-hit { min-height: 44px; min-width: 44px; }
+  .peace-check { padding: 0 8px; }
+  .goods-auto-hit { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .prof-telemetry .choice { display: flex; align-items: center; gap: 8px; }
+  /* Harita işaretçileri: nokta yerinde kalır, dokunma alanı 44 px. */
+  .map-marker { min-width: 44px; min-height: 44px; justify-content: flex-start; }
+}
+
+/* Madde 40: açık temada diplomasi rozetleri, renkli düğmeler ve pencere
+   yazıları koyu tema renklerinde kalıyordu (1,02–4,36:1). */
+:root[data-theme="light"] { --faint: #5f6d64; --red: #b3352a; }
+:root[data-theme="light"] .dip-level.lvl-war { color: #a8261d; background: rgba(168, 38, 29, 0.08); }
+:root[data-theme="light"] .dip-level.lvl-hostile { color: #a3401b; background: rgba(163, 64, 27, 0.08); }
+:root[data-theme="light"] .dip-level.lvl-tense { color: #7f5300; background: rgba(127, 83, 0, 0.08); }
+:root[data-theme="light"] .dip-level.lvl-neutral { color: #5f5532; background: rgba(95, 85, 50, 0.08); }
+:root[data-theme="light"] .dip-level.lvl-friendly { color: #1a6b40; background: rgba(26, 107, 64, 0.08); }
+:root[data-theme="light"] .dip-level.lvl-ally { color: #155c97; background: rgba(21, 92, 151, 0.08); }
+:root[data-theme="light"] .diplomacy-actions button[data-action="aid"] { border-color: rgba(26, 107, 64, 0.4) !important; color: #1a6b40 !important; }
+:root[data-theme="light"] .diplomacy-actions button[data-action="sanction"] { border-color: rgba(163, 64, 27, 0.4) !important; color: #a3401b !important; }
+:root[data-theme="light"] .diplomacy-actions button[data-action="ambassador"] { border-color: rgba(21, 92, 151, 0.4) !important; color: #155c97 !important; }
+:root[data-theme="light"] .diplomacy-actions button[data-action="normalize"] { border-color: rgba(95, 85, 50, 0.4) !important; color: #5f5532 !important; }
+:root[data-theme="light"] :is(.declare-war-button, .war-danger, .war-intel-note.err) { color: #a8261d !important; }
+:root[data-theme="light"] :is(.war-card-head strong, .war-side-name, .war-intel-grid dd, .peace-field > span, .peace-field legend, .faith-chip strong, .news-country) { color: var(--gold-text); }
+:root[data-theme="light"] :is(.war-side-troops strong, .war-meta dd, .faith-bar-row strong, .envoy-main strong, .peace-check) { color: var(--text); }
+:root[data-theme="light"] :is(.faith-head strong, .faith-note strong, .faith-target strong) { color: #155c97; }
+:root[data-theme="light"] :is(.war-recovery, .envoy-score) { color: #1a6b40; }
+:root[data-theme="light"] :is(.envoy-score.low, .envoy-option.bad .envoy-why, .unrest-strip .eyebrow, .unrest-body .faith-note strong) { color: #a3401b; }
+:root[data-theme="light"] .peace-field input[type="number"] { background: var(--surface-1); }
+.slots-note { opacity: 1; color: var(--muted); }
+:root[data-theme="light"] :is(.disaster-report dd, .ai-name) { color: var(--text); }
+:root[data-theme="light"] :is(.disaster-strip .eyebrow, .disaster-stats strong, .disaster-body .faith-note strong, .ai-sat.mid) { color: #7f5300; }
+:root[data-theme="light"] .ai-sat.good { color: #1a6b40; }
+:root[data-theme="light"] :is(.ai-sat.low, .mil-note.err) { color: #a3401b; }
+:root[data-theme="light"] .news-cat { color: #155c97; }

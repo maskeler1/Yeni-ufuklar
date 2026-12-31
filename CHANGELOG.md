@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.92.0 — telefon dokunma ve erişilebilirlik
+
+- Telefonda kalan küçük dokunma hedefleri büyüdü (madde 41). Kurulumda zorluk seçici ve senaryo çipleri, özel senaryo kaydırıcıları; vergi kaydırıcıları, ürün tablosundaki "Otomatik" kutuları, Merkez Bankası "Al" ve miktar seçicisi; "Vergi politikası geçmişi", "Bakanlık Geçmişi" ve "Oyunun yıl yıl özeti" başlıkları; uyarı susturma kutuları; harita işaretçileri; bütün pencerelerin "×" düğmeleri, afet ve huzursuzluk "Kapat" düğmeleri, barış penceresindeki kutular, yardım türü ve miktar seçimleri, profildeki hata günlüğü kutusu; dönüş penceresindeki bütün karar düğmeleri ve "Sonra karar ver" artık en az 44×44 px. Görünüm çoğunlukla aynı, dokunma alanı büyüdü.
+- Açık temada diplomasi rozetleri (NÖTR, GERGİN, DOST …) ve renkli diplomasi düğmeleri okunuyor (madde 40). Savaş istihbaratı, barış, yardım, elçi, huzursuzluk ve afet pencerelerindeki açık renk yazılar, kronik günü, bakanlık "Boş" rozeti, araştırma neden satırı ve sonuç ekranındaki gün yazısı açık temada koyulaştı.
+- Bölge kartlarındaki uzmanlık yazısı ve karşılaştırma tablosundaki kendi satırın iki temada da okunuyor (madde 42).
+- Ekran okuyucu telefonda da sayfa başlığını (NOVA) buluyor; bölge haritasındaki bölgeler adlarını ve yatırım sayısını okuyor; Uyarılar ve Haberler listeleri klavyeyle kaydırılabiliyor (madde 42).
+- Olay seçeneğinde kararın kendisi artık açıklamasından büyük yazılıyor; kurulumda da ülke adı başkent satırından büyük (madde 67).
+- Karar verirken bakılan sayılar telefonda da en az 11 px: vergi özeti, para basma önizlemesi, yasa kartındaki meclis notu, "Asker al" bedeli, ilişki neden satırı, araştırma rozeti ve öğretici açıklaması (madde 68).
+- Sekme çubuğunda Home ilk sekmeye, End son sekmeye gidiyor; öğretici şeridi ekran okuyucuya açtığı bölümü doğru söylüyor (madde 73).
+- Oyun ilk açılışta cihazın açık ya da koyu temasına uyuyor (Ö41). Menüden tema seçersen seçimin korunur; seçmediysen cihazın teması değiştiğinde oyunun teması da değişir.
+
 ## 0.91.0 — geç oyun
 
 - Erken oyunun "altın çağı" bitti (madde 30). Yatırımların gelire bağlı en düşük bedeli artık 1. günden başlıyor: sanayide önce ~1,5 günlük gelir, 180. günde tam değer (4 günlük gelir). Eskiden ilk 6 ayda sanayi kendini 10–17 günde ödüyor, gelir ilk yılda 18–90 kat büyüyor, sonra duruyordu. Şimdi 90. günde sanayi kendini ~30–75 günde ödüyor, ilk yıl büyümesi 6–22 kat ve 1. yıldan sonra yatırım yine kendini 50–150 günde ödüyor.
