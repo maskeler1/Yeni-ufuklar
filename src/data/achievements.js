@@ -18,6 +18,18 @@
     }, 0);
   }
 
+  // 0.83.0 — hazine başarımlarının eşiği: `days` günlük gelir, en az
+  // `floor` (eski sabit eşik). Günlük gelir fiyat ölçeğinden okunur
+  // (config.price(state, 60) = en az 60 birim, gelir büyüdükçe gelirin
+  // kendisi). Eskiden "Zengin Hazine" 600. günde 1, "Milyoner" ~8 günlük
+  // gelirdi; geç oyunda kendiliğinden açılıyordu.
+  function treasuryGoal(state, days, floor) {
+    const price = data.config?.price;
+    const daily = typeof price === "function" ? Number(price(state, 60)) : 60;
+    const goal = days * (Number.isFinite(daily) && daily > 0 ? daily : 60);
+    return Math.max(floor, goal);
+  }
+
   // Seçilen dallarla açılabilecek konuların hepsi araştırıldı mı?
   function researchTreeDone(state) {
     // 0.47.0 — çağ konuları "Bilgelik"e girmez.
@@ -109,11 +121,12 @@
       icon: "💰",
       title: { tr: "Zengin Hazine", en: "Rich Treasury" },
       description: {
-        tr: "Hazineni 7,5 milyar dolar karşılığına çıkar.",
-        en: "Grow your treasury to the equivalent of $7.5 billion.",
+        tr: "Hazinende 60 günlük gelir biriktir (en az 7,5 milyar dolar karşılığı).",
+        en: "Save 60 days of income in your treasury (at least the equivalent of $7.5 billion).",
       },
       // 0.47.0 — eşik 10 katına çıktı (ilk ayda geliyordu).
-      check: (state) => state.money >= 15000,
+      // 0.83.0 — eşik günlük gelirle büyür; açılmış başarım korunur.
+      check: (state) => state.money >= treasuryGoal(state, 60, 15000),
     },
     {
       id: "yol-yarisi",
@@ -182,11 +195,12 @@
       icon: "💎",
       title: { tr: "Milyoner", en: "Millionaire" },
       description: {
-        tr: "Hazineni 50 milyar dolar karşılığına çıkar.",
-        en: "Grow your treasury to the equivalent of $50 billion.",
+        tr: "Hazinende bir yıllık (365 günlük) gelir biriktir (en az 50 milyar dolar karşılığı).",
+        en: "Save a year (365 days) of income in your treasury (at least the equivalent of $50 billion).",
       },
       category: "genel",
-      check: (state) => state.money >= 100000,
+      // 0.83.0 — eşik günlük gelirle büyür; açılmış başarım korunur.
+      check: (state) => state.money >= treasuryGoal(state, 365, 100000),
     },
     {
       id: "dort-dortluk",

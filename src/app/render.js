@@ -806,7 +806,7 @@ function renderDiplomacy() {
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${escapeHtml(dipTitle(relation.trade ? t("dip.tradeTitle") : tradeTitle(country.id), dip, country.id, "trade", 0))}" ${relation.trade || state.ended || !dipGate(dip, country.id, "trade") ? "disabled" : ""}>${relation.trade ? `${tl("Ticaret", "Trade")} ✓` : `${tl("Ticaret", "Trade")}${tradeGainLabel(country.id)}`}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" title="${escapeHtml(dipTitle(`${t("dip.pactTitle")} · ${formatMoney(price(100))}`, dip, country.id, "pact", price(100)))}" ${relation.pact || state.money < price(100) || state.ended || !dipGate(dip, country.id, "pact") ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" title="${escapeHtml(dipTitle(`${t("dip.allianceTitle")} · ${formatMoney(price(180))} · ${tl("20 bilim", "20 science")}`, dip, country.id, "alliance", price(180)))}" ${relation.alliance || !relation.pact || relation.relation < 55 || state.money < price(180) || state.science < 20 || state.ended || !dipGate(dip, country.id, "alliance") ? "disabled" : ""}>${relation.alliance ? `${tl("İttifak", "Alliance")} ✓` : tl("İttifak", "Alliance")}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidNote"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="aid" ${state.ended || !dipGate(dip, country.id, "aid") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.aidBtnTitle"), dip, country.id, "aid", 0))}">🤝 ${escapeHtml(t("dip.opAid"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="ambassador" ${state.ended || state.money < price(200) || !dipGate(dip, country.id, "ambassador") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.ambTitle").replace("+12", `+${dip.ambassadorGain?.(relation.relation) ?? 12}`), dip, country.id, "ambassador", price(200)))}">🏛 ${escapeHtml(t("dip.opAmbassador"))}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="normalize" ${state.ended || state.money < price(150) || !dipGate(dip, country.id, "normalize") ? "disabled" : ""} title="${escapeHtml(dipTitle(t("dip.normTitle"), dip, country.id, "normalize", price(150)))}">☮ ${escapeHtml(t("dip.opNormalize"))}</button>
         <details class="diplomacy-more" data-dip-more="${escapeHtml(country.id)}"${dipMoreOpen.has(country.id) ? " open" : ""}><summary>${escapeHtml(t("dip.more"))}</summary><div class="diplomacy-more-body">
@@ -3160,21 +3160,28 @@ function render() {
       if (costEl.textContent !== text) costEl.textContent = text;
     }
     // 0.62.0 — sanayi kartı kendini kaç günde ödediğini söyler (B13).
-    if (button.dataset.project === "industry" && costEl) {
+    // 0.83.0 — Ö15: liman kartı da geri dönüşü yazar; ticaret anlaşması
+    // yoksa gelir vermediğini söyler.
+    const paying = button.dataset.project;
+    if ((paying === "industry" || paying === "port") && costEl) {
       let pay = button.querySelector(".project-payback");
       if (!pay) {
         pay = document.createElement("small");
         pay.className = "project-payback";
         costEl.after(pay);
       }
-      const ret = industryReturn(state);
-      const days =
-        ret > 0 ? Math.round(projectCost(state, "industry") / ret) : 0;
-      const text = days
-        ? globalThis.YeniUfuklarData.i18n
-            .t("proj.payback")
-            .replace("{n}", String(days))
-        : "";
+      const ret = paying === "port" ? portReturn(state) : industryReturn(state);
+      const days = ret > 0 ? Math.round(projectCost(state, paying) / ret) : 0;
+      const i18n = globalThis.YeniUfuklarData.i18n;
+      // Liman çoğaldıkça katkı azalır; 10 yılı aşan geri dönüş yazılmaz.
+      const text =
+        days && (paying !== "port" || days <= PORT_PAYBACK_SHOW_MAX)
+          ? i18n.t("proj.payback").replace("{n}", String(days))
+          : paying !== "port"
+            ? ""
+            : routeIncome(state, state.diplomacy ?? []) > 0
+              ? i18n.t("proj.portSaturated")
+              : i18n.t("proj.portNoTrade");
       if (pay.textContent !== text) pay.textContent = text;
     }
     button.disabled =
@@ -3183,6 +3190,9 @@ function render() {
   perfStats.renders += 1;
   perfStats.lastRenderMs = performance.now() - renderStartedAt;
 }
+
+// 0.83.0 — liman kartında yazılan en uzun geri dönüş (gün).
+const PORT_PAYBACK_SHOW_MAX = 3650;
 
 // FAZ C3 — askerlik paneli: kuvvet dağılımı, envanter, hazırlık, moral,
 // günlük gider ve asker alımı maliyeti.
