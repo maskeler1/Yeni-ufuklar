@@ -570,6 +570,11 @@ function raidLabel(war, relation, countryId) {
 function raidTitle(war, relation, countryId) {
   if (war.attackBlockedByTreaty?.(relation))
     return globalThis.YeniUfuklarData.i18n.t("raid.treaty");
+  const truce = war.raidTruce?.(state, relation) ?? 0;
+  if (truce > 0)
+    return globalThis.YeniUfuklarData.i18n
+      .t("raid.ceasefire")
+      .replace("{n}", String(truce));
   const pct = raidChancePct(war, countryId);
   return globalThis.YeniUfuklarData.i18n
     .t("raid.title")
@@ -3370,6 +3375,49 @@ function defenseLine(w) {
     .replace("{p}", String(Math.round(o.prepChance * 100)));
 }
 
+// 0.0.0-a15 — cephe kartının saati (madde 11): cephe uçtaysa geride kalanın
+// kaç gün içinde teslim olacağı, değilse en geç 180. gündeki barış. Eskiden
+// "165 gün sonra barış kendiliğinden imzalanır" yazıyordu, ama savaşlar
+// teslimiyetle çok daha önce bitiyordu.
+function warClockText(w, days) {
+  const D = globalThis.YeniUfuklarData;
+  const t = D.i18n.t;
+  const cfg = D.war?.WAR_CFG;
+  if (cfg && Number.isFinite(w.edgeSince)) {
+    const left = Math.max(
+      0,
+      cfg.EDGE_DAYS - ((w.lastDay ?? w.startDay) - w.edgeSince),
+    );
+    const loserIso = w.front < 50 ? w.attacker.iso : w.defender.iso;
+    const me = loserIso === D.war.isoFor(state.countryId);
+    const loser = loserIso === w.attacker.iso ? w.attacker : w.defender;
+    return t(me ? "war.edgeInMe" : "war.edgeIn")
+      .replace("{n}", String(left))
+      .replace("{c}", warSideLabel(loser));
+  }
+  return t("war.peaceIn").replace("{n}", String(Math.max(0, 180 - days)));
+}
+
+// 0.0.0-a15 — Ö3: rakibin barış teklifi (ya da kazanan rakibin şartı) cephe
+// kartında; kabul, pazarlık ve ret oyuncunun.
+function warOfferHtml(w) {
+  const o = w.offer;
+  if (!o) return "";
+  const D = globalThis.YeniUfuklarData;
+  const t = D.i18n.t;
+  // Kabul bugünkü işgali devreder; kart da bugünkü bölgeleri yazar.
+  const lands = w.occupied.length
+    ? w.occupied.map((x) => D.war.territoryName(state, x)).join(", ")
+    : "—";
+  const text = t(o.playerWinning ? "war.offerLine" : "war.demandLine")
+    .replace("{m}", formatMoney(o.reparations))
+    .replace("{t}", lands);
+  const id = escapeHtml(w.id);
+  const btn = (kind, label) =>
+    `<button type="button" class="ghost-button" data-war-action="offer-${kind}" data-war-id="${id}">${escapeHtml(t(label))}</button>`;
+  return `<div class="war-offer"><p class="war-note">🕊 ${escapeHtml(text)}</p><div class="war-actions">${btn("accept", "war.offerAccept")}${o.haggled ? "" : btn("haggle", o.playerWinning ? "war.offerHaggleUp" : "war.offerHaggleDown")}${btn("reject", "war.offerReject")}</div></div>`;
+}
+
 function renderWar() {
   const list = document.getElementById("war-list");
   const panel = document.getElementById("war-panel");
@@ -3454,7 +3502,7 @@ function renderWar() {
       return `<article class="war-card" data-war-id="${escapeHtml(w.id)}">
         <header class="war-card-head">
           <strong>${escapeHtml(aName)} <span aria-hidden="true">vs</span> ${escapeHtml(dName)}</strong>
-          <small>${days} ${escapeHtml(t("war.day"))} · ${escapeHtml(t("war.peaceIn").replace("{n}", String(Math.max(0, 180 - days))))}</small>
+          <small>${days} ${escapeHtml(t("war.day"))} · ${escapeHtml(warClockText(w, days))}</small>
         </header>
         <div class="war-front" role="img" aria-label="${escapeHtml(t("war.front"))} ${frontPct}">
           <span class="war-front-fill" data-value="${frontPct}"></span>
@@ -3470,6 +3518,7 @@ function renderWar() {
           <div><dt>${escapeHtml(t("war.casualties"))}</dt><dd>${fmt(totalLoss)}</dd></div>
         </dl>
         ${!isAttacker ? `<p class="war-note">${escapeHtml(defenseLine(w))}</p>` : ""}
+        ${warOfferHtml(w)}
         ${w.allies?.length ? `<p class="war-note">${escapeHtml(t("war.allies").replace("{n}", w.allies.map((x) => `${x.name} (${fmt(x.troops)})`).join(", ")))}</p>` : ""}
         <div class="war-actions">
           ${w.mobilized ? "" : `<button type="button" class="ghost-button" data-war-action="mobilize" data-war-id="${escapeHtml(w.id)}" title="${escapeHtml(t("war.mobilizeHint"))}">${escapeHtml(t("war.mobilizeBtn").replace("{c}", formatMoney(warApi.mobilizeCost?.(state) ?? 0)))}</button>`}

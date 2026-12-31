@@ -444,13 +444,21 @@ function showWarReports() {
           `reparations received ${formatMoney(r.repGot)}`,
         ),
       );
-    if (r.territory)
+    // 0.0.0-a15 — toprak satırı gelire yansıyanı yazar (madde 46): ganimet
+    // tavandaysa bölgeler el değiştirir ama gelir değişmez.
+    if (r.territory) {
+      const sign = r.territory > 0 ? "+" : "−";
+      const n = Math.abs(r.territory);
+      const capped = Number.isFinite(r.spoils) && r.spoils !== r.territory;
       parts.push(
-        tl(
-          `toprak ${r.territory > 0 ? "+" : "−"}${Math.abs(r.territory)} bölge`,
-          `territory ${r.territory > 0 ? "+" : "−"}${Math.abs(r.territory)} regions`,
-        ),
+        capped
+          ? tl(
+              `toprak ${sign}${n} bölge (gelire etkisi ${r.spoils ? `${r.spoils > 0 ? "+" : "−"}%${Math.abs(r.spoils) * 2}` : "yok, sınırda"})`,
+              `territory ${sign}${n} regions (income effect ${r.spoils ? `${r.spoils > 0 ? "+" : "−"}${Math.abs(r.spoils) * 2}%` : "none, at the limit"})`,
+            )
+          : tl(`toprak ${sign}${n} bölge`, `territory ${sign}${n} regions`),
       );
+    }
     if (Number.isFinite(r.morale))
       parts.push(tl(`ordu morali ${r.morale}`, `army morale ${r.morale}`));
     if (Number.isFinite(r.reserve))
@@ -474,6 +482,70 @@ function showWarReports() {
       "savas",
     );
   }
+}
+
+// 0.0.0-a15 — teslimiyetten sonra eklenen ±8 istikrar savaş raporuna da
+// girer (madde 46; rapor settlePeace içinde yazılıyordu).
+function refreshWarReport(war) {
+  const r = war?.report;
+  if (!r || r.shown || !Number.isFinite(war.stabilityStart)) return;
+  r.stability = Math.round(state.stability - war.stabilityStart);
+}
+
+// 0.0.0-a15 — Ö3: cephe uca dayanınca rakibin barış teklifi ya da şartı.
+function announceWarOffer(war, foe, i18nWar) {
+  const o = war.offer;
+  const lands = o.territory.length
+    ? o.territory
+        .map((t) => globalThis.YeniUfuklarData.war.territoryName(state, t))
+        .join(", ")
+    : "—";
+  const title = i18nWar
+    .t(o.playerWinning ? "war.offerTitle" : "war.demandTitle")
+    .replace("{n}", foe.name);
+  addEvent(
+    "🕊",
+    title,
+    i18nWar
+      .t(o.playerWinning ? "war.offerDetail" : "war.demandDetail")
+      .replace("{m}", formatMoney(o.reparations))
+      .replace("{t}", lands)
+      .replace("{d}", String(globalThis.YeniUfuklarData.war.WAR_CFG.EDGE_DAYS)),
+    "savas",
+  );
+  showToast(title, !o.playerWinning);
+}
+
+function answerWarOffer(warId, kind) {
+  const warApi = globalThis.YeniUfuklarData.war;
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  if (!warApi || !state) return;
+  const war = state.wars?.find((w) => w.id === warId);
+  const winning = Boolean(war?.offer?.playerWinning);
+  const res =
+    kind === "accept"
+      ? warApi.acceptOffer(state, warId)
+      : kind === "haggle"
+        ? warApi.haggleOffer(state, warId)
+        : warApi.rejectOffer(state, warId);
+  if (!res?.ok) return showToast(i18n.t("war.noTerms"), true);
+  if (kind === "reject" || res.accepted === false) {
+    const text = i18n.t(
+      kind === "reject" ? "war.offerRejected" : "war.haggleFailed",
+    );
+    addEvent("⚔", text, "", "savas");
+    showToast(text, true);
+  } else {
+    const text = i18n
+      .t(winning ? "war.offerAccepted" : "war.demandAccepted")
+      .replace("{m}", formatMoney(res.reparations));
+    addEvent("☮", text, warSpoilsLine(i18n), "savas");
+    showToast(text);
+    playSfx("success");
+    showWarReports();
+  }
+  render();
+  persistGame(false);
 }
 
 // 0.69.0 — B18: istikrar defteri. Gün içinde istikrarın her değişimi
@@ -789,7 +861,13 @@ function advanceDay() {
       // kendi ordusu çökerse bir kez uyarılır (teslim olmak oyuncunun kararı).
       const foeBroke = playerAttacks ? ev.dBreak : ev.aBreak;
       const meBroke = playerAttacks ? ev.aBreak : ev.dBreak;
-      if (foeBroke) {
+      // 0.0.0-a15 — cephe 10 gün uçta kalınca geride kalan teslim olur
+      // (madde 11); eskiden cephe 0'da 65–75 gün bekleniyordu.
+      const foeIso = playerAttacks ? war.defender.iso : war.attacker.iso;
+      const edgeFoe = ev.edgeEnd && ev.edgeLoser === foeIso;
+      const edgeMe = ev.edgeEnd && ev.edgeLoser === playerIso;
+      if (ev.offerNew && war.offer) announceWarOffer(war, foe, i18nWar);
+      if (foeBroke || edgeFoe) {
         const res = warApi.surrender(state, war.id, foe.countryId);
         if (res?.ok) {
           const text = i18nWar
@@ -801,6 +879,7 @@ function advanceDay() {
           // 0.35.0 — zafer ülkeyi toparlar (eskiden kazanılan savaş bile
           // istikrarı 91'den 48'e indirip öyle bırakıyordu).
           state.stability = Math.min(100, state.stability + 8);
+          refreshWarReport(war);
           if (state.factions)
             state.factions.ordu = Math.min(
               100,
@@ -814,21 +893,22 @@ function advanceDay() {
       // eskiden kaybedilen savaşın bir sonu yoktu.
       if (!meBroke) war.brokenSince = null;
       else if (!Number.isFinite(war.brokenSince)) war.brokenSince = state.day;
-      if (meBroke && state.day - war.brokenSince >= 10) {
+      if ((meBroke && state.day - war.brokenSince >= 10) || edgeMe) {
         const res = warApi.surrender(state, war.id, state.countryId);
         if (res?.ok) {
           const text = i18nWar
-            .t("war.meSurrender")
+            .t(edgeMe ? "war.edgeSurrender" : "war.meSurrender")
             .replace("{n}", foe.name)
             .replace("{m}", formatMoney(res.reparations));
           addEvent(
             "🏳",
             text,
-            `${i18nWar.t("war.meSurrenderDetail")} ${warSpoilsLine(i18nWar)}`,
+            `${i18nWar.t(edgeMe ? "war.edgeSurrenderDetail" : "war.meSurrenderDetail")} ${warSpoilsLine(i18nWar)}`,
             "savas",
           );
           showToast(text, true);
           state.stability = Math.max(0, state.stability - 8);
+          refreshWarReport(war);
           continue;
         }
       }
@@ -845,7 +925,12 @@ function advanceDay() {
       // 180 günü geçen savaş barışla biter. 0.35.0: oyuncunun açtığı savaş
       // da (eskiden yalnız rakibin açtığı savaş bitiyordu).
       if (state.day - war.startDay >= 180) {
-        const res = warApi.makePeace(state, war.id, {});
+        // 0.0.0-a15 — kendiliğinden barışta kazanan oyuncu azami tazminatı
+        // ve işgal edilen toprağı alır (eskiden tazminat 0 kalıyordu).
+        const res = warApi.makePeace(state, war.id, {
+          reparations: Number.MAX_SAFE_INTEGER,
+          territory: [...war.occupied],
+        });
         if (res?.ok) {
           const text = war.aiDeclared
             ? i18nWar
@@ -2346,7 +2431,8 @@ function conductDiplomacy(countryId, action, extra = {}) {
       ),
       "diplomasi",
     );
-    playSfx("achievement");
+    // 0.0.0-a15 — ambargo bir başarı değil: başarı sesi çalmaz (madde 44).
+    playSfx("event");
     showToast(res.toast);
     syncAchievements();
     render();
@@ -2405,6 +2491,12 @@ function conductDiplomacy(countryId, action, extra = {}) {
       pendingRaid = null;
       if (war.attackBlockedByTreaty?.(relation))
         return showToast(i18nRaid.t("raid.treaty"), true);
+      const truce = war.raidTruce?.(state, relation) ?? 0;
+      if (truce > 0)
+        return showToast(
+          i18nRaid.t("raid.ceasefire").replace("{n}", String(truce)),
+          true,
+        );
       const remaining = war.cooldownRemaining(relation, state.day);
       return showToast(
         state.money < war.attackCost(state)
@@ -2698,16 +2790,17 @@ function confirmDeclareWar() {
   }
   const country = countryById(target);
   closeWarIntel();
+  // 0.0.0-a15 — kronik "İlan bedeli" der (seferberlik ayrı bir karar) ve
+  // ilanda yalnız savaş sesi çalar (madde 44).
   addEvent(
     "🏳",
     i18n.t("war.declared").replace("{n}", country?.shortName || target),
     tl(
-      `Seferberlik: −${formatMoney(result.cost.money)}. Cephe açıldı.`,
-      `Mobilisation: −${formatMoney(result.cost.money)}. The front is open.`,
+      `İlan bedeli: −${formatMoney(result.cost.money)}. Cephe açıldı.`,
+      `Declaration cost: −${formatMoney(result.cost.money)}. The front is open.`,
     ),
     "savas",
   );
-  playSfx("achievement");
   showToast(
     i18n.t("war.declared").replace("{n}", country?.shortName || target),
   );
@@ -2734,15 +2827,24 @@ function openPeace(warId) {
 
   if (title)
     title.textContent = `${warSideLabel(war.attacker)} × ${warSideLabel(war.defender)}`;
-  // 0.26.0: kazanan tazminat ister, kaybeden öder. Tutar ülke parasıyla.
-  // 0.52.0 — tazminat pencerede gösterilen azamiyi geçemez; cephe tam
-  // 50'deyse kimse kazanmaz (beyaz barış).
+  // 0.26.0: kazanan tazminat ister, kaybeden öder. 0.52.0 — tazminat
+  // pencerede gösterilen azamiyi geçemez; cephe tam 50'deyse kimse kazanmaz.
+  // 0.0.0-a15 — tutar ülke parasıyla seçilir (madde 43): eskiden kutuda iç
+  // birim ("433"), altında "₺13,6 milyar" yazıyordu.
   if (repInput) {
-    repInput.disabled = !opts.playerWinning;
-    repInput.max = String(opts.playerWinning ? opts.maxReparations : 0);
-    repInput.value = String(
-      opts.playerWinning ? opts.maxReparations : opts.reparationsDue,
+    const amounts = opts.playerWinning
+      ? [1, 0.75, 0.5, 0.25, 0].map((k) => Math.round(opts.maxReparations * k))
+      : [opts.reparationsDue];
+    repInput.replaceChildren(
+      ...[...new Set(amounts)].map((m) => {
+        const o = document.createElement("option");
+        o.value = String(m);
+        o.textContent = formatMoney(m);
+        return o;
+      }),
     );
+    repInput.disabled = !opts.playerWinning;
+    repInput.value = String(amounts[0]);
   }
   const showRep = () => {
     if (!maxRep) return;
@@ -2759,26 +2861,53 @@ function openPeace(warId) {
             .replace("{m}", formatMoney(opts.reparationsDue));
   };
   showRep();
-  if (repInput) repInput.oninput = showRep;
+  if (repInput) repInput.onchange = showRep;
 
+  // 0.0.0-a15 — bölgeler adıyla (madde 43); kaybeden toprak seçemez
+  // (madde 10): işgal edilen bölgelerin hepsi gider, kutu yok.
   if (terr) {
-    terr.innerHTML = opts.occupied.length
-      ? opts.occupied
-          .map(
-            (t) =>
-              `<label class="peace-check"><input type="checkbox" class="peace-terr" value="${escapeHtml(t)}" checked /> <span>${escapeHtml(t)}</span></label>`,
-          )
-          .join("")
-      : `<small>${escapeHtml(i18n.t("war.territory"))}: —</small>`;
+    const name = (t) => escapeHtml(warApi.territoryName(state, t));
+    terr.innerHTML = !opts.occupied.length
+      ? `<small>${escapeHtml(i18n.t("war.noTerritory"))}</small>`
+      : opts.territoryChoice
+        ? opts.occupied
+            .map(
+              (t) =>
+                `<label class="peace-check"><input type="checkbox" class="peace-terr" value="${escapeHtml(t)}" checked /> <span>${name(t)}</span></label>`,
+            )
+            .join("")
+        : `<small>${escapeHtml(i18n.t(opts.tie ? "war.territoryTie" : "war.territoryLose"))}: ${opts.occupied.map(name).join(", ")}</small>`;
   }
+  const recInput = document.getElementById("peace-recovery");
+  const recNote = document.getElementById("peace-recovery-note");
+  const showRec = () => {
+    if (!recNote) return;
+    const days = warApi.recoveryDaysOf(recInput?.value);
+    recNote.textContent = days
+      ? i18n
+          .t("war.recoveryNote")
+          .replace("{n}", String(days))
+          .replace("{m}", formatNumber(Math.round(days * 0.4)))
+      : i18n.t("war.recoveryNone");
+  };
+  if (recInput) {
+    recInput.value = String(warApi.WAR_CFG.RECOVERY_DAYS);
+    recInput.oninput = showRec;
+  }
+  showRec();
   if (note) {
     const early =
       opts.earlyDays > 0
         ? ` · ${i18n.t("war.peaceEarly").replace("{n}", String(opts.earlyDays))}`
         : "";
-    note.textContent = `${i18n.t("war.powHeld")}: ${opts.powHeld} · ${i18n.t("war.powAgainst")}: ${opts.powAgainst}${early}`;
+    // 0.0.0-a15 — rakibin teklifi varsa cephe kartında hemen kabul edilir.
+    const offer = opts.offer ? ` · ${i18n.t("war.offerOnCard")}` : "";
+    note.textContent = `${i18n.t("war.powHeld")}: ${opts.powHeld} · ${i18n.t("war.powAgainst")}: ${opts.powAgainst}${early}${offer}`;
     note.className = "war-intel-note";
   }
+  // 0.0.0-a15 — cephe lehineyken (ya da dengedeyken) Teslim Ol görünmez.
+  const surrenderBtn = document.getElementById("peace-surrender");
+  if (surrenderBtn) surrenderBtn.hidden = opts.playerWinning || opts.tie;
   const sign = document.getElementById("peace-confirm");
   if (sign) sign.disabled = opts.earlyDays > 0;
   pendingSurrender = null;
@@ -2798,9 +2927,7 @@ function closePeace() {
 
 function collectPeaceTerms() {
   const rep = Number(document.getElementById("peace-reparations")?.value || 0);
-  const recovery = Number(
-    document.getElementById("peace-recovery")?.value || 30,
-  );
+  const recovery = document.getElementById("peace-recovery")?.value;
   const powExchange = Boolean(document.getElementById("peace-pow")?.checked);
   const territory = [...document.querySelectorAll(".peace-terr:checked")].map(
     (el) => el.value,
@@ -2870,17 +2997,18 @@ function surrenderWar(warId) {
   ) {
     pendingSurrender = { warId, at: Date.now() };
     setSurrenderLabel(true);
-    const war = state.wars?.find((w) => w.id === warId);
-    const side = war?.sides?.[warApi.isoFor(state.countryId)];
-    const due = Math.max(0, Math.round((side?.spent || 0) * 1.5 + 150));
-    // 0.75.0 — hazine yetmezse kalan rezervden ödenir (V14).
+    // 0.0.0-a15 — gösterilen tutar teslimiyetin gerçek formülünden; 0.75.0 —
+    // hazine yetmezse kalan rezervden ödenir (V14).
     const can =
       Number(globalThis.YeniUfuklarData.centralBank?.wealth?.(state)) ||
       Math.max(0, state.money);
     showToast(
       i18n
         .t("war.surrenderConfirm")
-        .replace("{m}", formatMoney(Math.min(due, can))),
+        .replace(
+          "{m}",
+          formatMoney(Math.min(warApi.surrenderCost(state, warId), can)),
+        ),
       true,
     );
     return false;
@@ -6009,6 +6137,8 @@ document.getElementById("war-list")?.addEventListener("click", (event) => {
   if (btn.dataset.warAction === "peace") openPeace(warId);
   else if (btn.dataset.warAction === "surrender") {
     surrenderWar(warId);
+  } else if (btn.dataset.warAction?.startsWith("offer-")) {
+    answerWarOffer(warId, btn.dataset.warAction.slice(6));
   }
 });
 

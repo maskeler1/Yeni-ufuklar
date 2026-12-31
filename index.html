@@ -1176,7 +1176,7 @@
         <form class="peace-form" id="peace-form">
           <label class="peace-field">
             <span data-i18n="war.reparations">Tazminat</span>
-            <input type="number" id="peace-reparations" min="0" max="5000" step="10" value="0" />
+            <select id="peace-reparations"></select>
             <small id="peace-max-rep">—</small>
           </label>
           <fieldset class="peace-field">
@@ -1190,6 +1190,7 @@
           <label class="peace-field">
             <span data-i18n="war.recovery">Toparlanma (gün)</span>
             <input type="number" id="peace-recovery" min="0" max="180" step="1" value="30" />
+            <small id="peace-recovery-note">—</small>
           </label>
         </form>
         <p class="war-intel-note" id="peace-note" aria-live="polite"></p>

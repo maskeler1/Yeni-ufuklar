@@ -288,20 +288,14 @@
   const pick = (obj) => (isRecord(obj) ? (obj[lang()] ?? obj.tr) : obj);
 
   // ------------------------------------------------------------ DURUM
-  function fresh(state) {
+  function fresh(seed) {
     return {
-      // Tohum oyunun başlangıç durumundan türetilir (rakiplerin rastgele
-      // başlangıç değerleri dahil); genel zar dizisinden çekilmez.
-      seed:
-        hash(
-          [
-            state?.countryId ?? "",
-            num(state?.money),
-            ...(Array.isArray(state?.rivals) ? state.rivals : []).map(
-              (r) => `${r?.id}:${num(r?.money)}:${num(r?.stability)}`,
-            ),
-          ].join("|"),
-        ) % 1e9,
+      // 0.0.0-a15 — tohum oyun başında bir kez rastgele çekilir ve kayıtta
+      // kalır (madde 12); eski kayıttaki tohum korunur (normalizeState).
+      // Eskiden başlangıç durumundan türetiliyordu, ama rakiplerin başlangıç
+      // parası ve istikrarı sabit olduğu için her oyunda aynı çıkıyor: aynı
+      // ülkede aynı gün aynı savaş, aynı talih.
+      seed: Number.isInteger(seed) ? seed : Math.floor(Math.random() * 1e9),
       arms: {},
       powerCarry: 0,
       mercs: { count: 0, morale: MERC_START_MORALE, unpaid: 0 },
@@ -315,10 +309,10 @@
 
   function normalizeState(state) {
     if (!isRecord(state)) return state;
-    const base = fresh(state);
     const a = isRecord(state.army) ? state.army : {};
+    const base = fresh(a.seed);
     const out = {
-      seed: Number.isInteger(a.seed) ? a.seed : base.seed,
+      seed: base.seed,
       arms: {},
       powerCarry: Math.max(0, num(a.powerCarry)),
       mercs: {

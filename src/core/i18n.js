@@ -799,7 +799,8 @@
       "war.peaceTitle": "Barış Görüşmeleri",
       "war.reparations": "Tazminat",
       "war.territory": "Toprak (işgal edilen)",
-      "war.powExchange": "Esir değişimi",
+      "war.powExchange":
+        "Esir değişimi (esirler dönerse +2 istikrar, ordu morali +3)",
       "war.recovery": "Toparlanma (gün)",
       "war.makePeace": "Barışı İmzala",
       "war.noTroop":
@@ -811,7 +812,37 @@
       "war.winner": "Kazanan",
       "war.logTitle": "Savaş günlüğü",
       "war.weariness": "Savaş yorgunluğu",
-      "war.peaceIn": "{n} gün sonra barış kendiliğinden imzalanır",
+      "war.peaceIn": "En geç {n} gün sonra barış kendiliğinden imzalanır",
+      "war.edgeIn": "Cephe uçta: {c} {n} gün içinde teslim olur",
+      "war.edgeInMe": "Cephe uçta: {n} gün içinde teslim olursun",
+      "war.offerTitle": "{n} barış teklif ediyor",
+      "war.offerDetail":
+        "Cephe uca dayandı. Teklif: {m} tazminat ve işgal edilen bölgeler ({t}). Cephe kartından kabul et, pazarlık et ya da reddet; cephe {d} gün uçta kalırsa rakip teslim olur.",
+      "war.demandTitle": "{n} barış şartını bildirdi",
+      "war.demandDetail":
+        "Cephe senin aleyhine uca dayandı. Şart: {m} tazminat ve işgal edilen bölgeler ({t}). Cephe kartından kabul et, pazarlık et ya da reddet; cephe {d} gün uçta kalırsa teslimiyet imzalanır.",
+      "war.offerLine": "Barış teklifi: {m} tazminat alırsın · bölgeler: {t}",
+      "war.demandLine": "Rakibin şartı: {m} tazminat ödersin · bölgeler: {t}",
+      "war.offerAccept": "Kabul et",
+      "war.offerOnCard":
+        "Rakibin barış teklifi cephe kartında; onu hemen kabul edebilirsin.",
+      "war.offerHaggleUp": "Pazarlık (+%25)",
+      "war.offerHaggleDown": "Pazarlık (−%25)",
+      "war.offerReject": "Reddet",
+      "war.offerRejected": "Barış teklifi reddedildi; savaş sürüyor.",
+      "war.haggleFailed":
+        "Pazarlık tutmadı: teklif geri çekildi, savaş sürüyor.",
+      "war.offerAccepted": "Barış imzalandı · {m} tazminat alındı",
+      "war.demandAccepted": "Barış imzalandı · {m} tazminat ödendi",
+      "war.edgeSurrenderDetail":
+        "Cephe 10 gün senin aleyhine uçta kaldı. Toprak kaybı ülkenin gelirini düşürür.",
+      "war.noTerritory": "İşgal edilen bölge yok",
+      "war.territoryLose": "Kaybeden toprak seçemez; bu bölgeler gider",
+      "war.territoryTie": "Beyaz barışta bölge el değiştirmez",
+      "war.recoveryNote":
+        "Toparlanma süresince iki ordu da (rakibinki dahil) günde +0,4 moral toplar: {n} günde +{m}.",
+      "war.recoveryNone":
+        "Toparlanma yok: ordular barıştan sonra ek moral toplamaz.",
       "war.noTerms": "Bu savaş için barış şartı yok.",
       "war.powHeld": "Tuttuğun esir",
       "war.powAgainst": "Rakibin tuttuğu esir",
@@ -936,6 +967,9 @@
       "raid.confirm": "Emin misin? · şans {p}",
       "raid.title":
         "Sınır ötesine kısa akın: bedeli {c}, başarı şansı {p}. Başarılıysa ganimet alınır; her durumda ilişki sert düşer ve ticaret yolu kesilir. Savaş ilan etmez.",
+      "raid.ceasefire": "Ateşkes sürüyor: {n} gün daha akın yapamazsın.",
+      "war.edgeSurrender":
+        "Cephe çöktü; {n} ile teslimiyet imzalandı · tazminat {m}",
       "raid.treaty":
         "Saldırmazlık paktı ya da ittifak olan ülkeye akın yapılamaz.",
       "raid.noMoney": "Akın için hazine yetmiyor.",
@@ -2704,7 +2738,8 @@
       "war.peaceTitle": "Peace negotiations",
       "war.reparations": "Reparations",
       "war.territory": "Territory (occupied)",
-      "war.powExchange": "POW exchange",
+      "war.powExchange":
+        "POW exchange (returning prisoners give +2 stability, +3 army morale)",
       "war.recovery": "Recovery (days)",
       "war.makePeace": "Sign peace",
       "war.noTroop":
@@ -2716,7 +2751,38 @@
       "war.winner": "Winner",
       "war.logTitle": "War log",
       "war.weariness": "War weariness",
-      "war.peaceIn": "peace is signed by itself in {n} days",
+      "war.peaceIn": "peace is signed by itself in {n} days at the latest",
+      "war.edgeIn": "Front at the edge: {c} surrenders within {n} days",
+      "war.edgeInMe": "Front at the edge: you surrender within {n} days",
+      "war.offerTitle": "{n} offers peace",
+      "war.offerDetail":
+        "The front reached the edge. Offer: {m} in reparations and the occupied regions ({t}). Accept, haggle or reject on the front card; if the front stays at the edge for {d} days, the enemy surrenders.",
+      "war.demandTitle": "{n} states its peace terms",
+      "war.demandDetail":
+        "The front reached the edge against you. Terms: {m} in reparations and the occupied regions ({t}). Accept, haggle or reject on the front card; if the front stays at the edge for {d} days, a surrender is signed.",
+      "war.offerLine": "Peace offer: you receive {m} · regions: {t}",
+      "war.demandLine": "Enemy terms: you pay {m} · regions: {t}",
+      "war.offerAccept": "Accept",
+      "war.offerOnCard":
+        "The enemy's peace offer is on the front card; you can accept it right away.",
+      "war.offerHaggleUp": "Haggle (+25%)",
+      "war.offerHaggleDown": "Haggle (−25%)",
+      "war.offerReject": "Reject",
+      "war.offerRejected": "Peace offer rejected; the war goes on.",
+      "war.haggleFailed":
+        "Haggling failed: the offer was withdrawn and the war goes on.",
+      "war.offerAccepted": "Peace signed · {m} in reparations received",
+      "war.demandAccepted": "Peace signed · {m} in reparations paid",
+      "war.edgeSurrenderDetail":
+        "The front stayed at the edge against you for 10 days. Lost land lowers the country's income.",
+      "war.noTerritory": "No occupied regions",
+      "war.territoryLose":
+        "The losing side cannot choose land; these regions are ceded",
+      "war.territoryTie": "In a white peace no region changes hands",
+      "war.recoveryNote":
+        "During recovery both armies (the enemy's too) regain +0.4 morale a day: +{m} in {n} days.",
+      "war.recoveryNone":
+        "No recovery: the armies gain no extra morale after peace.",
       "war.noTerms": "No peace terms for this war.",
       "war.powHeld": "POWs you hold",
       "war.powAgainst": "POWs held against you",
@@ -2840,6 +2906,9 @@
       "raid.confirm": "Sure? · chance {p}",
       "raid.title":
         "Short cross-border raid: costs {c}, success chance {p}. On success you take loot; either way relations drop sharply and the trade route is cut. It does not declare war.",
+      "raid.ceasefire": "A ceasefire holds: no raids for {n} more days.",
+      "war.edgeSurrender":
+        "The front collapsed; surrender signed with {n} · reparations {m}",
       "raid.treaty":
         "You cannot raid a country you have a non-aggression pact or alliance with.",
       "raid.noMoney": "Not enough treasury for a raid.",
