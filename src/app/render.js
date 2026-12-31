@@ -1598,7 +1598,7 @@ function syncTaxPanel() {
           const cell = document.createElement("span");
           cell.className = "tax-effect";
           cell.dataset.state = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
-          // 0.0.0-a11 — madde 24: enflasyon göstergesi gerçek enflasyona
+          // 0.82.0 — madde 24: enflasyon göstergesi gerçek enflasyona
           // katılır (en çok ±1 puan); ipucu bunu söyler.
           cell.title =
             key === "inflation" && taxes.inflationPressure
@@ -1669,7 +1669,7 @@ function syncTaxPanel() {
               `Indicators → extra income ${formatMoney(ce.impactMoney, { signed: true })} a day, stability ${sign(ce.impactStability)} a month`,
             )
           : null,
-        // 0.0.0-a11 — madde 24: fiyat baskısı gerçek enflasyona (±1 puan).
+        // 0.82.0 — madde 24: fiyat baskısı gerçek enflasyona (±1 puan).
         taxes.inflationPressure &&
         taxes.inflationPressure(ce.rates) !==
           taxes.inflationPressure(state.taxRates)
@@ -2332,7 +2332,7 @@ function renderLongHistory() {
       label: tl("Yedek", "Reserve"),
       fmt: (v) => Number(v).toLocaleString(tl("tr-TR", "en-US")),
     },
-    // 0.0.0-a11 — Ö25: akış ve fiyat görünür.
+    // 0.82.0 — Ö25: akış ve fiyat görünür.
     {
       key: "income",
       label: tl("Günlük gelir", "Daily income"),
@@ -4425,7 +4425,7 @@ function renderCentralBank() {
       ],
       [t("bank.printedTotal"), formatMoney(summary.printed)],
       [t("bank.reserveValue"), formatMoney(summary.reserveValue)],
-      // 0.0.0-a11 — madde 24: sıcak para (hazinede yatan fazla para) görünür.
+      // 0.82.0 — madde 24: sıcak para (hazinede yatan fazla para) görünür.
       [
         t("bank.hoard"),
         t(summary.hoardInflation > 0 ? "bank.hoardOn" : "bank.hoardOff")
@@ -4501,7 +4501,7 @@ function renderCentralBank() {
   }
 }
 
-// 0.0.0-a11 — Ö21: faiz kararı. Seçenekler yalnız Ekonomi grubu açıkken
+// 0.82.0 — Ö21: faiz kararı. Seçenekler yalnız Ekonomi grubu açıkken
 // kurulur (DOM bütçesi); önizleme seçilen faizin tam etkisini, gelir
 // kaybını ve bekleme süresini yazar.
 function renderInterestRate(bank, t) {

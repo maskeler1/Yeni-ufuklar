@@ -274,7 +274,7 @@
     return PLAYER_POLICY_INFLATION[state?.taxPolicy] ?? 0;
   }
 
-  // 0.0.0-a11 — madde 62: oyuncu ISO'su savaş modülünün tablosundan gelir
+  // 0.82.0 — madde 62: oyuncu ISO'su savaş modülünün tablosundan gelir
   // (o yoksa haritadan), ordu modülündeki gibi. Eskiden yalnız
   // harita işaretçisinden okunuyordu: başsız koşuda oyuncu ülkesi dünya
   // tablosunda bulunmuyor, istikrar 40 altı enflasyon primi hiç çalışmıyordu.

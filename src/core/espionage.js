@@ -210,7 +210,7 @@
     }
     const spyCost = price(state, SPY_COST);
     state.money -= spyCost;
-    // 0.0.0-a11 — madde 89: casusluk giderleri defterde kendi satırında.
+    // 0.82.0 — madde 89: casusluk giderleri defterde kendi satırında.
     data.centralBank?.record?.(state, "casusluk", -spyCost);
     const op = {
       targetId,

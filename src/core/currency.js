@@ -26,7 +26,7 @@
   const UNIT_USD = 500_000; // 1 oyun birimi = 500 bin ABD doları (piyasa kuruyla)
   const US_INFLATION = 2.7; // kur kayması için ABD referans enflasyonu (%)
   const DAYS_PER_YEAR = 365;
-  // 0.0.0-a11 — madde 58: fiyat seviyesi ve kur kayması başlangıcın en çok
+  // 0.82.0 — madde 58: fiyat seviyesi ve kur kayması başlangıcın en çok
   // 10.000 katı. Yalnız görünen yerel tutarı etkiler (oynanış birimi
   // değişmez); eskiden bir yıl azami basımla tutarlar "kentilyon"u aşıyordu.
   const PRICE_LEVEL_CAP = 10_000;
@@ -137,7 +137,7 @@
       (Number(data.council?.inflationAdj?.(state)) || 0) +
       // 0.76.0 — madde 24: oyuncunun ekonomi politikası (−1/0/+1).
       (Number(data.worldEcon?.playerPolicyInflation?.(state)) || 0);
-    // 0.0.0-a11 — madde 24: vergi göstergesinin fiyat baskısı (±1). Ayrı
+    // 0.82.0 — madde 24: vergi göstergesinin fiyat baskısı (±1). Ayrı
     // toplanır: savaş modülü yüklenmemişken de geçerli kalır.
     const taxPressure =
       Number(data.taxes?.inflationPressure?.(state?.taxRates)) || 0;
@@ -146,7 +146,7 @@
       (Number.isFinite(printed) ? printed : 0) +
       (Number.isFinite(war) ? war : 0) +
       taxPressure;
-    // 0.0.0-a11 — Ö21: faiz enflasyonu düşürür ama 0'ın altına indirmez.
+    // 0.82.0 — Ö21: faiz enflasyonu düşürür ama 0'ın altına indirmez.
     const rate = Number(data.centralBank?.rateInflation?.(state)) || 0;
     return total - Math.min(Math.max(0, rate), Math.max(0, total));
   }

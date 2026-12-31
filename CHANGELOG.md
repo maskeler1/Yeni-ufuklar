@@ -6,6 +6,19 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.82.0 — enflasyon araçları ve Merkez Bankası defteri
+
+## 0.0.0-a11 — ajan incelemesi, 11. aşama (enflasyon araçları ve Merkez Bankası defteri)
+
+- Merkez Bankası'nda faiz kararı (Ö21). "Faiz" satırından politika faizini taban faizin 1–5 puan üstüne çıkarabilirsin. Her puan yıllık enflasyonu 1 puan düşürür; etki yavaş gelir (yaklaşık iki haftada yarısı, 60 günde tamamı). Bedeli: pahalı kredi ekonomiyi yavaşlatır, her puan vergi gelirini %3 azaltır. Faiz enflasyonu sıfırın altına indirmez. Karar meclisten geçmez ama 30 günde bir verilebilir; satır seçtiğin faizin etkisini, gelir kaybını ve sonraki karara kalan günü önceden yazar. Eskiden enflasyonu düşürmenin tek yolu enflasyon %25'i geçince gelen danışman kartıydı.
+- Vergi ekranındaki "Enflasyon" göstergesi gerçek enflasyona katılıyor (madde 24). Göstergenin bir kısmı yıllık enflasyona eklenir, en çok ±1 puan: KDV ve ÖTV'yi %40'a çıkarmak enflasyonu 1 puan yükseltir, indirmek düşürür. Vergi önizlemesi bunu "yıllık enflasyon 0 → +1,0 puan" diye yazar. Eskiden gösterge yalnız günlük para ve istikrara giriyordu, enflasyon hiç değişmiyordu. Meclis kuralı aynen: vergi değişikliği yine %50 destekle geçer.
+- Sıcak para Ekonomi sekmesinde görünüyor (madde 24). Merkez Bankası kartında "Sıcak para" satırı hazinede kaç günlük gelir biriktiğini, 365 günlük gelirin üstüne çıkınca da enflasyona ne kadar eklediğini yazıyor. Eskiden bu enflasyon hiçbir yerde görünmüyordu.
+- Fiyat seviyesinin ve kurun tavanı var (madde 58). Para ne kadar basılırsa basılsın fiyatlar ve kur başlangıcın en çok 10.000 katına çıkar; tutarlar artık "kentilyon"u aşmıyor. Oyundaki gerçek değerler değişmiyor, yalnız gösterilen yerel tutar sınırlı.
+- Düşük istikrarın enflasyon primi her koşuda doğru ülkeye işliyor (madde 62). Dünya ekonomisi oyuncunun ülkesini artık ordu modülüyle aynı yerden buluyor.
+- Uzun dönem grafiğinde günlük gelir ve enflasyon çizgisi (Ö25). Kayıtlar sekmesindeki uzun dönem grafiği hazine, istikrar ve ordunun yanında günlük geliri ve yıllık enflasyonu da çiziyor. Eski kayıtlarda bu iki çizgi yüklemeden sonra başlar.
+- Merkez Bankası defteri doğru satırlara yazıyor (madde 89). Olumlu olay ve kriz parası "Olaylar ve krizler" gelir satırında; eskiden "Diğer gelir"e düşüyor, son 30 günün gelirinin %3–9'u orada görünüyordu, şimdi %0. Kabine kararları tek satırda: Hastane artık yalnız "Kabine kararları −600" yazıyor (eskiden "Yatırımlar −600 · Kabine kararları −600 · Diğer gelir +600"), borç da yalnız "Kabine kararları +400". Casus, karşı istihbarat, sabotaj ve din görevlisi yeni "Casusluk ve din" satırında; eskiden sabotaj "Ordu bakımı"nda, ötekiler "Diğer gider"deydi.
+- Eski kayıtlar açılıyor; faiz eski kayıtta taban faizle başlıyor.
+
 ## 0.81.0 — yasa tuzağı ve istikrar defteri
 
 ## 0.0.0-a10 — ajan incelemesi, 10. aşama (yasa tuzağı ve istikrar defteri)

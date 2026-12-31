@@ -43,7 +43,7 @@
   const HOARD_STEP = 5; // her fazladan yıl için +5 puan
   const HOARD_CAP = 25;
   const HOARD_UNREST = 10; // bu puanın üstü halkı huzursuz eder
-  // 0.0.0-a11 — Ö21, madde 24: faiz kararı. Oyuncu politika faizini taban
+  // 0.82.0 — Ö21, madde 24: faiz kararı. Oyuncu politika faizini taban
   // üstüne 0–5 puan yükseltebilir. Her puan enflasyonu 1 puan düşürür (etki
   // günde %5 yaklaşır: ~14 günde yarısı, 60 günde %95'i) ve vergi gelirini
   // %3 azaltır (pahalı kredi ekonomiyi yavaşlatır). Enflasyon faizle 0'ın
@@ -81,7 +81,7 @@
     "maden",
     "basim",
     "rezerv",
-    // 0.0.0-a11 — madde 89: olay ve kriz parası. Eskiden yalnız gider
+    // 0.82.0 — madde 89: olay ve kriz parası. Eskiden yalnız gider
     // listesindeydi; olumlu olay parası "Diğer gelir"e düşüyordu (son 30
     // günde gelirin %3–17'si).
     "olaylar",
@@ -110,7 +110,7 @@
     "enflasyon",
     "afet",
     "olaylar",
-    // 0.0.0-a11 — madde 89: casus, karşı istihbarat, sabotaj ve din
+    // 0.82.0 — madde 89: casus, karşı istihbarat, sabotaj ve din
     // görevlisi. Eskiden sabotaj "Ordu bakımı"na, ötekiler "Diğer gider"e
     // yazılıyordu.
     "casusluk",
@@ -196,7 +196,7 @@
       today: cleanDay(isRecord(src.today) ? src.today : emptyDay(day), day),
       days,
       reserves: cleanReserves(src.reserves),
-      // 0.0.0-a11 — Ö21: eski kayıtta faiz 0, etki 0, karar günü yok.
+      // 0.82.0 — Ö21: eski kayıtta faiz 0, etki 0, karar günü yok.
       rate: cleanRate(src.rate),
       rateEffect: Math.min(RATE_MAX, Math.max(0, num(Number(src.rateEffect)))),
       rateDay:
@@ -252,7 +252,7 @@
   }
 
   // Bir işlemin hazineye etkisini ölçüp deftere yazar.
-  // 0.0.0-a11 — madde 89: işlem kendisi deftere yazdıysa (ör. kabine kararı
+  // 0.82.0 — madde 89: işlem kendisi deftere yazdıysa (ör. kabine kararı
   // `council.apply` içinde) yalnız yazılmamış kalan fark `kind` satırına
   // gider. Eskiden aynı tutar iki kez yazılıyor, fark "Diğer"de
   // düzeltiliyordu: Hastane −600 "Yatırımlar −600 · Kabine −600 · Diğer gelir
@@ -730,7 +730,7 @@
       printBoost: cb.printBoost,
       reserves: { ...cb.reserves },
       reserveValue: reserveValue(state),
-      // 0.0.0-a11 — madde 24: sıcak para Ekonomi sekmesinde yazar.
+      // 0.82.0 — madde 24: sıcak para Ekonomi sekmesinde yazar.
       hoardDays: Math.floor(hoardDays(state)),
       hoardInflation: hoardInflation(state),
       rate: rateOf(state),

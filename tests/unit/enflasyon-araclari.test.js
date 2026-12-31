@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a11 — enflasyon araçları ve Merkez Bankası defteri (madde 24'ün
+// 0.82.0 — enflasyon araçları ve Merkez Bankası defteri (madde 24'ün
 // kalanı, 58, 62, 89; Ö21, Ö25): vergi göstergesinin fiyat baskısı gerçek
 // enflasyona ±1 puanla katılır; faiz kararı enflasyonu düşürüp vergi gelirini
 // azaltır; fiyat seviyesinin tavanı; dünya ekonomisi oyuncu ISO'sunu savaş

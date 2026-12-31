@@ -207,7 +207,7 @@
     return out;
   }
 
-  // 0.0.0-a11 — madde 24: vergi göstergesindeki "Enflasyon" gerçek
+  // 0.82.0 — madde 24: vergi göstergesindeki "Enflasyon" gerçek
   // enflasyona katılır. Gösterge puanının %35'i, en çok ±1 puan: KDV ve ÖTV
   // %40 (gösterge +2,9) yıllık enflasyonu 1 puan artırır, indirim aynı
   // ölçüde düşürür. Eskiden gösterge yalnız günlük para ve istikrara giriyor,

@@ -6235,7 +6235,7 @@ document.getElementById("bank-print-button")?.addEventListener("click", () => {
   persistGame(false);
 });
 
-// 0.0.0-a11 — Ö21: faiz kararı (meclisten geçmez, 30 günde bir).
+// 0.82.0 — Ö21: faiz kararı (meclisten geçmez, 30 günde bir).
 document
   .getElementById("bank-rate")
   ?.addEventListener("change", () => render());

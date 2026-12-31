@@ -86,7 +86,7 @@
     "relations",
     "morale",
     "reserve",
-    // 0.0.0-a11 — Ö25: günlük gelir ve yıllık enflasyon. Eski kayıtlarda bu
+    // 0.82.0 — Ö25: günlük gelir ve yıllık enflasyon. Eski kayıtlarda bu
     // iki çizgi de yüklemeden sonraki ilk kayıtla başlar.
     "income",
     "inflation",
