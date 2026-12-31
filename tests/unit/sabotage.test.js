@@ -72,9 +72,15 @@ function freshState(over = {}) {
 
 test("sabotaj bedeli düşer ve operasyon hazırlık süresiyle başlar", () => {
   const state = freshState();
+  // 0.0.0-a18 — bedel hedefin 3 günlük geliri (20 + 4 × 13 = 72 → 216);
+  // hazine tavanı hasarı kısarsa bedel de düşer (1000 × %12 = 120 → 103).
+  assert.equal(E.sabotageCost(state, "almanya"), 103);
+  state.rivals[0].money = 5000;
+  const cost = E.sabotageCost(state, "almanya");
+  assert.equal(cost, 216);
   const out = E.startSabotage(state, "almanya");
   assert.equal(out.ok, true);
-  assert.equal(state.money, 1000 - E.SAB_COST);
+  assert.equal(state.money, 1000 - cost);
   assert.equal(state.sabotage.ops.length, 1);
   assert.equal(state.sabotage.ops[0].dueDay, 10 + E.SAB_DURATION);
   assert.equal(E.canSabotage(state, "almanya"), false);

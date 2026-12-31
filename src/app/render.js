@@ -607,9 +607,16 @@ function sabotageTitle(esp, countryId) {
   const wait = esp.sabotageCooldown(state, countryId);
   if (wait > 0) return t("sab.errCooldown").replace("{d}", String(wait));
   const c = esp.sabotageChances(state, countryId);
+  // 0.0.0-a18 — bedel ve hasar hedefin günlük gelirine oranlı.
+  const range = esp.sabotageDamageRange(state, countryId);
   return t("sab.costTitle")
-    .replace("¤{c}", formatMoney(price(esp.SAB_COST)))
-    .replace("{c}", formatMoney(price(esp.SAB_COST)))
+    .replace("{c}", formatMoney(esp.sabotageCost(state, countryId)))
+    .replace(
+      "{h}",
+      range.min === range.max
+        ? formatMoney(range.max)
+        : `${formatMoney(range.min)}–${formatMoney(range.max)}`,
+    )
     .replace("{d}", String(esp.SAB_DURATION))
     .replace("{s}", String(Math.round(c.success * 100)))
     .replace("{k}", String(Math.round(c.caught * 100)));
@@ -3660,7 +3667,7 @@ function renderFaith() {
       </div>
     </div>
     <div class="faith-dist">${dist || `<small>${escapeHtml(t("faith.noDist"))}</small>`}</div>
-    <p class="faith-note">${escapeHtml(t("faith.sentCount"))}: <strong>${fmt(p.sentCount)}</strong> · ${escapeHtml(t("faith.envoyBtn"))} → ${escapeHtml(tl("diplomasi kartları", "diplomacy cards"))}</p>
+    <p class="faith-note">${escapeHtml(t("faith.sentCount"))}: <strong>${fmt(p.sentCount)}</strong> · ${escapeHtml(t("faith.envoyBtn"))} → ${escapeHtml(tl("diplomasi kartları", "diplomacy cards"))} · ${escapeHtml(t("faith.bonusRule"))}${p.harmony >= globalThis.YeniUfuklarData.faith.HARMONY_BONUS_AT ? ` (${escapeHtml(t("faith.bonusOn"))})` : ""}</p>
   `;
   // Genişlikler CSSOM ile (CSP style-src 'self' → HTML style öznitesi yasak)
   box.querySelectorAll(".faith-bar i[data-value]").forEach((el) => {

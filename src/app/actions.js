@@ -1022,6 +1022,16 @@ function advanceDay() {
       "kultur",
     );
   }
+  // 0.0.0-a18 — yıl dönümünde iki yeni din görevlisi havuza katılır.
+  if (faithTick?.joined?.length) {
+    const i18n = globalThis.YeniUfuklarData.i18n;
+    addEvent(
+      "🕊",
+      i18n.t("faith.poolTitle"),
+      i18n.t("faith.poolJoined").replace("{n}", faithTick.joined.join(", ")),
+      "kultur",
+    );
+  }
 
   ledgerMark("culture");
   // FAZ C8 — İsyan/protesto: çözülmeyen hareket günlük büyür, yenisi tetiklenir.
@@ -1536,7 +1546,10 @@ function advanceRivals() {
   state.rivals.forEach((rival) => {
     const growth =
       (Number.isFinite(rival.growth) ? rival.growth : 1) * growthFactor;
-    const rivalIncome = Math.floor((20 + rival.industry * 13) * growth);
+    const rivalIncome = globalThis.YeniUfuklarData.config.rivalDailyIncome(
+      state,
+      rival,
+    );
     rival.money += rivalIncome;
     rival.food = Math.max(
       0,
@@ -3116,51 +3129,89 @@ function openEnvoy(countryId) {
   const entries = state.faith.pool.map((envoy) => {
     const s = faith.suitability(state, envoy.id, countryId);
     const gate = faith.canSend(state, envoy.id, countryId);
-    return { envoy, s, gate };
+    const fx = faith.preview(state, envoy.id, countryId);
+    return { envoy, s, gate, fx };
   });
   entries.sort((a, b) => (b.s.score || 0) - (a.s.score || 0));
+  const cost = entries[0]?.fx.cost ?? 0;
+  const repeat = faith.recentSends(state, countryId);
 
+  // 0.0.0-a18 — bedel, beklenen ilişki ve tekrar notu gönderimden önce.
   if (targetBox) {
     const top = entries[0];
-    targetBox.innerHTML = `${escapeHtml(t("faith.targetDominant"))}: <strong>${escapeHtml(top?.s.targetDominant || "—")}</strong> · ${escapeHtml(t("faith.minSuit"))}: <strong>${faith.MIN_SUITABILITY}</strong>`;
+    targetBox.innerHTML = `${escapeHtml(t("faith.targetDominant"))}: <strong>${escapeHtml(faithWord(top?.s.targetDominant || "—"))}</strong> · ${escapeHtml(t("faith.minSuit"))}: <strong>${faith.MIN_SUITABILITY}</strong> · ${escapeHtml(t("faith.cost"))}: <strong>${escapeHtml(formatMoney(cost))}</strong>${
+      repeat
+        ? ` · ${escapeHtml(
+            i18n.fixSuffixes(
+              t("faith.repeat")
+                .replace("{n}", String(repeat))
+                .replace("{k}", String(repeat + 1)),
+            ),
+          )}`
+        : ""
+    }`;
   }
 
   if (list) {
     list.innerHTML = entries
-      .map(({ envoy, s, gate }) => {
+      .map(({ envoy, s, gate, fx }) => {
         const ok = gate.ok;
+        const expect = t("faith.expect")
+          .replace("{g}", String(fx.gain))
+          .replace("{h}", String(fx.harmonyGain));
         return `<label class="envoy-option${ok ? "" : " bad"}">
           <input type="radio" name="envoy-pick" value="${escapeHtml(envoy.id)}" ${ok ? "" : "disabled"} ${ok && entries.find((e) => e.gate.ok)?.envoy.id === envoy.id ? "checked" : ""} />
           <span class="envoy-main">
             <strong>${escapeHtml(envoy.name)}</strong>
-            <small>${escapeHtml(envoy.religion)} · ${escapeHtml(t("faith.skill"))} ${envoy.skill}</small>
+            <small>${escapeHtml(faithWord(envoy.religion))} · ${escapeHtml(t("faith.inTarget").replace("{p}", formatPercent(s.targetShare ?? 0)))} · ${escapeHtml(t("faith.skill"))} ${envoy.skill}</small>
           </span>
-          <span class="envoy-score${ok ? "" : " low"}">${s.score}%</span>
+          <span class="envoy-score${ok ? "" : " low"}">${escapeHtml(formatPercent(s.score))}</span>
           <small class="envoy-why">${escapeHtml(
             ok
-              ? t("faith.suitable")
-              : gate.error === "unsuitable"
-                ? t("faith.unsuitable")
-                : gate.error === "cooldown"
-                  ? t("faith.cooldown").replace("{n}", String(gate.remaining))
-                  : gate.error === "insufficient"
-                    ? t("dip.errInsufficient")
-                    : t("faith.unsuitable"),
+              ? `${t("faith.suitable")} · ${expect}`
+              : gate.error === "no-community"
+                ? t("faith.noCommunity")
+                : gate.error === "unsuitable"
+                  ? t("faith.unsuitable")
+                  : gate.error === "cooldown"
+                    ? t("faith.cooldown").replace("{n}", String(gate.remaining))
+                    : gate.error === "insufficient"
+                      ? t("dip.errInsufficient")
+                      : t("faith.unsuitable"),
           )}</small>
         </label>`;
       })
       .join("");
+    list.onchange = () => updateEnvoyNote(entries);
   }
 
   const anyOk = entries.some((e) => e.gate.ok);
   if (confirm) confirm.disabled = !anyOk;
-  if (note) {
-    note.textContent = anyOk ? t("faith.envoyNote") : t("faith.noSuitable");
-    note.className = "war-intel-note" + (anyOk ? "" : " err");
-  }
+  updateEnvoyNote(entries);
 
   if (typeof dialog?.showModal === "function") dialog.showModal();
   else dialog?.setAttribute("open", "");
+}
+
+// 0.0.0-a18 — alt not başlıktaki notu tekrarlamaz: seçilen görevlinin
+// beklenen etkisini ve bedelini yazar (uygun görevli yoksa uyarı).
+function updateEnvoyNote(entries) {
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const note = document.getElementById("envoy-note");
+  if (!note) return;
+  const picked = document.querySelector('input[name="envoy-pick"]:checked');
+  const entry = entries.find((e) => e.envoy.id === picked?.value);
+  const anyOk = entries.some((e) => e.gate.ok);
+  note.textContent = entry
+    ? t("faith.picked")
+        .replace("{n}", entry.envoy.name)
+        .replace("{g}", String(entry.fx.gain))
+        .replace("{h}", String(entry.fx.harmonyGain))
+        .replace("{c}", formatMoney(entry.fx.cost))
+    : anyOk
+      ? ""
+      : t("faith.noSuitable");
+  note.className = "war-intel-note" + (anyOk ? "" : " err");
 }
 
 function closeEnvoy() {
@@ -3184,13 +3235,15 @@ function confirmEnvoy() {
   if (!res.ok) {
     const note = document.getElementById("envoy-note");
     const msg = i18n.t(
-      res.error === "unsuitable"
-        ? "faith.unsuitable"
-        : res.error === "cooldown"
-          ? "faith.cooldown"
-          : res.error === "insufficient"
-            ? "dip.errInsufficient"
-            : "faith.noSuitable",
+      res.error === "no-community"
+        ? "faith.noCommunity"
+        : res.error === "unsuitable"
+          ? "faith.unsuitable"
+          : res.error === "cooldown"
+            ? "faith.cooldown"
+            : res.error === "insufficient"
+              ? "dip.errInsufficient"
+              : "faith.noSuitable",
     );
     if (note) {
       note.textContent = msg;

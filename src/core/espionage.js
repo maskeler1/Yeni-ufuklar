@@ -354,7 +354,17 @@
   // Rakip ülkeye ajan gönderip altyapısına zarar verme: hazinesinden para,
   // açık bir madeni, fabrikasını ya da savunma sanayisini hedef alır.
   // Hazırlık birkaç gün sürer; yakalanan operasyon diplomatik skandaldır.
-  const SAB_COST = 250;
+  // 0.0.0-a18 — bedel de hasar da hedefin günlük gelirine oranlı (V16):
+  // eskiden bedel oyuncunun geliriyle (price(250)) büyüyor, hasar en çok 400
+  // birimde kalıyordu; 365. günde 56.000'lik operasyon 400 götürüyordu.
+  // Hasar hedefin 2–5 günlük geliri (en çok hazinesinin %12'si), bedel 3
+  // günlük geliri: başarı şansıyla beklenen hasar bedelin %50–100'ü.
+  const SAB_COST = 250; // eski sabit taban (yalnız gelir bilinmezse)
+  const SAB_COST_DAYS = 3;
+  const SAB_COST_MIN = 60;
+  const SAB_DAMAGE_MIN_DAYS = 2;
+  const SAB_DAMAGE_MAX_DAYS = 5;
+  const SAB_TREASURY_SHARE = 0.12;
   const SAB_DURATION = 4;
   const SAB_COOLDOWN = 30; // aynı ülkeye iki operasyon arası (gönderim günü)
   const SAB_MAX_OPS = 2;
@@ -401,6 +411,38 @@
     return Boolean(
       intel && num(state.day, 1) - num(intel.day, -999) <= SAB_INTEL_DAYS,
     );
+  }
+
+  // Hedefin bir günlük geliri (rakip ekonomisinin kendi formülü).
+  function rivalIncome(state, rival) {
+    if (!rival) return 0;
+    if (data.config?.rivalDailyIncome)
+      return num(data.config.rivalDailyIncome(state, rival));
+    const growth = Number.isFinite(rival.growth) ? rival.growth : 1;
+    return Math.max(0, Math.floor((20 + num(rival.industry) * 13) * growth));
+  }
+
+  // Başarılı operasyonun para hasarı aralığı (en az / en çok).
+  function sabotageDamageRange(state, targetId) {
+    const rival = rivalOf(state, targetId);
+    if (!rival) return { min: 0, max: 0 };
+    const income = rivalIncome(state, rival);
+    const cap = Math.max(0, num(rival.money)) * SAB_TREASURY_SHARE;
+    return {
+      min: r2(Math.min(cap, income * SAB_DAMAGE_MIN_DAYS)),
+      max: r2(Math.min(cap, income * SAB_DAMAGE_MAX_DAYS)),
+    };
+  }
+
+  // Operasyonun bedeli: hedefin SAB_COST_DAYS günlük geliri; hazine tavanı
+  // hasarı kısıyorsa bedel de aynı oranda düşer (ortalama hasarın 3/3,5'i).
+  function sabotageCost(state, targetId) {
+    const rival = rivalOf(state, targetId);
+    if (!rival) return price(state, SAB_COST);
+    const range = sabotageDamageRange(state, targetId);
+    const mean = (range.min + range.max) / 2;
+    const days = (SAB_DAMAGE_MIN_DAYS + SAB_DAMAGE_MAX_DAYS) / 2;
+    return Math.max(SAB_COST_MIN, Math.round((SAB_COST_DAYS * mean) / days));
   }
 
   function atWarWith(state, targetId) {
@@ -455,7 +497,7 @@
     const ops = isRecord(state.sabotage) ? state.sabotage.ops : null;
     if (Array.isArray(ops) && ops.length >= SAB_MAX_OPS) return "sab.errMax";
     if (sabotageCooldown(state, targetId) > 0) return "sab.errCooldown";
-    if (num(state.money) < price(state, SAB_COST)) return "sab.errMoney";
+    if (num(state.money) < sabotageCost(state, targetId)) return "sab.errMoney";
     return null;
   }
 
@@ -466,14 +508,13 @@
   function startSabotage(state, targetId) {
     const block = sabotageBlock(state, targetId);
     if (block) {
-      const text = t(block).replace(
-        "{d}",
-        String(sabotageCooldown(state, targetId)),
-      );
+      const text = t(block)
+        .replace("{d}", String(sabotageCooldown(state, targetId)))
+        .replace("{c}", moneyText(sabotageCost(state, targetId)));
       return { ok: false, error: text };
     }
     const s = sabState(state);
-    const sabCost = price(state, SAB_COST);
+    const sabCost = sabotageCost(state, targetId);
     state.money = r2(num(state.money) - sabCost);
     data.centralBank?.record?.(state, "casusluk", -sabCost);
     const op = {
@@ -498,9 +539,14 @@
   function applyDamage(state, targetId, rng) {
     const rival = rivalOf(state, targetId);
     if (!rival) return null;
-    const money = num(rival.money);
-    const loss = r2(Math.min(400, Math.max(30, money * 0.12), money));
-    rival.money = r2(money - loss);
+    const range = sabotageDamageRange(state, targetId);
+    const loss = r2(
+      Math.min(
+        Math.max(0, num(rival.money)),
+        range.min + (range.max - range.min) * rng(),
+      ),
+    );
+    rival.money = r2(num(rival.money) - loss);
     const rm = state.mines?.rivals?.[targetId];
     const open = rm?.sites
       ? Object.entries(rm.sites).filter(
@@ -525,13 +571,17 @@
     return { loss, hit, place, days: hit === "mine" ? SAB_MINE_DAYS : 0 };
   }
 
+  // 0.0.0-a18 — tutar oyun içi değerdir: formatMoney ile bir kez yazılır
+  // (eskiden localizeMoney onu fiyat ölçeğiyle bir kez daha çarpıyordu).
+  function moneyText(value) {
+    return data.i18n?.formatMoney
+      ? data.i18n.formatMoney(value)
+      : String(Math.round(num(value)));
+  }
+
   function damageText(damage) {
     // 0.33.0 — kayıp ülke parasıyla yazılır ("¤5000" yerine).
-    const raw = t("sab.dmgMoney").replace(
-      "{m}",
-      String(Math.round(damage.loss)),
-    );
-    const base = data.i18n?.localizeMoney ? data.i18n.localizeMoney(raw) : raw;
+    const base = t("sab.dmgMoney").replace("{m}", moneyText(damage.loss));
     if (damage.hit === "mine")
       return `${base} ${t("sab.dmgMine")
         .replace("{p}", String(damage.place))
@@ -666,6 +716,12 @@
     isoOf,
     // Oyuncunun sabotajı
     SAB_COST,
+    SAB_COST_DAYS,
+    SAB_DAMAGE_MIN_DAYS,
+    SAB_DAMAGE_MAX_DAYS,
+    SAB_TREASURY_SHARE,
+    sabotageCost,
+    sabotageDamageRange,
     SAB_DURATION,
     SAB_COOLDOWN,
     SAB_MAX_OPS,

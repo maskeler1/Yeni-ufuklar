@@ -2541,6 +2541,9 @@ h1 {
 .envoy-score.low { color: #ff8f6b; }
 .envoy-why { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
 .envoy-option.bad .envoy-why { color: #ff8f6b; }
+/* 0.0.0-a18 — "Görevliyi Gönder" kaydırmadan görünür: alt çubuk yapışkan
+   (360×780'de 803., yatay telefonda 711. pikseldeydi). */
+#envoy-dialog .setup-footer { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: rgba(14, 16, 24, .98); }
 
 @media (max-width: 700px) {
   .faith-bar-row { grid-template-columns: 66px 1fr 24px; }

@@ -371,12 +371,12 @@ const { openGame, report } = require("./harness");
     const esp = globalThis.YeniUfuklarData.espionage;
     state.ended = false;
     state.money = 5000;
-    // 0.35.0 — bedel gelirle büyür.
-    const sabCost = globalThis.YeniUfuklarData.config.price(state, 250);
+    // 0.0.0-a18 — bedel hedefin günlük gelirine oranlı.
+    const target = state.rivals[0];
+    const sabCost = esp.sabotageCost(state, target.id);
     state.stability = 70;
     state.sabotage = { ops: [], last: {}, stats: {} };
     render();
-    const target = state.rivals[0];
     const btn = document.querySelector(
       `[data-diplomacy="${target.id}"][data-action="sabotage"]`,
     );
