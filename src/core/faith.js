@@ -273,6 +273,8 @@
     const envoy = faith.pool.find((e) => e.id === envoyId);
     const cost = priced(state, envoy?.cost ?? SEND_COST);
     state.money -= cost;
+    // 0.0.0-a11 — madde 89: defterde "Casusluk ve din" satırı.
+    data.centralBank?.record?.(state, "casusluk", -cost);
 
     const score = gate.score;
     const rel = state.diplomacy.find((d) => d.countryId === countryId);

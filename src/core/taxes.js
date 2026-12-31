@@ -207,6 +207,19 @@
     return out;
   }
 
+  // 0.0.0-a11 — madde 24: vergi göstergesindeki "Enflasyon" gerçek
+  // enflasyona katılır. Gösterge puanının %35'i, en çok ±1 puan: KDV ve ÖTV
+  // %40 (gösterge +2,9) yıllık enflasyonu 1 puan artırır, indirim aynı
+  // ölçüde düşürür. Eskiden gösterge yalnız günlük para ve istikrara giriyor,
+  // gerçek enflasyon 60 günde hiç değişmiyordu.
+  const TAX_INFLATION_SHARE = 0.35;
+  const TAX_INFLATION_CAP = 1;
+  function inflationPressure(rates) {
+    const v = indicators(rates).inflation * TAX_INFLATION_SHARE;
+    const capped = clamp(v, -TAX_INFLATION_CAP, TAX_INFLATION_CAP);
+    return Math.round(capped * 100) / 100;
+  }
+
   // Laffer yumuşatması: LAFFER_START üstü her puan için verim düşer.
   function laffer(rate) {
     if (rate <= LAFFER_START) return 1;
@@ -410,6 +423,8 @@
 
   data.taxes = {
     causeEffect,
+    inflationPressure,
+    TAX_INFLATION_CAP,
     TAXES,
     INDICATORS,
     DEFAULT_RATES,

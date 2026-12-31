@@ -43,6 +43,18 @@
   const HOARD_STEP = 5; // her fazladan yıl için +5 puan
   const HOARD_CAP = 25;
   const HOARD_UNREST = 10; // bu puanın üstü halkı huzursuz eder
+  // 0.0.0-a11 — Ö21, madde 24: faiz kararı. Oyuncu politika faizini taban
+  // üstüne 0–5 puan yükseltebilir. Her puan enflasyonu 1 puan düşürür (etki
+  // günde %5 yaklaşır: ~14 günde yarısı, 60 günde %95'i) ve vergi gelirini
+  // %3 azaltır (pahalı kredi ekonomiyi yavaşlatır). Enflasyon faizle 0'ın
+  // altına inmez. Faiz 30 günde bir değiştirilebilir; meclisten geçmez
+  // (merkez bankası kararı). Eskiden enflasyonu düşürmenin tek yolu %25
+  // üstünde gelen danışman kartıydı.
+  const RATE_MAX = 5;
+  const RATE_INFLATION = 1; // puan başına enflasyon düşüşü
+  const RATE_INCOME = 0.03; // puan başına vergi geliri kaybı
+  const RATE_APPROACH = 0.05; // etkinin hedefe günlük yaklaşma payı
+  const RATE_WAIT = 30; // iki karar arası gün
 
   // Gelir kalemleri (sıra arayüzdeki sıradır)
   const INCOME = [
@@ -69,6 +81,10 @@
     "maden",
     "basim",
     "rezerv",
+    // 0.0.0-a11 — madde 89: olay ve kriz parası. Eskiden yalnız gider
+    // listesindeydi; olumlu olay parası "Diğer gelir"e düşüyordu (son 30
+    // günde gelirin %3–17'si).
+    "olaylar",
     "diger",
   ];
   const EXPENSE = [
@@ -94,6 +110,10 @@
     "enflasyon",
     "afet",
     "olaylar",
+    // 0.0.0-a11 — madde 89: casus, karşı istihbarat, sabotaj ve din
+    // görevlisi. Eskiden sabotaj "Ordu bakımı"na, ötekiler "Diğer gider"e
+    // yazılıyordu.
+    "casusluk",
     "rezerv",
     "diger",
   ];
@@ -176,8 +196,18 @@
       today: cleanDay(isRecord(src.today) ? src.today : emptyDay(day), day),
       days,
       reserves: cleanReserves(src.reserves),
+      // 0.0.0-a11 — Ö21: eski kayıtta faiz 0, etki 0, karar günü yok.
+      rate: cleanRate(src.rate),
+      rateEffect: Math.min(RATE_MAX, Math.max(0, num(Number(src.rateEffect)))),
+      rateDay:
+        Number.isInteger(src.rateDay) && src.rateDay >= 0 ? src.rateDay : null,
     };
     return state.centralBank;
+  }
+
+  function cleanRate(value) {
+    const n = Number(value);
+    return Number.isInteger(n) ? Math.min(RATE_MAX, Math.max(0, n)) : 0;
   }
 
   function ensure(state) {
@@ -222,10 +252,20 @@
   }
 
   // Bir işlemin hazineye etkisini ölçüp deftere yazar.
+  // 0.0.0-a11 — madde 89: işlem kendisi deftere yazdıysa (ör. kabine kararı
+  // `council.apply` içinde) yalnız yazılmamış kalan fark `kind` satırına
+  // gider. Eskiden aynı tutar iki kez yazılıyor, fark "Diğer"de
+  // düzeltiliyordu: Hastane −600 "Yatırımlar −600 · Kabine −600 · Diğer gelir
+  // +600" görünüyordu.
   function track(state, kind, fn) {
     const before = num(state?.money);
+    const seenBefore = state?.centralBank?.seen;
     const result = fn();
-    if (isRecord(state)) record(state, kind, num(state.money) - before);
+    if (!isRecord(state)) return result;
+    const cb = state.centralBank;
+    if (isRecord(cb) && cb.seen !== seenBefore)
+      record(state, kind, round2(num(state.money) - num(cb.seen)));
+    else record(state, kind, num(state.money) - before);
     return result;
   }
 
@@ -404,6 +444,7 @@
         num(state.currency.fxDrift, 1) * (1 + effect.depreciation);
       state.currency.priceLevel =
         num(state.currency.priceLevel, 1) * (1 + effect.ratio * 0.5);
+      data.currency?.clampLevels?.(state);
     }
     if (effect.stabilityHit && Number.isFinite(state.stability))
       state.stability = Math.max(0, state.stability - effect.stabilityHit);
@@ -427,10 +468,73 @@
     return round2(Math.min(HOARD_CAP, extra * HOARD_STEP));
   }
 
+  // ---- Faiz kararı (Ö21) ---------------------------------------------------
+  function rateOf(state) {
+    return cleanRate(state?.centralBank?.rate);
+  }
+
+  // Faizin o anki enflasyon etkisi (puan, ≥ 0; enflasyondan düşülür).
+  function rateInflation(state) {
+    const v = Number(state?.centralBank?.rateEffect);
+    return Number.isFinite(v)
+      ? Math.min(RATE_MAX, Math.max(0, v)) * RATE_INFLATION
+      : 0;
+  }
+
+  // Faizin vergi gelirine çarpanı (1 = taban faiz).
+  function rateIncomeFactor(state) {
+    return 1 - rateOf(state) * RATE_INCOME;
+  }
+
+  // Sonraki faiz kararına kalan gün (0 = şimdi değiştirilebilir).
+  function rateWaitDays(state) {
+    const last = state?.centralBank?.rateDay;
+    if (!Number.isInteger(last)) return 0;
+    return Math.max(0, last + RATE_WAIT - (Number(state?.day) || 0));
+  }
+
+  // Seçilen faizin önizlemesi: tam etki, gelir kaybı payı, bekleme.
+  function previewRate(state, value) {
+    const rate = cleanRate(value);
+    const current = rateOf(state);
+    return {
+      rate,
+      current,
+      inflation: rate * RATE_INFLATION,
+      effectNow: Math.round(rateInflation(state) * 10) / 10,
+      incomeShare: rate * RATE_INCOME,
+      incomeChange: (rate - current) * RATE_INCOME,
+      wait: rateWaitDays(state),
+      changed: rate !== current,
+    };
+  }
+
+  function setRate(state, value) {
+    if (!isRecord(state) || state.ended) return { ok: false, error: "ended" };
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0 || n > RATE_MAX)
+      return { ok: false, error: "rate" };
+    const cb = ensure(state);
+    const from = cleanRate(cb.rate);
+    if (n === from) return { ok: false, error: "same" };
+    const wait = rateWaitDays(state);
+    if (wait > 0) return { ok: false, error: "wait", wait };
+    cb.rate = n;
+    cb.rateDay = Number.isInteger(state.day) ? state.day : 0;
+    return { ok: true, from, rate: n };
+  }
+
   // Basım enflasyonu sönerken halkı huzursuz eder; günlük çağrılır.
   function tickDaily(state) {
     const cb = ensure(state);
     if (!cb) return { stability: 0 };
+    // Faiz etkisi seçilen faize yavaşça yaklaşır (iki yönde de).
+    const target = cleanRate(cb.rate);
+    const gap = target - num(cb.rateEffect);
+    cb.rateEffect =
+      Math.abs(gap) < 0.01
+        ? target
+        : Math.round((num(cb.rateEffect) + gap * RATE_APPROACH) * 1e4) / 1e4;
     let stability = 0;
     const excess =
       Math.max(0, cb.printBoost - UNREST_THRESHOLD) +
@@ -451,9 +555,13 @@
     return { stability };
   }
 
-  // Vergi gelirinin gerçek değeri basım enflasyonuyla erir.
+  // Vergi gelirinin gerçek değeri basım enflasyonuyla erir; yüksek faiz
+  // (Ö21) geliri puan başına %3 azaltır.
   function incomeFactor(state) {
-    return 1 / (1 + (printBoost(state) + hoardInflation(state)) / 200);
+    return (
+      rateIncomeFactor(state) /
+      (1 + (printBoost(state) + hoardInflation(state)) / 200)
+    );
   }
 
   // Değer kaybeden para ithalatı pahalılaştırır.
@@ -622,6 +730,11 @@
       printBoost: cb.printBoost,
       reserves: { ...cb.reserves },
       reserveValue: reserveValue(state),
+      // 0.0.0-a11 — madde 24: sıcak para Ekonomi sekmesinde yazar.
+      hoardDays: Math.floor(hoardDays(state)),
+      hoardInflation: hoardInflation(state),
+      rate: rateOf(state),
+      rateEffect: Math.round(rateInflation(state) * 100) / 100,
     };
   }
 
@@ -656,6 +769,16 @@
   }
 
   data.centralBank = {
+    RATE_MAX,
+    RATE_INFLATION,
+    RATE_INCOME,
+    RATE_WAIT,
+    rateOf,
+    rateInflation,
+    rateIncomeFactor,
+    rateWaitDays,
+    previewRate,
+    setRate,
     hoardDays,
     hoardInflation,
     HOARD_DAYS,

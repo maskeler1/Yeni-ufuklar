@@ -626,8 +626,10 @@
     const wars = playerWars(state);
     if (!wars.length) return;
     // Kur: savaş sürerken ayrıca zayıflar.
-    if (isRecord(state.currency))
+    if (isRecord(state.currency)) {
       state.currency.fxDrift = num(state.currency.fxDrift, 1) * 1.0004;
+      data.currency?.clampLevels?.(state);
+    }
     // Piyasalar: altın ve gümüş yükselir, dolar güçlenir.
     const countries = [];
     for (const w of wars) countries.push(w.attacker.iso, w.defender.iso);

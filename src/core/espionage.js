@@ -208,7 +208,10 @@
         return { ok: false, error: t("spy.errPending") };
       return { ok: false, error: t("spy.errMoney") };
     }
-    state.money -= price(state, SPY_COST);
+    const spyCost = price(state, SPY_COST);
+    state.money -= spyCost;
+    // 0.0.0-a11 — madde 89: casusluk giderleri defterde kendi satırında.
+    data.centralBank?.record?.(state, "casusluk", -spyCost);
     const op = {
       targetId,
       sendDay: state.day,
@@ -231,7 +234,9 @@
       return { ok: false, error: t("spy.errCounterMax") };
     if (state.money < price(state, COUNTER_COST))
       return { ok: false, error: t("spy.errMoney") };
-    state.money -= price(state, COUNTER_COST);
+    const counterCost = price(state, COUNTER_COST);
+    state.money -= counterCost;
+    data.centralBank?.record?.(state, "casusluk", -counterCost);
     state.counterIntel = (state.counterIntel ?? 0) + 1;
     return {
       ok: true,
@@ -470,7 +475,7 @@
     const s = sabState(state);
     const sabCost = price(state, SAB_COST);
     state.money = r2(num(state.money) - sabCost);
-    data.centralBank?.record?.(state, "ordu", -sabCost);
+    data.centralBank?.record?.(state, "casusluk", -sabCost);
     const op = {
       targetId,
       sendDay: num(state.day, 1),

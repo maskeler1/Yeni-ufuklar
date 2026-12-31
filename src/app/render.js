@@ -1598,7 +1598,17 @@ function syncTaxPanel() {
           const cell = document.createElement("span");
           cell.className = "tax-effect";
           cell.dataset.state = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
-          cell.title = i18n.t(`taxrate.ind.${key}`);
+          // 0.0.0-a11 — madde 24: enflasyon göstergesi gerçek enflasyona
+          // katılır (en çok ±1 puan); ipucu bunu söyler.
+          cell.title =
+            key === "inflation" && taxes.inflationPressure
+              ? i18n
+                  .t("taxrate.inflationTitle")
+                  .replace(
+                    "{n}",
+                    signedPoint(taxes.inflationPressure(preview.rates)),
+                  )
+              : i18n.t(`taxrate.ind.${key}`);
           cell.textContent = `${i18n.t(`taxrate.ind.${key}`)} ${delta > 0 ? "+" : ""}${delta}`;
           return cell;
         }),
@@ -1659,6 +1669,15 @@ function syncTaxPanel() {
               `Indicators → extra income ${formatMoney(ce.impactMoney, { signed: true })} a day, stability ${sign(ce.impactStability)} a month`,
             )
           : null,
+        // 0.0.0-a11 — madde 24: fiyat baskısı gerçek enflasyona (±1 puan).
+        taxes.inflationPressure &&
+        taxes.inflationPressure(ce.rates) !==
+          taxes.inflationPressure(state.taxRates)
+          ? tl(
+              `Göstergeler → yıllık enflasyon ${signedPoint(taxes.inflationPressure(state.taxRates))} → ${signedPoint(taxes.inflationPressure(ce.rates))} puan (vergiden en çok ±1)`,
+              `Indicators → annual inflation ${signedPoint(taxes.inflationPressure(state.taxRates))} → ${signedPoint(taxes.inflationPressure(ce.rates))} points (at most ±1 from taxes)`,
+            )
+          : null,
         tl(
           `Meclis → destek %${ce.support}: ${ce.passes ? "geçer" : "geçmez (%50 gerekir)"}`,
           `Parliament → support ${ce.support}%: ${ce.passes ? "passes" : "fails (50% needed)"}`,
@@ -1680,6 +1699,17 @@ function syncTaxPanel() {
   }
 
   if (elements.taxApply) elements.taxApply.disabled = !preview.changed;
+}
+
+// İşaretli, tek ondalıklı puan: "+1,0", "−0,4", "0".
+function signedPoint(value) {
+  const v = Math.round((Number(value) || 0) * 10) / 10;
+  if (!v) return "0";
+  const text = Math.abs(v).toLocaleString(tl("tr-TR", "en-US"), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return `${v > 0 ? "+" : "−"}${text}`;
 }
 
 function renderTaxes() {
@@ -2302,6 +2332,19 @@ function renderLongHistory() {
       label: tl("Yedek", "Reserve"),
       fmt: (v) => Number(v).toLocaleString(tl("tr-TR", "en-US")),
     },
+    // 0.0.0-a11 — Ö25: akış ve fiyat görünür.
+    {
+      key: "income",
+      label: tl("Günlük gelir", "Daily income"),
+      fmt: (v) => formatMoney(v),
+    },
+    {
+      key: "inflation",
+      label: tl("Enflasyon", "Inflation"),
+      fmt: (v) => pctText(Number(v)),
+      // Enflasyonda yükseliş kötü: çizgi rengi ters.
+      invert: true,
+    },
   ];
   grid.innerHTML =
     `<small class="long-history-span">${escapeHtml(span)}</small>` +
@@ -2312,7 +2355,7 @@ function renderLongHistory() {
         if (series.length < 2) return "";
         const first = series[0];
         const now = series[series.length - 1];
-        const rising = now >= first;
+        const rising = row.invert ? now <= first : now >= first;
         const points = sparklinePoints(series, 220, 40);
         return `<div class="history-row long-row">
       <span class="history-label">${escapeHtml(row.label)}</span>
@@ -3993,6 +4036,7 @@ const BANK_LABEL_KEYS = {
   enflasyon: "bank.src.enflasyon",
   afet: "bank.src.afet",
   olaylar: "bank.src.olaylar",
+  casusluk: "bank.src.casusluk",
   diger: "bank.src.diger",
 };
 
@@ -4316,7 +4360,12 @@ function renderCentralBank() {
   const body = document.getElementById("bank-ledger-body");
   if (!body || !state) return;
   if (!economyPanelsVisible()) {
-    for (const id of ["bank-ledger-body", "bank-stats", "bank-reserve-list"])
+    for (const id of [
+      "bank-ledger-body",
+      "bank-stats",
+      "bank-reserve-list",
+      "bank-rate",
+    ])
       clearEconomyNode(document.getElementById(id));
     return;
   }
@@ -4376,10 +4425,22 @@ function renderCentralBank() {
       ],
       [t("bank.printedTotal"), formatMoney(summary.printed)],
       [t("bank.reserveValue"), formatMoney(summary.reserveValue)],
+      // 0.0.0-a11 — madde 24: sıcak para (hazinede yatan fazla para) görünür.
+      [
+        t("bank.hoard"),
+        t(summary.hoardInflation > 0 ? "bank.hoardOn" : "bank.hoardOff")
+          .replace("{i}", pctText(summary.hoardInflation))
+          .replace("{n}", String(summary.hoardDays))
+          .replace("{l}", String(bank.HOARD_DAYS)),
+        t("bank.hoardTitle").replace("{l}", String(bank.HOARD_DAYS)),
+      ],
     ];
     // dt/dd çiftleri ızgarada sütun sütun dizilir (sarmalayıcı öğe yok).
     const html = cells
-      .map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`)
+      .map(
+        ([k, v, title]) =>
+          `<dt>${escapeHtml(k)}</dt><dd${title ? ` title="${escapeHtml(title)}"` : ""}>${escapeHtml(v)}</dd>`,
+      )
       .join("");
     const wrapped = `<dl>${html}</dl>`;
     if (stats.innerHTML !== wrapped) stats.innerHTML = wrapped;
@@ -4411,6 +4472,7 @@ function renderCentralBank() {
     const button = document.getElementById("bank-print-button");
     if (button) button.disabled = Boolean(state.ended) || !step;
   }
+  renderInterestRate(bank, t);
   const list = document.getElementById("bank-reserve-list");
   if (list) {
     const r = summary.reserves;
@@ -4437,6 +4499,62 @@ function renderCentralBank() {
       .join(" · ");
     if (list.textContent !== text) list.textContent = text;
   }
+}
+
+// 0.0.0-a11 — Ö21: faiz kararı. Seçenekler yalnız Ekonomi grubu açıkken
+// kurulur (DOM bütçesi); önizleme seçilen faizin tam etkisini, gelir
+// kaybını ve bekleme süresini yazar.
+function renderInterestRate(bank, t) {
+  const select = document.getElementById("bank-rate");
+  if (!select || !bank?.previewRate) return;
+  const current = bank.rateOf(state);
+  const optionText = (n) =>
+    n === 0 ? t("bank.rateBase") : t("bank.ratePoint").replace("{n}", n);
+  if (select.options.length !== bank.RATE_MAX + 1) {
+    select.replaceChildren(
+      ...Array.from({ length: bank.RATE_MAX + 1 }, (_, n) => {
+        const option = document.createElement("option");
+        option.value = String(n);
+        option.textContent = optionText(n);
+        return option;
+      }),
+    );
+    select.value = String(current);
+  } else {
+    for (const option of select.options) {
+      const label = optionText(Number(option.value));
+      if (option.textContent !== label) option.textContent = label;
+    }
+  }
+  const p = bank.previewRate(state, Number(select.value));
+  const decimal = (v) =>
+    v.toLocaleString(
+      globalThis.YeniUfuklarData.i18n.getLang?.() === "en" ? "en-US" : "tr-TR",
+      { maximumFractionDigits: 1 },
+    );
+  const parts = [
+    p.current === 0 && p.effectNow === 0
+      ? t("bank.rateNowBase")
+      : p.effectNow === 0
+        ? t("bank.rateNowStart").replace("{r}", String(p.current))
+        : t("bank.rateNow")
+            .replace("{r}", String(p.current))
+            .replace("{e}", decimal(p.effectNow)),
+  ];
+  if (p.changed)
+    parts.push(
+      t("bank.ratePreview")
+        .replace("{r}", String(p.rate))
+        .replace("{i}", decimal(p.inflation))
+        .replace("{g}", String(Math.round(p.incomeShare * 100))),
+    );
+  if (p.wait > 0) parts.push(t("bank.rateWaitNote").replace("{n}", p.wait));
+  const note = document.getElementById("bank-rate-preview");
+  const text = parts.join(" ");
+  if (note && note.textContent !== text) note.textContent = text;
+  const button = document.getElementById("bank-rate-button");
+  if (button)
+    button.disabled = Boolean(state.ended) || !p.changed || p.wait > 0;
 }
 
 function renderGoods() {

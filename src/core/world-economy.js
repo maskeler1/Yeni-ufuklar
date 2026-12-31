@@ -160,7 +160,7 @@
     if (!w.countries || typeof w.countries !== "object") w.countries = {};
     if (!Number.isFinite(w.oilPrice)) w.oilPrice = OIL_BASE;
     if (!Number.isFinite(w.tick)) w.tick = 0;
-    const playerIso = data.worldMap?.playerIsoFor?.(state.countryId) ?? null;
+    const playerIso = playerIsoOf(state);
     for (const c of data.world.COUNTRIES) {
       if (!w.countries[c.id]) w.countries[c.id] = initCountry(c);
       else if (!Number.isFinite(w.countries[c.id].dailyIncome))
@@ -274,10 +274,19 @@
     return PLAYER_POLICY_INFLATION[state?.taxPolicy] ?? 0;
   }
 
+  // 0.0.0-a11 — madde 62: oyuncu ISO'su savaş modülünün tablosundan gelir
+  // (o yoksa haritadan), ordu modülündeki gibi. Eskiden yalnız
+  // harita işaretçisinden okunuyordu: başsız koşuda oyuncu ülkesi dünya
+  // tablosunda bulunmuyor, istikrar 40 altı enflasyon primi hiç çalışmıyordu.
+  function playerIsoOf(state) {
+    const id = state?.countryId;
+    return data.war?.isoFor?.(id) ?? data.worldMap?.playerIsoFor?.(id) ?? null;
+  }
+
   // Taban enflasyonun yapısal tabana günlük kayma payı (yarı ömür ≈ 2 yıl).
   const BASE_INFLATION_DRIFT = 0.001;
   function playerCountryOf(state) {
-    const playerIso = data.worldMap?.playerIsoFor?.(state?.countryId) ?? null;
+    const playerIso = playerIsoOf(state);
     return playerIso
       ? (state?.worldEcon?.countries?.[playerIso] ?? null)
       : null;
@@ -336,7 +345,7 @@
     // −1,6) değil, oyuncunun ekonomi politikası belirler
     // (`playerPolicyInflation`, doğrudan oyuncu enflasyonuna girer). Kararın
     // büyüme ve işsizlik etkisi eskisi gibi kalır (toplum refahı ona bakar).
-    const playerIso = data.worldMap?.playerIsoFor?.(state.countryId) ?? null;
+    const playerIso = playerIsoOf(state);
 
     for (const iso of Object.keys(w.countries)) {
       const c = w.countries[iso];
@@ -563,7 +572,7 @@
   function syncPlayer(state) {
     const w = ensure(state);
     if (!w) return;
-    const playerIso = data.worldMap?.playerIsoFor?.(state.countryId);
+    const playerIso = playerIsoOf(state);
     const c = playerIso ? w.countries[playerIso] : null;
     if (!c) return;
     c.isPlayer = true;
@@ -589,7 +598,7 @@
 
   // Oyuncu enflasyonunun düşük istikrardan gelen o anki payı (puan).
   function unrestInflation(state) {
-    const playerIso = data.worldMap?.playerIsoFor?.(state?.countryId);
+    const playerIso = playerIsoOf(state);
     const c = playerIso ? state?.worldEcon?.countries?.[playerIso] : null;
     const v = Number(c?.unrestInflation);
     return Number.isFinite(v) ? clamp(v, 0, UNREST_INFLATION_CAP) : 0;
