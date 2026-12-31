@@ -141,10 +141,13 @@
   };
 
   function isoFor(countryId) {
-    if (!countryId) return null;
+    // 0.0.0-a8 — yalnız kendi alanı ("__proto__" savaş açıyordu, madde 75).
+    if (typeof countryId !== "string" || !countryId) return null;
+    if (Object.hasOwn(Object.prototype, countryId)) return null;
     const fromMap = data.worldMap?.playerIsoFor?.(countryId);
-    if (fromMap) return fromMap;
-    if (ISO_BY_COUNTRY[countryId]) return ISO_BY_COUNTRY[countryId];
+    if (typeof fromMap === "string" && fromMap) return fromMap;
+    if (Object.hasOwn(ISO_BY_COUNTRY, countryId))
+      return ISO_BY_COUNTRY[countryId];
     // Zaten bir ISO3 koduysa (ör. "USA") olduğu gibi döndür.
     if (/^[A-Z]{3}$/.test(countryId)) return countryId;
     return null;
@@ -320,7 +323,13 @@
   // Açık kaynak tahmini: gerçek kuvvetler gürültüyle bulanlaştırılır.
   // Güven yüzkesi düşükse bant genişler. C5'te casus raporu bunu daraltır.
   function intel(state, countryId, rng = Math.random) {
-    if (!state || !countryId) return { ok: false, error: "bad-target" };
+    if (
+      !state ||
+      typeof countryId !== "string" ||
+      !countryId ||
+      Object.hasOwn(Object.prototype, countryId)
+    )
+      return { ok: false, error: "bad-target" };
     const iso = isoFor(countryId);
     if (!iso) return { ok: false, error: "no-iso" };
     const real = forcesOf(state, iso, countryId);
@@ -648,7 +657,13 @@
     // hiçbir kod yolu savaş açamaz (UI onay dialogundan `approved:true` gelir).
     if (opts && opts.approved !== true)
       return { ok: false, error: "not-approved", unauthorized: true };
-    if (!state || !countryId) return { ok: false, error: "bad-target" };
+    if (
+      !state ||
+      typeof countryId !== "string" ||
+      !countryId ||
+      Object.hasOwn(Object.prototype, countryId)
+    )
+      return { ok: false, error: "bad-target" };
     if (state.countryId === countryId) return { ok: false, error: "self" };
     if (state.ended) return { ok: false, error: "ended" };
 

@@ -2785,6 +2785,8 @@ h1 {
 .tools-group .small-action { padding: 8px 10px; font-size: 11px; }
 .tools-group .icon-button { display: inline-grid; place-items: center; }
 .tools-code { flex-direction: column; }
+/* 0.0.0-a8 — menüde süren oyunun senaryosu (Ö54) */
+.tools-scenario { margin: 0; font-size: 12px; color: var(--muted); }
 
 /* Orta düzen */
 .dashboard {

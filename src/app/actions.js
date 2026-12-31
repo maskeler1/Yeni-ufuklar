@@ -13,6 +13,9 @@ function startGame() {
   elements.speed.value = "1";
   taxDraft = null;
   openMinistry = null;
+  // 0.0.0-a8 — yeni oyunun ilk kaydında yedek de bu oyuna yazılır (eski
+  // oyunun kaydı yedek olarak kalmaz).
+  lastPersistedPayload = null;
   const country = countryById(selectedCountryId);
   state = {
     ...country,
@@ -1822,6 +1825,8 @@ function canAffordEffects(effect) {
 function resolveEvent(choiceIndex) {
   if (!state || !currentEvent) return;
   ledgerMark("decision");
+  // 0.0.0-a8 — yalnız gerçek seçenek sırası ("__proto__" fırlatıyordu).
+  if (!Object.hasOwn(currentChoices, choiceIndex)) return;
   const choice = currentChoices[choiceIndex];
   if (!choice) return;
   const effect = choice.effect;
@@ -1919,8 +1924,11 @@ function invest(projectId) {
     );
     return;
   }
+  // 0.0.0-a8 — yalnız gerçek proje kimliği ("__proto__" hazineyi NaN
+  // yapıyordu, madde 75).
+  if (typeof projectId !== "string" || !Object.hasOwn(projects, projectId))
+    return;
   const project = projects[projectId];
-  if (!project) return;
   // 0.44.0 — çağ yatırımı çağa gelmeden yapılamaz (Veri merkezi Dijital,
   // Uydu üssü Uzay çağında açılır). Eskiden kart görünüyor ve 2. günde
   // uydu üssü kurulabiliyordu.
@@ -2157,6 +2165,8 @@ function conductDiplomacy(countryId, action, extra = {}) {
     );
     showToast(outcome.toast);
     render();
+    // 0.0.0-a8 — casusun bedeli ödendi: hemen kaydedilir (madde 95).
+    persistGame(false);
     return;
   }
   // 0.50.0 — ticaret anlaşmasının gümrüğü, kotası ve yenilenmesi.
@@ -3259,19 +3269,22 @@ const LEGACY_SLOTS = ["2", "3", "auto"];
 const USER_SLOTS = ["a", "b", "c"];
 let slotConfirm = null;
 
+// 0.0.0-a8 — boş yuva null; içinde bir şey olan ama okunamayan yuva
+// { broken: true } (madde 66): "Boş" görünüp sormadan üstüne yazılıyordu.
 function slotMeta(raw) {
+  if (!raw) return null;
   try {
-    const saved = raw ? JSON.parse(raw) : null;
-    const s = saved?.state;
-    if (!s?.countryId) return null;
+    const parsed = JSON.parse(raw);
+    const s = parsed?.state;
+    if (!s?.countryId || !countryById(s.countryId)) return { broken: true };
     return {
       countryId: s.countryId,
       day: Math.max(1, Number(s.day) || 1),
       ended: Boolean(s.ended),
-      savedAt: String(saved.savedAt || ""),
+      savedAt: String(parsed.savedAt || ""),
     };
   } catch {
-    return null;
+    return { broken: true };
   }
 }
 
@@ -3286,7 +3299,9 @@ async function renderSlots() {
       `Slot ${slot.toUpperCase()}`,
     );
     let info = tl("Boş", "Empty");
-    if (meta) {
+    if (meta?.broken)
+      info = tl("Okunamadı: kayıt bozuk", "Unreadable: the save is damaged");
+    else if (meta) {
       const c = countryById(meta.countryId);
       const year = Math.floor((meta.day - 1) / 365) + 1;
       const when = meta.savedAt
@@ -3313,7 +3328,7 @@ async function renderSlots() {
         ? tl("Süren oyunun yerine geçsin mi?", "Replace the running game?")
         : tl("Yükle", "Load");
     rows.push(
-      `<div class="slot-row"><span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(info)}</small></span><span class="slot-actions">${state && !state.ended ? `<button type="button" class="small-action" data-slot-save="${slot}">${escapeHtml(saveLabel)}</button>` : ""}${meta ? `<button type="button" class="small-action" data-slot-load="${slot}">${escapeHtml(loadLabel)}</button>` : ""}</span></div>`,
+      `<div class="slot-row"><span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(info)}</small></span><span class="slot-actions">${state && !state.ended ? `<button type="button" class="small-action" data-slot-save="${slot}">${escapeHtml(saveLabel)}</button>` : ""}${meta && !meta.broken ? `<button type="button" class="small-action" data-slot-load="${slot}">${escapeHtml(loadLabel)}</button>` : ""}</span></div>`,
     );
   }
   list.innerHTML = rows.join("");
@@ -3349,7 +3364,8 @@ async function saveToSlot(slot) {
 
 async function loadFromSlot(slot) {
   const raw = await readSave(slot);
-  if (!slotMeta(raw)) return;
+  const meta = slotMeta(raw);
+  if (!meta || meta.broken) return;
   if (state && !state.ended && slotConfirm !== `load-${slot}`) {
     slotConfirm = `load-${slot}`;
     return renderSlots();
@@ -3541,6 +3557,8 @@ function queueSave() {
   else setTimeout(run, 0);
 }
 
+// Bu oturumda son başarıyla yazılan kayıt (yeni oyun ve yüklemede sıfırlanır).
+let lastPersistedPayload = null;
 async function persistGame(showNotice = true) {
   if (!state) {
     if (showNotice)
@@ -3552,9 +3570,13 @@ async function persistGame(showNotice = true) {
   }
   try {
     const payload = buildSavePayload();
+    // 0.0.0-a8 — yedek yuva bir kayıt geride (Ö33): birincile bu kayıt,
+    // yedeğe bir önceki başarılı kayıt yazılır. Kayıt bozuk üretilirse ikisi
+    // birden gitmez; oturumun ilk kaydında ikisi aynıdır.
+    const previous = lastPersistedPayload;
     await writeSave(SINGLE_SLOT, payload);
-    // Yedek: her kayıtta yedek yuva da tazelenir (bkz. AUTO_SAVE_MS).
-    await writeSave(BACKUP_SLOT, payload);
+    await writeSave(BACKUP_SLOT, previous || payload);
+    lastPersistedPayload = payload;
     saveWarningShown = false;
     elements.loadButton.disabled = false;
     elements.saveIndicator.textContent = `✓ ${tl("GÜN", "DAY")} ${String(state.day).padStart(2, "0")} · ${saveClock()}`;
@@ -3589,18 +3611,27 @@ function parseSave(raw) {
     return { error: "verify" };
   if (!globalThis.YeniUfuklarData.validateSave(saved))
     return { error: "shape" };
-  globalThis.YeniUfuklarData.clampLegacyV1?.(saved);
+  // 0.0.0-a8 — imzasız v1 kaydı: v1'de olmayan alanlar atılır, çarpan ve
+  // araştırma kırpılır; yükleme bunu oyuncuya bildirir (Ö34).
+  const legacy = saved.version === 1 && saved.checksum === undefined;
+  const clamped = globalThis.YeniUfuklarData.clampLegacyV1?.(saved) === true;
   // v1/v2 kayıtlarını v3'e dönüştür (kronik tohumu dâhil).
   saved = globalThis.YeniUfuklarData.chronicle.migrate(saved);
-  return { saved };
+  return { saved, notice: legacy ? { kind: "legacy", clamped } : null };
 }
 
 // 0.77.0 — madde 65: `note` yüklemenin nereden yapıldığını söyler (yuva,
 // kod, yedek); "oynat'a bas" ile tek bildirimde birleşir. Eskiden iki
 // bildirim üst üste çıkıyor, ikincisi "oynat'a bas"ı örtüyordu.
-function applyLoadedGame(saved, note = null) {
+// 0.0.0-a8 — `notice`: { kind: "legacy" | "untrusted", clamped } ya da
+// null. Güvenilmeyen kayıtta rezerv, gelir hesabı kurulduktan sonra V3
+// tavanına (365 günlük gelir) indirilir ve oyuncuya bildirilir.
+let lastLoadNotice = null;
+function applyLoadedGame(saved, notice = null, note = null) {
   const game = saved?.state;
   state = game;
+  lastPersistedPayload = null;
+  lastLoadNotice = null;
   // Kaldırılan modlar (challenge/story/sandbox/survival) ve modsuz eski
   // kayıtlar sonsuz moda geçer. O modlarda zaferle/gün sınırıyla biten oyun
   // yeniden açılır; yenilgiyle bitmiş oyun (endReason dolu) bitmiş kalır.
@@ -3673,11 +3704,23 @@ function applyLoadedGame(saved, note = null) {
   globalThis.YeniUfuklarData.goals?.normalizeState(state);
   // Günlük/haftalık meydan okumalar kaldırıldı; eski kayıttaki alan atılır.
   delete state.challenge;
-  if (
-    typeof state.scenario !== "string" ||
-    !globalThis.YeniUfuklarData.scenarios.findScenario(state.scenario)
-  )
+  // 0.0.0-a8 — "Özel" senaryo da tanınır (madde 83): eskiden listede
+  // olmadığı için yüklemede "Yok"a dönüyor, kriz sıklığı ×2 → ×1 oluyordu.
+  if (!globalThis.YeniUfuklarData.scenarios.isKnown(state))
     state.scenario = "none";
+  if (notice && (notice.kind === "legacy" || notice.kind === "untrusted")) {
+    let income;
+    try {
+      income = Number(ratesFor(state).money) || 0;
+    } catch {
+      income = 0;
+    }
+    const cut = globalThis.YeniUfuklarData.clampUntrustedReserves?.(
+      state,
+      income,
+    );
+    if (notice.clamped || cut) lastLoadNotice = notice.kind;
+  }
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = globalThis.YeniUfuklarData.sanitizeEventList(
@@ -3709,12 +3752,20 @@ function applyLoadedGame(saved, note = null) {
       : null;
   if (pendingEvent) showEvent(pendingEvent);
   else state.pendingEvent = null;
-  const i18nLoad = globalThis.YeniUfuklarData.i18n;
-  const lead =
-    typeof note?.text === "string" && note.text
-      ? note.text
-      : tl("Kayıt yüklendi.", "Save loaded.");
-  showToast(`${lead} ${i18nLoad.t("save.pressPlay")}`, Boolean(note?.error));
+  if (lastLoadNotice) {
+    const i18n = globalThis.YeniUfuklarData.i18n;
+    const key =
+      lastLoadNotice === "legacy" ? "save.legacyNotice" : "save.clampNotice";
+    addEvent("ℹ", i18n.t(`${key}Title`), i18n.t(key), "sistem");
+    showToast(i18n.t(key), true);
+  } else {
+    const i18nLoad = globalThis.YeniUfuklarData.i18n;
+    const lead =
+      typeof note?.text === "string" && note.text
+        ? note.text
+        : tl("Kayıt yüklendi.", "Save loaded.");
+    showToast(`${lead} ${i18nLoad.t("save.pressPlay")}`, Boolean(note?.error));
+  }
   // Dönüşte bekleyen kararlar: ülkenin şu anki durumundan en çok 3 kart;
   // bir kez belirgin pencerede gösterilir (zaman akmaz, yalnız karar bekler).
   // Yalnız oturumun ilk yüklemesinde (oyuna dönüşte) çıkar; oyun içinde
@@ -3823,7 +3874,10 @@ async function loadGame(note = null) {
     console.error("Kayıt okunamadı.", error);
     outcome = { error: "parse" };
   }
-  if (outcome.saved) return applyLoadedGame(outcome.saved, note);
+  const pending = pendingUntrustedLoad;
+  pendingUntrustedLoad = null;
+  if (outcome.saved)
+    return applyLoadedGame(outcome.saved, outcome.notice ?? pending, note);
 
   // Birincil yok ya da doğrulanamadı → yedek yuvaya düş.
   let backupOutcome;
@@ -3833,7 +3887,7 @@ async function loadGame(note = null) {
     backupOutcome = { error: "parse" };
   }
   if (backupOutcome.saved) {
-    applyLoadedGame(backupOutcome.saved, {
+    applyLoadedGame(backupOutcome.saved, backupOutcome.notice, {
       text: tl(
         "Kayıt doğrulanamadı veya bozuk; yedek kaydı yükleniyor.",
         "Save could not be verified or is damaged; loading the backup.",
@@ -3942,6 +3996,8 @@ function exportGame() {
 
 // Madde10 — dosya ve yapıştırılan kod aynı doğrulama yolundan geçer.
 let pendingForeignSave = null;
+// 0.0.0-a8 — onaylanan "unknown" kodun bildirimi loadGame'e taşınır.
+let pendingUntrustedLoad = null;
 async function applySaveText(raw, origin) {
   const i18n = globalThis.YeniUfuklarData.i18n;
   if (typeof raw !== "string" || !raw.trim()) {
@@ -3965,6 +4021,18 @@ async function applySaveText(raw, origin) {
       showToast(i18n.t("save.codeInvalid"), true);
       return false;
     }
+    globalThis.YeniUfuklarData.clampLegacyV1?.(saved);
+    // 0.31.0: sıkıştırılmış dünya blokları açılır (imza yukarıda paketli
+    // gövdeyle denetlendi; açılan kayıt aşağıda yeniden imzalanır).
+    const packed = Boolean(saveCode?.isPacked?.(saved));
+    const body = packed ? saveCode.unpackWorld(saved) : saved;
+    // 0.0.0-a8 — şekil denetimi onaydan önce (madde 63): açılmayacak bir
+    // kod için "bir kez daha bas" denmez.
+    if (!globalThis.YeniUfuklarData.validateSave(body)) {
+      showToast(i18n.t("save.codeInvalid"), true);
+      return false;
+    }
+    let untrusted = null;
     if (trust === "foreign" || trust === "unknown") {
       const key = `${raw.length}:${raw.slice(0, 40)}:${raw.slice(-40)}`;
       if (
@@ -3980,25 +4048,27 @@ async function applySaveText(raw, origin) {
         return false;
       }
       pendingForeignSave = null;
-      // Onaylanan kod bu cihazın anahtarıyla yeniden imzalanır.
-      saved = integrity.signPayload(saved);
-      json = JSON.stringify(saved);
+      // 0.0.0-a8 — V3: imzası hiç tutmayan ("unknown") kod oyun içi makul
+      // sınırlara kırpılır (çarpan 1–3, araştırma ağaçla tutarlı; rezerv
+      // yüklemeden sonra 365 günlük gelire). "foreign" kod tam açılır.
+      if (trust === "unknown")
+        untrusted = {
+          kind: "untrusted",
+          clamped: globalThis.YeniUfuklarData.clampUntrusted(body) === true,
+        };
     }
-    globalThis.YeniUfuklarData.clampLegacyV1?.(saved);
-    // 0.31.0: sıkıştırılmış dünya blokları açılır ve kayıt yeniden imzalanır.
-    if (saveCode?.isPacked?.(saved)) {
-      saved = integrity.signPayload(saveCode.unpackWorld(saved));
+    if (packed || trust === "foreign" || trust === "unknown") {
+      // Onaylanan ya da açılan kod bu cihazın anahtarıyla yeniden imzalanır.
+      saved = integrity.signPayload(body);
       json = JSON.stringify(saved);
-    }
-    if (!globalThis.YeniUfuklarData.validateSave(saved)) {
-      showToast(i18n.t("save.codeInvalid"), true);
-      return false;
     }
     await writeSave(SINGLE_SLOT, json);
+    pendingUntrustedLoad = untrusted;
     await loadGame({ text: i18n.t("save.codeLoaded") });
     return true;
   } catch {
     // Kullanıcı kodu/JSON'u bozuksa beklenen durum — yalnız uyarı göster.
+    pendingUntrustedLoad = null;
     showToast(i18n.t("save.codeInvalid"), true);
     return false;
   } finally {
@@ -4145,7 +4215,8 @@ async function copySaveCode() {
   const i18n = globalThis.YeniUfuklarData.i18n;
   const area = getSaveCodeArea();
   const text = area?.value ?? "";
-  if (!text) return showToast(i18n.t("save.codeNoGame"), true);
+  // 0.0.0-a8 — boş kutu: oyun sürerken "önce oyuna başla" demez (madde 64).
+  if (!text.trim()) return showToast(i18n.t("save.copyEmpty"), true);
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
@@ -4795,7 +4866,8 @@ elements.pauseButton.addEventListener("click", () => {
 
 let pendingLoadKey = 0;
 function applyShortcut(action) {
-  if (!action) return;
+  // 0.0.0-a8 — yalnız kısayol adı (madde 75).
+  if (!action || typeof action !== "string") return;
   if (action === "toggle-pause") {
     if (!state || state.ended) {
       showToast(
@@ -5191,13 +5263,16 @@ window.addEventListener("pagehide", () => {
   if (!state) return;
   try {
     const payload = buildSavePayload();
+    // 0.0.0-a8 — yedek bir kayıt geride (persistGame ile aynı kural).
+    const backup = lastPersistedPayload || payload;
     if (desktopSaveAvailable()) {
       window.yeniUfuklarStorage.saveSync(SINGLE_SLOT, payload);
-      window.yeniUfuklarStorage.saveSync(BACKUP_SLOT, payload);
+      window.yeniUfuklarStorage.saveSync(BACKUP_SLOT, backup);
     } else {
       window.localStorage.setItem(`${SAVE_KEY}-slot-${SINGLE_SLOT}`, payload);
-      window.localStorage.setItem(`${SAVE_KEY}-slot-${BACKUP_SLOT}`, payload);
+      window.localStorage.setItem(`${SAVE_KEY}-slot-${BACKUP_SLOT}`, backup);
     }
+    lastPersistedPayload = payload;
   } catch {
     // Kapanışta sessiz geç; bir sonraki açılışta son kayıt kullanılır.
   }
@@ -5420,10 +5495,43 @@ function setToolsMenuOpen(open) {
   if (!sheet && toolsMenu && toolsPanel.parentElement !== toolsMenu)
     toolsMenu.appendChild(toolsPanel);
   toolsPanel.classList.toggle("tools-sheet", sheet);
+  if (open) renderToolsScenario();
   toolsPanel.hidden = !open;
   toolsButton.setAttribute("aria-expanded", String(open));
   if (open && !sheet) keepToolsPanelOnScreen();
   else toolsPanel.style.right = "";
+}
+
+// 0.0.0-a8 — Ö54: menüde süren oyunun senaryosu ("Senaryo: Özel (kriz ×2,
+// rakip ×1,6)"). Satır yalnız senaryolu oyunda ve menü açılınca kurulur
+// (kapalı menüde ya da senaryosuz oyunda sayfaya düğüm eklemez).
+function renderToolsScenario() {
+  if (!toolsPanel) return;
+  const data = globalThis.YeniUfuklarData;
+  const info = state ? (data.scenarios.summary?.(state) ?? null) : null;
+  let row = document.getElementById("tools-scenario");
+  if (!info) {
+    row?.remove();
+    return;
+  }
+  if (!row) {
+    row = document.createElement("p");
+    row.id = "tools-scenario";
+    row.className = "tools-scenario";
+    toolsPanel.prepend(row);
+  }
+  const i18n = data.i18n;
+  const locale = i18n.getLang?.() === "en" ? "en-GB" : "tr-TR";
+  const num = (v) =>
+    Number(v).toLocaleString(locale, { maximumFractionDigits: 2 });
+  const name =
+    info.id === "ozel"
+      ? i18n
+          .t("scen.menuOzel")
+          .replace("{c}", num(info.crisis))
+          .replace("{r}", num(info.rivals))
+      : i18n.t(`scen.${info.id}`);
+  row.textContent = i18n.t("scen.menuRow").replace("{n}", name);
 }
 
 // 0.26.0: telefonda Menü düğmesi solda; sağa hizalı kutu ekranın soluna
@@ -5761,11 +5869,22 @@ document.getElementById("war-list")?.addEventListener("click", (event) => {
   }
 });
 
-elements.spyCounterBuy.addEventListener("click", () => {
+elements.spyCounterBuy.addEventListener("click", () => buyCounterIntel());
+function buyCounterIntel() {
+  if (!state) return;
   const outcome = globalThis.YeniUfuklarData.espionage.buyCounter(state);
   showToast(outcome.toast ?? outcome.error, !outcome.ok);
-  if (outcome.ok) render();
-});
+  if (!outcome.ok) return;
+  // 0.0.0-a8 — karşı istihbaratın olay satırı ve kaydı (madde 95).
+  addEvent(
+    "🛡",
+    globalThis.YeniUfuklarData.i18n.t("spy.counterTitle"),
+    outcome.toast,
+    "casusluk",
+  );
+  render();
+  persistGame(false);
+}
 
 // FAZ B1 — vergi paneli: taslağı uygula / sıfırla.
 elements.taxApply.addEventListener("click", () => {

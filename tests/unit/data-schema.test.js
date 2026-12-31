@@ -884,7 +884,8 @@ test("Yedek yuva tüm katmanlarda tanınıyor ve tek yuvaya yazılıyor", () => 
   const game = readGameBundle();
   assert.match(
     game,
-    /writeSave\(BACKUP_SLOT, payload\)/,
+    // 0.0.0-a8 — yedek bir kayıt geride (Ö33): önceki kayıt, yoksa bu kayıt.
+    /writeSave\(BACKUP_SLOT, previous \|\| payload\)/,
     "persistGame yedek kopyası yazmıyor",
   );
   assert.ok(

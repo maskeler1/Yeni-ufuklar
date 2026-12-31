@@ -512,7 +512,10 @@ const { openGame, report } = require("./harness");
     // Farklı bir durum üret → auto yuvasından yükle
     // (day değiştirilmez: birikmiş olaylar event.day <= day şartını zorlar)
     state.money = 777;
-    await persistGame(false); // yedek kopyası da güncellendi
+    await persistGame(false);
+    // 0.0.0-a8 — yedek bir kayıt geride (Ö33): ikinci kayıtla yedek de
+    // 777'li kayda geçer.
+    await persistGame(false);
     state.money = 1;
     // FAZ C14: yuva seçici yok — birincili silersek yedekten yüklenir.
     localStorage.removeItem("yeni-ufuklar-save-v1-slot-1");
