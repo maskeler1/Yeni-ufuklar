@@ -448,7 +448,7 @@ function renderResearch() {
       <div class="tier-cards">${parts.join("")}</div>
     </div>`;
   };
-  elements.researchList.innerHTML = `<div class="research-tree">${[
+  elements.researchList.innerHTML = `${renderResearchSettings()}<div class="research-tree">${[
     ...tiers.entries(),
   ]
     .sort((a, b) => {
@@ -458,6 +458,30 @@ function renderResearch() {
     })
     .map(([depth, topics]) => renderTier(depth, topics))
     .join("")}${renderRepeatables()}</div>`;
+}
+
+// 0.91.0 — Ö43 araştırma kuyruğu (tek onay kutusu) ve Ö29 bilim kurumu
+// (ağaç bitince fazla bilimin nereye gideceği).
+function renderResearchSettings() {
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const on = state.autoResearch === true;
+  const queue = `<label title="${escapeHtml(i18n.t("sci.queueTitle"))}"><input type="checkbox" data-auto-research${on ? " checked" : ""}${state.ended ? " disabled" : ""}><span>${escapeHtml(i18n.t("sci.queue"))}</span></label>`;
+  if (!researchTreeDone())
+    return `<div class="research-settings">${queue}</div>`;
+  const use = scienceUseOf(state);
+  const daily = Math.max(0, Number(ratesFor(state).science) || 0);
+  const money = scienceUseYield(state, "money", daily);
+  const monthly = Math.round(scienceUseYield(state, "stability", daily) * 30);
+  const option = (id, text) =>
+    `<option value="${id}"${use === id ? " selected" : ""}>${escapeHtml(text)}</option>`;
+  const select = `<label title="${escapeHtml(i18n.t("sci.useTitle"))}"><span>${escapeHtml(i18n.t("sci.use"))}</span><select data-science-use${state.ended ? " disabled" : ""}>${option("tech", i18n.t("sci.use.tech"))}${option(
+    "money",
+    i18n.t("sci.use.money").replace("{n}", formatMoney(money, { short: true })),
+  )}${option(
+    "stability",
+    i18n.t("sci.use.stability").replace("{n}", String(monthly)),
+  )}</select></label>`;
+  return `<div class="research-settings">${queue}${select}</div>`;
 }
 
 // 0.24.0 — ağaç bitince açılan seviyeli sürekli araştırmalar. Ağaç
@@ -1016,7 +1040,10 @@ function addEvent(symbol, title, detail, type = "olay", options = {}) {
   // 0.44.0 — başka ülkeler arasındaki haberler "Ülkem"e girmez (yalnız
   // kronikte).
   if (options.home !== false) {
-    events.unshift({ symbol, title, detail, day: state?.day ?? 1 });
+    const entry = { symbol, title, detail, day: state?.day ?? 1 };
+    // 0.91.0 — Ö30: kriz haberi yeniden kurma düğmesini taşır.
+    if (options.rebuild) entry.rebuild = true;
+    events.unshift(entry);
     events = events.slice(0, 12); // "Ülkem" haber sekmesi: son 12 gelişme
   }
   // 0.28.0: kararı ayrıca kaydedilen gelişmeler (gelen öneri) kroniğe yazılmaz.
@@ -1030,6 +1057,7 @@ function addEvent(symbol, title, detail, type = "olay", options = {}) {
   renderEvents();
 }
 
+let eventListHtml = "";
 function renderEvents() {
   // 0.26.0: sayaç gösterilen haber sayısını yazar (eskiden "12" deyip 3
   // haber gösteriyordu); tümü Kayıtlar'daki kronikte.
@@ -1039,22 +1067,49 @@ function renderEvents() {
     "0",
   );
   if (!events.length) {
+    eventListHtml = "";
     elements.eventList.innerHTML = `<div class="empty-event"><span class="event-symbol">✦</span><span>${escapeHtml(
       i18nApiT("evt.emptyFirst"),
     )}</span></div>`;
     return;
   }
-  elements.eventList.innerHTML = shown
+  const html = shown
     .map(
       (event) => `
     <div class="event-item">
       <span class="event-type" aria-hidden="true">${escapeHtml(event.symbol)}</span>
-      <span><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.detail)}</small></span>
+      <span><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.detail)}</small>${event.rebuild ? rebuildButtonHtml() : ""}</span>
       <time>${escapeHtml(i18nApiT("top.day"))} ${String(event.day).padStart(2, "0")}</time>
     </div>
   `,
     )
     .join("");
+  // Aynı içerik yeniden yazılmaz (yeniden kurma düğmesi render'da güncellenir).
+  if (eventListHtml !== html) {
+    eventListHtml = html;
+    elements.eventList.innerHTML = html;
+  }
+}
+
+// 0.91.0 — Ö30: süresi geçmemiş yeniden kurma hakkı varsa haberde düğme.
+function rebuildButtonHtml() {
+  const crises = globalThis.YeniUfuklarData.crises;
+  const items = crises?.rebuildItems?.(state) ?? {};
+  const count = Object.values(items).reduce((t, n) => t + n, 0);
+  if (!count || state?.ended) return "";
+  const cost = Object.entries(items).reduce(
+    (t, [id, n]) => t + projectCost(state, id) * n,
+    0,
+  );
+  const i18n = globalThis.YeniUfuklarData.i18n;
+  const label = i18n
+    .t("crisis.rebuild")
+    .replace("{n}", String(count))
+    .replace("{c}", formatMoney(cost, { short: true }));
+  const title = i18n
+    .t("crisis.rebuildTitle")
+    .replace("{d}", String(crises.rebuildDaysLeft(state)));
+  return `<button type="button" class="event-rebuild" data-rebuild title="${escapeHtml(title)}">${escapeHtml(label)}</button>`;
 }
 
 function escapeHtml(value) {
@@ -3257,6 +3312,8 @@ function render() {
   renderQuest();
   renderSummitLine();
   renderTabBadges();
+  // Ö30: kriz haberindeki yeniden kurma düğmesi süre dolunca kalkar.
+  if (events.some((event) => event.rebuild)) renderEvents();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   // 0.29.0: çağ yatırımları çağa gelince görünür; başlıkta çağın adı.
@@ -3303,8 +3360,46 @@ function render() {
               : i18n.t("proj.portNoTrade");
       if (pay.textContent !== text) pay.textContent = text;
     }
+    // 0.91.0 — Yazılım vadisinin beklemesi (V7) ve krizden sonra yarı
+    // fiyatlı yeniden kurma (Ö30) kartta tek satır; yoksa satır kalkar.
+    const id = button.dataset.project;
+    const rules = globalThis.YeniUfuklarData.projectRules;
+    const wait = rules?.waitLeft?.(state, id) ?? 0;
+    // Veri merkezi ve Uydu üssü kurulur ama teknoloji payı beklemede.
+    const techWait =
+      (id === "datacenter" || id === "satellite") && rules
+        ? rules.techWaitLeft(state)
+        : 0;
+    const rebuildCount =
+      globalThis.YeniUfuklarData.crises?.rebuildItems?.(state)?.[id] ?? 0;
+    const i18nCard = globalThis.YeniUfuklarData.i18n;
+    const noteText =
+      wait > 0
+        ? i18nCard.t("proj.wait").replace("{n}", String(wait))
+        : techWait > 0
+          ? i18nCard.t("proj.techWait").replace("{n}", String(techWait))
+          : rebuildCount > 0
+            ? i18nCard
+                .t("proj.rebuildNote")
+                .replace("{n}", String(rebuildCount))
+                .replace(
+                  "{d}",
+                  String(
+                    globalThis.YeniUfuklarData.crises.rebuildDaysLeft(state),
+                  ),
+                )
+            : "";
+    let noteEl = button.querySelector(".project-note");
+    if (noteText && !noteEl && costEl) {
+      noteEl = document.createElement("small");
+      noteEl.className = "project-note";
+      (button.querySelector(".project-payback") ?? costEl).after(noteEl);
+    }
+    if (noteEl && !noteText) noteEl.remove();
+    else if (noteEl && noteEl.textContent !== noteText)
+      noteEl.textContent = noteText;
     button.disabled =
-      state.ended || state.money < projectCost(state, button.dataset.project);
+      state.ended || wait > 0 || state.money < projectCost(state, id);
   });
   perfStats.renders += 1;
   perfStats.lastRenderMs = performance.now() - renderStartedAt;

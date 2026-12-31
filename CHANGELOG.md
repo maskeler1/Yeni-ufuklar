@@ -6,6 +6,18 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.91.0 — geç oyun
+
+- Erken oyunun "altın çağı" bitti (madde 30). Yatırımların gelire bağlı en düşük bedeli artık 1. günden başlıyor: sanayide önce ~1,5 günlük gelir, 180. günde tam değer (4 günlük gelir). Eskiden ilk 6 ayda sanayi kendini 10–17 günde ödüyor, gelir ilk yılda 18–90 kat büyüyor, sonra duruyordu. Şimdi 90. günde sanayi kendini ~30–75 günde ödüyor, ilk yıl büyümesi 6–22 kat ve 1. yıldan sonra yatırım yine kendini 50–150 günde ödüyor.
+- Teknoloji bilimle de ilerliyor (madde 31). Her teknoloji seviyesinin bilim bedeli %2,5 yerine %1,4 artıyor; 420. seviyenin bedeli 3,2 milyondan ~34 bin bilime indi. Laboratuvara yatıran oyuncu "Teknoloji öncüsü" hedefine 7 yıl civarında varıyor; geç oyunda bilim boşa yığılmıyor.
+- Yatırımlar teknolojiyi 90 günde en çok bir seviye artırıyor. Yazılım vadisi bu sürede kurulamıyor, kartı kaç gün kaldığını yazıyor; Veri merkezi ve Uydu üssü kurulabiliyor, laboratuvar ve savunma paylarını veriyor ama teknoloji payı beklemede. Parayla teknoloji almak artık bilim yolundan hızlı değil.
+- Krizin yıktığı tesis bölge sayacından da düşüyor (madde 61); bölge dengesi ve bölge görünümü artık yıkılan tesisi saymıyor.
+- Krizden sonra yeniden kurma (Ö30). Deprem, salgın ya da ekonomik kriz bir tesis yıkınca o tesis 30 gün yarı fiyatına yeniden kurulabiliyor. Kriz haberinde "Yeniden kur" düğmesi var; yatırım kartı da yarı fiyatı ve kalan günü yazıyor.
+- Araştırma kuyruğu (Ö43). Araştırma sekmesinde "Sıradaki araştırmayı kendiliğinden al" kutusu var. Açıkken bilim ve hazine yetince ağaçtaki sıradaki konu, ağaç bitince en düşük seviyeli sürekli araştırma alınıyor. Dal seçimleri senin; hazinede en az 5 günlük gelir kalıyor. Kutu kapalı başlıyor.
+- Bilim kurumu (Ö29). Araştırma ağacı (çağ konuları dahil) bitince "Fazla bilim" seçimi açılıyor: Teknolojiye (varsayılan), Gelire ya da İstikrara. Seçenekler bugünkü bilimle ne kazandıracağını yazıyor; gelire giden bilim Merkez Bankası defterinde "Bilim kurumu" satırında görünüyor.
+- Eski kayıtlar açılıyor: kuyruk kapalı, fazla bilim teknolojiye gidiyor, bekleme ve yeniden kurma hakkı yok.
+- ABD'de savaş günü dolar kurunun 1'den kaymasına yol açan hata düzeldi.
+
 ## 0.90.0 — zorluk eğrisi
 
 - Normal ile Kolay arasındaki uçurum kapandı (madde 29, V2). Normal'de günün istikrar kaybı %45 yumuşuyor ve cevapsız kalan protesto 4 günde kendiliğinden müzakereyle kapanıyor; önceden 7 gün sürüp orduyla bastırılıyor, istikrarı 8 puan ve üç hizbi birden düşürüp yeni protestolar doğuruyordu. Hiçbir şey yapmayan oyuncu Normal'de önce yarım yılda (medyan 182. gün) düşüyordu, şimdi yaklaşık 13 ay dayanıyor (medyan 412. gün). Protestoyu müzakereyle çözen, olayda istikrarı seçen dikkatli bir oyuncu önce 18 oyunun 7'sinde 4 yılı görüyordu, şimdi 18'inde.

@@ -30,10 +30,15 @@ test("0.34.0 · teknoloji fiyatı katlanarak artar", () => {
   const { sim } = createSimulation({ days: 1 });
   const cost = (t) => sim.read(`techLevelCost(${t})`);
   assert.equal(cost(0), 100);
-  assert.equal(cost(10), Math.round(100 * 1.025 ** 10));
-  assert.ok(cost(300) > 100_000, "300. seviye çok pahalı");
+  // 0.91.0 — V7: büyüme 1,014 (420. seviye ~34 bin bilim).
+  assert.equal(cost(10), Math.round(100 * 1.014 ** 10));
+  assert.ok(cost(300) > 5_000, "300. seviye pahalı");
+  assert.ok(cost(420) > 25_000 && cost(420) < 45_000, "420. seviye");
   // Geç oyunda bile bir günde onlarca seviye atlanmaz.
-  sim.run("state.tech = 300; state.science = 2e6; state.paused = false;");
+  // On seviyelik bilim bir günde onlarca seviye yapmaz (her seviye pahalanır).
+  sim.run(
+    "state.tech = 300; state.science = 200 + 10 * techLevelCost(300); state.paused = false;",
+  );
   sim.run("advanceDay();");
   assert.ok(sim.read("state.tech") < 320);
 });

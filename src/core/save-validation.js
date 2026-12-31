@@ -442,6 +442,13 @@
     "routes",
     "crisisLastDay",
     "crisisLastType",
+    // 0.91.0 — krizde yıkılan tesisin yarı fiyat hakkı (Ö30),
+    // yatırımdan gelen son teknoloji günü (V7), araştırma kuyruğu (Ö43) ve
+    // fazla bilimin kullanımı (Ö29).
+    "crisisRebuild",
+    "investTechDay",
+    "autoResearch",
+    "scienceUse",
     "tutorialStep",
     "tutorialDone",
     "tutorialSkipped",

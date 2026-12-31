@@ -39,15 +39,17 @@ test("0.27.0 · geç oyunda yatırım bedeli en az birkaç günlük gelir", () =
     sim.read(`(state.day = ${day}, projectCost(state, "industry"))`);
   sim.run("state.industry = 400;");
   const income = sim.read("ratesFor(state).money");
-  assert.ok(cost(100) < income * 4, "erken oyunda gelire bağlı taban yok");
+  // 0.91.0 — madde 30: taban 1. günden düşük payla başlar (~1,5 günlük
+  // gelir), 180. günde tam değere çıkar.
+  assert.ok(cost(100) < income * 4, "erken oyunda taban tam değil");
   // 0.62.0 — taban, sanayinin 300 günlük getirisini aşmaz.
   const cap = sim.read("(state.day = 400, industryReturn(state) * 300)");
   assert.ok(cost(400) >= Math.floor(Math.min(income * 4, cap)) - 1);
   const ramp = json(
     sim,
-    `[0, 180, 270, 360, 999].map(${D}.config.projectIncomeRamp)`,
+    `[0, 1, 90, 180, 270, 999].map((d) => Math.round(${D}.config.projectIncomeRamp(d) * 1000) / 1000)`,
   );
-  assert.deepEqual(ramp, [0, 0, 0.5, 1, 1]);
+  assert.deepEqual(ramp, [0.375, 0.375, 0.686, 1, 1, 1]);
 });
 
 test("0.27.0 · akın: paktlı ülkeye kapalı, şans istihbaratla aynı hesaptan", () => {

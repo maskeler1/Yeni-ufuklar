@@ -524,7 +524,11 @@ function projectCost(game, projectId) {
       Math.min(1, factor * regionFactor);
     if (cap > 0) cost = Math.min(cost, cap);
   }
-  return Math.floor(cost);
+  // 0.91.0 — Ö30: krizde yıkılan tesis 30 gün yarı fiyatına kurulur.
+  const rebuild = game
+    ? (globalThis.YeniUfuklarData.crises?.rebuildFactor?.(game, projectId) ?? 1)
+    : 1;
+  return Math.floor(cost * rebuild);
 }
 
 // 0.47.0 — araştırma bedeli: çağ konularında bilim bedeli günlük bilim

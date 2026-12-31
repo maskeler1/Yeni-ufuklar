@@ -79,6 +79,8 @@
     "yardim",
     // 3. aşama: işletmedeki madenlerin geliri
     "maden",
+    // 0.91.0 — Ö29: bilim kurumunun gelire çevirdiği fazla bilim
+    "bilim",
     "basim",
     "rezerv",
     // 0.82.0 — madde 89: olay ve kriz parası. Eskiden yalnız gider

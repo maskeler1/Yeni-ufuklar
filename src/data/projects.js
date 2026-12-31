@@ -40,12 +40,19 @@
       },
     },
     // Madde6 — yeni yatırım türleri
+    // 0.91.0 — madde 31, V7: yatırımların teknoloji katkısı (Yazılım
+    // vadisi, Veri merkezi, Uydu üssü) 90 günde en çok +1. Eskiden her
+    // kurulum +1 idi; parayla teknoloji almak bilim yolundan çok hızlıydı
+    // (420'ye 2.649. günde, 5,86 milyon bilim kullanılmadan). Yalnız
+    // teknoloji veren Yazılım vadisi beklemede kurulamaz; ötekiler
+    // laboratuvar/savunma payını yine verir.
     tech: {
       name: { tr: "Yazılım vadisi", en: "Software valley" },
       symbol: "⌘",
       money: 300,
+      techOnly: true,
       apply: (state) => {
-        state.tech = (state.tech ?? 0) + 1;
+        gainInvestTech(state);
       },
     },
     port: {
@@ -84,7 +91,7 @@
       money: 360,
       era: "dijital",
       apply: (state) => {
-        state.tech = (state.tech ?? 0) + 1;
+        gainInvestTech(state);
         state.labs = (state.labs ?? 0) + 1;
       },
     },
@@ -94,10 +101,47 @@
       money: 420,
       era: "uzay",
       apply: (state) => {
-        state.tech = (state.tech ?? 0) + 1;
+        gainInvestTech(state);
         state.power = (state.power ?? 0) + 1;
       },
     },
   };
   data.projects = projects;
+
+  // 0.91.0 — yatırımdan gelen teknolojinin son günü
+  // `state.investTechDay`; alan yoksa (eski kayıt) beklemez.
+  const INVEST_TECH_DAYS = 90;
+  function techWaitLeft(state) {
+    if (!state || typeof state !== "object") return 0;
+    const last = Number(state.investTechDay);
+    if (state.investTechDay === null || !Number.isFinite(last)) return 0;
+    const day = Number.isFinite(state.day) ? state.day : 1;
+    return Math.max(0, Math.ceil(last + INVEST_TECH_DAYS - day));
+  }
+  function gainInvestTech(state) {
+    if (techWaitLeft(state) > 0) return false;
+    state.tech = (Number(state.tech) || 0) + 1;
+    state.investTechDay = Number.isFinite(state.day) ? state.day : 1;
+    return true;
+  }
+  // Kurulamayan bekleme: yalnız teknoloji veren yatırımda.
+  function waitLeft(state, id) {
+    return projects[id]?.techOnly ? techWaitLeft(state) : 0;
+  }
+  function normalizeState(state) {
+    if (!state || typeof state !== "object") return state;
+    const day = Number(state.investTechDay);
+    state.investTechDay =
+      state.investTechDay === null || !Number.isFinite(day)
+        ? null
+        : Math.max(0, Math.floor(day));
+    return state;
+  }
+  data.projectRules = {
+    INVEST_TECH_DAYS,
+    techWaitLeft,
+    gainInvestTech,
+    waitLeft,
+    normalizeState,
+  };
 })(globalThis);
