@@ -5,7 +5,8 @@
 // Vergilerin dışında kalıcı yasalar: asgari ücret, emeklilik yaşı, sağlık
 // sistemi, çalışma süresi ve çevre yasası. Her yasanın 3 seçeneği vardır;
 // seçilen seçenek her gün bütçeye (oyun birimi), gıda/bilim üretimine
-// ve 10 günde bir istikrara etki eder. Değiştirmenin bir bedeli vardır
+// ve istikrara etki eder: istikrar kazancı 10 günde bir, para seçeneğinin
+// istikrar bedeli 15 günde bir işler. Değiştirmenin bir bedeli vardır
 // (hazine + ilgili hiziplerin tepkisi) ve aynı yasa LAW_COOLDOWN gün
 // içinde yeniden değiştirilemez.
 //
@@ -17,7 +18,20 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
   const LAW_COOLDOWN = 20; // gün
-  const STABILITY_EVERY = 10; // istikrar etkisi kaç günde bir uygulanır
+  const STABILITY_EVERY = 10; // istikrar kazancı kaç günde bir uygulanır
+  // 0.0.0-a10 — madde 21, V10: para seçeneklerinin istikrar bedeli 10 günde
+  // −1/−2'den 15 günde −1'e indi. Eskiden beş para yasası birden ayda −18
+  // istikrar yiyordu; istikrar ~52'nin altına inince meclis desteği %50'nin
+  // altına düşüyor, istikrar yasasına dönüş "parliament" ile reddediliyordu.
+  // Meclis kapısı kalır (kural 2); bedel küçülür, kart ve Uyarılar önceden
+  // haber verir. Şimdi beşi birden ayda −10.
+  const STABILITY_COST_EVERY = 15;
+  // Ay hesabı (kart "ayda" yazar): 30 günde kazanç 3, bedel 2 kez işler.
+  const MONTH = 30;
+  // Meclis desteğinde istikrarın payı (politics.supportParts: × 0,25).
+  const SUPPORT_PER_STABILITY = 0.25;
+  // Uyarının bakacağı en uzak gün; daha uzaksa uyarı yazmaz.
+  const OUTLOOK_DAYS = 365;
   const CHANGE_COST = 120; // yasa değiştirme bedeli (oyun birimi)
   // 0.35.0 — bedel gelirle büyür.
   function costOf(state) {
@@ -27,7 +41,7 @@
   }
 
   // effects: money (günlük birim), food/science (günlük),
-  // stability (10 günde bir), factions (değişiklik anında bir kez),
+  // stability (artı: 10 günde bir; eksi: STABILITY_COST_EVERY günde bir), factions (değişiklik anında bir kez),
   // identity (kimlik eğilim puanları).
   const LAWS = [
     {
@@ -108,7 +122,7 @@
         { id: "normal", effects: {}, factions: {}, identity: {} },
         {
           id: "uzun",
-          effects: { money: 6, stability: -2 },
+          effects: { money: 6, stability: -1 },
           factions: { sanayiciler: 5, ciftciler: -2, aydinlar: -3 },
           identity: { sanayi: 2 },
         },
@@ -216,14 +230,92 @@
     return total;
   }
 
-  // Gün sonunda çağrılır: istikrar etkisi STABILITY_EVERY günde bir uygulanır.
+  // İstikrar etkisi iki parça: kazanç (artılar, 10 günde bir) ve bedel
+  // (eksiler, 15 günde bir). `laws` verilirse o seçenekler için hesaplar.
+  function stabilitySplit(state, laws) {
+    const source = laws ? { ...state, laws } : state;
+    let gain = 0;
+    let cost = 0;
+    for (const option of activeOptions(source)) {
+      const value = option.effects.stability ?? 0;
+      if (value > 0) gain += value;
+      else cost += value;
+    }
+    return { gain, cost };
+  }
+
+  // Tek seçeneğin 30 günlük istikrar etkisi (kartta seçenek başına).
+  function optionStabilityPerMonth(option) {
+    const value = Number(option?.effects?.stability) || 0;
+    return value > 0
+      ? value * (MONTH / STABILITY_EVERY)
+      : value * (MONTH / STABILITY_COST_EVERY);
+  }
+
+  // Yasaların 30 günlük istikrar toplamı (kartın "ayda" sayısı).
+  function stabilityPerMonth(state, laws) {
+    const { gain, cost } = stabilitySplit(state, laws);
+    return (
+      gain * (MONTH / STABILITY_EVERY) + cost * (MONTH / STABILITY_COST_EVERY)
+    );
+  }
+
+  // Gün sonunda çağrılır: kazanç STABILITY_EVERY, bedel STABILITY_COST_EVERY
+  // günde bir uygulanır.
   function tickDaily(state) {
     if (!isRecord(state) || !Number.isInteger(state.day)) return 0;
-    if (state.day % STABILITY_EVERY !== 0) return 0;
-    const delta = dailyEffects(state).stability;
+    const { gain, cost } = stabilitySplit(state);
+    let delta = 0;
+    if (state.day % STABILITY_EVERY === 0) delta += gain;
+    if (state.day % STABILITY_COST_EVERY === 0) delta += cost;
     if (delta !== 0 && Number.isFinite(state.stability))
       state.stability = Math.max(0, Math.min(100, state.stability + delta));
     return delta;
+  }
+
+  // 0.0.0-a10 — Ö20: yasaların meclis görünümü. Ayda istikrar ve bu gidişle
+  // meclis desteği kaç günde %50'nin altına iner (vergi önizlemesindeki
+  // B20 uyarısının yasa eşi). Destek zaten %50'nin altındaysa `blocked`:
+  // istikrar yasasına dönüş de meclisten geçmez.
+  function outlook(state, laws) {
+    const monthly = stabilityPerMonth(state, laws);
+    const support = data.politics?.parliamentSupport?.(state) ?? null;
+    const pass = data.politics?.PARLIAMENT_PASS ?? 50;
+    let supportDropDays = null;
+    const blocked = Number.isFinite(support) && support < pass;
+    if (Number.isFinite(support) && !blocked && monthly < 0) {
+      const perDay = (SUPPORT_PER_STABILITY * -monthly) / MONTH;
+      const days = Math.ceil((support - pass + 0.5) / perDay);
+      if (days <= OUTLOOK_DAYS) supportDropDays = days;
+    }
+    return { monthly, support, pass, supportDropDays, blocked };
+  }
+
+  // Bir seçeneğe geçilirse görünüm ne olur (düğme ipucu ve bildirim için).
+  function preview(state, lawId, optionId) {
+    const law = lawById(lawId);
+    if (!isRecord(state) || !law || !optionOf(law, optionId)) return null;
+    const current = isRecord(state.laws) ? state.laws : defaults();
+    const next = { ...current, [lawId]: optionId };
+    // Hizip tepkisi değişiklik anında işler; destek onunla hesaplanır.
+    const before = optionOf(law, current[lawId]) ?? optionOf(law, law.default);
+    const after = optionOf(law, optionId);
+    let factions = state.factions;
+    if (isRecord(state.factions)) {
+      factions = { ...state.factions };
+      const delta = {};
+      for (const [id, value] of Object.entries(before.factions ?? {}))
+        delta[id] = (delta[id] ?? 0) - value;
+      for (const [id, value] of Object.entries(after.factions ?? {}))
+        delta[id] = (delta[id] ?? 0) + value;
+      for (const [id, value] of Object.entries(delta))
+        if (Number.isFinite(factions[id]))
+          factions[id] = Math.max(0, Math.min(100, factions[id] + value));
+    }
+    return {
+      ...outlook({ ...state, factions }, next),
+      monthlyNow: stabilityPerMonth(state),
+    };
   }
 
   function daysUntilChange(state, lawId) {
@@ -323,6 +415,7 @@
     LAWS,
     LAW_COOLDOWN,
     STABILITY_EVERY,
+    STABILITY_COST_EVERY,
     CHANGE_COST,
     costOf,
     IDENTITIES,
@@ -332,6 +425,11 @@
     optionOf,
     normalizeState,
     dailyEffects,
+    stabilitySplit,
+    stabilityPerMonth,
+    optionStabilityPerMonth,
+    outlook,
+    preview,
     tickDaily,
     daysUntilChange,
     canChange,

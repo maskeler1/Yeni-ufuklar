@@ -3675,11 +3675,29 @@ function lawEffectText(option) {
         `${t(`laws.fx.${key}`)} ${e[key] > 0 ? "+" : ""}${e[key]}/${t("laws.fx.day")}`,
       );
   }
-  if (e.stability)
+  // 0.0.0-a10 — Ö20: istikrar ayda yazılır (kazanç 10, bedel 15 günde bir
+  // işler; "−1/10 gün" ile "+2/10 gün" yan yana kıyaslanamıyordu).
+  const monthly =
+    globalThis.YeniUfuklarData.laws.optionStabilityPerMonth(option);
+  if (monthly)
     parts.push(
-      `${t("laws.fx.stability")} ${e.stability > 0 ? "+" : ""}${e.stability}/10 ${t("laws.fx.days")}`,
+      `${t("laws.fx.stability")} ${monthly > 0 ? "+" : "−"}${Math.abs(monthly)}/${t("laws.fx.month")}`,
     );
   return parts.length ? parts.join(" · ") : t("laws.fx.none");
+}
+
+// 0.0.0-a10 — Ö20: yasaların meclis uyarısı. Ayda istikrar eksideyse kaç
+// günde destek %50'nin altına iner; altındaysa dönüşün de geçmeyeceği.
+function lawOutlookText(view) {
+  if (!view || !(view.monthly < 0)) return "";
+  const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
+  const m = String(Math.abs(view.monthly));
+  if (view.blocked) return t("laws.outlookBlocked").replace("{m}", m);
+  if (view.supportDropDays)
+    return t("laws.outlookDrop")
+      .replace("{m}", m)
+      .replace("{d}", String(view.supportDropDays));
+  return t("laws.outlook").replace("{m}", m);
 }
 
 function renderLaws() {
@@ -3708,7 +3726,10 @@ function renderLaws() {
       ? `<small class="law-note law-note-all">${escapeHtml(t("laws.noMoney"))}</small>`
       : "";
   // 0.39.0 — meclis desteği listenin başında.
-  const supportNote = `<small class="law-note law-note-all${support < 50 ? " is-low" : ""}">${escapeHtml(t("laws.support").replace("{s}", String(support)))}</small>`;
+  // 0.0.0-a10 — Ö20: aynı satırda yasaların ayda istikrarı ve meclis
+  // uyarısı (yeni düğüm yok).
+  const outlookText = lawOutlookText(data.laws.outlook(state));
+  const supportNote = `<small class="law-note law-note-all${support < 50 || outlookText ? " is-low" : ""}">${escapeHtml(t("laws.support").replace("{s}", String(support)) + (outlookText ? ` · ${outlookText}` : ""))}</small>`;
   list.innerHTML =
     supportNote +
     moneyNote +
@@ -3721,7 +3742,14 @@ function renderLaws() {
           const isCurrent = option.id === current;
           const gate = data.laws.canChange(state, law.id, option.id);
           const disabled = isCurrent || !gate.ok;
-          return `<button type="button" class="law-option${isCurrent ? " active" : ""}" data-law="${escapeHtml(law.id)}" data-option="${escapeHtml(option.id)}" aria-pressed="${isCurrent}" ${disabled ? "disabled" : ""} title="${escapeHtml(lawEffectText(option))}">${escapeHtml(t(`laws.${law.id}.${option.id}`))}</button>`;
+          // Ö20: bu seçeneğe geçilirse meclis uyarısı ipucunda.
+          const warn = isCurrent
+            ? ""
+            : lawOutlookText(data.laws.preview(state, law.id, option.id));
+          const tip = warn
+            ? `${lawEffectText(option)} · ${warn}`
+            : lawEffectText(option);
+          return `<button type="button" class="law-option${isCurrent ? " active" : ""}" data-law="${escapeHtml(law.id)}" data-option="${escapeHtml(option.id)}" aria-pressed="${isCurrent}" ${disabled ? "disabled" : ""} title="${escapeHtml(tip)}">${escapeHtml(t(`laws.${law.id}.${option.id}`))}</button>`;
         })
         .join("");
       const note = wait > 0 ? t("laws.wait").replace("{n}", String(wait)) : "";
@@ -4805,15 +4833,31 @@ function renderStabilityLedger() {
     .filter(([, v]) => Math.abs(v) >= 0.05)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, 8);
+  // 0.0.0-a10 — Ö26: istikrar 40'ın altındayken biriken enflasyon primi
+  // (madde 23) istikrar puanı değil; ayrı bir satırda puan olarak yazılır.
+  const premium =
+    globalThis.YeniUfuklarData.worldEcon?.unrestInflation?.(state) ?? 0;
+  const premiumRow =
+    premium >= 0.1
+      ? `<li class="is-minus ledger-extra"><span>${escapeHtml(i18n.t("ledger.unrestInflation"))}</span><b>${escapeHtml(
+          i18n.t("ledger.unrestInflationValue").replace(
+            "{n}",
+            premium.toLocaleString(tl("tr-TR", "en-US"), {
+              maximumFractionDigits: 1,
+            }),
+          ),
+        )}</b></li>`
+      : "";
+  const items = rows
+    .map(
+      ([k, v]) =>
+        `<li class="${v < 0 ? "is-minus" : "is-plus"}"><span>${escapeHtml(i18n.t(`ledger.${k}`))}</span><b>${escapeHtml(fmt(v))}</b></li>`,
+    )
+    .join("");
   sum.insertAdjacentHTML(
     "afterend",
-    rows.length
-      ? `<ul class="ledger-list ledger-body">${rows
-          .map(
-            ([k, v]) =>
-              `<li class="${v < 0 ? "is-minus" : "is-plus"}"><span>${escapeHtml(i18n.t(`ledger.${k}`))}</span><b>${escapeHtml(fmt(v))}</b></li>`,
-          )
-          .join("")}</ul>`
+    rows.length || premiumRow
+      ? `<ul class="ledger-list ledger-body">${items}${premiumRow}</ul>`
       : `<small class="ledger-body">${escapeHtml(i18n.t("ledger.empty"))}</small>`,
   );
 }

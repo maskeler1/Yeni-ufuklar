@@ -1062,10 +1062,16 @@ function advanceDay() {
   ledgerMark("disaster");
   // 3. aşama — madenler: sondaj sonucu, günlük üretim ve maden olayları.
   advanceMines();
+  // 0.0.0-a10 — madde 28: maden kazası ve grevi "Yasalar, ekonomi,
+  // madenler" satırına, ordu ve düşman eylemleri kendi satırına yazılır.
+  // Eskiden hepsi "Kabine, nüfus, hedefler" diye görünüyordu; o satır artık
+  // yalnız kabine, nüfus ve hedef olaylarını taşır.
+  ledgerMark("economy");
 
   // 4. aşama — teçhizat bakımı, paralı asker ücreti, savaş ekonomisi,
   // düşman eylemleri ve olay zincirleri.
   advanceArmy();
+  ledgerMark("army");
 
   // 5. aşama — nüfus yapısı, teşvik önerileri, yardım istekleri, grev.
   advanceSociety();
@@ -3873,12 +3879,14 @@ document.getElementById("laws-list")?.addEventListener("click", (event) => {
     `${optionName} · ${lawEffectText(outcome.after)} · ${formatMoney(-outcome.cost, { signed: true })}`,
     "sistem",
   );
-  showToast(
-    i18n
-      .t("laws.changedToast")
-      .replace("{l}", lawName)
-      .replace("{o}", optionName),
-  );
+  // 0.0.0-a10 — Ö20: geçiş meclisi tehlikeye atıyorsa bildirim uyarır.
+  const view = data.laws.outlook(state);
+  const warn = view.supportDropDays ? lawOutlookText(view) : "";
+  const toast = i18n
+    .t("laws.changedToast")
+    .replace("{l}", lawName)
+    .replace("{o}", optionName);
+  showToast(warn ? `${toast} ${warn}.` : toast, Boolean(warn));
   playSfx("click");
   render();
   persistGame(false);

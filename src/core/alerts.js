@@ -6,7 +6,10 @@
 (function (global) {
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
 
-  const TYPES = ["hazine", "istikrar", "enflasyon", "savas"];
+  const TYPES = ["hazine", "istikrar", "enflasyon", "savas", "meclis"];
+  // 0.0.0-a10 — Ö42: meclis desteği bu eşiğe inince uyarır (yasa ve vergi
+  // %50'nin altında geçmez; kural 2).
+  const SUPPORT_ALARM = 55;
   const COOLDOWN_DAYS = 10;
   const HISTORY_LIMIT = 50;
   const STORAGE_KEY = "yeni-ufuklar-alert-mutes";
@@ -58,6 +61,9 @@
   function rulesFor(state) {
     const i18n = data.i18n;
     const t = (key) => (i18n ? i18n.t(key) : key);
+    const support = Number(data.politics?.parliamentSupport?.(state));
+    const pass = data.politics?.PARLIAMENT_PASS ?? 50;
+    const hasSupport = Number.isFinite(support);
     return [
       {
         type: "hazine",
@@ -91,9 +97,19 @@
           ),
         param: null,
       },
-    ].map((rule) => ({
+      {
+        // Kaç puan daha düşerse kapı kapanır; altındaysa ayrı metin.
+        type: "meclis",
+        hit: hasSupport && support <= SUPPORT_ALARM,
+        param: hasSupport ? support : null,
+        key: hasSupport && support < pass ? "meclisLow" : "meclis",
+        extra: hasSupport ? Math.max(1, support - pass + 1) : null,
+      },
+    ].map(({ key, extra, ...rule }) => ({
       ...rule,
-      text: t(`alerts.${rule.type}`).replace("{n}", String(rule.param ?? "")),
+      text: t(`alerts.${key ?? rule.type}`)
+        .replace("{n}", String(rule.param ?? ""))
+        .replace("{k}", String(extra ?? "")),
     }));
   }
 
@@ -124,6 +140,7 @@
 
   data.alerts = {
     TYPES,
+    SUPPORT_ALARM,
     COOLDOWN_DAYS,
     HISTORY_LIMIT,
     check,
