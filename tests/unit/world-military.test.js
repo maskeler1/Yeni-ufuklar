@@ -136,6 +136,8 @@ test("asker azaltma kuvveti düşürür ve kısmi iade verir", () => {
 test("günlük bakım para düşer ve kuvvet yıpranır", () => {
   const state = freshState();
   M.ensure(state);
+  // 0.84.0 — ikmal açıkken ordu %115'e yenilenir; yıpranma kapalıyken.
+  M.setSupply(state, false);
   const activeBefore = M.totalForces(state.military);
   const moneyBefore = state.money;
   const r = M.tickPlayer(state, seeded(3));
@@ -290,7 +292,7 @@ test("0.17.0 · büyük ordunun başlangıç bakımı geliri tek başına bitirm
   assert.ok(total >= 3.95 && total <= 12.05, `başlangıç bakımı ${total}`);
   // Sonradan alınan asker de aynı ölçekle ödenir: bakım artar.
   state.money = 1e9;
-  M.recruit(state, "ground", 50000);
+  assert.equal(M.recruit(state, "ground", 20000).ok, true);
   assert.ok(M.playerUpkeep(mil).total > total);
 });
 
@@ -401,7 +403,7 @@ test("0.74.0 · dünya verisi yoksa tavan başlangıç şablonundan hesaplanır"
   const t = M.playerTemplate(state);
   assert.equal(
     M.recruitCap(state, "ground"),
-    Math.round((t.ground / 0.35) * M.RECRUIT_CAP_SHARE),
+    Math.round((t.ground / M.PLAYER_SHARE) * M.RECRUIT_CAP_SHARE),
   );
   assert.ok(M.recruitRoom(state, "ground") > 0);
   assert.equal(M.recruitCap(state, "space"), 0);
@@ -443,4 +445,131 @@ test("0.74.0 · 'en çok N asker' sınırı tavanla hazinenin küçüğü", () =
     state.money = Number.NaN;
     assert.equal(M.recruitLimit(state, "ground").max, 0);
   });
+});
+
+// ---- 0.84.0 — başlangıç payı, ikmal, savaş kayıpları, eğilim (aşama 14) ----
+test("0.84.0 · yeni oyun %70 payla başlar, ilk gün bakımı eski paydaki kadar", () =>
+  withStubs({ war: turIso }, () => {
+    const state = freshState();
+    const mil = M.ensure(state);
+    assert.equal(mil.baseShare, M.PLAYER_SHARE);
+    assert.equal(mil.supply, true);
+    const old = M.playerTemplate(state, M.LEGACY_SHARE);
+    assert.ok(mil.ground > old.ground * 1.6, `${mil.ground} > ${old.ground}`);
+    const oldUpkeep = M.playerUpkeep({
+      ...old,
+      upkeepScale: M.upkeepScaleFor(old),
+    }).total;
+    assert.ok(Math.abs(M.playerUpkeep(mil).total - oldUpkeep) < 0.15);
+  }));
+
+test("0.84.0 · eski kayıt: %35'lik ordu büyütülmez, ikmal açık başlar", () => {
+  const state = freshState();
+  const old = M.playerTemplate(state, M.LEGACY_SHARE);
+  state.military = { ...old, upkeepScale: M.upkeepScaleFor(old) };
+  M.normalizeState(state);
+  assert.equal(state.military.ground, old.ground, "ordu aynı kaldı");
+  assert.equal(state.military.baseShare, M.LEGACY_SHARE);
+  assert.equal(state.military.supply, true);
+  // Yedek tabanı da eski payda kalır: yedek eski tabanın üstüne dolmaz.
+  state.military.reserve = old.reserve - 10;
+  state.money = 0;
+  M.tickPlayer(state, seeded(4));
+  assert.ok(state.military.reserve <= old.reserve + 1e-6);
+});
+
+test("0.84.0 · ikmal orduyu %115'e kadar bakım bütçesiyle yeniler", () => {
+  const state = freshState();
+  const mil = M.ensure(state);
+  state.money = 1e6;
+  const real = M.realForces(state);
+  const before = M.totalForces(mil);
+  const plan = M.supplyPlan(state);
+  assert.equal(plan.status, "on");
+  assert.ok(plan.cost <= plan.budget + 1e-6, "bütçeyi aşmaz");
+  const moneyBefore = state.money;
+  const r = M.tickPlayer(state, seeded(5));
+  assert.ok(M.totalForces(mil) > before, "ordu büyüdü");
+  assert.ok(
+    r.supply.cost > 0 && moneyBefore - state.money > r.supply.cost - 1e-6,
+  );
+  for (let i = 0; i < 4000; i += 1) {
+    state.day += 1;
+    state.money = 1e6;
+    M.tickPlayer(state, seeded(10 + i));
+  }
+  for (const b of ["ground", "air"])
+    assert.ok(
+      mil[b] <= real[b] * M.SUPPLY_TARGET * 1.001 && mil[b] >= real[b] * 1.1,
+      `${b}: ${mil[b]} / ${real[b]}`,
+    );
+  // Dolu orduda ikmal yalnız günlük yıpranmayı karşılar.
+  const keep = M.supplyPlan(state);
+  const realTotal = real.ground + real.air + real.navy;
+  assert.ok(keep.n <= realTotal * 0.001, `bakım ikmali ${keep.n}`);
+});
+
+test("0.84.0 · ikmal kapalıyken ya da hazine azken harcamaz", () => {
+  const state = freshState();
+  M.ensure(state);
+  state.money = 1e6;
+  M.setSupply(state, false);
+  assert.equal(M.supplyPlan(state).status, "off");
+  M.setSupply(state, true);
+  state.money = 5;
+  assert.equal(M.supplyPlan(state).status, "low-money");
+  const before = state.military.ground;
+  M.tickPlayer(state, seeded(2));
+  assert.ok(state.military.ground <= before);
+});
+
+test("0.84.0 · savaş kaybı dünya ordusundan düşer ve bir yılda döner", () => {
+  const state = freshState();
+  M.ensure(state);
+  const w = M.ensureWorld(state);
+  for (let i = 0; i < 400; i += 1) {
+    state.day += 1;
+    M.tickWorld(state, seeded(100 + i));
+  }
+  const deu = w.countries.DEU;
+  const full = deu.ground;
+  const out = M.applyWorldLosses(
+    state,
+    "DEU",
+    { ground: full * 0.3, air: 0, navy: 0 },
+    state.day,
+  );
+  assert.ok(Math.abs(out.ground - full * 0.3) < 2);
+  assert.ok(deu.ground < full * 0.71);
+  for (let i = 0; i < 180; i += 1) {
+    state.day += 1;
+    M.tickWorld(state, seeded(900 + i));
+  }
+  const half = deu.ground;
+  assert.ok(
+    half > full * 0.8 && half < full * 0.9,
+    `yarı yolda ${half / full}`,
+  );
+  assert.equal(M.trendOf(state, "DEU").dir, "up", "eğilim büyüyor");
+  for (let i = 0; i < 200; i += 1) {
+    state.day += 1;
+    M.tickWorld(state, seeded(2000 + i));
+  }
+  assert.ok(deu.ground > full * 0.98, `bir yılda döndü ${deu.ground / full}`);
+  assert.equal(deu.recover, undefined);
+});
+
+test("0.84.0 · oyuncu kaybı kol başına ordudan düşer", () => {
+  const state = freshState();
+  const mil = M.ensure(state);
+  const g = mil.ground;
+  const out = M.applyPlayerLosses(state, { ground: 1000, air: 0, navy: 0 });
+  assert.equal(out.ground, 1000);
+  assert.equal(mil.ground, g - 1000);
+  assert.equal(mil.active, M.totalForces(mil));
+});
+
+test("0.84.0 · yıllık yıpranma ~%14", () => {
+  const a = M.yearlyAttrition();
+  assert.ok(a > 0.13 && a < 0.14, String(a));
 });

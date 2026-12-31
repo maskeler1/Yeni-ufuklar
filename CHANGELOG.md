@@ -6,6 +6,24 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.84.0 — ordu dengesi
+
+## 0.0.0-a14 — ordu dengesi
+
+- Ordun oyuna gerçek ordunun %70'iyle başlıyor (eskiden %35). Oyunun başında rakiplere karşı gösterilen şansların çoğu artık %5 ya da %95'e yapışmıyor: 3. günde eşleşmelerin %40'ı %10–90 arasında (önce %13). Eşit ordularda saldıranın ~%31 şansı aynen duruyor. Başlangıç ordusu büyüdüğü hâlde ilk günün bakım gideri eskisi kadar.
+- İkmal: ordun artık rakiplerinki gibi yenileniyor. Yıpranan askerin yerine, gerçek ordunun %115'ine kadar, günde bakım bütçesinin en çok yarısı harcanarak yenisi konuyor; yenilenen asker alım bedelinin yarısını tutuyor. Hazine azalınca ikmal kendiliğinden duruyor.
+- Ordu sekmesinde yıpranma satırı ve ikmal anahtarı var: "Ordun yılda ~%14 eriyor. İkmal açık: bugün ~N asker, …". "İkmali kapat" ile ikmal kapatılabilir; kapalıyken satır eriyen askerin yerine konmadığını yazıyor. Çok büyük ordularda (Hindistan, ABD) bakım bütçesi yıpranmaya yetmeyebilir; satır bunu da söylüyor.
+- Savaş kayıpları iki tarafın ordusundan da düşüyor. Eskiden rakibin ordusu savaştan hiç eksilmeden çıkıyordu, senin kayıplarının yarısı ise yedekten düşüp kayboluyordu. Şimdi cephedeki kayıp payı iki ordudan da düşüyor; yenilen rakip kaybını bir yılda geri alıyor. Seferberlikle çağrılan yedeklerin sağ kalanları yedeğe dönüyor. Savaş raporu ordudan düşen askeri de tutuyor.
+- Savunma artık ordunun büyüklüğüne bağlı: sana saldıran ülke en çok senin (savunma payı hariç) gücünün 1,4 katı bir sefer kuvveti yolluyor. Eskiden savunma payın da hesaba girdiği için rakip hep 1,8 katla geliyordu. Japonya seferberlik ve tahkimatla savunduğu savaşların çoğunu kazanıyor ve savunma satırının gösterdiği şans gerçekleşenle tutuyor.
+- Savunma satırı: bir ülke sana savaş açınca cephe kartı ve haber "Sefer kuvveti N asker (ordusunun %X'i). Savunma şansın %Y; seferberlik ve tahkimatla %Z" diyor.
+- Savaş istihbaratı penceresi müttefiklerini ve seferberliği sayıyor. "Kazanma şansı" ilan edince yardıma gelecek müttefikleri hesaba katıyor; yeni "Hazırlıkla" satırı "müttefiklerle %X · seferberlikle %Y · %31 için +N asker" yazıyor. Seferberlikli gösterilen şans gerçekleşen sonuçla tutuyor (Türkiye–Japonya denemesinde gösterilen %81, kazanılan %79; önce gösterilen %18, kazanılan %30).
+- Casus raporu eskiyor: raporun güveni 180 günde raporsuz düzeye iniyor. Diplomasi kartı ve istihbarat penceresi raporun yaşını yazıyor ("120 günlük"), 180 günü geçince "eskidi" diyor. Savaştan önce yeniden casus göndermek artık bir karar.
+- Rakip kartında ordu eğilimi: "Ordu büyüyor / sabit / eriyor". Savaştan sonra toparlanan rakibi görüp savaşın zamanını seçebilirsin.
+- Silah pazarı ve paralı asker artık işe yarıyor. Fiyatlar güç başına askerden %10–20 ucuz ve asker bedeli gibi gelirle büyüyor (eskiden silah askerden 15–21 kat, paralı asker 30 kat pahalıydı ve fiyatlar hiç değişmiyordu). Paralı askerin 90 günlük sözleşmesi askerden ucuz, daha uzun tutmak pahalı. Yerli silah %5 daha ucuz.
+- Teçhizat tavanı: alınan silahların toplam gücü en çok gerçek ordunun %30'u kadar; ucuzlayan silah asker tavanını dolanamıyor. Tavan doluysa bildirim bu modelden kaç tane daha alınabileceğini yazıyor.
+- Eski kayıtlar açılıyor. Önceki sürümün %35'lik ordusu büyütülmüyor (yedek tabanı da eski payda kalıyor), ikmal açık başlıyor ve ordu zamanla %115'e yenileniyor. Sürmekte olan eski savaşlar barışta bugünkü ordudan hesaplanan payla kapanıyor.
+- Kolay'da küsen hizipler daha çabuk yatışıyor: olağan memnuniyetinin altına düşen hizip (örneğin kaybedilen savaştan sonra ordu, gıda sıkıntısında çiftçiler) iki kat hızlı toparlanıyor; memnun hiziplerin %70 bonusu eskisi gibi sürüyor. Böylece Kolay'da hiçbir şey yapmayan oyuncu Japonya'da da en az 3 yıl dayanıyor (24 denemenin 24'ü; önce 18'i). Normal ve Zor değişmedi.
+
 ## 0.83.0 — ölçek dışı bedeller I: yardım, zirve, liman, yatırım
 
 - Yardım artık gelirle birlikte pahalanıyor (madde 25, Ö11). Küçük, orta ve büyük yardım günlük gelirin yaklaşık 0,8, 2,5 ve 5 katı; ilişkiye +2, +6 ve +12 ekliyor. Önceden büyük yardım geç oyunda yarım günlük gelire +12 ilişki veriyordu. Aynı ülkeye 30 gün içinde ikinci yardım yarı etkili. Gıda yardımı gıda biriminde kaldı.

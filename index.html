@@ -842,7 +842,7 @@
               <div><dt data-i18n="mil.upkeep">Günlük gider</dt><dd id="mil-upkeep">—</dd></div>
               <div><dt data-i18n="mil.pay">Gerçek aylık maaş</dt><dd id="mil-pay">—</dd></div>
             </dl>
-            <p class="bank-note" id="mil-share-note" data-i18n="mil.shareNote">Oyuna gerçek ordunun yaklaşık üçte biriyle başlarsın (denge için); asker alarak büyütürsün. Asker alma bedeli eğitim ve teçhizatı da kapsar.</p>
+            <p class="bank-note mil-supply" id="mil-supply" aria-live="polite"><span id="mil-supply-text" data-i18n-attr="title:mil.supplyHint" title="Oyuna gerçek ordunun %70'iyle başlarsın. İkmal eriyen askeri bakım bütçesinin yarısına kadar harcayarak yerine koyar; asker alma bedelinin yarısını öder."></span> <button type="button" class="small-action" id="mil-supply-toggle" aria-pressed="true" data-i18n="mil.supplyBtnOn">İkmali kapat</button></p>
             <p class="bank-note" id="mil-cap" aria-live="polite"></p>
             <form class="mil-recruit" id="mil-recruit-form">
               <label class="mil-field">
@@ -1004,7 +1004,7 @@
             <span><kbd>S</kbd> <span data-i18n="kb.save">kaydet</span></span>
             <span><kbd>L</kbd> <span data-i18n="kb.load">yükle</span></span>
           </div>
-          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.83.0</b></span></div>
+          <div class="side-footer"><span><span data-i18n="brand.name">NOVA</span> <b>0.84.0</b></span></div>
         </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

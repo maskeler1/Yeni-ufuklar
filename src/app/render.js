@@ -736,7 +736,14 @@ function renderDiplomacy() {
                 `${t("spy.reportTitle")} · ${t("spy.acc")} ${pct(intel.accuracy)} · ${t("spy.disinfo")} ${pct(intel.disinfo)}`,
               )}">${escapeHtml(
                 t("spy.intelDay").replace("{n}", String(intel.day)),
-              )} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⛨${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
+              )}${(() => {
+                // 0.84.0 — raporun yaşı ve "eskidi" etiketi (Ö50).
+                const W = globalThis.YeniUfuklarData.war;
+                const age = W?.spyReportAge?.(state, intel);
+                if (!Number.isFinite(age)) return "";
+                const stale = age >= (W.SPY_STALE_DAYS ?? 180);
+                return ` · ${escapeHtml(t(stale ? "spy.stale" : "spy.age").replace("{n}", String(age)))}`;
+              })()} · ✅${escapeHtml(t("spy.acc"))} ${pct(intel.accuracy)} · ⚠${escapeHtml(t("spy.disinfo"))} ${pct(intel.disinfo)} · ${escapeHtml(t(relKey))}<br>💰${intel.money} · 🏭${intel.industry} · ⛨${intel.power} · 🔬${intel.labs} · ⚙${intel.tech}${forcesLine}</small>`;
             })()
           : "";
         // Rakip kişiliği (eski liderlik tablosundaki rozet): ülkenin nasıl
@@ -753,9 +760,21 @@ function renderDiplomacy() {
         // 0.50.0 — liderin adı, ajan ağı ve ticaret anlaşmasının koşulları.
         const D = globalThis.YeniUfuklarData;
         const leader = D.leaders?.rivalLeader?.(state, country.id);
-        const leaderLine = leader
-          ? `<small class="diplomacy-leader">👤 ${escapeHtml(leader.name)}${leader.since > 1 ? ` · ${escapeHtml(leader.how === "coup" ? tl(`${leader.since}. günde darbeyle geldi`, `took power in a coup on day ${leader.since}`) : tl(`${leader.since}. günden beri`, `since day ${leader.since}`))}` : ""}${D.espionage?.networkLevel?.(state, country.id) ? ` · 🕵 ${escapeHtml(tl("Ajan ağı", "Spy network"))} ${D.espionage.networkLevel(state, country.id)}/${D.espionage.NETWORK_MAX}` : ""}</small>`
+        // 0.84.0 — rakibin ordu eğilimi (Ö45): son 30–60 günde büyüyor,
+        // sabit ya da eriyor.
+        const trend = D.worldMil?.trendOf?.(state, D.war?.isoFor?.(country.id));
+        const trendText = trend
+          ? {
+              up: tl("⚔ Ordu büyüyor", "⚔ Army growing"),
+              flat: tl("⚔ Ordu sabit", "⚔ Army steady"),
+              down: tl("⚔ Ordu eriyor", "⚔ Army shrinking"),
+            }[trend.dir]
           : "";
+        const leaderLine = leader
+          ? `<small class="diplomacy-leader">👤 ${escapeHtml(leader.name)}${leader.since > 1 ? ` · ${escapeHtml(leader.how === "coup" ? tl(`${leader.since}. günde darbeyle geldi`, `took power in a coup on day ${leader.since}`) : tl(`${leader.since}. günden beri`, `since day ${leader.since}`))}` : ""}${D.espionage?.networkLevel?.(state, country.id) ? ` · 🕵 ${escapeHtml(tl("Ajan ağı", "Spy network"))} ${D.espionage.networkLevel(state, country.id)}/${D.espionage.NETWORK_MAX}` : ""}${trendText ? ` · ${escapeHtml(trendText)}` : ""}</small>`
+          : trendText
+            ? `<small class="diplomacy-leader">${escapeHtml(trendText)}</small>`
+            : "";
         const deal = relation.trade
           ? D.tradeDeals?.dealOf?.(state, country.id)
           : null;
@@ -3247,6 +3266,38 @@ function renderMilitary() {
   const upkeepEl = document.getElementById("mil-upkeep");
   if (upkeepEl)
     upkeepEl.title = globalThis.YeniUfuklarData.i18n.t("mil.upkeepNote");
+  // 0.84.0 — yıpranma satırı ve ikmal anahtarı (Ö6).
+  const plan = api.supplyPlan?.(state);
+  const supplyText = document.getElementById("mil-supply-text");
+  const supplyBtn = document.getElementById("mil-supply-toggle");
+  if (plan && supplyText) {
+    const dict = globalThis.YeniUfuklarData.i18n;
+    const key = {
+      on: "mil.supplyOn",
+      short: "mil.supplyShort",
+      full: "mil.supplyFull",
+      "low-money": "mil.supplyLow",
+      off: "mil.supplyOff",
+    }[plan.status];
+    const attr = Math.round((api.yearlyAttrition?.() ?? 0.136) * 100);
+    supplyText.textContent = dict
+      .t(key)
+      .replace("{a}", String(attr))
+      .replace("{n}", int(plan.n))
+      .replace("{w}", int(plan.wear))
+      .replace(
+        "{c}",
+        formatMoney(plan.status === "low-money" ? plan.budget * 20 : plan.cost),
+      )
+      .replace("{t}", String(Math.round(plan.target * 100)))
+      .replace("{s}", String(Math.round(plan.share)));
+  }
+  if (plan && supplyBtn) {
+    const keyBtn = plan.on ? "mil.supplyBtnOn" : "mil.supplyBtnOff";
+    supplyBtn.dataset.i18n = keyBtn;
+    supplyBtn.textContent = globalThis.YeniUfuklarData.i18n.t(keyBtn);
+    supplyBtn.setAttribute("aria-pressed", plan.on ? "true" : "false");
+  }
   const branch = document.getElementById("mil-branch")?.value ?? "ground";
   const count = Math.max(
     100,
@@ -3287,6 +3338,23 @@ function renderMilitary() {
 }
 
 // ---- FAZ C4 — savaş cephesi paneli ---------------------------------------
+// 0.84.0 — savunma satırı (Ö2): sefer kuvveti, savunma şansı ve kalan
+// seferberlik + tahkimatla şans. Bilgi yoksa eski not.
+function defenseLine(w) {
+  const D = globalThis.YeniUfuklarData;
+  const t = D.i18n.t;
+  const o = D.war?.defenseOutlook?.(state, w.id);
+  if (!o) return t("war.defenseNote");
+  const n = Number(o.expedition || 0).toLocaleString(
+    D.i18n.getLang?.() === "en" ? "en-US" : "tr-TR",
+  );
+  return t(o.canPrep ? "war.defenseLine" : "war.defenseLineDone")
+    .replace("{n}", n)
+    .replace("{e}", String(Math.round(o.expeditionShare)))
+    .replace("{c}", String(Math.round(o.chance * 100)))
+    .replace("{p}", String(Math.round(o.prepChance * 100)));
+}
+
 function renderWar() {
   const list = document.getElementById("war-list");
   const panel = document.getElementById("war-panel");
@@ -3386,7 +3454,7 @@ function renderWar() {
           <div><dt>${escapeHtml(t("war.costDay"))}</dt><dd>${escapeHtml(formatMoney(dayCost))}</dd></div>
           <div><dt>${escapeHtml(t("war.casualties"))}</dt><dd>${fmt(totalLoss)}</dd></div>
         </dl>
-        ${!isAttacker ? `<p class="war-note">${escapeHtml(t("war.defenseNote"))}</p>` : ""}
+        ${!isAttacker ? `<p class="war-note">${escapeHtml(defenseLine(w))}</p>` : ""}
         ${w.allies?.length ? `<p class="war-note">${escapeHtml(t("war.allies").replace("{n}", w.allies.map((x) => `${x.name} (${fmt(x.troops)})`).join(", ")))}</p>` : ""}
         <div class="war-actions">
           ${w.mobilized ? "" : `<button type="button" class="ghost-button" data-war-action="mobilize" data-war-id="${escapeHtml(w.id)}" title="${escapeHtml(t("war.mobilizeHint"))}">${escapeHtml(t("war.mobilizeBtn").replace("{c}", formatMoney(warApi.mobilizeCost?.(state) ?? 0)))}</button>`}

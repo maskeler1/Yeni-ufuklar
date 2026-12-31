@@ -523,6 +523,8 @@
       "army.blocked.war": "Üretici ülkeyle savaştasın; bu model alınamaz.",
       "army.blocked.sanction":
         "Üretici ülkenin yaptırımı sürüyor; bu model alınamaz.",
+      "army.blocked.cap":
+        "Teçhizat tavanı dolu: alınan silahların gücü en çok {cap} (gerçek ordunun %30'u). Bu modelden en çok {n} adet daha alınır.",
       "army.hiredTitle": "{n} paralı asker kiralandı",
       "army.hiredDetail": "Peşin {c}; toplam {t} kişi, günlük ücret {d}.",
       "army.mercMax": "Paralı asker sınırına ulaştın.",
@@ -677,7 +679,21 @@
       "mil.upkeep": "Günlük gider",
       "mil.pay": "Gerçek aylık maaş",
       "mil.shareNote":
-        "Oyuna gerçek ordunun yaklaşık üçte biriyle başlarsın (denge için); asker alarak büyütürsün. Asker alma bedeli eğitim ve teçhizatı da kapsar.",
+        "Oyuna gerçek ordunun %70'iyle başlarsın (denge için); asker alarak büyütürsün. Asker alma bedeli eğitim ve teçhizatı da kapsar.",
+      "mil.supplyOn":
+        "Ordun yılda ~%{a} eriyor. İkmal açık: bugün ~{n} asker, {c} (gerçek ordunun %{t}'ine kadar; kara ordun şimdi gerçeğin %{s}'i).",
+      "mil.supplyShort":
+        "Ordun yılda ~%{a} eriyor. İkmal açık ama bakım bütçesi yetmiyor: günde ~{n} asker yenileniyor, ~{w} asker eriyor ({c}; kara ordun gerçeğin %{s}'i).",
+      "mil.supplyFull":
+        "Ordun yılda ~%{a} eriyor. İkmal açık: ordu dolu (kara ordun gerçeğin %{s}'i; ikmal %{t}'e kadar yeniler).",
+      "mil.supplyLow":
+        "Ordun yılda ~%{a} eriyor. İkmal açık ama hazine az: ikmal hazine {c} üstüne çıkınca sürer (kara ordun şimdi gerçeğin %{s}'i).",
+      "mil.supplyOff":
+        "Ordun yılda ~%{a} eriyor. İkmal kapalı: eriyen asker yerine konmuyor (kara ordun şimdi gerçeğin %{s}'i).",
+      "mil.supplyBtnOn": "İkmali kapat",
+      "mil.supplyBtnOff": "İkmali aç",
+      "mil.supplyHint":
+        "Oyuna gerçek ordunun %70'iyle başlarsın. İkmal eriyen askeri bakım bütçesinin yarısına kadar harcayarak yerine koyar; asker alma bedelinin yarısını öder.",
       "mil.payNote":
         "Ülkenin gerçek asker maaşı (bilgi amaçlı). Oyundaki günlük ordu gideri, ordusu büyük ülkeler ilk haftalarda batmasın diye dengelenmiştir.",
       "mil.upkeepNote":
@@ -763,6 +779,16 @@
       "war.allies": "Yardıma gelen müttefikler: {n}",
       "war.defenseNote":
         "Kendi toprağında savunuyorsun: savunma gücün %30 fazla. Seferberlik ve tahkimat savaşı çevirebilir.",
+      "war.defenseLine":
+        "Sefer kuvveti {n} asker (ordusunun %{e}'i). Savunma şansın %{c}; seferberlik ve tahkimatla %{p}. Kendi toprağında savunma gücün %30 fazla.",
+      "war.defenseLineDone":
+        "Sefer kuvveti {n} asker (ordusunun %{e}'i). Savunma şansın %{c}. Kendi toprağında savunma gücün %30 fazla.",
+      "war.chanceRow": "Hazırlıkla",
+      "war.chanceLine": "{a}seferberlikle %{m}{t}",
+      "war.chanceAllies": "müttefiklerle %{a} · ",
+      "war.chanceTroops": " · %31 için +{n} asker",
+      "war.chanceTroopsCap": " · %31 için +{n} asker (alınabilecek en çok {r})",
+      "war.chanceEven": " · güç eşit ya da üstün",
       "war.peaceTitle": "Barış Görüşmeleri",
       "war.reparations": "Tazminat",
       "war.territory": "Toprak (işgal edilen)",
@@ -1382,6 +1408,8 @@
       "spy.failDetail": "{n} ajanı fark edilmeden geri döndü; bilgi yok.",
       "spy.failToast": "Casusluk başarısız — istihbarat alınamadı.",
       "spy.intelDay": "🔍 İSTİHBARAT · GÜN {n}",
+      "spy.age": "{n} günlük",
+      "spy.stale": "{n} günlük · eskidi",
       "spy.reportTitle": "Casus raporu",
       "spy.acc": "Doğruluk",
       "spy.disinfo": "Yanlış bilgi",
@@ -2389,6 +2417,8 @@
         "You are at war with the maker; this model cannot be bought.",
       "army.blocked.sanction":
         "The maker's sanctions are in force; this model cannot be bought.",
+      "army.blocked.cap":
+        "Equipment cap reached: bought weapons can add at most {cap} strength (30% of the real army). At most {n} more of this model.",
       "army.hiredTitle": "Hired {n} mercenaries",
       "army.hiredDetail": "Upfront {c}; {t} in total, daily pay {d}.",
       "army.mercMax": "Mercenary limit reached.",
@@ -2544,7 +2574,21 @@
       "mil.upkeep": "Daily upkeep",
       "mil.pay": "Real monthly pay",
       "mil.shareNote":
-        "You start with about a third of the real army (for balance) and grow it by recruiting. The recruiting cost includes training and equipment.",
+        "You start with 70% of the real army (for balance) and grow it by recruiting. The recruiting cost includes training and equipment.",
+      "mil.supplyOn":
+        "Your army wears down ~{a}% a year. Supply on: today ~{n} soldiers for {c} (up to {t}% of the real army; ground forces now at {s}%).",
+      "mil.supplyShort":
+        "Your army wears down ~{a}% a year. Supply on but the upkeep budget falls short: ~{n} soldiers replaced a day, ~{w} worn down ({c}; ground forces at {s}% of the real ones).",
+      "mil.supplyFull":
+        "Your army wears down ~{a}% a year. Supply on: the army is full (ground forces at {s}% of the real ones; supply refills up to {t}%).",
+      "mil.supplyLow":
+        "Your army wears down ~{a}% a year. Supply on but the treasury is low: it resumes once the treasury is above {c} (ground forces now at {s}% of the real ones).",
+      "mil.supplyOff":
+        "Your army wears down ~{a}% a year. Supply off: lost soldiers are not replaced (ground forces now at {s}% of the real ones).",
+      "mil.supplyBtnOn": "Turn supply off",
+      "mil.supplyBtnOff": "Turn supply on",
+      "mil.supplyHint":
+        "You start with 70% of the real army. Supply replaces worn-down soldiers, spending up to half the upkeep budget; it pays half the recruiting cost.",
       "mil.payNote":
         "The country's real soldier pay (for reference). The in-game daily army cost is balanced so countries with large armies do not go bankrupt in the first weeks.",
       "mil.upkeepNote":
@@ -2631,6 +2675,17 @@
       "war.allies": "Allies who came to help: {n}",
       "war.defenseNote":
         "You defend on home ground: your defence strength is 30% higher. Mobilisation and fortifications can turn the war.",
+      "war.defenseLine":
+        "Expedition force {n} soldiers ({e}% of their army). Your defence chance is {c}%; with mobilisation and fortifications {p}%. On home ground your defence strength is 30% higher.",
+      "war.defenseLineDone":
+        "Expedition force {n} soldiers ({e}% of their army). Your defence chance is {c}%. On home ground your defence strength is 30% higher.",
+      "war.chanceRow": "If prepared",
+      "war.chanceLine": "{a}with mobilisation {m}%{t}",
+      "war.chanceAllies": "with allies {a}% · ",
+      "war.chanceTroops": " · +{n} soldiers for 31%",
+      "war.chanceTroopsCap":
+        " · +{n} soldiers for 31% (at most {r} can be recruited)",
+      "war.chanceEven": " · strength equal or ahead",
       "war.peaceTitle": "Peace negotiations",
       "war.reparations": "Reparations",
       "war.territory": "Territory (occupied)",
@@ -3247,6 +3302,8 @@
       "spy.failDetail": "Our agent returned from {n} undetected; no data.",
       "spy.failToast": "Espionage failed — no intel gained.",
       "spy.intelDay": "🔍 INTEL · DAY {n}",
+      "spy.age": "{n} days old",
+      "spy.stale": "{n} days old · stale",
       "spy.reportTitle": "Spy report",
       "spy.acc": "Accuracy",
       "spy.disinfo": "Disinfo",

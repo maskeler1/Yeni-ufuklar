@@ -44,12 +44,28 @@
   const r2 = (v) => Math.round(v * 100) / 100;
 
   // Oyun fiyatı: 1 milyon dolar = 2 oyun birimi.
+  // 0.84.0 — bu oran yalnız eski kayıt ve gerçek fiyat referansı için
+  // kalır; oyundaki fiyat güç başına asker bedelinden türetilir (madde 13).
   const PRICE_PER_MUSD = 2;
+  // 0.84.0 — silah ve paralı asker güç başına askerden %10–20 iyi:
+  // eskiden güç başına asker 0,015, silah 0,23–0,31 (15–21 kat pahalı),
+  // paralı asker 90 günde 0,48 (32 kat) tutuyordu ve fiyatlar oyun boyu
+  // sabitti. Fiyat artık asker bedeli gibi fiyat ölçeğiyle (config.price'ın
+  // ölçeği) büyür. Modelin gerçek dolar/güç oranı sırası korunur: en ucuzu
+  // askerin ×0,85'i, en pahalısı ×0,89'u; yerli üretim ×0,95.
+  const ARMS_VALUE_MIN = 0.85;
+  const ARMS_VALUE_MAX = 0.89;
+  // 0.84.0 — teçhizat tavanı: alınan silahların toplam gücü en çok gerçek
+  // ordunun %30'u. Ucuzlayan silah, asker tavanını (0.74.0) dolanmasın.
+  const EQUIP_CAP_SHARE = 0.3;
   // Günlük işletme gideri (yakıt, mühimmat, mürettebat, yedek parça):
   // oyun fiyatının binde 0,8'i.
   const UPKEEP_RATE = 0.0008;
   // Ülkenin kendi ürettiği silah daha ucuzdur (ithalat yok).
-  const DOMESTIC_DISCOUNT = 0.85;
+  // 0.84.0 — 0,85'ten 0,95'e: yerli silah da askerden en çok %20 iyi.
+  const DOMESTIC_DISCOUNT = 0.95;
+  // Rakiplerin silah alımı eski ölçekte kalır (rakip hazinesi soyut).
+  const RIVAL_DOMESTIC_DISCOUNT = 0.85;
 
   // power: savaşta bir birimin asker eşdeğeri katkısı.
   // supplier: üretici ülke (ISO3). restricted: satılmayan ülkeler.
@@ -161,9 +177,28 @@
     { id: "tabur", size: 2000, name: { tr: "Tabur", en: "Battalion" } },
     { id: "tugay", size: 5000, name: { tr: "Tugay", en: "Brigade" } },
   ];
-  const MERC_UPFRONT_PER_1000 = 110; // düzenli asker: 500 / 1000 kişi
-  const MERC_PAY_PER_1000 = 5.5; // düzenli asker: ~0,2 / gün / 1000 kişi
+  // 0.84.0 — paralı asker de fiyat ölçeğiyle; 90 günlük sözleşme (peşin
+  // + 90 günlük ücret) güç başına askerin ×0,85'i: bedelin %30'u peşin,
+  // %70'i günlük ücret. 90 günden uzun tutulan paralı asker askerden
+  // pahalıya gelir. Eskiden peşin 110 ve günde 5,5 (1000 kişi) sabitti.
   const MERC_QUALITY = 1.25; // tecrübeli: savaşta asker eşdeğeri çarpanı
+  const MERC_VALUE = 0.85;
+  const MERC_CONTRACT_DAYS = 90;
+  const MERC_UPFRONT_SHARE = 0.3;
+  const SOLDIER_COST = 0.015; // worldMil.RECRUIT_COST.ground yoksa
+  const MERC_UPFRONT_PER_1000 = r2(
+    1000 * SOLDIER_COST * MERC_QUALITY * MERC_VALUE * MERC_UPFRONT_SHARE,
+  );
+  const MERC_PAY_PER_1000 =
+    Math.round(
+      ((1000 *
+        SOLDIER_COST *
+        MERC_QUALITY *
+        MERC_VALUE *
+        (1 - MERC_UPFRONT_SHARE)) /
+        MERC_CONTRACT_DAYS) *
+        10000,
+    ) / 10000;
   const MERC_MAX = 30000;
   const MERC_START_MORALE = 70;
 
@@ -406,11 +441,51 @@
     return ARMS.find((m) => m.id === id) ?? null;
   }
 
+  // Fiyat ölçeği (asker alımı, savaş ilanı ile aynı).
+  function scaleOf(state) {
+    const s = Number(data.config?.costScale?.(state));
+    return Number.isFinite(s) && s > 0 ? s : 1;
+  }
+
+  function soldierCost() {
+    const c = Number(data.worldMil?.RECRUIT_COST?.ground);
+    return Number.isFinite(c) && c > 0 ? c : SOLDIER_COST;
+  }
+
+  // Modelin değer çarpanı: gerçek dolar/güç oranı en düşük olan ×0,85,
+  // en yüksek olan ×0,90 (arası doğrusal).
+  function valueOf(model) {
+    const pp = ARMS.map((m) => m.usdM / m.power);
+    const lo = Math.min(...pp);
+    const hi = Math.max(...pp);
+    const x = model.usdM / model.power;
+    const t = hi > lo ? (x - lo) / (hi - lo) : 0.5;
+    return ARMS_VALUE_MIN + (ARMS_VALUE_MAX - ARMS_VALUE_MIN) * t;
+  }
+
   function priceOf(state, model) {
     const m = typeof model === "string" ? modelById(model) : model;
     if (!m) return 0;
     const own = playerIso(state) === m.supplier;
-    return r2(m.usdM * PRICE_PER_MUSD * (own ? DOMESTIC_DISCOUNT : 1));
+    return r2(
+      m.power *
+        soldierCost() *
+        valueOf(m) *
+        (own ? DOMESTIC_DISCOUNT : 1) *
+        scaleOf(state),
+    );
+  }
+
+  // Teçhizat tavanı (güç): gerçek ordunun EQUIP_CAP_SHARE'i.
+  function equipCap(state) {
+    const real = data.worldMil?.realForces?.(state);
+    if (!real) return Infinity;
+    return Math.round(
+      ((Number(real.ground) || 0) +
+        (Number(real.air) || 0) +
+        (Number(real.navy) || 0)) *
+        EQUIP_CAP_SHARE,
+    );
   }
 
   function rivalIdOfIso(state, iso) {
@@ -471,6 +546,15 @@
     const block = blockOf(state, model);
     if (block) return { ok: false, error: block, model };
     const n = model.batch * k;
+    const room = equipCap(state) - equipPower(state);
+    if (n * model.power > room)
+      return {
+        ok: false,
+        error: "cap",
+        model,
+        cap: equipCap(state),
+        room: Math.max(0, Math.floor(room / model.power)),
+      };
     const cost = r2(priceOf(state, model) * n);
     if (!(num(state.money) >= cost))
       return { ok: false, error: "money", cost, model };
@@ -497,12 +581,22 @@
     return MERC_PACKS.find((p) => p.id === id) ?? null;
   }
 
-  function mercUpfront(pack) {
-    return r2((pack.size / 1000) * MERC_UPFRONT_PER_1000);
+  function mercUpfront(pack, state) {
+    return r2(
+      (pack.size / 1000) *
+        MERC_UPFRONT_PER_1000 *
+        (soldierCost() / SOLDIER_COST) *
+        scaleOf(state),
+    );
   }
 
-  function mercDaily(count) {
-    return r2((num(count) / 1000) * MERC_PAY_PER_1000);
+  function mercDaily(count, state) {
+    return r2(
+      (num(count) / 1000) *
+        MERC_PAY_PER_1000 *
+        (soldierCost() / SOLDIER_COST) *
+        scaleOf(state),
+    );
   }
 
   function hireMercs(state, packId) {
@@ -512,7 +606,7 @@
     if (state.ended) return { ok: false, error: "ended" };
     if (a.mercs.count + pack.size > MERC_MAX)
       return { ok: false, error: "max", pack };
-    const cost = mercUpfront(pack);
+    const cost = mercUpfront(pack, state);
     if (!(num(state.money) >= cost))
       return { ok: false, error: "money", cost, pack };
     state.money = r2(num(state.money) - cost);
@@ -531,7 +625,7 @@
       pack,
       cost,
       count: a.mercs.count,
-      daily: mercDaily(a.mercs.count),
+      daily: mercDaily(a.mercs.count, state),
     };
   }
 
@@ -559,7 +653,7 @@
     const a = ensure(state);
     const m = a.mercs;
     if (!(m.count > 0)) return;
-    const pay = mercDaily(m.count);
+    const pay = mercDaily(m.count, state);
     if (num(state.money) >= pay) {
       state.money = r2(num(state.money) - pay);
       out.mercPay = pay;
@@ -1038,7 +1132,7 @@
         model.usdM *
           PRICE_PER_MUSD *
           model.batch *
-          (iso === model.supplier ? DOMESTIC_DISCOUNT : 1),
+          (iso === model.supplier ? RIVAL_DOMESTIC_DISCOUNT : 1),
       );
       rival.money = r2(num(rival.money) - cost);
       const wm = iso ? state.worldMil?.countries?.[iso] : null;
@@ -1246,7 +1340,7 @@
     let arms = 0;
     for (const m of ARMS)
       arms += num(a.arms[m.id]) * priceOf(state, m) * UPKEEP_RATE;
-    return { arms: r2(arms), mercs: mercDaily(a.mercs.count) };
+    return { arms: r2(arms), mercs: mercDaily(a.mercs.count, state) };
   }
 
   function tickDaily(state, rng) {
@@ -1307,8 +1401,8 @@
         id: p.id,
         size: p.size,
         name: pick(p.name),
-        upfront: mercUpfront(p),
-        daily: mercDaily(p.size),
+        upfront: mercUpfront(p, state),
+        daily: mercDaily(p.size, state),
       })),
       mercs: {
         count: a.mercs.count,
@@ -1318,6 +1412,7 @@
       },
       upkeep: up,
       equipPower: equipPower(state),
+      equipCap: equipCap(state),
       atWar: atWar(state),
       warDays: warDays(state),
       warInflation: warInflation(state),
@@ -1363,6 +1458,8 @@
     mercDaily,
     mercUpfront,
     equipPower,
+    equipCap,
+    EQUIP_CAP_SHARE,
     reinforce,
     atWar,
     warDays,

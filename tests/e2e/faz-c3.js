@@ -142,7 +142,11 @@ const { openGame, report } = require("./harness");
     state.money = 1;
     const before = api.totalForces(api.ensure(state));
     document.getElementById("mil-branch").value = "air";
-    document.getElementById("mil-count").value = "50000";
+    // 0.84.0 — ordu %70'le başlıyor: tavana kalan yer 50 binden az olabilir;
+    // hazine denetimi tavanın içindeki bir sayıyla sınanır.
+    document.getElementById("mil-count").value = String(
+      Math.max(100, Math.min(10000, api.recruitRoom(state, "air"))),
+    );
     document.getElementById("mil-recruit-form").requestSubmit();
     return {
       after: api.totalForces(api.ensure(state)),
@@ -349,6 +353,41 @@ const { openGame, report } = require("./harness");
     "60 günlük uzun koşu kararlı",
     stable.bad.length === 0,
     stable.bad.length ? `sorun: ${stable.bad.join(",")}` : "temiz",
+  );
+
+  // ---- 0.84.0 · Yıpranma satırı ve ikmal anahtarı (Ö6) ----
+  const supply = await page.evaluate(() => {
+    render();
+    const text = document.getElementById("mil-supply-text")?.textContent || "";
+    const btn = document.getElementById("mil-supply-toggle");
+    const before = state.military.supply;
+    btn?.click();
+    const afterOff = state.military.supply;
+    const textOff =
+      document.getElementById("mil-supply-text")?.textContent || "";
+    const pressedOff = btn?.getAttribute("aria-pressed");
+    btn?.click();
+    return {
+      text,
+      textOff,
+      before,
+      afterOff,
+      pressedOff,
+      afterOn: state.military.supply,
+      label: btn?.textContent || "",
+    };
+  });
+  add(
+    "Ordu sekmesinde yıpranma ve ikmal satırı, anahtar çalışıyor",
+    /yılda ~%\d+ eriyor/.test(supply.text) &&
+      /İkmal/.test(supply.text) &&
+      supply.before === true &&
+      supply.afterOff === false &&
+      supply.pressedOff === "false" &&
+      /İkmal kapalı/.test(supply.textOff) &&
+      supply.afterOn === true &&
+      /İkmali kapat/.test(supply.label),
+    `${supply.text} | ${supply.textOff}`,
   );
 
   // ---- 11/11 Konsol temizliği ----
