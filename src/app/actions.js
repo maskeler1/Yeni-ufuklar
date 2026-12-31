@@ -192,7 +192,7 @@ function startGame() {
     routes: [],
     crisisLastDay: 0,
     crisisLastType: null,
-    // 0.0.0-a20 — Ö30 yarı fiyat hakkı, Yazılım vadisi beklemesi, Ö43
+    // 0.91.0 — Ö30 yarı fiyat hakkı, Yazılım vadisi beklemesi, Ö43
     // araştırma kuyruğu, Ö29 fazla bilimin kullanımı.
     crisisRebuild: null,
     investTechDay: null,
@@ -1339,7 +1339,7 @@ function advanceDay() {
   // Nükleer enerji (120), Mavi ekonomi (170), Kuantum (180) alınamıyordu.
   // 0.24.0 — ağaç bitince de yedek korunur: sürekli araştırmalar bilim ister.
   // 0.62.0 — açık çağ konusu varsa yedek onun bilim bedeline yükselir.
-  // 0.0.0-a20 — Ö43 araştırma kuyruğu ve Ö29 bilim kurumu teknolojiye
+  // 0.91.0 — Ö43 araştırma kuyruğu ve Ö29 bilim kurumu teknolojiye
   // çevrimden önce çalışır.
   autoResearchTick();
   scienceInstitutionTick();
@@ -2187,7 +2187,7 @@ function resolveEvent(choiceIndex) {
 // 0.34.0 — her seviye bir öncekinden %2,5 pahalı. Eskiden fiyat 100 +
 // seviye idi; bilim geliri büyüdükçe teknoloji 3. yılda 1.500'e, 7. yılda
 // 10.000 tavanına çıkıyordu. Şimdi 10 yılda birkaç yüzde kalır.
-// 0.0.0-a20 — madde 31, V7: büyüme 1,025'ten 1,014'e indi. 420. seviyenin
+// 0.91.0 — madde 31, V7: büyüme 1,025'ten 1,014'e indi. 420. seviyenin
 // bedeli 3,19 milyondan ~34 bine düştü; "Teknoloji öncüsü" bilimle de
 // alınabilir, geç oyunda bilim teknolojiye akmaya devam eder. V7'nin
 // önerdiği 1,012'de laboratuvara yatıran oyuncu 420'ye 5,2–5,7 yılda
@@ -2259,7 +2259,7 @@ function invest(projectId) {
     );
     return;
   }
-  // 0.0.0-a20 — madde 31, V7: yatırımların teknoloji katkısı 90 günde
+  // 0.91.0 — madde 31, V7: yatırımların teknoloji katkısı 90 günde
   // en çok +1; yalnız teknoloji veren Yazılım vadisi beklemede kurulmaz.
   const wait = globalThis.YeniUfuklarData.projectRules?.waitLeft?.(
     state,
@@ -2343,7 +2343,7 @@ function invest(projectId) {
   renderTutorial();
 }
 
-// 0.0.0-a20 — Ö30: krizde yıkılan tesisleri yarı fiyatına, seçili bölgeye
+// 0.91.0 — Ö30: krizde yıkılan tesisleri yarı fiyatına, seçili bölgeye
 // yeniden kurar (hazine yettiği kadar). Kurulan sayıyı döndürür.
 function rebuildAfterCrisis() {
   if (!state || state.ended) return 0;
@@ -2460,7 +2460,7 @@ function completeResearch(topic, price, queued = false) {
   );
 }
 
-// 0.0.0-a20 — Ö43: araştırma kuyruğu. Açıkken bilim ve hazine yetince
+// 0.91.0 — Ö43: araştırma kuyruğu. Açıkken bilim ve hazine yetince
 // sıradaki konu kendiliğinden alınır (günde en çok bir konu): önce ağacın
 // sırası, sonra çağ konuları, ağaç bitince en düşük seviyeli sürekli
 // araştırma. Dal seçimi oyuncuda kalır: iki yollu konu kuyruktan geçmez.
@@ -2523,7 +2523,7 @@ function setAutoResearch(on) {
   persistGame(false);
 }
 
-// 0.0.0-a20 — Ö29: bilim kurumu. Ağaç (çağ konuları dahil) bitince fazla
+// 0.91.0 — Ö29: bilim kurumu. Ağaç (çağ konuları dahil) bitince fazla
 // bilim teknolojiye (varsayılan), gelire ya da istikrara gider. Yedeğin
 // (SCIENCE_RESERVE) üstündeki bilim her gün çevrilir; gelir ve istikrar
 // seçilince teknoloji yalnız yatırımlardan ve araştırmadan gelir.
@@ -5472,14 +5472,14 @@ elements.researchList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-research]");
   if (button) research(button.dataset.research);
 });
-// 0.0.0-a20 — Ö43 araştırma kuyruğu ve Ö29 bilim kurumu seçimi.
+// 0.91.0 — Ö43 araştırma kuyruğu ve Ö29 bilim kurumu seçimi.
 elements.researchList.addEventListener("change", (event) => {
   const queue = event.target.closest?.("[data-auto-research]");
   if (queue) return setAutoResearch(Boolean(queue.checked));
   const use = event.target.closest?.("[data-science-use]");
   if (use) setScienceUse(use.value);
 });
-// 0.0.0-a20 — Ö30: kriz haberindeki "Yeniden kur" düğmesi.
+// 0.91.0 — Ö30: kriz haberindeki "Yeniden kur" düğmesi.
 elements.eventList.addEventListener("click", (event) => {
   if (event.target.closest?.("[data-rebuild]")) rebuildAfterCrisis();
 });

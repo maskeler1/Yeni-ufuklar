@@ -167,7 +167,7 @@ test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
       farms: 1,
       labs: 1,
       tech: 1,
-      // 0.0.0-a20 — V7: yatırımdan gelen teknolojinin günü (90 günde bir).
+      // 0.91.0 — V7: yatırımdan gelen teknolojinin günü (90 günde bir).
       investTechDay: 1,
       money: 90,
       // 0.83.0 — limanın istikrarı invest()'te haftada bir verilir.
@@ -1848,7 +1848,7 @@ test("FAZ7 — büyük krizler: tetik, bekleme, etkiler, sözleşme", () => {
   assert.match(game, /crises\.advance\(state\)/);
   assert.match(
     game,
-    // 0.0.0-a20 — Ö30: kriz haberi yeniden kurma notunu ve düğmesini taşır.
+    // 0.91.0 — Ö30: kriz haberi yeniden kurma notunu ve düğmesini taşır.
     /addEvent\(\s*crisis\.icon,\s*crisis\.title,\s*crisis\.detail \+ rebuildNote,\s*"kriz",/,
   );
   const chronicle = readProjectFile("src/core/chronicle.js");

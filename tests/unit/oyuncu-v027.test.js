@@ -39,7 +39,7 @@ test("0.27.0 · geç oyunda yatırım bedeli en az birkaç günlük gelir", () =
     sim.read(`(state.day = ${day}, projectCost(state, "industry"))`);
   sim.run("state.industry = 400;");
   const income = sim.read("ratesFor(state).money");
-  // 0.0.0-a20 — madde 30: taban 1. günden düşük payla başlar (~1,5 günlük
+  // 0.91.0 — madde 30: taban 1. günden düşük payla başlar (~1,5 günlük
   // gelir), 180. günde tam değere çıkar.
   assert.ok(cost(100) < income * 4, "erken oyunda taban tam değil");
   // 0.62.0 — taban, sanayinin 300 günlük getirisini aşmaz.

@@ -442,7 +442,7 @@
     "routes",
     "crisisLastDay",
     "crisisLastType",
-    // 0.0.0-a20 — krizde yıkılan tesisin yarı fiyat hakkı (Ö30),
+    // 0.91.0 — krizde yıkılan tesisin yarı fiyat hakkı (Ö30),
     // yatırımdan gelen son teknoloji günü (V7), araştırma kuyruğu (Ö43) ve
     // fazla bilimin kullanımı (Ö29).
     "crisisRebuild",

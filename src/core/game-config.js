@@ -214,7 +214,7 @@
   }
 
   // 0.27.0 — yatırımın en düşük bedeli: bu kadar günlük gelir.
-  // 0.0.0-a20 — 1. günden düşük payla başlar (projectIncomeRamp).
+  // 0.91.0 — 1. günden düşük payla başlar (projectIncomeRamp).
   const PROJECT_INCOME_DAYS = {
     industry: 4,
     power: 3,
@@ -265,7 +265,7 @@
     return !era || (Number(day) || 1) >= era.from;
   }
 
-  // 0.0.0-a20 — madde 30: taban 1. günden düşük bir payla başlar
+  // 0.91.0 — madde 30: taban 1. günden düşük bir payla başlar
   // (sanayide ~1,5 günlük gelir) ve PROJECT_RAMP_FULL. günde tam değere
   // çıkar. Eskiden 180. güne kadar taban yoktu: ilk 6 ayda sanayi kendini
   // 10–17 günde ödüyor, gelir ilk yılda ×18–70 büyüyor, sonra duruyordu.

@@ -109,7 +109,7 @@ test("madde6 · yeni yatırım türleri eklendi (4 → 6)", () => {
     farms: 1,
     labs: 1,
     tech: 1,
-    // 0.0.0-a20 — V7: yatırımdan gelen teknolojinin günü (90 günde bir).
+    // 0.91.0 — V7: yatırımdan gelen teknolojinin günü (90 günde bir).
     investTechDay: 1,
     money: 90,
     // 0.83.0 — limanın istikrarı invest()'te haftada bir verilir.

@@ -40,7 +40,7 @@
       },
     },
     // Madde6 — yeni yatırım türleri
-    // 0.0.0-a20 — madde 31, V7: yatırımların teknoloji katkısı (Yazılım
+    // 0.91.0 — madde 31, V7: yatırımların teknoloji katkısı (Yazılım
     // vadisi, Veri merkezi, Uydu üssü) 90 günde en çok +1. Eskiden her
     // kurulum +1 idi; parayla teknoloji almak bilim yolundan çok hızlıydı
     // (420'ye 2.649. günde, 5,86 milyon bilim kullanılmadan). Yalnız
@@ -108,7 +108,7 @@
   };
   data.projects = projects;
 
-  // 0.0.0-a20 — yatırımdan gelen teknolojinin son günü
+  // 0.91.0 — yatırımdan gelen teknolojinin son günü
   // `state.investTechDay`; alan yoksa (eski kayıt) beklemez.
   const INVEST_TECH_DAYS = 90;
   function techWaitLeft(state) {

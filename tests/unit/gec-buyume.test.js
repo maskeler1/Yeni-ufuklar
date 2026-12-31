@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a20 — geç oyun: büyüme eğrisi ve bilim (madde 30, 31, 61; Ö29, Ö30,
+// 0.91.0 — geç oyun: büyüme eğrisi ve bilim (madde 30, 31, 61; Ö29, Ö30,
 // Ö43; V7). Yatırımın gelir tabanı 1. günden düşük payla başlar; teknoloji
 // bedeli daha yavaş büyür ve yatırımların teknoloji katkısı 90 günde +1;
 // krizin yıktığı tesis bölgeden de düşer ve 30 gün yarı fiyatına yeniden

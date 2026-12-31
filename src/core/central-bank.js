@@ -79,7 +79,7 @@
     "yardim",
     // 3. aşama: işletmedeki madenlerin geliri
     "maden",
-    // 0.0.0-a20 — Ö29: bilim kurumunun gelire çevirdiği fazla bilim
+    // 0.91.0 — Ö29: bilim kurumunun gelire çevirdiği fazla bilim
     "bilim",
     "basim",
     "rezerv",

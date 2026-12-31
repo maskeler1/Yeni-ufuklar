@@ -1256,7 +1256,7 @@
       "proj.payback": "Kendini ~{n} günde öder",
       "proj.portNoTrade": "Ticaret anlaşması olmadan gelir vermez",
       "proj.portSaturated": "Liman çok: yenisi gelire çok az katar",
-      // 0.0.0-a20 — geç oyun: Yazılım vadisi beklemesi, krizden sonra yeniden
+      // 0.91.0 — geç oyun: Yazılım vadisi beklemesi, krizden sonra yeniden
       // kurma, araştırma kuyruğu ve bilim kurumu.
       "proj.wait":
         "{n} gün sonra kurulabilir (yatırımlar teknolojiyi 90 günde en çok +1 yapar)",

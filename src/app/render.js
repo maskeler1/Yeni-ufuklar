@@ -460,7 +460,7 @@ function renderResearch() {
     .join("")}${renderRepeatables()}</div>`;
 }
 
-// 0.0.0-a20 — Ö43 araştırma kuyruğu (tek onay kutusu) ve Ö29 bilim kurumu
+// 0.91.0 — Ö43 araştırma kuyruğu (tek onay kutusu) ve Ö29 bilim kurumu
 // (ağaç bitince fazla bilimin nereye gideceği).
 function renderResearchSettings() {
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -1041,7 +1041,7 @@ function addEvent(symbol, title, detail, type = "olay", options = {}) {
   // kronikte).
   if (options.home !== false) {
     const entry = { symbol, title, detail, day: state?.day ?? 1 };
-    // 0.0.0-a20 — Ö30: kriz haberi yeniden kurma düğmesini taşır.
+    // 0.91.0 — Ö30: kriz haberi yeniden kurma düğmesini taşır.
     if (options.rebuild) entry.rebuild = true;
     events.unshift(entry);
     events = events.slice(0, 12); // "Ülkem" haber sekmesi: son 12 gelişme
@@ -1091,7 +1091,7 @@ function renderEvents() {
   }
 }
 
-// 0.0.0-a20 — Ö30: süresi geçmemiş yeniden kurma hakkı varsa haberde düğme.
+// 0.91.0 — Ö30: süresi geçmemiş yeniden kurma hakkı varsa haberde düğme.
 function rebuildButtonHtml() {
   const crises = globalThis.YeniUfuklarData.crises;
   const items = crises?.rebuildItems?.(state) ?? {};
@@ -3360,7 +3360,7 @@ function render() {
               : i18n.t("proj.portNoTrade");
       if (pay.textContent !== text) pay.textContent = text;
     }
-    // 0.0.0-a20 — Yazılım vadisinin beklemesi (V7) ve krizden sonra yarı
+    // 0.91.0 — Yazılım vadisinin beklemesi (V7) ve krizden sonra yarı
     // fiyatlı yeniden kurma (Ö30) kartta tek satır; yoksa satır kalkar.
     const id = button.dataset.project;
     const rules = globalThis.YeniUfuklarData.projectRules;

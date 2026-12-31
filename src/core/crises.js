@@ -93,7 +93,7 @@
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
 
-  // 0.0.0-a20 — madde 61, Ö30: krizin yıktığı tesis bölge sayacından da
+  // 0.91.0 — madde 61, Ö30: krizin yıktığı tesis bölge sayacından da
   // düşer (eskiden yalnız ülke toplamından düşüyor, bölge dengesi ve bölge
   // görünümü yıkılan tesisi saymaya devam ediyordu) ve REBUILD_DAYS gün
   // boyunca yarı fiyatına yeniden kurulabilir.
