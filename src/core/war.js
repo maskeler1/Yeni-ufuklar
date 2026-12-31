@@ -1233,7 +1233,11 @@
     const winnerIso =
       playerIso === war.attacker.iso ? war.defender.iso : war.attacker.iso;
     const due = surrenderReparations(state, war, winnerIso);
-    return Math.min(due, Math.max(0, Number(state.money) || 0));
+    // 0.75.0 — V14: hazine yetmezse kalanı rezervden ödenir.
+    const can =
+      Number(data.centralBank?.wealth?.(state)) ||
+      Math.max(0, Number(state.money) || 0);
+    return Math.min(due, can);
   }
 
   // 0.0.0-a15 — toparlanma günü: 0 da geçerli bir seçim (madde 43). Eskiden
