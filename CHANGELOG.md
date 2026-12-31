@@ -6,6 +6,25 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.93.0 — yatay telefon, tablet ve Tauri kabuğu
+
+- Dokunmatik ekranlarda (yatay telefon ve tablet dahil) bütün düğmeler,
+  seçiciler ve kutular en az 44×44 piksel; 800×360 yatay telefonda ve
+  tabletlerde Merkez Bankası, ürün, maden ve silah seçicileri artık parmakla
+  rahat seçiliyor.
+- Telefonu yan çevirince üst çubuk tek satır olur ve sayfayla kayar, sekmeler
+  solda dar bir sütuna geçer: 640×360'ta içeriğe 191 piksel yerine bütün
+  ekran kalıyor. Kurulumda "Başla" ve elçi, yardım, savaş pencerelerinin onay
+  düğmeleri ilk ekranda.
+- Android'de geri tuşu açık pencereyi ya da Menü'yü kapatır; kurulum ekranında
+  uygulamadan çıkar.
+- Ekranın kenarına kadar çizen telefonlarda (Android 15, çentikli ekranlar) üst
+  çubuk durum çubuğunun, sekmeler hareket çubuğunun altına girmiyor.
+- "Dışa aktar" bildirimi dosya görünmezse Menü → Kayıt kodunu al yolunu
+  gösteriyor (Android uygulamasında indirme sessiz kalabiliyordu).
+- Tauri paketi oyun kodu değişikliklerinde de derleniyor ve Linux'ta açılıp
+  kurulum ekranını gösterdiği denetleniyor.
+
 ## 0.92.0 — telefon dokunma ve erişilebilirlik
 
 - Telefonda kalan küçük dokunma hedefleri büyüdü (madde 41). Kurulumda zorluk seçici ve senaryo çipleri, özel senaryo kaydırıcıları; vergi kaydırıcıları, ürün tablosundaki "Otomatik" kutuları, Merkez Bankası "Al" ve miktar seçicisi; "Vergi politikası geçmişi", "Bakanlık Geçmişi" ve "Oyunun yıl yıl özeti" başlıkları; uyarı susturma kutuları; harita işaretçileri; bütün pencerelerin "×" düğmeleri, afet ve huzursuzluk "Kapat" düğmeleri, barış penceresindeki kutular, yardım türü ve miktar seçimleri, profildeki hata günlüğü kutusu; dönüş penceresindeki bütün karar düğmeleri ve "Sonra karar ver" artık en az 44×44 px. Görünüm çoğunlukla aynı, dokunma alanı büyüdü.

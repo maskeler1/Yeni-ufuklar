@@ -4691,7 +4691,7 @@ function exportGame() {
   link.href = url;
   link.download = "nova-kayit.json";
   link.click();
-  // 0.0.0-a22 — madde 98: adres hemen geri alınınca bazı web görünümleri
+  // 0.93.0 — madde 98: adres hemen geri alınınca bazı web görünümleri
   // indirmeyi başlatamıyordu; biraz sonra geri alınır. Android uygulamasında
   // indirme sessiz kalabilir (kural 6: oyun kodu Tauri'ye özel değişmez),
   // bu yüzden bildirim kayıt koduna da yönlendirir.
@@ -6386,7 +6386,7 @@ if (toolsButton && toolsPanel) {
   });
 }
 
-// 0.0.0-a22 — Ö40: Android geri tuşu açık pencereyi ya da Menü'yü kapatır
+// 0.93.0 — Ö40: Android geri tuşu açık pencereyi ya da Menü'yü kapatır
 // (src/core/back-button.js). Kurulum ekranı oyun başlamadan katman sayılmaz:
 // ilk ekranda geri tuşu uygulamadan çıkar.
 function openBackLayers() {

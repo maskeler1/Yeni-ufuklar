@@ -53,7 +53,7 @@
       "save.share": "Paylaş",
       "save.copy": "Kopyala",
       "save.copyDone": "Kayıt kodu kopyalandı.",
-      // 0.0.0-a22 — madde 98: indirme sessiz kalabilen yerlerde (Android
+      // 0.93.0 — madde 98: indirme sessiz kalabilen yerlerde (Android
       // uygulaması) oyuncu kayıt koduna yönlendirilir.
       "save.exported":
         "Kayıt dosyası indirildi (nova-kayit.json). Dosya görünmüyorsa Menü → Kayıt kodunu al ile kodu kopyala.",

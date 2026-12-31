@@ -4631,7 +4631,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 :root[data-theme="light"] :is(.ai-sat.low, .mil-note.err) { color: #a3401b; }
 :root[data-theme="light"] .news-cat { color: #155c97; }
 
-/* ——— 0.0.0-a22 — Aşama 22 · Yatay telefon, tablet ve Tauri kabuğu ———
+/* ——— 0.93.0 — Aşama 22 · Yatay telefon, tablet ve Tauri kabuğu ———
    (madde 86, 97; Ö53) */
 
 /* Madde 86: dokunmatik ekranda (parmakla) her genişlikte dokunma hedefi en

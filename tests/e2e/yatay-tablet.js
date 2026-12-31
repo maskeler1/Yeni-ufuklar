@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a22 — Aşama 22: yatay telefon ve tablet (madde 86, 97, 98; Ö40,
+// 0.93.0 — Aşama 22: yatay telefon ve tablet (madde 86, 97, 98; Ö40,
 // Ö53). Dokunmatik bağlamda (pointer: coarse) 800×360, 640×360, 768×1024 ve
 // 1024×768'de her sekmede bütün kartlar açıkken görünen her dokunma hedefi
 // en az 44×44 px; birkaç pencere ve Menü de ölçülür. 640×360 ve 800×360'ta

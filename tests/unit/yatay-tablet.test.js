@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a22 — Aşama 22: yatay telefon, tablet ve Tauri kabuğu (madde 86,
+// 0.93.0 — Aşama 22: yatay telefon, tablet ve Tauri kabuğu (madde 86,
 // 97, 98; Ö40, Ö53, Ö56). Tarayıcı ölçümleri tests/e2e/yatay-tablet.js'te.
 
 const test = require("node:test");

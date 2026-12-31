@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a22 — Ö40: Android geri tuşu (ve tarayıcının geri düğmesi) açık
+// 0.93.0 — Ö40: Android geri tuşu (ve tarayıcının geri düğmesi) açık
 // pencereyi ya da Menü'yü kapatır. Bir katman (modal <dialog> ya da Menü)
 // açılınca geçmişe tek bir kayıt eklenir; geri tuşu bu kaydı geri alır
 // (`popstate`) ve en üstteki katman Esc ile aynı yoldan kapanır (`cancel`
