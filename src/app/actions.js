@@ -2729,7 +2729,7 @@ function confirmPeace() {
 // 0.52.0 — teslim olmak iki basışla onaylanır (ilk basış bedeli söyler),
 // bildirim gerçekten ödenen tutarı yazar ve zafer sesi çalmaz.
 let pendingSurrender = null;
-// 0.0.0-a7 — Ö37: ilk basışta düğmenin adı da "Emin misin? Bir daha bas"
+// 0.78.0 — Ö37: ilk basışta düğmenin adı da "Emin misin? Bir daha bas"
 // olur (savaş ilanındaki gibi); 8 saniye sonra eski adına döner.
 let surrenderLabelTimer = null;
 function setSurrenderLabel(asking) {
@@ -4451,7 +4451,7 @@ function flushDigest(force = false) {
   return { text, total };
 }
 
-// 0.0.0-a7 — madde 34 / Ö37: pencereler `showModal()` ile üst katmanda
+// 0.78.0 — madde 34 / Ö37: pencereler `showModal()` ile üst katmanda
 // açıldığı için sayfadaki bildirim pencerenin ve örtüsünün altında kalıyordu
 // (teslim onayı, barış ve savaş hataları telefonda görünmüyordu). Açık bir
 // pencere varsa bildirim o pencerenin içindeki tek satıra da yazılır. Satır

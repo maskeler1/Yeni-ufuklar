@@ -827,7 +827,7 @@ function renderDiplomacy() {
   renderRoutes();
 }
 
-// 0.0.0-a7 — madde 39 / Ö36: düğmelerin bedeli ve kapalı olma nedeni
+// 0.78.0 — madde 39 / Ö36: düğmelerin bedeli ve kapalı olma nedeni
 // yalnız `title`'daydı; dokunmatikte görünmüyordu. Her ülke kartında tek
 // bilgi satırı var: önce ana düğmelerin bedeli, bir düğmeye dokununca
 // (pasif olsa da), odaklanınca ya da üstünde durunca o düğmenin bedeli ve
@@ -3008,7 +3008,7 @@ function render() {
     : country.population;
   if (elements.population.textContent !== popText)
     elements.population.textContent = popText;
-  // 0.0.0-a7 — madde 38: istikrar tam sayı yazılır ("%81.39999999999988"
+  // 0.78.0 — madde 38: istikrar tam sayı yazılır ("%81.39999999999988"
   // görünüyordu); çubuk gerçek değeri gösterir.
   elements.stability.textContent = formatPercent(Math.round(state.stability));
   elements.stabilityMeter.style.width = `${state.stability}%`;

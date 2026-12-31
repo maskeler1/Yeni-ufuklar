@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a7 — görünür telefon ve arayüz hataları (madde 34–39; Ö36–Ö38).
+// 0.78.0 — görünür telefon ve arayüz hataları (madde 34–39; Ö36–Ö38).
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

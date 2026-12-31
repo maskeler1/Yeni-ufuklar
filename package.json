@@ -1,6 +1,6 @@
 {
   "name": "nova",
-  "version": "0.77.0",
+  "version": "0.78.0",
   "description": "NOVA ülke yönetim strateji oyunu",
   "private": true,
   "main": "main.cjs",

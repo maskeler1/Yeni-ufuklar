@@ -6,6 +6,22 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.78.0 — telefonda görünen hatalar
+
+### Düzeltildi
+
+- Bir pencere açıkken çıkan bildirimler artık pencerenin içinde, düğmelerin hemen üstünde görünüyor. Teslim onayı, barış ve savaş ilanındaki hata mesajları telefonda pencerenin altında kalıp görünmüyordu.
+- Teslim Ol'a ilk basınca düğmenin adı "Emin misin? Bir daha bas" oluyor ve ödenecek tazminat pencerede yazıyor. İkinci basış teslim ediyor, 8 saniye içinde basılmazsa düğme eski adına dönüyor.
+- Koyu temada basılamayan ana düğmeler ("Ülkeni seç", rakip masaya oturmadan "Barışı İmzala") artık gri görünüyor. Önceden basılabilirmiş gibi altın renkteydi.
+- Telefonda "Toplum ve nüfus" kartı yeniden açılıyor. Kartın aç/kapat oku dil ya da gün değişince siliniyordu, kart hiç açılamıyordu.
+- Geç oyunda Kayıtlar'daki "Ülkeler yıllara göre" tablosu sayfayı yana taşırmıyor; tablo kendi içinde yana kayıyor. Telefonda alt sekme çubuğu ekrandan çıkmıyor. Yıl karnesi ve sonuç ekranındaki tablolar da aynı biçimde kendi kabında kayıyor.
+- İstikrar Devlet sekmesinde tam sayı yazılıyor ("%81"). Önceden "%81.39999999999988" gibi görünebiliyordu.
+
+### Eklendi
+
+- Diplomasi kartlarında tek bilgi satırı: önce Pakt, İttifak, Büyükelçi ve Normalizasyon'un bedelini yazıyor. Bir düğmeye dokununca (basılamayan düğme dahil), odaklanınca ya da üstünde durunca o düğmenin bedelini ve neden kapalı olduğunu gösteriyor. Telefonda bu bilgiler hiç görünmüyordu.
+- Pakt ve İttifak düğmelerinin açıklaması bedeli de yazıyor (İttifak için 20 bilim de).
+
 ## 0.77.0 — haber, pencere sırası ve kısayollar
 
 ## 0.0.0-a6 — ajan incelemesi, 6. aşama (haber, pencere sırası ve kısayollar)

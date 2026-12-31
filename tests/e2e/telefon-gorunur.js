@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a7 — görünür telefon ve arayüz hataları (madde 34–39; Ö36–Ö38):
+// 0.78.0 — görünür telefon ve arayüz hataları (madde 34–39; Ö36–Ö38):
 // pencere açıkken bildirim pencerenin içinde görünür, teslim düğmesi "Emin
 // misin?" olur, koyu temada pasif ana düğmeler gri, telefonda Toplum kartı
 // açılır, diplomasi kartının bilgi satırı pasif düğmeye dokununca nedeni
