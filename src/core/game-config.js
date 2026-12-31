@@ -97,7 +97,7 @@
   // aynı oranda büyür. Eskiden 3. yılda normalizasyon hazinenin binde biri
   // bile değildi.
   const PRICE_BASE_INCOME = 60;
-  // 0.0.0-a9 — madde 20: ölçek brüt yapısal gelirin 30 günlük kayan
+  // 0.80.0 — madde 20: ölçek brüt yapısal gelirin 30 günlük kayan
   // ortalamasından gelir. Eskiden net gelirden (yasa parası dahil) ve tek
   // günden hesaplanıyordu: yasa parası gelirin kendisinden ölçekleniyor,
   // gelir bir gün gecikmeli geri beslemeyle gün gün salınıyor, para yasaları

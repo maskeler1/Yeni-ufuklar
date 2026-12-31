@@ -550,7 +550,7 @@
   }
 
   // Oyuncu ülkesinin FAZ B ekonomisini bozmadan dünya tablosuna yaz
-  // 0.0.0-a9 — madde 23: istikrar 40'ın altındayken enflasyona günde +0,3
+  // 0.80.0 — madde 23: istikrar 40'ın altındayken enflasyona günde +0,3
   // puan huzursuzluk primi eklenir; birikmiş prim en çok +15 puan. Eskiden
   // günde +3'tü: 5'lik günlük geri dönüşle denge hedefin ~60 puan üstüne
   // çıkıyor (30 günde %2'den %48'e), sanayiciler küsüyor, meclis kapanıyordu.

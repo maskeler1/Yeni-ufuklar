@@ -204,7 +204,7 @@
         const value = option.effects[key] ?? 0;
         // 0.61.0 — yasaların günlük parası gelirle büyür. Eskiden ±5–8
         // birim sabitti: geç oyunda gelirin binde ikisiydi, refah yasaları
-        // bedava istikrar veriyordu. 0.0.0-a9 — madde 20: her yasa kendi
+        // bedava istikrar veriyordu. 0.80.0 — madde 20: her yasa kendi
         // kartında yazan yuvarlanmış tutarla sayılır; kart, Merkez Bankası
         // defteri ve gerçek etki aynı sayıyı gösterir.
         total[key] +=

@@ -296,7 +296,7 @@ const { openGame, report } = require("./harness");
   add(
     "Olay şiddeti gününe göre ölçekleniyor ve metni güncelliyor",
     progression.severity.day300 > progression.severity.day1 &&
-      // 0.0.0-a9 — madde 22: gün şiddeti yalnız istikrara; para
+      // 0.80.0 — madde 22: gün şiddeti yalnız istikrara; para
       // yalnız gelir ölçeğiyle büyür (burada ölçek 1).
       progression.severity.scaled.money === -100 &&
       progression.severity.scaled.stability === -8 &&

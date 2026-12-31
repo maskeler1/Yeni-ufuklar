@@ -228,7 +228,7 @@ globalThis.YeniUfuklarData.i18n?.setMoneyFormatter?.((value) =>
   formatMoney(value),
 );
 // 0.35.0 — sabit bedeller gelirle büyür; sözlükteki "¤150" yazıları da.
-// 0.0.0-a9 — madde 20: ölçeğin kaynağı brüt yapısal gelir (yasa parası
+// 0.80.0 — madde 20: ölçeğin kaynağı brüt yapısal gelir (yasa parası
 // hariç); config 30 günlük kayan ortalamasını alır.
 globalThis.YeniUfuklarData.config.setIncomeProvider?.((game) =>
   Math.max(0, grossRates(game).money),
@@ -515,7 +515,7 @@ function researchEraOpen(game, topic) {
   );
 }
 
-// 0.0.0-a9 — madde 20: yasa etkisi hariç günlük üretim (brüt yapısal
+// 0.80.0 — madde 20: yasa etkisi hariç günlük üretim (brüt yapısal
 // gelir). Fiyat ölçeği bundan beslenir; ratesFor yasa etkisini üstüne ekler.
 function grossRates(game) {
   const treaties = game.diplomacy ?? [];

@@ -72,7 +72,7 @@ function startGame() {
     decisionsBuiltDay: 0,
     // 0.58.0 — açık olayın adı (yüklemede pencere yeniden açılır).
     pendingEvent: null,
-    // 0.0.0-a9 — fiyat ölçeğinin 30 günlük brüt gelir örnekleri.
+    // 0.80.0 — fiyat ölçeğinin 30 günlük brüt gelir örnekleri.
     incomeSamples: [],
     // Ülke parası (fiyat seviyesi + kur kayması); normalizeState kurar
     currency: null,
@@ -579,7 +579,7 @@ function advanceDay() {
   // Merkez bankası: dünkü defteri kapat, bugünün defterini aç.
   const bank = globalThis.YeniUfuklarData.centralBank;
   bank?.beginDay(state);
-  // 0.0.0-a9 — madde 20: fiyat ölçeğinin 30 günlük ortalaması için bugünün
+  // 0.80.0 — madde 20: fiyat ölçeğinin 30 günlük ortalaması için bugünün
   // brüt geliri (günün bütün bedelleri bu ölçekle hesaplanır).
   globalThis.YeniUfuklarData.config.recordIncomeSample?.(state);
 
@@ -1622,7 +1622,7 @@ const EVENT_STABILITY_FLOOR = -12;
 // seçenekler +20…+45 istikrar veriyordu ve istikrar bedavaya 100'de
 // kalıyordu (29 uzun oyunda ortalama %87–95).
 const EVENT_STABILITY_CEIL = 6;
-// 0.0.0-a9 — madde 22: olay parası yalnız gelir ölçeğiyle (`moneyScale`)
+// 0.80.0 — madde 22: olay parası yalnız gelir ölçeğiyle (`moneyScale`)
 // büyür; gün şiddeti (`severity` = 1 + gün/400) yalnız istikrara uygulanır
 // (kayıp en çok −12, ödül en çok +6). Eskiden bütün etkiler (para dahil)
 // `(1 + gün/400) × zorluk` ile çarpılıyordu: 5. yılda aynı olay günlük

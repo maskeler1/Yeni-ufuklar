@@ -6,6 +6,16 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.80.0 — ekonomi çekirdeği
+
+## 0.0.0-a9 — ajan incelemesi, 9. aşama (ekonomi çekirdeği)
+
+- Fiyatlar artık gelirle sakin büyüyor (madde 20). Diplomasi, savaş ilanı, yasa, olay ve benzeri bedellerin ölçeği yasaların parası hariç gelirden ve son 30 günün ortalamasından hesaplanıyor. Eskiden yasa parası gelirin kendisinden ölçekleniyordu: dört refah yasası çıkınca gelir gün gün inip çıkıyordu (Almanya'da 5.967 → 3.355 → 4.664 …), şimdi 12 günde %1'den az oynuyor.
+- Yasa kartında yazan para gerçek etkiyle aynı. İki yasayı paraya çevirmek geliri tam kartta yazan kadar artırıyor; kart, Merkez Bankası defterindeki "Yasalar" satırı ve hazineye giren para aynı sayıyı gösteriyor.
+- Olayların para bedeli geç oyunda şişmiyor (madde 22). Olay parası yalnız gelirle büyüyor; oyunun gününe göre artan şiddet yalnız istikrara uygulanıyor (kayıp en çok 12, kazanç en çok 6 puan, eskisi gibi). Bir olayın bedeli 5. yılda da ilk yıldaki gibi yaklaşık 1–3 günlük gelir (eskiden 5. yılda 6–18 günlük gelirdi ve istikrarı koruyan seçenek çoğu zaman alınamıyordu).
+- Düşük istikrarın gizli enflasyon sarmalı kalktı (madde 23). İstikrar 40'ın altındayken enflasyona günde 0,3 puan huzursuzluk primi ekleniyor ve prim en çok 15 puan; istikrar dönünce yavaşça sönüyor. Eskiden günde 3 puandı: 30 günde enflasyon %2'den %48'e çıkıyordu, şimdi 5 puan kadar artıyor.
+- Eski kayıtlar açılıyor; fiyat ölçeği eski kayıtta o günün gelirinden başlıyor ve 30 günde ortalamaya oturuyor.
+
 ## 0.79.0 — kayıt güveni ve sağlamlık
 
 ## 0.0.0-a8 — kayıt güveni ve sağlamlık

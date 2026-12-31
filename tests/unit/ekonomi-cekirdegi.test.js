@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a9 — ekonomi çekirdeği (madde 20, 22, 23): fiyat ölçeği yasa parası
+// 0.80.0 — ekonomi çekirdeği (madde 20, 22, 23): fiyat ölçeği yasa parası
 // hariç brüt gelirin 30 günlük kayan ortalamasından gelir; yasanın kartta
 // yazan parası gerçek etkiyle aynı; olay parası yalnız gelir ölçeğiyle büyür
 // (gün şiddeti yalnız istikrara);
