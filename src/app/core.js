@@ -376,7 +376,7 @@ function industryReturn(game) {
   return value;
 }
 
-// 0.0.0-a3 — Ö23: mega proje bitince günlük gelir ne kadar artar (yalnız
+// 0.75.0 — Ö23: mega proje bitince günlük gelir ne kadar artar (yalnız
 // gelir çarpanı; m.income). Gün ve çarpan değişmedikçe yeniden hesaplanmaz.
 const megaReturnCache = new WeakMap();
 function megaReturn(game, mega) {

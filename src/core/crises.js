@@ -112,7 +112,7 @@
       scienceDelta: effects.science ?? 0,
       buildings: {},
     };
-    // 0.0.0-a3 — yüzdeli kayıp "hazine + rezervlerin satış değeri"nden
+    // 0.75.0 — yüzdeli kayıp "hazine + rezervlerin satış değeri"nden
     // (centralBank.wealth) hesaplanır; hazine yetmezse kalanı rezervden
     // satılır. Eskiden hazineyi rezerve park eden kaybı ~60 kat küçültüyordu.
     let fromReserve = 0;
@@ -169,7 +169,7 @@
     state.crisisLastDay = day;
     // 1. aşama: kriz deftere "olaylar" gideri olarak yazılır, piyasalar
     // güvenli limana kaçar (altın ve dolar yükselir).
-    // 0.0.0-a3 — rezervden satılan kısım deftere zaten "rezerv" geliri
+    // 0.75.0 — rezervden satılan kısım deftere zaten "rezerv" geliri
     // olarak yazıldı; olay gideri yalnız kaybın kendisidir.
     data.centralBank?.record?.(
       state,

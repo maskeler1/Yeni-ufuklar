@@ -2731,7 +2731,7 @@ function surrenderWar(warId) {
     const war = state.wars?.find((w) => w.id === warId);
     const side = war?.sides?.[warApi.isoFor(state.countryId)];
     const due = Math.max(0, Math.round((side?.spent || 0) * 1.5 + 150));
-    // 0.0.0-a3 — hazine yetmezse kalan rezervden ödenir (V14).
+    // 0.75.0 — hazine yetmezse kalan rezervden ödenir (V14).
     const can =
       Number(globalThis.YeniUfuklarData.centralBank?.wealth?.(state)) ||
       Math.max(0, state.money);
@@ -5930,7 +5930,7 @@ document.getElementById("bank-print-button")?.addEventListener("click", () => {
   const bank = globalThis.YeniUfuklarData.centralBank;
   if (!bank || !state || state.ended) return;
   const amount = Number(document.getElementById("bank-print-amount").value);
-  // 0.0.0-a3 — "Hepsi/%50/30 günlük gelir" yalnız rezerv içindir.
+  // 0.75.0 — "Hepsi/%50/30 günlük gelir" yalnız rezerv içindir.
   if (!bank.PRINT_STEPS.includes(amount))
     return economyToast("bank.printStepsOnly", {}, true);
   const result = bank.print(state, amount);
@@ -5956,7 +5956,7 @@ function changeReserve(direction) {
   if (!bank || !state || state.ended) return;
   const asset = document.getElementById("bank-reserve-asset").value;
   // Para basma ve rezerv işlemleri aynı tutar seçicisini kullanır.
-  // 0.0.0-a3 — Ö46: "Hepsi", "%50" ve "30 günlük gelir" seçenekleri;
+  // 0.75.0 — Ö46: "Hepsi", "%50" ve "30 günlük gelir" seçenekleri;
   // 400 günlük hazine iki basışta rezerve geçer (eskiden ~48 basış).
   const choice = document.getElementById("bank-print-amount").value;
   const units = bank.reserveTradeUnits(state, asset, direction, choice);

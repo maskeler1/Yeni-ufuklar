@@ -190,11 +190,11 @@ test("savaş ekonomisi: enflasyon ve kur yükselir, ihracat düşer; oyuncunun s
     "({ fx: state.currency.fxDrift, gold: state.markets.prices.gold })",
   );
   assert.ok(after.fx > before.fx);
-  // 0.0.0-a3 — V14: oyuncunun kendi açtığı savaş altını oynatmaz.
+  // 0.75.0 — V14: oyuncunun kendi açtığı savaş altını oynatmaz.
   assert.equal(after.gold, before.gold);
 });
 
-test("0.0.0-a3 · rakibin açtığı savaşta altın her gün çıkar", () => {
+test("0.75.0 · rakibin açtığı savaşta altın her gün çıkar", () => {
   const sim = game({ countryId: "turkiye" });
   const r = json(
     sim,

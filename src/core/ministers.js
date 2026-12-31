@@ -1342,7 +1342,7 @@
 
   /**
    * Öneri bedeli: hazinenin `share` payı, taban ve tavan price() ile.
-   * 0.0.0-a3 — "hazine" rezervlerin satış değerini de sayar
+   * 0.75.0 — "hazine" rezervlerin satış değerini de sayar
    * (centralBank.wealth, V14); rezerve park edip bedeli tabana indirmek
    * kapandı.
    */

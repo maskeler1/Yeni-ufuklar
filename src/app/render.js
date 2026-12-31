@@ -2793,7 +2793,7 @@ function renderAmbitions() {
               : "";
       // 0.33.0 — seçenek kısa kalır; süre ve etki alttaki satırda yazar.
       const label = `${m.icon} ${data.i18n.pick(m.name)} — ${costs[i]}${tag}`;
-      // 0.0.0-a3 — Ö23: gelir veren projede "kendini ~N günde öder".
+      // 0.75.0 — Ö23: gelir veren projede "kendini ~N günde öder".
       const gain = m.income ? megaReturn(state, m) : 0;
       const payback = gain > 0 ? Math.round(amb.costFor(state, m) / gain) : 0;
       const detail = `${m.days} ${t("amb.days")} · ${data.i18n.pick(m.effect)}${payback ? ` · ${t("amb.payback").replace("{n}", String(payback))}` : ""}`;
@@ -4278,7 +4278,7 @@ function renderCentralBank() {
   }
 
   // Para basma seçenekleri ülke parasıyla yazılır; önizleme etkiyi söyler.
-  // 0.0.0-a3 — Ö46: "Hepsi", "%50" ve "30 günlük gelir" yalnız rezerv
+  // 0.75.0 — Ö46: "Hepsi", "%50" ve "30 günlük gelir" yalnız rezerv
   // içindir; seçiliyken Bas kapalı, önizleme bunu söyler.
   const select = document.getElementById("bank-print-amount");
   if (select) {
@@ -4449,7 +4449,7 @@ function renderMarkets() {
       return `<div class="market-row"><span class="market-name">${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong><span class="market-change ${tone}" title="${escapeHtml(t("mkt.day"))}">${escapeHtml(`${signedPct(day)} · ${t("mkt.month")} ${signedPct(month)}`)}</span></div>`;
     })
     .join("");
-  // 0.0.0-a3 — Ö55: son şokun nedeni (salt okunur; rezerv kararına bağlar).
+  // 0.75.0 — Ö55: son şokun nedeni (salt okunur; rezerv kararına bağlar).
   const shockText = marketShockText(state);
   const full = shockText
     ? `${html}<p class="market-shock">${escapeHtml(shockText)}</p>`

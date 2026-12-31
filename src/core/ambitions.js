@@ -45,7 +45,7 @@
   const STAGE_COST = 1.8;
 
   // ------------------------------------------------------------ MEGA PROJE
-  // 0.0.0-a3 — `income`: projenin gelir çarpanı (apply ile aynı); kart
+  // 0.75.0 — `income`: projenin gelir çarpanı (apply ile aynı); kart
   // "kendini ~N günde öder" satırını bununla hesaplar (Ö23).
   const MEGA = [
     {
@@ -265,7 +265,7 @@
     return Boolean(m?.era && !data.config?.eraReached?.(state?.day, m.era));
   }
 
-  // 0.0.0-a3 — madde 26 / 77: taban bedel price() ile gelirle büyür ve
+  // 0.75.0 — madde 26 / 77: taban bedel price() ile gelirle büyür ve
   // hazineden bağımsızdır; pay "hazine + rezervlerin satış değeri"nden
   // (centralBank.wealth) alınır. Eskiden taban ham birimdeydi: hazineyi
   // boşaltıp (ya da rezerve park edip) başlatan projeyi ~4 günde geri alıyordu.

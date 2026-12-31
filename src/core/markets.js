@@ -145,7 +145,7 @@
       lastConflictDay: Number.isInteger(src.lastConflictDay)
         ? src.lastConflictDay
         : 0,
-      // 0.0.0-a3 — eski kayıtta yok: null.
+      // 0.75.0 — eski kayıtta yok: null.
       lastShock: cleanShock(src.lastShock),
     };
     return state.markets;
@@ -169,7 +169,7 @@
     m.prices[id] = r4(clamp(m.prices[id] * (1 + ratio), asset.min, asset.max));
   }
 
-  // 0.0.0-a3 — Ö55: piyasa kartı son şokun nedenini yazar. Yalnız altını
+  // 0.75.0 — Ö55: piyasa kartı son şokun nedenini yazar. Yalnız altını
   // en az bu kadar oynatan şok kaydedilir (savaşın günlük küçük etkisi
   // son şokun üstüne yazılmaz).
   const SHOCK_NOTE_MIN = 0.004;
@@ -178,7 +178,7 @@
   // kind: war | attack | crisis | disaster | peace; power ölçek (1 = tam).
   // countries: olaya karışan ülkeler (ISO kodu ya da oyun kimliği).
   // names: isteğe bağlı { tr, en } adları (dünya çatışmaları).
-  // metals: false → altın ve gümüş oynamaz (0.0.0-a3 — oyuncunun kendi
+  // metals: false → altın ve gümüş oynamaz (0.75.0 — oyuncunun kendi
   // savaş ilanı ve akını; V14: altınla ilan hilesi kapanır).
   function shock(state, kind, options = {}) {
     const m = ensure(state);

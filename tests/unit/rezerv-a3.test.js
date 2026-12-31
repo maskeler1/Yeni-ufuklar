@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a3 — aşama 3: rezerv parkı ve hazineye göre fiyatlanan bedeller
+// 0.75.0 — aşama 3: rezerv parkı ve hazineye göre fiyatlanan bedeller
 // (madde 77, 26, 90; Ö23, Ö46, Ö55; V14). Arayüz yolu ozellikler.js'te.
 
 const test = require("node:test");

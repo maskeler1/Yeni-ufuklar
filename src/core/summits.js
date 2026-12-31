@@ -123,7 +123,7 @@
 
   // Zirvenin bedeli: hazinenin payı, en az birkaç günlük gelir kadar değil
   // yalnız hazineye göre; hazine boşsa bedel küçük kalır.
-  // 0.0.0-a3 — "hazine" rezervlerin satış değerini de sayar
+  // 0.75.0 — "hazine" rezervlerin satış değerini de sayar
   // (centralBank.wealth); hazineyi rezerve park edip zirveyi ~60 kat ucuza
   // getirmek kapandı.
   function costOf(state, summit) {

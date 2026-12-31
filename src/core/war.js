@@ -83,7 +83,7 @@
 
     player.money -= attackCost(player);
     relation.lastAttackDay = currentDay;
-    // 0.0.0-a3 — oyuncunun kendi akını da altını oynatmaz (V14).
+    // 0.75.0 — oyuncunun kendi akını da altını oynatmaz (V14).
     data.markets?.shock?.(player, "attack", {
       countries: [player.countryId, rival?.id],
       metals: false,
@@ -697,7 +697,7 @@
     // 1. aşama: savaş ilanı piyasaları oynatır (altın, dolar, euro) ve
     // tahıl/yağ fiyatlarını yükseltir; bedel merkez bankası defterine yazılır.
     data.centralBank?.record?.(state, "savas", -cost.money);
-    // 0.0.0-a3 — V14: oyuncunun kendi ilanı altın ve gümüşü oynatmaz
+    // 0.75.0 — V14: oyuncunun kendi ilanı altın ve gümüşü oynatmaz
     // (altına geçip ilan edip satmak ilan bedelini çıkarıyordu); rakiplerin
     // ilanı oynatmaya devam eder.
     data.markets?.shock?.(state, "war", {
@@ -1003,7 +1003,7 @@
     return { ok: true, ...res, terms };
   }
 
-  // 0.0.0-a3 — savaşı oyuncu mu açtı (rakibin ilanı değil)?
+  // 0.75.0 — savaşı oyuncu mu açtı (rakibin ilanı değil)?
   function playerDeclared(state, war) {
     return Boolean(
       war &&
@@ -1123,7 +1123,7 @@
       terms.white = true;
     }
     const result = settlePeace(state, war, terms, rng, day0(state));
-    // 0.0.0-a3 — oyuncunun açtığı savaşın barışı da altını oynatmaz.
+    // 0.75.0 — oyuncunun açtığı savaşın barışı da altını oynatmaz.
     data.markets?.shock?.(state, "peace", {
       metals: !playerDeclared(state, war),
     });
@@ -1143,7 +1143,7 @@
     let repPaid = 0;
     if (rep > 0) {
       if (loserIso === playerIso) {
-        // 0.0.0-a3 — V14: hazine yetmezse kalanı rezervden satılarak
+        // 0.75.0 — V14: hazine yetmezse kalanı rezervden satılarak
         // ödenir (eskiden hazineyi rezerve park eden tazminatı atlatıyordu).
         const short = rep - Math.max(0, state.money);
         if (short > 0) data.centralBank?.liquidate?.(state, short);

@@ -36,7 +36,7 @@
     data.config?.price ? data.config.price(state, step) : step;
   // 0.36.0 — şişen hazine: bir yıllık gelirden fazla para hazinede yatarsa
   // "sıcak para" enflasyonu çıkar (en çok +25 puan). Yatırım yapmak ya da
-  // vergiyi indirmek hazineyi eritir (0.0.0-a3 — rezerv almak artık saymaz:
+  // vergiyi indirmek hazineyi eritir (0.75.0 — rezerv almak artık saymaz:
   // rezerv de varlığa girer). Eskiden trilyonlar hazinede hiçbir şey
   // yapmadan bekliyordu.
   const HOARD_DAYS = 365;
@@ -412,7 +412,7 @@
 
   // Hazinenin kaç günlük gelire denk geldiği (gelir config.costScale ile
   // tahmin edilir: 60 birim/gün tabanı).
-  // 0.0.0-a3 — rezervler de sayılır (wealth): hazineyi dolara park etmek
+  // 0.75.0 — rezervler de sayılır (wealth): hazineyi dolara park etmek
   // sıcak parayı sıfırlıyordu.
   function hoardDays(state) {
     const scale = Number(data.config?.costScale?.(state)) || 1;
@@ -464,9 +464,9 @@
   // ---- Rezervler -----------------------------------------------------------
   const RESERVE_SPREAD = 0.01; // alış-satış farkı
   const RESERVE_ASSETS = ["gold", "usd", "eur"];
-  // 0.0.0-a3 — zorunlu satışta önce dolar, sonra euro, en son altın.
+  // 0.75.0 — zorunlu satışta önce dolar, sonra euro, en son altın.
   const LIQUIDATE_ORDER = ["usd", "eur", "gold"];
-  // 0.0.0-a3 — rezerv tutar seçicisinin ek seçenekleri (Ö46): "Hepsi",
+  // 0.75.0 — rezerv tutar seçicisinin ek seçenekleri (Ö46): "Hepsi",
   // "%50" ve "30 günlük gelir". Para basma yalnız PRINT_STEPS'i kabul eder.
   const RESERVE_CHOICES = ["all", "half", "income30"];
   const RESERVE_INCOME_DAYS = 30;
@@ -495,7 +495,7 @@
     return total;
   }
 
-  // 0.0.0-a3 — madde 77 / V14: hazinenin payıyla fiyatlanan bedellerin
+  // 0.75.0 — madde 77 / V14: hazinenin payıyla fiyatlanan bedellerin
   // (mega proje, zirve, bakan önerisi, krizin yüzdeli kaybı) ve sıcak
   // paranın baktığı "varlık": hazine + rezervlerin satış değeri. Hazineyi
   // rezerve park edip bedelleri ~60 kat düşürmek böylece işe yaramaz.

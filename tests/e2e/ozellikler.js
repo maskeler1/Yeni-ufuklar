@@ -1229,7 +1229,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(done),
   );
 
-  // 0.0.0-a3 — Ö46: 400 günlük hazine "Hepsi" + "Al" ile (2 işlem) rezerve
+  // 0.75.0 — Ö46: 400 günlük hazine "Hepsi" + "Al" ile (2 işlem) rezerve
   // geçer ve geri döner; bu seçenekte Bas kapalı. Ö55: piyasa kartı son
   // şokun nedenini yazar. Ö23: mega proje satırı "kendini ~N günde öder".
   const rezerv = await page.evaluate(() => {
@@ -1267,7 +1267,7 @@ const { openGame, report } = require("./harness");
     return out;
   });
   add(
-    "0.0.0-a3 Rezerv: Hepsi/%50/30 günlük gelir, 400 günlük hazine 2 işlemde rezerve",
+    "0.75.0 Rezerv: Hepsi/%50/30 günlük gelir, 400 günlük hazine 2 işlemde rezerve",
     ["all", "half", "income30"].every((v) => rezerv.options.includes(v)) &&
       rezerv.actions <= 3 &&
       rezerv.moneyAfterBuy < 1 &&
@@ -1278,7 +1278,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(rezerv).slice(0, 400),
   );
   add(
-    "0.0.0-a3 Piyasa kartı son şokun nedenini yazar; mega satırı geri dönüşü",
+    "0.75.0 Piyasa kartı son şokun nedenini yazar; mega satırı geri dönüşü",
     /Son şok \(gün \d+\): altın .* · Kriz: /.test(rezerv.shock) &&
       /kendini ~\d+ günde öder/.test(rezerv.mega),
     JSON.stringify({ shock: rezerv.shock, mega: rezerv.mega }),
