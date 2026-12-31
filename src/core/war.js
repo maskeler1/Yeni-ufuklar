@@ -229,8 +229,117 @@
     HAGGLE_CHANCE: 0.5,
   };
 
+  // 0.0.0-a24 — Ö4: savaş içi haftalık duruş. Yalnız oyuncunun tarafına
+  // uygulanır; rakip ve müttefikler hep dengelidir. power: cephe gücü,
+  // ownLoss: kendi kaybı, foeLoss: karşı tarafın kaybı, shift: cephe kayması
+  // (iki yönde), cost: günlük harp gideri, morale: günlük moral değişimi.
+  // Dengeli bugünkü formülün aynısıdır (eşit orduda ~%31 kararı korunur).
+  const STANCES = {
+    balanced: {
+      power: 1,
+      ownLoss: 1,
+      foeLoss: 1,
+      shift: 1,
+      cost: 1,
+      morale: 0,
+    },
+    offense: {
+      power: 1.15,
+      ownLoss: 1.3,
+      foeLoss: 1,
+      shift: 1,
+      cost: 1.25,
+      morale: 0,
+    },
+    defense: {
+      power: 1,
+      ownLoss: 0.7,
+      foeLoss: 1,
+      shift: 0.85,
+      cost: 0.9,
+      morale: 0,
+    },
+    delay: {
+      power: 1,
+      ownLoss: 0.6,
+      foeLoss: 0.6,
+      shift: 0.4,
+      cost: 0.8,
+      morale: -0.15,
+    },
+  };
+  const STANCE_IDS = Object.keys(STANCES);
+  const STANCE_DAYS = 7; // ilk seçimden sonra duruş haftada bir değişir
+
+  // 0.0.0-a24 — Ö8: savaş hedefi. Kazanan oyuncunun alabileceği barış
+  // şartını ve dünyanın tepkisini belirler; kazanma şansına dokunmaz.
+  // peace: barışta azami tazminatın payı, surrender: teslimiyet tazminatı
+  // (ham barış tazminatının katı), land / landSurrender: alınabilen bölge,
+  // reaction: saldırganın günlük tepki kaybı çarpanı, declareDrop: ilanda
+  // hedefle ilişki kaybı, bonusSpoil: ≥2 bölge alınınca ek bölge geliri,
+  // stability: teslim alınınca ek istikrar. "Toprak" haritaya dokunmaz:
+  // bölge yalnız gelirdir (warSpoils). Hedefsiz (eski) savaş bugünkü gibi.
+  const WAR_GOALS = {
+    reparations: {
+      peace: 1,
+      surrender: 1.25,
+      land: 1,
+      landSurrender: 1,
+      reaction: 1,
+      declareDrop: 40,
+      bonusSpoil: 0,
+      stability: 0,
+    },
+    territory: {
+      peace: 0.5,
+      surrender: 0.625,
+      land: 4,
+      landSurrender: 4,
+      reaction: 1.3,
+      declareDrop: 45,
+      bonusSpoil: 1,
+      stability: 0,
+    },
+    surrender: {
+      peace: 0.6,
+      surrender: 1.6,
+      land: 2,
+      landSurrender: 4,
+      reaction: 1.5,
+      declareDrop: 50,
+      bonusSpoil: 0,
+      stability: 4,
+    },
+  };
+  const GOAL_IDS = Object.keys(WAR_GOALS);
+
+  // 0.0.0-a24 — Ö5: koalisyon, oyuncunun saldırdığı savaşta savunanın
+  // yanında. Üye başına kuvvetinin ALLY_SHARE × 0,5'i; toplam savunanın
+  // cephe kuvvetinin %50'si. Yalnız ilandan önce kurulmuş koalisyon.
+  const COALITION_SHARE = 0.5;
+  const COALITION_CAP = 0.5;
+
   function clamp(v, lo, hi) {
     return Math.min(hi, Math.max(lo, v));
+  }
+
+  function stanceOf(war, side) {
+    if (!side?.isPlayer) return STANCES.balanced;
+    return STANCES[war?.stance] ?? STANCES.balanced;
+  }
+
+  function goalOf(war) {
+    return Object.hasOwn(WAR_GOALS, war?.goal ?? "")
+      ? WAR_GOALS[war.goal]
+      : null;
+  }
+
+  // Kazanan oyuncunun bu savaşta alabileceği bölge sayısı (hedefsizde sınır
+  // yok).
+  function landCap(state, war, winnerIso, kind = "peace") {
+    const goal = goalOf(war);
+    if (!goal || winnerIso !== isoFor(state?.countryId)) return Infinity;
+    return kind === "surrender" ? goal.landSurrender : goal.land;
   }
 
   function r0(n) {
@@ -317,12 +426,13 @@
 
   // Cephedeki güç: saldıran tarafa savaşın talihi uygulanır (eski kayıtlarda
   // talih yok → 1).
+  // 0.0.0-a24 — oyuncunun duruşu cephe gücünü çarpar (Ö4).
   function luckyPower(war, side, attackerSide) {
     const luck =
       Number.isFinite(war?.luck) && war.luck > 0 && side === attackerSide
         ? war.luck
         : 1;
-    return sidePower(side) * luck;
+    return sidePower(side) * luck * stanceOf(war, side).power;
   }
 
   // 0.55.0 — kazanma şansı: saldıranın gücü (talih çarpanıyla) savunanın
@@ -435,6 +545,7 @@
       allyChance: outlook ? outlook.allyChance : bareChance,
       mobChance: outlook ? outlook.mobChance : bareChance,
       allies: outlook ? outlook.allies : [],
+      coalition: outlook ? outlook.coalition : [],
       troopsFor31: outlook ? outlook.troopsFor31 : null,
       recruitRoom: outlook ? outlook.recruitRoom : null,
       risk,
@@ -514,6 +625,9 @@
       troopsFor31,
       recruitRoom: data.worldMil?.recruitRoom?.(state, "ground") ?? null,
       allies: war.allies.map((a) => ({ ...a })),
+      // 0.0.0-a24 — Ö5: savunanın yanına gelecek koalisyon üyeleri (şans
+      // bunları sayar).
+      coalition: (war.coalition ?? []).map((c) => ({ ...c })),
     };
   }
 
@@ -650,7 +764,65 @@
     };
     capExpedition(state, war);
     addAllies(state, war, attackerId, defenderId);
+    addCoalition(state, war, attackerId, defenderId, day);
     return war;
+  }
+
+  // 0.0.0-a24 — Ö5: oyuncu saldırırken ilandan önce kurulmuş koalisyonun
+  // üyeleri (hedef hariç) savunanın cephesine kuvvet yollar. İlk savaş
+  // koalisyonu kurar ama kendisi etkilenmez (eşit orduda ~%31 korunur).
+  function addCoalition(state, war, attackerId, defenderId, day) {
+    war.coalition = [];
+    const c = state?.coalition;
+    if (!state?.countryId || attackerId !== state.countryId) return;
+    if (!c || !Array.isArray(c.members) || !c.members.length) return;
+    if (!(Number.isFinite(c.since) && c.since < day)) return;
+    const defIso = isoFor(defenderId);
+    const def = war.sides[defIso];
+    if (!def) return;
+    const room0 = (def.ground + def.air + def.navy) * COALITION_CAP;
+    let added = 0;
+    const share = WAR_CFG.ALLY_SHARE * COALITION_SHARE;
+    for (const id of c.members) {
+      if (typeof id !== "string" || id === defenderId || id === attackerId)
+        continue;
+      const iso = isoFor(id);
+      if (!iso || iso === defIso || iso === isoFor(attackerId)) continue;
+      if (warWith(state, id)) continue;
+      const f = forcesOf(state, iso, id);
+      let g = r0(f.ground * share);
+      let a = r0(f.air * share);
+      let n = r0(f.navy * share);
+      const room = room0 - added;
+      if (room <= 0) break;
+      const sum = g + a + n;
+      if (!(sum > 0)) continue;
+      if (sum > room) {
+        const k = room / sum;
+        g = r0(g * k);
+        a = r0(a * k);
+        n = r0(n * k);
+      }
+      def.ground += g;
+      def.air += a;
+      def.navy += n;
+      def.initial += g + a + n;
+      added += g + a + n;
+      war.coalition.push({
+        countryId: id,
+        name: sideName(state, id, iso),
+        troops: g + a + n,
+      });
+    }
+  }
+
+  // 0.0.0-a24 — Ö5: oyuncu bir savaşta saldıran taraftayken koalisyon
+  // üyeleri oyuncuyla ürün ticareti yapmaz (goods.offerFrom / sell).
+  function coalitionEmbargo(state, countryId) {
+    if (!data.diplomacy?.inCoalition?.(state, countryId)) return false;
+    return activeWars(state).some(
+      (w) => w.attacker?.countryId === state.countryId,
+    );
   }
 
   // 0.90.0 — sefer kuvveti tavanı zorluğa göre (V5, Ö7): Kolay 1,2,
@@ -850,15 +1022,26 @@
     const defenderIso = isoFor(countryId);
     if (!attackerIso || !defenderIso) return { ok: false, error: "no-iso" };
 
+    // 0.0.0-a24 — Ö8: savaş hedefi (arayüz her zaman birini yollar;
+    // hedefsiz çağrı eski kurallarla açar).
+    const goal =
+      opts.goal === undefined || opts.goal === null ? null : opts.goal;
+    if (goal !== null && !GOAL_IDS.includes(goal))
+      return { ok: false, error: "bad-goal" };
+
     const rival = state.rivals?.find((r) => r.id === countryId) || null;
     const relation = state.diplomacy?.find((d) => d.countryId === countryId);
     const war = buildWar(state, state.countryId, countryId, day, rng);
+    if (goal) war.goal = goal;
 
     state.money -= cost.money;
 
     // İlişki çöker; `lastAttackDay` bekleme süresini de yönetir.
     if (relation) {
-      relation.relation = Math.max(0, relation.relation - 40);
+      relation.relation = Math.max(
+        0,
+        relation.relation - (goalOf(war)?.declareDrop ?? 40),
+      );
       relation.lastAttackDay = day;
       relation.trade = false;
       relation.pact = false;
@@ -984,10 +1167,12 @@
         const forces = s.side.ground + s.side.air + s.side.navy;
         // 0.86.0 — yapay zekânın (hazineden düşülmeyen) harp gideri de
         // gelir ölçeğiyle sayılır: tazminat iki yönde aynı ölçekte (madde 9).
+        // 0.0.0-a24 — oyuncunun duruşu gideri çarpar (Ö4).
         const cost =
           (WAR_CFG.DAILY_COST_BASE +
             (forces / 10000) * WAR_CFG.DAILY_COST_PER_10K) *
-          (data.config?.costScale?.(state) ?? 1);
+          (data.config?.costScale?.(state) ?? 1) *
+          stanceOf(war, s.side).cost;
         let paid = false;
         if (s.side.isPlayer) {
           if (state.money >= cost) {
@@ -1022,7 +1207,10 @@
           (0.55 + exposure) *
           (0.6 + (100 - s.side.logistics) / 200) *
           (1.35 - s.side.morale / 200) *
-          (0.7 + rng() * 0.6);
+          (0.7 + rng() * 0.6) *
+          // 0.0.0-a24 — duruş: kendi kaybı ve karşı tarafın oyalaması (Ö4).
+          stanceOf(war, s.side).ownLoss *
+          stanceOf(war, s.enemy).foeLoss;
         const loss = Math.min(forces * WAR_CFG.CASUALTY_CAP, r0(forces * rate));
         // Şubelere dağıtım: kara ağır, hava/deniz hafif.
         const gLoss = r0(loss * 0.7);
@@ -1061,7 +1249,8 @@
           s.side.morale +
             (winning ? 0.6 : -0.6) -
             lossRatio * 100 * 0.8 +
-            (s.side.logistics < 30 ? -1 : 0),
+            (s.side.logistics < 30 ? -1 : 0) +
+            stanceOf(war, s.side).morale,
           0,
           100,
         );
@@ -1077,7 +1266,10 @@
         WAR_CFG.FRONT_STEP *
         (0.5 + aSide.logistics / 200) *
         (0.6 + dSide.logistics / 200) *
-        (0.6 + rng() * 0.8);
+        (0.6 + rng() * 0.8) *
+        // 0.0.0-a24 — savunma ve oyalama cepheyi iki yönde yavaşlatır (Ö4).
+        stanceOf(war, aSide).shift *
+        stanceOf(war, dSide).shift;
       war.front = clamp(war.front + shift, 0, 100);
       const edge = trackEdge(state, war, day);
 
@@ -1101,7 +1293,9 @@
       // 5) Uluslararası tepki: saldırganın diğer ülkelerle ilişkileri erir.
       const daysInWar = day - war.startDay;
       const decay = Math.max(0.2, 1 - daysInWar / WAR_CFG.MAX_DURATION);
-      const drop = WAR_CFG.REACTION_DROP * decay;
+      // 0.0.0-a24 — savaş hedefi tepkiyi büyütür (Ö8: toprak ×1,3,
+      // teslimiyet ×1,5).
+      const drop = WAR_CFG.REACTION_DROP * decay * (goalOf(war)?.reaction ?? 1);
       war.reaction = (war.reaction || 0) + drop;
       if (state.diplomacy && Array.isArray(state.diplomacy)) {
         for (const rel of state.diplomacy) {
@@ -1191,7 +1385,11 @@
     const terms = {
       kind: "surrender",
       reparations: maxRep,
-      territory: [...war.occupied],
+      // 0.0.0-a24 — Ö8: kazanan oyuncunun hedefi bölge sayısını sınırlar.
+      territory: war.occupied.slice(
+        0,
+        landCap(state, war, winnerIso, "surrender"),
+      ),
       powExchange: true,
       recoveryDays: WAR_CFG.RECOVERY_DAYS,
       loser: loserIso,
@@ -1218,7 +1416,7 @@
   // 0.86.0 — barış tazminatı: kazanan tarafın harp harcaması × pay +
   // price(200). Oyuncu kazanınca pay 1,2, rakip kazanınca 0,8. Harcama iki
   // tarafta da gelir ölçeğiyle birikir (tickWar).
-  function peaceReparations(state, war, winnerIso) {
+  function rawPeaceReparations(state, war, winnerIso) {
     const side = war?.sides?.[winnerIso];
     if (!side) return 0;
     const k = side.isPlayer ? WAR_CFG.REP_WIN : WAR_CFG.REP_LOSE;
@@ -1228,9 +1426,22 @@
     );
   }
 
-  // Teslimiyette barış tazminatının 1,25 katı (iki yönde de).
+  // 0.0.0-a24 — Ö8: kazanan oyuncunun hedefi barış tazminatını çarpar
+  // (tazminat ×1, toprak ×0,5, teslimiyet ×0,6).
+  function peaceReparations(state, war, winnerIso) {
+    const raw = rawPeaceReparations(state, war, winnerIso);
+    const goal = war?.sides?.[winnerIso]?.isPlayer ? goalOf(war) : null;
+    return goal ? r0(raw * goal.peace) : raw;
+  }
+
+  // Teslimiyette barış tazminatının 1,25 katı (iki yönde de). 0.0.0-a24 —
+  // kazanan oyuncunun hedefi katı belirler (toprak 0,625, teslimiyet 1,6).
   function surrenderReparations(state, war, winnerIso) {
-    return r0(peaceReparations(state, war, winnerIso) * WAR_CFG.SURRENDER_REP);
+    const goal = war?.sides?.[winnerIso]?.isPlayer ? goalOf(war) : null;
+    return r0(
+      rawPeaceReparations(state, war, winnerIso) *
+        (goal ? goal.surrender : WAR_CFG.SURRENDER_REP),
+    );
   }
 
   // Oyuncu teslim olursa ödeyeceği (hazine yetmezse hazine kadar).
@@ -1347,7 +1558,7 @@
         winner,
         playerWinning: winner === playerIso,
         reparations: peaceReparations(state, war, winner),
-        territory: [...war.occupied],
+        territory: war.occupied.slice(0, landCap(state, war, winner)),
         haggled: false,
       };
       out.offerNew = true;
@@ -1375,7 +1586,7 @@
     const terms = {
       kind: "peace",
       reparations: clamp(r0(Number(offer.reparations) || 0), 0, cap),
-      territory: [...war.occupied],
+      territory: war.occupied.slice(0, landCap(state, war, offer.winner)),
       powExchange: true,
       recoveryDays: WAR_CFG.RECOVERY_DAYS,
       winner: offer.winner,
@@ -1459,6 +1670,9 @@
       // 0.86.0 — kaybeden toprak seçemez (madde 10): işgal edilen
       // bölgelerin hepsi gider; kazanan hangilerini alacağını seçer.
       territoryChoice: playerWinning,
+      // 0.0.0-a24 — Ö8: hedef ve kazanan oyuncunun alabileceği bölge.
+      goal: goalOf(war) ? war.goal : null,
+      landCap: playerWinning ? landCap(state, war, winnerIso) : null,
       offer: war.offer ? { ...war.offer } : null,
       sides: {
         [aIso]: {
@@ -1504,8 +1718,11 @@
         0,
         opts.maxReparations,
       ),
+      // 0.0.0-a24 — Ö8: hedefin bölge sınırı (hedefsizde sınır yok).
       territory: Array.isArray(termsIn.territory)
-        ? termsIn.territory.filter((t) => war.occupied.includes(t))
+        ? [...new Set(termsIn.territory)]
+            .filter((t) => war.occupied.includes(t))
+            .slice(0, opts.landCap ?? Infinity)
         : [],
       powExchange: termsIn.powExchange !== false,
       recoveryDays: recoveryDaysOf(termsIn.recoveryDays),
@@ -1568,12 +1785,24 @@
     const spoilsBefore = Number(state.warSpoils) || 0;
     if (ceded.length && (winnerIso === playerIso || loserIso === playerIso)) {
       const sign = winnerIso === playerIso ? 1 : -1;
+      // 0.0.0-a24 — Ö8: toprak hedefiyle ≥2 bölge alan oyuncuya +1 bölge
+      // geliri (yalnız gelir; harita değişmez).
+      const goal = winnerIso === playerIso ? goalOf(war) : null;
+      const bonus = goal?.bonusSpoil && ceded.length >= 2 ? goal.bonusSpoil : 0;
       state.warSpoils = clamp(
-        (Number(state.warSpoils) || 0) + sign * ceded.length,
+        (Number(state.warSpoils) || 0) + sign * ceded.length + bonus,
         -SPOILS_MAX,
         SPOILS_MAX,
       );
     }
+    // 0.0.0-a24 — Ö8: teslimiyet hedefinde rakip teslim olunca istikrar +4.
+    if (
+      terms.kind === "surrender" &&
+      winnerIso === playerIso &&
+      goalOf(war)?.stability &&
+      Number.isFinite(state.stability)
+    )
+      state.stability = clamp(state.stability + goalOf(war).stability, 0, 100);
 
     // --- Esir -----------------------------------------------------------
     // Esirler serbest bırakılır / değiş tokuş edilir. Asker kuvveti
@@ -1636,6 +1865,8 @@
         stability: Number.isFinite(war.stabilityStart)
           ? Math.round(state.stability - war.stabilityStart)
           : null,
+        // 0.0.0-a24 — Ö8: savaşın hedefi (hedefsiz eski savaşta null).
+        goal: goalOf(war) ? war.goal : null,
         shown: false,
       };
     }
@@ -1803,10 +2034,60 @@
           }
         : null;
       w.offerClosed = Boolean(w.offerClosed);
+      // 0.0.0-a24 — duruş (Ö4), hedef (Ö8) ve koalisyon desteği (Ö5); eski
+      // kayıtta yok: dengeli, hedefsiz, boş.
+      if (!Object.hasOwn(STANCES, w.stance ?? "")) w.stance = "balanced";
+      if (!Number.isInteger(w.stanceDay)) w.stanceDay = null;
+      w.stanceChanges = Math.max(0, Math.floor(Number(w.stanceChanges) || 0));
+      if (!Object.hasOwn(WAR_GOALS, w.goal ?? "")) w.goal = null;
+      w.coalition = Array.isArray(w.coalition)
+        ? w.coalition
+            .filter(
+              (c) =>
+                c &&
+                typeof c === "object" &&
+                typeof c.countryId === "string" &&
+                Number.isFinite(Number(c.troops)),
+            )
+            .map((c) => ({
+              countryId: c.countryId,
+              name: typeof c.name === "string" ? c.name : c.countryId,
+              troops: Math.max(0, Math.round(Number(c.troops))),
+            }))
+        : [];
     }
     if (!state.warRecovery || typeof state.warRecovery !== "object")
       state.warRecovery = {};
     return state;
+  }
+
+  // 0.0.0-a24 — Ö4: duruşun yeniden seçilmesine kalan gün (ilk seçim
+  // hemen; sonra 7 günde bir).
+  function stanceWait(state, warId) {
+    const war = state?.wars?.find((w) => w.id === warId);
+    if (!war || !Number.isInteger(war.stanceDay)) return 0;
+    return Math.max(0, war.stanceDay + STANCE_DAYS - day0(state));
+  }
+
+  function setStance(state, warId, stance) {
+    const war = state?.wars?.find(
+      (w) => w.id === warId && w.phase === "active",
+    );
+    if (!war) return { ok: false, error: "no-war" };
+    const playerIso = isoFor(state.countryId);
+    if (war.attacker.iso !== playerIso && war.defender.iso !== playerIso)
+      return { ok: false, error: "no-side" };
+    if (!Object.hasOwn(STANCES, stance ?? ""))
+      return { ok: false, error: "bad-stance" };
+    if ((war.stance ?? "balanced") === stance)
+      return { ok: false, error: "same" };
+    const wait = stanceWait(state, warId);
+    if (wait > 0) return { ok: false, error: "wait", days: wait };
+    war.stance = stance;
+    war.stanceDay = day0(state);
+    war.stanceChanges = (Number(war.stanceChanges) || 0) + 1;
+    war.log.push({ day: day0(state), type: "stance", text: stance });
+    return { ok: true, stance, days: STANCE_DAYS };
   }
 
   function inRecovery(state, countryId) {
@@ -1880,5 +2161,17 @@
     acceptOffer,
     haggleOffer,
     rejectOffer,
+    // 0.0.0-a24 — aşama 24: duruş, hedef, koalisyon.
+    STANCES,
+    STANCE_IDS,
+    STANCE_DAYS,
+    stanceWait,
+    setStance,
+    WAR_GOALS,
+    GOAL_IDS,
+    landCap,
+    COALITION_SHARE,
+    COALITION_CAP,
+    coalitionEmbargo,
   };
 })(globalThis);

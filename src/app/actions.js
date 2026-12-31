@@ -1090,6 +1090,9 @@ function advanceDay() {
   // müttefik yardım ister (Mehmet'in 4. kararı).
   allyNews();
   relationTag("alliance");
+  // 0.0.0-a24 — Ö17 özel sipariş, Ö49 ürün sözleşmesi.
+  partnerTradeNews();
+  relationTag("trade");
   // 0.35.0 — güç dengesi (koalisyon) ve rakipler arası savaşlar.
   const balance = globalThis.YeniUfuklarData.diplomacy?.balanceTick?.(
     state,
@@ -3063,17 +3066,45 @@ function openWarIntel(countryId) {
               : i18n.t("war.chanceEven"),
           ),
       ],
+      // 0.0.0-a24 — Ö5: ilandan önce kurulmuş koalisyon savunanın yanında
+      // (şans bunu zaten sayar).
+      ...(report.coalition?.length
+        ? [
+            [
+              "war.coalitionRow",
+              report.coalition
+                .map((c) =>
+                  i18n
+                    .t("war.coalitionLine")
+                    .replace("{n}", c.name)
+                    .replace("{k}", fmt(c.troops)),
+                )
+                .join(" · "),
+            ],
+          ]
+        : []),
       ["war.risk", i18n.t(riskKey)],
       ["war.logi", i18n.t(logiKey)],
       ["war.source", i18n.t(report.hasSpyIntel ? "war.srcSpy" : "war.srcOpen")],
       ["war.mob", formatMoney(report.cost.money)],
     ];
-    grid.innerHTML = rows
-      .map(
-        ([k, v]) =>
-          `<div><dt>${escapeHtml(i18n.t(k))}</dt><dd>${escapeHtml(String(v))}</dd></div>`,
-      )
-      .join("");
+    // 0.0.0-a24 — Ö8: savaş hedefi seçici (pencere açılınca kurulur).
+    const goals = globalThis.YeniUfuklarData.war.GOAL_IDS ?? [];
+    const goalRow = goals.length
+      ? `<div class="war-goal-row"><dt><label for="war-goal">${escapeHtml(i18n.t("war.goal"))}</label></dt><dd><select id="war-goal">${goals
+          .map(
+            (g) =>
+              `<option value="${g}"${g === lastWarGoal ? " selected" : ""}>${escapeHtml(i18n.t(`war.goal.${g}`))}</option>`,
+          )
+          .join("")}</select></dd></div>`
+      : "";
+    grid.innerHTML =
+      rows
+        .map(
+          ([k, v]) =>
+            `<div><dt>${escapeHtml(i18n.t(k))}</dt><dd>${escapeHtml(String(v))}</dd></div>`,
+        )
+        .join("") + goalRow;
   }
 
   const canAfford = state.money >= report.cost.money;
@@ -3101,6 +3132,13 @@ function closeWarIntel() {
 // düğmeyi "Emin misin?" yapar, 8 saniye içinde ikinci basış ilan eder.
 // Başparmak "Savaşı Başlat"ın üstündeyken yanlışlıkla savaş açılıyordu.
 let pendingWarConfirm = null;
+// 0.0.0-a24 — Ö8: son seçilen savaş hedefi (pencere yeniden açılınca).
+let lastWarGoal = "reparations";
+function chosenWarGoal() {
+  const goals = globalThis.YeniUfuklarData.war?.GOAL_IDS ?? [];
+  const value = document.getElementById("war-goal")?.value;
+  return goals.includes(value) ? value : "reparations";
+}
 function coarsePointer() {
   return Boolean(globalThis.matchMedia?.("(pointer: coarse)")?.matches);
 }
@@ -3133,8 +3171,11 @@ function confirmDeclareWar() {
   pendingWarConfirm = null;
   setWarConfirmLabel(false);
   // FAZ C6 — İZİNSİZ SAVAŞ İLANI YOK: yalnız bu onaydialogu onaylı çağırır.
+  const goal = chosenWarGoal();
+  lastWarGoal = goal;
   const result = warApi.declareWar(state, target, Math.random, state.day, {
     approved: true,
+    goal,
   });
   if (result?.ok) {
     globalThis.YeniUfuklarData.goals?.noteWar(state);
@@ -3247,10 +3288,19 @@ function openPeace(warId) {
       : opts.territoryChoice
         ? opts.occupied
             .map(
-              (t) =>
-                `<label class="peace-check"><input type="checkbox" class="peace-terr" value="${escapeHtml(t)}" checked /> <span>${name(t)}</span></label>`,
+              // 0.0.0-a24 — Ö8: hedefin sınırı kadar kutu işaretli gelir.
+              (t, i) =>
+                `<label class="peace-check"><input type="checkbox" class="peace-terr" value="${escapeHtml(t)}" ${i < (opts.landCap ?? Infinity) ? "checked" : ""} /> <span>${name(t)}</span></label>`,
             )
-            .join("")
+            .join("") +
+          (opts.goal && Number.isFinite(opts.landCap)
+            ? `<small>${escapeHtml(
+                i18n
+                  .t("war.goalLand")
+                  .replace("{g}", i18n.t(`war.goalShort.${opts.goal}`))
+                  .replace("{n}", String(opts.landCap)),
+              )}</small>`
+            : "")
         : `<small>${escapeHtml(i18n.t(opts.tie ? "war.territoryTie" : "war.territoryLose"))}: ${opts.occupied.map(name).join(", ")}</small>`;
   }
   const recInput = document.getElementById("peace-recovery");
@@ -5878,6 +5928,205 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-ally-answer]");
   if (button) answerAllyButton(button.dataset.allyAnswer);
 });
+// 0.0.0-a24 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi düğmeleri.
+document.addEventListener("click", (event) => {
+  const order = event.target.closest?.("[data-order-answer]");
+  if (order) {
+    withRelationTag("trade", () => answerOrder(order.dataset.orderAnswer));
+    return;
+  }
+  const deal = event.target.closest?.("[data-contract-answer]");
+  if (deal)
+    withRelationTag("trade", () => answerContract(deal.dataset.contractAnswer));
+});
+
+function partnerName(id) {
+  return countryById(id)?.shortName ?? id;
+}
+function goodName(id) {
+  const D = globalThis.YeniUfuklarData;
+  return D.i18n.pick(D.goods.goodById(id)?.name ?? { tr: id, en: id });
+}
+
+function answerOrder(kind) {
+  const G = globalThis.YeniUfuklarData.goods;
+  if (!state || state.ended || !G?.orderOf) return;
+  const res = kind === "deliver" ? G.deliverOrder(state) : G.refuseOrder(state);
+  if (!res.ok) {
+    showToast(
+      res.error === "stock"
+        ? tl(
+            "Stok yetmiyor; ürünü Ekonomi'den alıp teslim edebilirsin.",
+            "Not enough stock; you can buy the goods in Economy and deliver.",
+          )
+        : tl("Bu adım şimdi yapılamıyor.", "This step is not possible now."),
+      true,
+    );
+    return;
+  }
+  const who = partnerName(res.countryId);
+  const what = `${formatNumber(Math.round(res.qty))} ${tl("parti", "lots of")} ${goodName(res.good)}`;
+  const title =
+    kind === "deliver"
+      ? tl(`Sipariş teslim edildi: ${who}`, `Order delivered: ${who}`)
+      : tl(`Sipariş reddedildi: ${who}`, `Order refused: ${who}`);
+  addEvent(
+    kind === "deliver" ? "📦" : "✋",
+    title,
+    kind === "deliver"
+      ? tl(
+          `${what} gitti; ödeme ${formatMoney(res.pay)}, ilişki +${G.ORDER.REL_GAIN}.`,
+          `${what} shipped; payment ${formatMoney(res.pay)}, relations +${G.ORDER.REL_GAIN}.`,
+        )
+      : tl(`İlişki −${res.cost}.`, `Relations −${res.cost}.`),
+    "diplomasi",
+  );
+  showToast(title, kind !== "deliver");
+  render();
+  persistGame(false);
+}
+
+function answerContract(kind) {
+  const G = globalThis.YeniUfuklarData.goods;
+  if (!state || state.ended || !G?.contractOf) return;
+  const res =
+    kind === "accept"
+      ? G.acceptContract(state)
+      : kind === "break"
+        ? G.breakContract(state)
+        : G.declineContract(state);
+  if (!res.ok) {
+    showToast(
+      tl("Bu adım şimdi yapılamıyor.", "This step is not possible now."),
+      true,
+    );
+    return;
+  }
+  const c = res.contract ?? res;
+  const who = partnerName(c.countryId);
+  if (kind === "decline") {
+    render();
+    persistGame(false);
+    return;
+  }
+  const title =
+    kind === "accept"
+      ? tl(`Sözleşme imzalandı: ${who}`, `Contract signed: ${who}`)
+      : tl(`Sözleşme bozuldu: ${who}`, `Contract broken: ${who}`);
+  addEvent(
+    "📜",
+    title,
+    kind === "accept"
+      ? tl(
+          `180 gün, 30 günde bir ${formatNumber(Math.round(c.qty))} parti ${goodName(c.good)} ${c.side === "sell" ? "satış" : "alım"}, parti başı ${formatMoney(c.price)}.`,
+          `180 days: ${c.side === "sell" ? "sell" : "buy"} ${formatNumber(Math.round(c.qty))} lots of ${goodName(c.good)} every 30 days at ${formatMoney(c.price)} a lot.`,
+        )
+      : tl(
+          `İlişki −${res.relation}${res.trust && globalThis.YeniUfuklarData.diplomacy?.relationOf?.(state, c.countryId)?.alliance ? `, güven −${res.trust}` : ""}.`,
+          `Relations −${res.relation}${res.trust && globalThis.YeniUfuklarData.diplomacy?.relationOf?.(state, c.countryId)?.alliance ? `, trust −${res.trust}` : ""}.`,
+        ),
+    "diplomasi",
+  );
+  showToast(title, kind === "break");
+  render();
+  persistGame(false);
+}
+
+// Günlük: siparişin ve sözleşmenin akışı, haberleri.
+function partnerTradeNews() {
+  const G = globalThis.YeniUfuklarData.goods;
+  if (!G?.partnerTick) return;
+  for (const ev of G.partnerTick(state, Math.random)) {
+    if (ev.kind === "order") {
+      const o = ev.order;
+      const title = tl(
+        `${partnerName(o.countryId)} özel sipariş verdi`,
+        `${partnerName(o.countryId)} placed a special order`,
+      );
+      addEvent(
+        "📦",
+        title,
+        tl(
+          `${G.ORDER.DAYS} gün içinde ${formatNumber(Math.round(o.qty))} parti ${goodName(o.good)} istiyor; ödeme ${formatMoney(o.pay)}. Diplomasi'den cevap ver.`,
+          `It wants ${formatNumber(Math.round(o.qty))} lots of ${goodName(o.good)} within ${G.ORDER.DAYS} days; payment ${formatMoney(o.pay)}. Answer in Diplomacy.`,
+        ),
+        "diplomasi",
+      );
+      showToast(title);
+    } else if (ev.kind === "order-lapsed") {
+      addEvent(
+        "😠",
+        tl(
+          `Sipariş süresi doldu: ${partnerName(ev.order.countryId)}`,
+          `The order lapsed: ${partnerName(ev.order.countryId)}`,
+        ),
+        tl(`İlişki −${ev.relation}.`, `Relations −${ev.relation}.`),
+        "diplomasi",
+      );
+    } else if (ev.kind === "contract-offer") {
+      const o = ev.offer;
+      const title = tl(
+        `${partnerName(o.countryId)} ürün sözleşmesi öneriyor`,
+        `${partnerName(o.countryId)} offers a goods contract`,
+      );
+      addEvent(
+        "📜",
+        title,
+        tl(
+          `180 gün, 30 günde bir ${formatNumber(Math.round(o.qty))} parti ${goodName(o.good)} ${o.side === "sell" ? "satış" : "alım"}. Diplomasi'den kabul et ya da geç.`,
+          `180 days: ${o.side === "sell" ? "sell" : "buy"} ${formatNumber(Math.round(o.qty))} lots of ${goodName(o.good)} every 30 days. Accept or pass in Diplomacy.`,
+        ),
+        "diplomasi",
+      );
+    } else if (ev.kind === "contract-short") {
+      const c = ev.contract;
+      addEvent(
+        "⚠",
+        tl(
+          `Eksik teslim: ${partnerName(c.countryId)}`,
+          `Short delivery: ${partnerName(c.countryId)}`,
+        ),
+        tl(
+          `Sözleşmenin bu ayki teslimi yapılamadı: ilişki −${ev.relation}${ev.stability ? `, istikrar ${ev.stability} (kıtlık)` : ""}.${ev.broken ? ` İkinci eksik: sözleşme bozuldu, ilişki −${ev.broken.relation}.` : ""}`,
+          `This month's delivery could not be made: relations −${ev.relation}${ev.stability ? `, stability ${ev.stability} (shortage)` : ""}.${ev.broken ? ` Second shortfall: the contract is broken, relations −${ev.broken.relation}.` : ""}`,
+        ),
+        "diplomasi",
+      );
+      if (ev.broken)
+        showToast(
+          tl(
+            `Sözleşme bozuldu: ${partnerName(c.countryId)}`,
+            `Contract broken: ${partnerName(c.countryId)}`,
+          ),
+          true,
+        );
+    } else if (ev.kind === "contract-delivery" && ev.completed) {
+      addEvent(
+        "📜",
+        tl(
+          `Sözleşme tamamlandı: ${partnerName(ev.contract.countryId)}`,
+          `Contract completed: ${partnerName(ev.contract.countryId)}`,
+        ),
+        tl(`Altı teslimin hepsi yapıldı.`, `All six deliveries were made.`),
+        "diplomasi",
+      );
+    } else if (ev.kind === "contract-ended") {
+      addEvent(
+        "📜",
+        tl(
+          `Sözleşme sona erdi: ${partnerName(ev.contract.countryId)}`,
+          `Contract ended: ${partnerName(ev.contract.countryId)}`,
+        ),
+        tl(
+          "Ticaret anlaşması bitti ya da aranızda savaş çıktı; bedel yok.",
+          "The trade agreement ended or war broke out between you; no cost.",
+        ),
+        "diplomasi",
+      );
+    }
+  }
+}
+
 // 0.87.0 — üç cevap: yardım, tarafsız kal (iki taraf da müttefikse), ret.
 // İlişki farkı defterde cevabın kendi satırına yazılır (Ö14).
 function answerAllyButton(kind) {
@@ -5898,12 +6147,12 @@ function announceCoalition(balance) {
     const detail =
       balance.reason === "war"
         ? tl(
-            `Savaş açman komşuları birleştirdi: ${names.join(", ")}. İlişkiler soğuyor, ültimatom ihtimali arttı.`,
-            `Your war united your neighbours: ${names.join(", ")}. Relations are cooling and an ultimatum is more likely.`,
+            `Savaş açman komşuları birleştirdi: ${names.join(", ")}. İlişkiler soğuyor, ültimatom ihtimali arttı. Koalisyon sürerken yeniden savaş açarsan üyeler savunanın yanına asker yollar ve ürün ticaretini keser.`,
+            `Your war united your neighbours: ${names.join(", ")}. Relations are cooling and an ultimatum is more likely. If you start another war while it lasts, members send troops to the defender and cut goods trade.`,
           )
         : tl(
-            `Çok güçlendin; ${names.join(", ")} birlikte hareket ediyor. İlişkiler soğuyor, ültimatom ihtimali arttı.`,
-            `You grew very strong; ${names.join(", ")} now act together. Relations are cooling and an ultimatum is more likely.`,
+            `Çok güçlendin; ${names.join(", ")} birlikte hareket ediyor. İlişkiler soğuyor, ültimatom ihtimali arttı. Koalisyon sürerken savaş açarsan üyeler savunanın yanına asker yollar ve ürün ticaretini keser.`,
+            `You grew very strong; ${names.join(", ")} now act together. Relations are cooling and an ultimatum is more likely. If you start a war while it lasts, members send troops to the defender and cut goods trade.`,
           );
     addEvent("⚖", title, detail, "diplomasi");
     showToast(title, true);
@@ -6751,6 +7000,31 @@ document.getElementById("war-list")?.addEventListener("click", (event) => {
     persistGame(false);
     return;
   }
+  // 0.0.0-a24 — Ö4: haftalık duruş.
+  if (btn.dataset.warAction?.startsWith("stance-")) {
+    const warApi = globalThis.YeniUfuklarData.war;
+    const i18n = globalThis.YeniUfuklarData.i18n;
+    const stance = btn.dataset.warAction.slice(7);
+    const res = warApi?.setStance?.(state, warId, stance);
+    if (!res?.ok) {
+      if (res?.error === "wait")
+        showToast(
+          i18n.t("war.stanceWait").replace("{n}", String(res.days)),
+          true,
+        );
+      return;
+    }
+    const text = i18n
+      .t("war.stanceDone")
+      .replace("{s}", i18n.t(`war.stance.${stance}`));
+    addEvent("⚔", text, i18n.t(`war.stanceNote.${stance}`), "savas", {
+      chronicle: false,
+    });
+    showToast(text);
+    render();
+    persistGame(false);
+    return;
+  }
   if (btn.dataset.warAction === "peace") openPeace(warId);
   else if (btn.dataset.warAction === "surrender") {
     surrenderWar(warId);
@@ -7253,7 +7527,20 @@ function advanceMines() {
   const pct = (p) => formatPercent(Math.round(p * 100));
   if (res.drill) {
     const { site } = res.drill;
-    if (res.drill.kind === "found") {
+    if (res.drill.kind === "deep") {
+      // 0.0.0-a24 — Ö47: derin yatak açıldı.
+      const title = i18n
+        .t("mines.deepTitle")
+        .replace("{m}", nameOf(site))
+        .replace("{p}", site.place);
+      addEvent(
+        mines.MINERALS[site.mineral].icon,
+        title,
+        i18n.t("mines.deepDetail").replace("{d}", formatNumber(res.drill.life)),
+        "ekonomi",
+      );
+      showToast(title);
+    } else if (res.drill.kind === "found") {
       addEvent(
         mines.MINERALS[site.mineral].icon,
         i18n
@@ -7311,11 +7598,57 @@ function advanceMines() {
 
 // 0.25.0 — maden tablosunda "daha göster / yalnız bilinenler".
 document.getElementById("mines-body")?.addEventListener("click", (event) => {
+  const act = event.target.closest("[data-mine-upgrade], [data-mine-deep]");
+  if (act) {
+    mineAction(act);
+    return;
+  }
   const btn = event.target.closest("[data-mines-more]");
   if (!btn) return;
   minesShowAll = btn.dataset.minesMore === "1";
   renderMines();
 });
+
+// 0.0.0-a24 — Ö47: verim yükseltme ve derin yatak.
+function mineAction(btn) {
+  const data = globalThis.YeniUfuklarData;
+  const mines = data.mines;
+  if (!mines || !state || state.ended) return;
+  const i18n = data.i18n;
+  const deep = Boolean(btn.dataset.mineDeep);
+  const siteId = deep ? btn.dataset.mineDeep : btn.dataset.mineUpgrade;
+  const res = deep
+    ? mines.startDeep(state, siteId)
+    : mines.upgrade(state, siteId);
+  if (!res.ok) {
+    const key =
+      res.error === "money"
+        ? "mines.noMoney"
+        : res.error === "busy"
+          ? "mines.busy"
+          : deep
+            ? "mines.deepCannot"
+            : "mines.cannot";
+    return economyToast(key, { m: formatMoney(res.cost ?? 0) }, true);
+  }
+  const name = i18n.pick(mines.MINERALS[res.site.mineral].name);
+  const title = i18n
+    .t(deep ? "mines.deepStartTitle" : "mines.upgradeTitle")
+    .replace("{m}", name)
+    .replace("{p}", res.site.place);
+  addEvent(
+    deep ? "⛏" : mines.MINERALS[res.site.mineral].icon,
+    title,
+    i18n
+      .t(deep ? "mines.deepStartDetail" : "mines.upgradeDetail")
+      .replace("{c}", formatMoney(res.cost))
+      .replace("{d}", String(res.days ?? 0)),
+    "ekonomi",
+  );
+  showToast(title);
+  render();
+  persistGame(false);
+}
 
 document.getElementById("mine-drill")?.addEventListener("click", () => {
   const data = globalThis.YeniUfuklarData;

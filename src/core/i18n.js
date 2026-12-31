@@ -107,6 +107,8 @@
       "relLedger.refusal": "Ret",
       "relLedger.neutral": "Tarafsızlık",
       "relLedger.raid": "Akın",
+      // 0.0.0-a24 — Ö17, Ö49
+      "relLedger.trade": "Ürün siparişi ve sözleşme",
       "save.shared":
         "Kayıt paylaşıldı. Açan kişi İçe aktar ya da Koddan yükle ile devam eder.",
       "save.codeLoad": "Koddan yükle",
@@ -272,6 +274,22 @@
       "mines.life.expected": "~{d} gün",
       "mines.reserveTitle": "USGS rezervi: {r}",
       "mines.rivals": "Diğer ülkelerin açık madenleri: {r}.",
+      // 0.0.0-a24 — Ö47: verim yükseltme ve derin yatak.
+      "mines.st.upgraded": " · verim +%50",
+      "mines.st.deep": " · derin yatak",
+      "mines.upgradeBtn": "Verimi artır ({m})",
+      "mines.upgradeTip":
+        "Üretim +%50, kalan ömür {d} gün; bedel {d0} günlük üretim, geri dönüş ~100 gün.",
+      "mines.deepBtn": "Derin yatak ({m})",
+      "mines.deepTip": "12 günlük sondaj, kesin bulunur; ömür {d} gün.",
+      "mines.upgradeTitle": "Verim artırıldı: {m} · {p}",
+      "mines.upgradeDetail": "Üretim +%50. Bedel {c}.",
+      "mines.deepStartTitle": "Derin sondaj başladı: {m} · {p}",
+      "mines.deepStartDetail": "Bedel {c} · yatak {d} gün sonra açılır.",
+      "mines.deepTitle": "Derin yatak açıldı: {m} · {p}",
+      "mines.deepDetail":
+        "Yatak {d} gün daha işler; verimi yeniden artırabilirsin.",
+      "mines.deepCannot": "Derin yatak şimdi açılamaz.",
       "yb.titleDone": "{y}. yılın karnesi",
       "yb.titleNow": "{y}. yıl, şimdiye kadar ({d} gün)",
       "yb.overall": "Genel not",
@@ -818,6 +836,36 @@
       "war.noMoneyAction": "Bunun için yeterli hazine yok.",
       "war.noReserve": "Çağrılacak yedek asker kalmadı.",
       "war.allies": "Yardıma gelen müttefikler: {n}",
+      // 0.0.0-a24 — Ö4 duruş, Ö8 savaş hedefi, Ö5 koalisyon.
+      "war.stance": "Duruş",
+      "war.stance.balanced": "Dengeli",
+      "war.stance.offense": "Taarruz",
+      "war.stance.defense": "Savunma",
+      "war.stance.delay": "Oyalama",
+      "war.stanceNote.balanced": "Dengeli: bugünkü güç ve kayıp.",
+      "war.stanceNote.offense":
+        "Taarruz: cephe gücü +%15, kayıplar +%30, gider +%25.",
+      "war.stanceNote.defense":
+        "Savunma: kayıplar −%30, cephe biraz yavaşlar, gider −%10.",
+      "war.stanceNote.delay":
+        "Oyalama: cephe çok yavaşlar, iki tarafın kaybı −%40, gider −%20, moral her gün biraz düşer.",
+      "war.stanceWait": "Yeniden seçim {n} gün sonra.",
+      "war.stanceDone": "Duruş: {s}",
+      "war.goal": "Savaş hedefi",
+      "war.goal.reparations": "Tazminat · azami para, en çok 1 bölge",
+      "war.goal.territory":
+        "Toprak · bütün bölgeler (gelir), tazminatın yarısı, tepki +%30",
+      "war.goal.surrender":
+        "Teslimiyet · teslim alınırsa ×1,6 tazminat, tepki +%50",
+      "war.goalShort.reparations": "Tazminat",
+      "war.goalShort.territory": "Toprak",
+      "war.goalShort.surrender": "Teslimiyet",
+      "war.goalLine": "Hedef: {g}",
+      "war.goalLand": "Hedef ({g}): en çok {n} bölge.",
+      "war.coalitionRow": "Koalisyon desteği",
+      "war.coalitionLine": "{n}: savunana {k} asker",
+      "war.coalitionNote":
+        "Koalisyon savunanın yanında: {n}. Üyeler ürün ticaretini kesti.",
       "war.defenseNote":
         "Kendi toprağında savunuyorsun: savunma gücün %30 fazla. Seferberlik ve tahkimat savaşı çevirebilir.",
       "war.defenseLine":
@@ -2141,6 +2189,8 @@
       "relLedger.refusal": "Refusal",
       "relLedger.neutral": "Neutrality",
       "relLedger.raid": "Raid",
+      // 0.0.0-a24 — Ö17, Ö49
+      "relLedger.trade": "Goods orders and contracts",
       "save.shared":
         "Save shared. The other person continues with Import or Load from code.",
       "save.codeLoad": "Load from code",
@@ -2304,6 +2354,22 @@
       "mines.life.expected": "~{d} days",
       "mines.reserveTitle": "USGS reserve: {r}",
       "mines.rivals": "Open mines abroad: {r}.",
+      // 0.0.0-a24 — Ö47: output boost and deep deposit.
+      "mines.st.upgraded": " · output +50%",
+      "mines.st.deep": " · deep deposit",
+      "mines.upgradeBtn": "Boost output ({m})",
+      "mines.upgradeTip":
+        "Output +50%, {d} days of life left; costs {d0} days of output, pays back in ~100 days.",
+      "mines.deepBtn": "Deep deposit ({m})",
+      "mines.deepTip": "12-day drill, sure to find it; {d} days of life.",
+      "mines.upgradeTitle": "Output boosted: {m} · {p}",
+      "mines.upgradeDetail": "Output +50%. Cost {c}.",
+      "mines.deepStartTitle": "Deep drilling started: {m} · {p}",
+      "mines.deepStartDetail": "Cost {c} · the deposit opens in {d} days.",
+      "mines.deepTitle": "Deep deposit opened: {m} · {p}",
+      "mines.deepDetail":
+        "The deposit works for {d} more days; you can boost its output again.",
+      "mines.deepCannot": "The deep deposit cannot be opened now.",
       "yb.titleDone": "Year {y} report card",
       "yb.titleNow": "Year {y} so far ({d} days)",
       "yb.overall": "Overall",
@@ -2858,6 +2924,36 @@
       "war.noMoneyAction": "Not enough treasury for this.",
       "war.noReserve": "No reservists left to call up.",
       "war.allies": "Allies who came to help: {n}",
+      // 0.0.0-a24 — Ö4 stance, Ö8 war goal, Ö5 coalition.
+      "war.stance": "Stance",
+      "war.stance.balanced": "Balanced",
+      "war.stance.offense": "Offensive",
+      "war.stance.defense": "Defensive",
+      "war.stance.delay": "Delay",
+      "war.stanceNote.balanced": "Balanced: today's strength and losses.",
+      "war.stanceNote.offense":
+        "Offensive: front strength +15%, losses +30%, cost +25%.",
+      "war.stanceNote.defense":
+        "Defensive: losses −30%, the front slows a little, cost −10%.",
+      "war.stanceNote.delay":
+        "Delay: the front barely moves, losses on both sides −40%, cost −20%, morale drops a little every day.",
+      "war.stanceWait": "You can change it again in {n} days.",
+      "war.stanceDone": "Stance: {s}",
+      "war.goal": "War goal",
+      "war.goal.reparations": "Reparations · full payment, at most 1 region",
+      "war.goal.territory":
+        "Territory · all regions (income), half the payment, reaction +30%",
+      "war.goal.surrender":
+        "Surrender · ×1.6 payment if they surrender, reaction +50%",
+      "war.goalShort.reparations": "Reparations",
+      "war.goalShort.territory": "Territory",
+      "war.goalShort.surrender": "Surrender",
+      "war.goalLine": "Goal: {g}",
+      "war.goalLand": "Goal ({g}): at most {n} regions.",
+      "war.coalitionRow": "Coalition support",
+      "war.coalitionLine": "{n}: {k} troops to the defender",
+      "war.coalitionNote":
+        "The coalition backs the defender: {n}. Members cut goods trade.",
       "war.defenseNote":
         "You defend on home ground: your defence strength is 30% higher. Mobilisation and fortifications can turn the war.",
       "war.defenseLine":

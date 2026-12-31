@@ -679,6 +679,8 @@
           tier: tier.id,
           startDay: Math.max(0, Math.floor(num(m.drill.startDay))),
           endDay: Math.max(0, Math.floor(num(m.drill.endDay))),
+          // 0.0.0-a24 — Ö47: biten yatakta derin sondaj.
+          ...(m.drill.deep === true ? { deep: true } : {}),
         };
     }
     if (isRecord(m.sites)) {
@@ -694,6 +696,10 @@
           total: Math.max(1, Math.floor(num(s.total, num(s.left, 1)))),
           stopped: Math.max(0, Math.floor(num(s.stopped))),
           openedDay: Math.max(0, Math.floor(num(s.openedDay))),
+          // 0.0.0-a24 — Ö47: verim yükseltme ve derin yatak (eski kayıtta
+          // yok: false).
+          upgraded: s.upgraded === true,
+          deep: s.deep === true,
         };
       }
     }
@@ -829,6 +835,21 @@
     const drill = m.drill;
     if (!drill) return null;
     const site = siteById(state.countryId, drill.siteId);
+    // 0.0.0-a24 — Ö47: derin sondaj bilinen yatakta kesin bulur; ömür ilk
+    // ömrün %60'ı, verim yükseltmesi yeniden alınabilir.
+    if (drill.deep) {
+      const s = siteState(state, drill.siteId);
+      m.drill = null;
+      const life = deepLife(site);
+      s.status = "open";
+      s.left = life;
+      s.total = life;
+      s.openedDay = num(state.day, 1);
+      s.deep = true;
+      s.upgraded = false;
+      log(state, drill.siteId, "deep");
+      return { kind: "deep", site, life };
+    }
     const p = chance(state, drill.tier);
     const success = rng() < p;
     const s = siteState(state, drill.siteId);
@@ -850,6 +871,128 @@
       site,
       chance: p,
       nextChance: chance(state, "kesif"),
+    };
+  }
+
+  // ------------------------------------------------------------ Ö47
+  // 0.0.0-a24 — verim yükseltme: işletmedeki madene bir kez +%50 üretim;
+  // bedel madenin bugünkü günlük gelirinin 50 katı (en az price(100)):
+  // geri dönüş ~100 gün, kalan ömür kısaysa kendini ödemez. Derin yatak:
+  // Uzay çağından sonra biten yatak bir kez yeniden açılır (12 gün, kesin,
+  // ömür %60); bedel ömür boyu getirinin 1/2,5'i (en az price(150)).
+  const UPGRADE = {
+    bonus: 0.5,
+    costDays: 50,
+    minCost: 100,
+    deepEra: "uzay",
+    deepLife: 0.6,
+    deepReturn: 2.5,
+    deepDays: 12,
+    deepMin: 150,
+  };
+
+  function deepLife(site) {
+    return Math.max(30, Math.round((site?.life ?? 180) * UPGRADE.deepLife));
+  }
+
+  function yieldFactor(state, siteId) {
+    return state?.mines?.sites?.[siteId]?.upgraded === true
+      ? 1 + UPGRADE.bonus
+      : 1;
+  }
+
+  function priced(state, base) {
+    return data.config?.price ? data.config.price(state, base) : base;
+  }
+
+  // Yükseltilmemiş madenin bugünkü günlük geliri (bedel bundan).
+  function baseDaily(state, site) {
+    const scale = num(data.config?.costScale?.(state), 1);
+    return rawValue(state, site) * VALUE_SHARE * Math.max(1, scale);
+  }
+
+  function upgradeCost(state, site) {
+    return Math.max(
+      priced(state, UPGRADE.minCost),
+      Math.round(baseDaily(state, site) * UPGRADE.costDays),
+    );
+  }
+
+  function deepCost(state, site) {
+    return Math.max(
+      priced(state, UPGRADE.deepMin),
+      Math.round(
+        (baseDaily(state, site) * deepLife(site)) / UPGRADE.deepReturn,
+      ),
+    );
+  }
+
+  function deepOpen(state) {
+    return data.config?.eraReached
+      ? data.config.eraReached(state?.day, UPGRADE.deepEra)
+      : num(state?.day) >= 1096;
+  }
+
+  function canUpgrade(state, siteId) {
+    const m = ensure(state);
+    if (!m) return { ok: false, error: "state" };
+    if (state.ended) return { ok: false, error: "ended" };
+    const site = siteById(state.countryId, siteId);
+    if (!site) return { ok: false, error: "site" };
+    const s = m.sites[siteId];
+    if (!s || s.status !== "open") return { ok: false, error: "closed" };
+    if (s.upgraded) return { ok: false, error: "done" };
+    const cost = upgradeCost(state, site);
+    if (num(state.money) < cost) return { ok: false, error: "money", cost };
+    return { ok: true, cost, site };
+  }
+
+  function upgrade(state, siteId) {
+    const check = canUpgrade(state, siteId);
+    if (!check.ok) return check;
+    state.money = num(state.money) - check.cost;
+    data.centralBank?.record?.(state, "sondaj", check.cost);
+    ensure(state).sites[siteId].upgraded = true;
+    log(state, siteId, "upgrade");
+    return { ok: true, cost: check.cost, site: check.site };
+  }
+
+  function canDeep(state, siteId) {
+    const m = ensure(state);
+    if (!m) return { ok: false, error: "state" };
+    if (state.ended) return { ok: false, error: "ended" };
+    if (!deepOpen(state)) return { ok: false, error: "era" };
+    if (m.drill) return { ok: false, error: "busy" };
+    const site = siteById(state.countryId, siteId);
+    if (!site) return { ok: false, error: "site" };
+    const s = m.sites[siteId];
+    if (!s || s.status !== "depleted") return { ok: false, error: "taken" };
+    if (s.deep) return { ok: false, error: "done" };
+    const cost = deepCost(state, site);
+    if (num(state.money) < cost) return { ok: false, error: "money", cost };
+    return { ok: true, cost, site };
+  }
+
+  function startDeep(state, siteId) {
+    const check = canDeep(state, siteId);
+    if (!check.ok) return check;
+    const m = ensure(state);
+    state.money = num(state.money) - check.cost;
+    data.centralBank?.record?.(state, "sondaj", check.cost);
+    m.drill = {
+      siteId,
+      tier: "ileri",
+      startDay: num(state.day, 1),
+      endDay: num(state.day, 1) + UPGRADE.deepDays,
+      deep: true,
+    };
+    m.drills += 1;
+    return {
+      ok: true,
+      cost: check.cost,
+      days: UPGRADE.deepDays,
+      site: check.site,
+      life: deepLife(check.site),
     };
   }
 
@@ -891,9 +1034,15 @@
   // getiri bedelin ~2,5–4 katı (eskiden 1. günde 5–9 kat, 1. yıldan sonra
   // binde birler).
   const VALUE_SHARE = 0.41;
+  // 0.0.0-a24 — Ö47: verimi yükseltilmiş madende ×1,5.
   function dailyValue(state, site) {
     const scale = num(data.config?.costScale?.(state), 1);
-    return r2(rawValue(state, site) * VALUE_SHARE * Math.max(1, scale));
+    return r2(
+      rawValue(state, site) *
+        VALUE_SHARE *
+        Math.max(1, scale) *
+        yieldFactor(state, site?.id),
+    );
   }
 
   // Rekabet: dünyada aynı madenden ne kadar çok işletme açıksa her birinin
@@ -937,7 +1086,8 @@
       }
       const mineral = MINERALS[site.mineral];
       out.income += dailyValue(state, site);
-      if (mineral.crude) out.crude += mineral.crude;
+      if (mineral.crude)
+        out.crude += mineral.crude * yieldFactor(state, site.id);
       s.left = Math.max(0, s.left - 1);
       if (s.left <= 0) {
         s.status = "depleted";
@@ -1182,6 +1332,18 @@
           s.status === "open" ? Math.max(0, Math.floor(num(s.left))) : 0,
         daily: s.status === "open" && !s.stopped ? dailyValue(state, site) : 0,
         drilling: m.drill?.siteId === site.id,
+        // 0.0.0-a24 — Ö47: verim yükseltme ve derin yatak.
+        upgraded: s.upgraded === true,
+        deep: s.deep === true,
+        canUpgrade: s.status === "open" && s.upgraded !== true,
+        upgradeCost: s.status === "open" ? upgradeCost(state, site) : 0,
+        canDeep:
+          s.status === "depleted" &&
+          s.deep !== true &&
+          !m.drill &&
+          deepOpen(state),
+        deepCost: s.status === "depleted" ? deepCost(state, site) : 0,
+        deepLife: deepLife(site),
       };
     });
     return {
@@ -1239,5 +1401,15 @@
     project,
     dotsPath,
     snapshot,
+    // 0.0.0-a24 — Ö47
+    UPGRADE,
+    upgradeCost,
+    canUpgrade,
+    upgrade,
+    deepCost,
+    deepLife,
+    deepOpen,
+    canDeep,
+    startDeep,
   };
 })(globalThis);

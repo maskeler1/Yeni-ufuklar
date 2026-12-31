@@ -743,6 +743,70 @@ function trSuffix(word, kind = "dat") {
   return fn ? fn(word, kind) : `${word}'${kind === "acc" ? "ı" : "a"}`;
 }
 
+// 0.0.0-a24 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi: Diplomasi'nin
+// başında, yalnız sipariş, öneri ya da süren sözleşme varken.
+function partnerTradeHtml() {
+  const D = globalThis.YeniUfuklarData;
+  const G = D.goods;
+  if (!state || !G?.orderOf) return "";
+  const dip = D.diplomacy;
+  const name = (id) => countryById(id)?.shortName ?? id;
+  const good = (id) => D.i18n.pick(G.goodById(id)?.name ?? { tr: id, en: id });
+  const lots = (n) => formatNumber(Math.round(Number(n) || 0));
+  const rc = (v) => dip?.refuseCost?.(state, v) ?? v;
+  const parts = [];
+  const order = G.orderOf(state);
+  if (order) {
+    const stock = Number(state.goods?.stock?.[order.good]) || 0;
+    const left = Math.max(0, order.until - state.day);
+    const ally = dip?.relationOf?.(state, order.countryId)?.alliance;
+    const trust = ally
+      ? tl(`, güven +${G.ORDER.TRUST_GAIN}`, `, trust +${G.ORDER.TRUST_GAIN}`)
+      : "";
+    const note = tl(
+      `${left} gün içinde teslim et: ödeme ${formatMoney(order.pay)}, ilişki +${G.ORDER.REL_GAIN}${trust}. Stok: ${lots(stock)}. Reddetmek ilişki −${rc(G.ORDER.REFUSE)}, cevapsız bırakmak −${rc(G.ORDER.IGNORE)}.`,
+      `Deliver within ${left} days: payment ${formatMoney(order.pay)}, relations +${G.ORDER.REL_GAIN}${trust}. Stock: ${lots(stock)}. Refusing costs −${rc(G.ORDER.REFUSE)} relations, no answer −${rc(G.ORDER.IGNORE)}.`,
+    );
+    const short = stock + 1e-9 < order.qty;
+    parts.push(
+      `<div class="ally-request partner-order" role="group" aria-label="${escapeHtml(tl("Özel sipariş", "Special order"))}"><strong>📦 ${escapeHtml(tl(`${name(order.countryId)} özel sipariş veriyor: ${lots(order.qty)} parti ${good(order.good)}`, `${name(order.countryId)} places a special order: ${lots(order.qty)} lots of ${good(order.good)}`))}</strong><small>${escapeHtml(note)}</small><div class="ally-request-actions"><button type="button" class="small-action" data-order-answer="deliver" ${short || state.ended ? "disabled" : ""} title="${escapeHtml(short ? tl(`Stok yetmiyor: ${lots(stock)} / ${lots(order.qty)}`, `Not enough stock: ${lots(stock)} / ${lots(order.qty)}`) : "")}">${escapeHtml(tl("Teslim et", "Deliver"))}</button><button type="button" class="ghost-button" data-order-answer="refuse">${escapeHtml(tl("Reddet", "Refuse"))}</button></div></div>`,
+    );
+  }
+  const terms = (c) =>
+    c.side === "sell"
+      ? tl(
+          `30 günde bir ${lots(c.qty)} parti ${good(c.good)} sat, parti başı ${formatMoney(c.price)} (bugün ${formatMoney(G.unitPrice(state, c.good))}).`,
+          `Sell ${lots(c.qty)} lots of ${good(c.good)} every 30 days at ${formatMoney(c.price)} a lot (today ${formatMoney(G.unitPrice(state, c.good))}).`,
+        )
+      : tl(
+          `30 günde bir ${lots(c.qty)} parti ${good(c.good)} al, parti başı ${formatMoney(c.price)} (bugün ${formatMoney(G.unitPrice(state, c.good))}); kıtlıkta da gelir.`,
+          `Buy ${lots(c.qty)} lots of ${good(c.good)} every 30 days at ${formatMoney(c.price)} a lot (today ${formatMoney(G.unitPrice(state, c.good))}); it comes even in a shortage.`,
+        );
+  const offer = G.contractOfferOf(state);
+  if (offer) {
+    const risk = tl(
+      `Eksik teslim ilişki −${rc(G.CONTRACT.SHORT_REL)}; iki eksik ya da bozmak ilişki −${rc(G.CONTRACT.BREAK_REL)}. ${Math.max(0, offer.until - state.day)} gün geçerli.`,
+      `A short delivery costs −${rc(G.CONTRACT.SHORT_REL)} relations; two short ones or breaking it −${rc(G.CONTRACT.BREAK_REL)}. Valid for ${Math.max(0, offer.until - state.day)} days.`,
+    );
+    const busy = Boolean(G.contractOf(state));
+    parts.push(
+      `<div class="ally-request partner-contract" role="group" aria-label="${escapeHtml(tl("Sözleşme önerisi", "Contract offer"))}"><strong>📜 ${escapeHtml(tl(`${name(offer.countryId)} 180 günlük sözleşme öneriyor`, `${name(offer.countryId)} offers a 180-day contract`))}</strong><small>${escapeHtml(`${terms(offer)} ${risk}`)}</small><div class="ally-request-actions"><button type="button" class="small-action" data-contract-answer="accept" ${busy || state.ended ? "disabled" : ""}>${escapeHtml(tl("Kabul et", "Accept"))}</button><button type="button" class="ghost-button" data-contract-answer="decline">${escapeHtml(tl("Geç", "Pass"))}</button></div></div>`,
+    );
+  }
+  const deal = G.contractOf(state);
+  if (deal) {
+    const per = G.CONTRACT.DAYS / G.CONTRACT.EVERY;
+    const line = tl(
+      `📜 ${name(deal.countryId)} ile sözleşme: 30 günde ${lots(deal.qty)} parti ${good(deal.good)} ${deal.side === "sell" ? "satış" : "alım"} · ${formatMoney(deal.price)}/parti · ${deal.done}/${per} teslim · sıradaki ${Math.max(0, deal.next - state.day)} gün sonra`,
+      `📜 Contract with ${name(deal.countryId)}: ${deal.side === "sell" ? "sell" : "buy"} ${lots(deal.qty)} lots of ${good(deal.good)} every 30 days · ${formatMoney(deal.price)}/lot · ${deal.done}/${per} delivered · next in ${Math.max(0, deal.next - state.day)} days`,
+    );
+    parts.push(
+      `<p class="partner-deal">${escapeHtml(line)} <button type="button" class="ghost-button" data-contract-answer="break" title="${escapeHtml(tl(`Bozmak ilişki −${rc(G.CONTRACT.BREAK_REL)}`, `Breaking it costs −${rc(G.CONTRACT.BREAK_REL)} relations`))}">${escapeHtml(tl("Boz", "Break"))}</button></p>`,
+    );
+  }
+  return parts.join("");
+}
+
 function renderDiplomacy() {
   const t = (key) => globalThis.YeniUfuklarData.i18n.t(key);
   const esp = globalThis.YeniUfuklarData.espionage;
@@ -823,6 +887,7 @@ function renderDiplomacy() {
     : "";
   elements.diplomacyList.innerHTML =
     allyLine +
+    partnerTradeHtml() +
     worldLine +
     state.diplomacy
       .map((relation) => {
@@ -3686,8 +3751,10 @@ function warOfferHtml(w) {
   const D = globalThis.YeniUfuklarData;
   const t = D.i18n.t;
   // Kabul bugünkü işgali devreder; kart da bugünkü bölgeleri yazar.
-  const lands = w.occupied.length
-    ? w.occupied.map((x) => D.war.territoryName(state, x)).join(", ")
+  // 0.0.0-a24 — Ö8: kazanan oyuncunun hedefi bölge sayısını sınırlar.
+  const taken = w.occupied.slice(0, D.war.landCap?.(state, w, o.winner));
+  const lands = taken.length
+    ? taken.map((x) => D.war.territoryName(state, x)).join(", ")
     : "—";
   const text = t(o.playerWinning ? "war.offerLine" : "war.demandLine")
     .replace("{m}", formatMoney(o.reparations))
@@ -3696,6 +3763,27 @@ function warOfferHtml(w) {
   const btn = (kind, label) =>
     `<button type="button" class="ghost-button" data-war-action="offer-${kind}" data-war-id="${id}">${escapeHtml(t(label))}</button>`;
   return `<div class="war-offer"><p class="war-note">🕊 ${escapeHtml(text)}</p><div class="war-actions">${btn("accept", "war.offerAccept")}${o.haggled ? "" : btn("haggle", o.playerWinning ? "war.offerHaggleUp" : "war.offerHaggleDown")}${btn("reject", "war.offerReject")}</div></div>`;
+}
+
+// 0.0.0-a24 — Ö4: haftalık duruş (dört düğme) ve Ö8: savaşın hedefi tek
+// satırda. Yalnız savaş sürerken çizilir.
+function warStanceHtml(w) {
+  const D = globalThis.YeniUfuklarData;
+  const warApi = D.war;
+  if (!warApi?.STANCE_IDS) return "";
+  const t = D.i18n.t;
+  const id = escapeHtml(w.id);
+  const now = warApi.STANCES[w.stance] ? w.stance : "balanced";
+  const wait = warApi.stanceWait(state, w.id);
+  const goal = warApi.WAR_GOALS?.[w.goal]
+    ? `${t("war.goalLine").replace("{g}", t(`war.goalShort.${w.goal}`))} · `
+    : "";
+  const note = `${goal}${t(`war.stanceNote.${now}`)}${wait > 0 ? ` ${t("war.stanceWait").replace("{n}", String(wait))}` : ""}`;
+  const buttons = warApi.STANCE_IDS.map(
+    (s) =>
+      `<button type="button" class="ghost-button" data-war-action="stance-${s}" data-war-id="${id}" aria-pressed="${s === now ? "true" : "false"}" ${s !== now && wait > 0 ? "disabled" : ""}>${escapeHtml(t(`war.stance.${s}`))}</button>`,
+  ).join("");
+  return `<p class="war-note war-stance-note">${escapeHtml(note)}</p><div class="war-actions war-stance" role="group" aria-label="${escapeHtml(t("war.stance"))}">${buttons}</div>`;
 }
 
 function renderWar() {
@@ -3800,6 +3888,8 @@ function renderWar() {
         ${!isAttacker ? `<p class="war-note">${escapeHtml(defenseLine(w))}</p>` : ""}
         ${warOfferHtml(w)}
         ${w.allies?.length ? `<p class="war-note">${escapeHtml(t("war.allies").replace("{n}", w.allies.map((x) => `${x.name} (${fmt(x.troops)})`).join(", ")))}</p>` : ""}
+        ${w.coalition?.length ? `<p class="war-note">${escapeHtml(t("war.coalitionNote").replace("{n}", w.coalition.map((x) => `${x.name} (${fmt(x.troops)})`).join(", ")))}</p>` : ""}
+        ${warStanceHtml(w)}
         <div class="war-actions">
           ${w.mobilized ? "" : `<button type="button" class="ghost-button" data-war-action="mobilize" data-war-id="${escapeHtml(w.id)}" title="${escapeHtml(t("war.mobilizeHint"))}">${escapeHtml(t("war.mobilizeBtn").replace("{c}", formatMoney(warApi.mobilizeCost?.(state) ?? 0)))}</button>`}
           ${isAttacker || w.fortified ? "" : `<button type="button" class="ghost-button" data-war-action="fortify" data-war-id="${escapeHtml(w.id)}" title="${escapeHtml(t("war.fortifyHint"))}">${escapeHtml(t("war.fortifyBtn").replace("{c}", formatMoney(warApi.fortifyCost?.(state) ?? 0)))}</button>`}
@@ -5325,7 +5415,12 @@ function renderMines() {
     state.day,
     lang,
     state.countryId,
-    snap.sites.map((s) => `${s.status}${s.stopped}${s.leftPct}`).join(","),
+    snap.sites
+      .map(
+        (s) =>
+          `${s.status}${s.stopped}${s.leftPct}${s.upgraded ? "u" : ""}${s.deep ? "d" : ""}${s.canDeep ? "c" : ""}`,
+      )
+      .join(","),
     drill?.siteId ?? "",
     Math.round(state.money / 10),
     minesShowAll ? 1 : 0,
@@ -5338,9 +5433,13 @@ function renderMines() {
     if (s.status === "open") {
       if (s.stopped > 0)
         return t("mines.st.stopped").replace("{d}", String(s.stopped));
-      return t("mines.st.open")
-        .replace("{m}", formatMoney(s.daily, { signed: true }))
-        .replace("{l}", String(s.leftPct));
+      return (
+        t("mines.st.open")
+          .replace("{m}", formatMoney(s.daily, { signed: true }))
+          .replace("{l}", String(s.leftPct)) +
+        (s.upgraded ? t("mines.st.upgraded") : "") +
+        (s.deep ? t("mines.st.deep") : "")
+      );
     }
     return s.attempts > 0
       ? t("mines.st.tried").replace("{n}", String(s.attempts))
@@ -5396,7 +5495,15 @@ function renderMines() {
           reserve !== "—"
             ? ` title="${escapeHtml(t("mines.reserveTitle").replace("{r}", reserve))}"`
             : "";
-        return `<tr${cls}><th scope="row">${escapeHtml(i18n.placeName(s.place))}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td${tip}>${escapeHtml(lifeText(s))}</td><td>${escapeHtml(statusText(s))}</td></tr>`;
+        // 0.0.0-a24 — Ö47: işletmedeki madende verim, Uzay çağında biten
+        // yatakta derin yatak düğmesi (yalnız gerektiğinde: oyun başında yok).
+        const act =
+          s.canUpgrade && !state.ended
+            ? ` <button type="button" class="ghost-button mine-act" data-mine-upgrade="${escapeHtml(s.id)}" ${state.money < s.upgradeCost ? "disabled" : ""} title="${escapeHtml(t("mines.upgradeTip").replace("{d}", formatNumber(s.daysLeft)).replace("{d0}", String(mines.UPGRADE.costDays)))}">${escapeHtml(t("mines.upgradeBtn").replace("{m}", formatMoney(s.upgradeCost)))}</button>`
+            : s.canDeep && !state.ended
+              ? ` <button type="button" class="ghost-button mine-act" data-mine-deep="${escapeHtml(s.id)}" ${state.money < s.deepCost ? "disabled" : ""} title="${escapeHtml(t("mines.deepTip").replace("{d}", formatNumber(s.deepLife)))}">${escapeHtml(t("mines.deepBtn").replace("{m}", formatMoney(s.deepCost)))}</button>`
+              : "";
+        return `<tr${cls}><th scope="row">${escapeHtml(i18n.placeName(s.place))}</th><td>${mineral.icon} ${escapeHtml(i18n.pick(mineral.name))}</td><td${tip}>${escapeHtml(lifeText(s))}</td><td>${escapeHtml(statusText(s))}${act}</td></tr>`;
       })
       .join("") + moreRow;
   // Sondaj seçimi: yalnız keşfedilmemiş yataklar.

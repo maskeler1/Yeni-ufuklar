@@ -2491,6 +2491,20 @@ h1 {
   .war-actions { flex-direction: column; }
 }
 
+/* 0.0.0-a24 — Ö4 duruş düğmeleri, Ö8 hedef seçici, Ö47 maden düğmesi,
+   Ö17/Ö49 ortak kartları. Hepsi en az 44 px. */
+.war-stance button { min-height: 44px; }
+.war-stance button[aria-pressed="true"] { border-color: rgba(255, 217, 160, .8); color: #ffd9a0; font-weight: 800; }
+.war-goal-row { grid-column: 1 / -1; }
+.war-goal-row select { width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,.35); color: var(--text, #f5e9d0); font-size: 12px; }
+.mine-act { min-height: 44px; margin-top: 4px; font-size: 11px; }
+.partner-deal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 11px; color: var(--muted); }
+.partner-deal button { min-height: 44px; }
+@media (max-width: 700px) {
+  .war-actions.war-stance { flex-direction: row; }
+  .war-stance button { flex: 1 1 45%; }
+}
+
 /* ===== FAZ C6 — DİPLOMASİ SEVİYELERİ ===== */
 .diplomacy-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .dip-level {
@@ -4649,6 +4663,8 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 :root[data-theme="light"] :is(.war-recovery, .envoy-score) { color: #1a6b40; }
 :root[data-theme="light"] :is(.envoy-score.low, .envoy-option.bad .envoy-why, .unrest-strip .eyebrow, .unrest-body .faith-note strong) { color: #a3401b; }
 :root[data-theme="light"] .peace-field input[type="number"] { background: var(--surface-1); }
+:root[data-theme="light"] .war-stance button[aria-pressed="true"] { border-color: var(--gold-text); color: var(--gold-text); }
+:root[data-theme="light"] .war-goal-row select { background: var(--surface-1); color: var(--text); }
 .slots-note { opacity: 1; color: var(--muted); }
 :root[data-theme="light"] :is(.disaster-report dd, .ai-name) { color: var(--text); }
 :root[data-theme="light"] :is(.disaster-strip .eyebrow, .disaster-stats strong, .disaster-body .faith-note strong, .ai-sat.mid) { color: #7f5300; }
