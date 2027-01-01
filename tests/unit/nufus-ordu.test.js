@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a48 — aşama 48 (Ö48; madde 81, 2; V9): nüfus asker havuzuna ve
+// 0.96.0 — aşama 48 (Ö48; madde 81, 2; V9): nüfus asker havuzuna ve
 // emeklilik giderine bağlanır. Genç payı kara asker tavanını, yaşlı payı
 // gelire oranla emeklilik giderini belirler; Toplum kartı karar kartı olur.
 

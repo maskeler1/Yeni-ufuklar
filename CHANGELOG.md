@@ -6,6 +6,17 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.96.0 — nüfus orduya ve emekliliğe bağlanıyor
+
+- Nüfus artık oyuna etki ediyor (Ö48, madde 81). Genç nüfus payı asker havuzunu belirliyor: kara kuvvetinin asker alım tavanı oyunun başında yine gerçek ordunun %130'u, genç payı başlangıca göre arttıkça en çok %163'e çıkıyor, azaldıkça ~%110'a kadar iniyor. Hava ve deniz kuvveti insan gücüne daha az bağlı, etkinin yarısını görüyor. Ordu sekmesindeki "en çok N asker" satırı bugünkü tavan payını yazıyor ("tavan payı %137, genç nüfusa bağlı").
+- Yaşlanmanın emeklilik gideri gelire oranla yazıyor: yaşlı nüfus payının başlangıcı aşan her puanı gelirin %1,5'i kadar (en çok %10). 3 yılda gelirin ~%1–2'si, 10 yılda ~%4–6'sı. Önceden eğim puan başına ~%1'di.
+- Doğurganlık yaşlı payına da yansıyor: daha çok doğum toplam nüfusu büyütüyor, yaşlıların payını küçültüyor. Önceden teşvik veren ile vermeyen oyuncu 3 yılda aynı yaşlı payında bitiyordu.
+- Toplum kartı karar kartı oldu: "Asker tavanı" (kara tavanı, başlangıca göre farkla) ve "Emeklilik payı" (gelire oranla) satırları eklendi. Teşvik önerisinde "Zamanla: genç payı +N puan, kara asker tavanı +N puan, emeklilik gideri −N puan" satırı teşvikin uzun vadeli etkisini gösteriyor.
+- 3 yıllık oyunlarda teşvikleri onaylayan oyuncunun kara tavanı reddedenden 15–27 puan yüksek (Japonya %148 / %122, Türkiye %140 / %125), emeklilik gideri gelirin %1,1–1,3'ü yerine %1,5–1,7'si. Teşviklerin bedeli aynı (3 yılda ~77 günlük gelir).
+- Yaşlanan ülkede tavan ikmal hedefinin (%115) altına inerse ikmal de tavanda duruyor. Tavan düşünce tavanı aşan asker silinmiyor, yalnız yeni alım duruyor.
+- Oyunun başı değişmedi: 1. günde tavan %130, emeklilik gideri 0, eşit ordularda saldıranın şansı ~%31. Kolay'da hiçbir şey yapmayan oyuncu 6 ülkenin 6'sında 3 yılı tamamlıyor.
+- Eski kayıtlar açılıyor; kayıt şeması değişmedi. Doğurganlığı başlangıçtan sapmış eski kayıtta tavan ve emeklilik ilk günden yeni değerle hesaplanıyor.
+
 ## 0.95.0 — metin, biçim ve dil
 
 - Türkçe ekler adın okunuşuna uyuyor (madde 51): "ABD'yi destekle", "Brezilya'yı destekle", "ABD, Hindistan'a savaş açtı", "Oyun Yuva B'ye kaydedildi". Kısaltmalar harf harf okunur gibi ek alıyor; görev metinlerindeki sayı ekleri de aynı kuralla ("115'e", "%40'ın").

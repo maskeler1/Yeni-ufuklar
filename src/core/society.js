@@ -334,7 +334,7 @@
   // ölçeğiyle büyür. Eskiden ham birimdeydi: Japonya'da 1.100 günde bütün
   // teşviklerin gideri yarım günlük geliri bulmuyor, onaylayan ile reddeden
   // aynı yerde bitiyordu. Süren her teşvik 30 günde bir +0,5 istikrar verir.
-  // (0.0.0-a48 — Ö48: teşvikin doğurganlık katkısı genç payı üzerinden
+  // (0.96.0 — Ö48: teşvikin doğurganlık katkısı genç payı üzerinden
   // asker havuzunu büyütür, yaşlı payını ve emeklilik giderini küçültür;
   // aşağıda `POOL` ve `PENSION`.)
   const INCENTIVE_STABILITY = { every: 30, gain: 0.5 };
@@ -370,7 +370,7 @@
   }
 
   // Yaş yapısı: ortanca yaş ve doğurganlığın başlangıçtan farkından.
-  // 0.0.0-a48 — Ö48: yaşlı payı doğurganlığa da bağlı (bileşim). Daha çok
+  // 0.96.0 — Ö48: yaşlı payı doğurganlığa da bağlı (bileşim). Daha çok
   // doğum toplam nüfusu büyütür, yaşlıların payı `(100 − genç) / (100 −
   // genç₀)` oranında küçülür. Eskiden teşviki onaylayan ile reddeden 3 yılda
   // aynı yaşlı payında bitiyordu. Başta çarpan 1. `fertDelta`: öngörü için
@@ -397,7 +397,7 @@
     return { young: r2(sh.young), elder: r2(sh.elder) };
   }
 
-  // 0.0.0-a48 — Ö48 (madde 81, V9): genç payı asker havuzunu belirler.
+  // 0.96.0 — Ö48 (madde 81, V9): genç payı asker havuzunu belirler.
   // `havuz = 1 + 2 × (genç − genç₀) / genç₀`, 0,85–1,25 arası; kara tavanı
   // gerçek ordu × 1,3 × havuz (worldMil.capShare). Hava ve deniz insan
   // gücüne daha az bağlı: etki yarı. 1. günde havuz 1 (tavan eskisi gibi
@@ -426,7 +426,7 @@
     return Number.isFinite(v) ? v : 1;
   }
 
-  // 0.0.0-a48 — Ö48: yaşlı payı emeklilik giderini gelire oranla belirler.
+  // 0.96.0 — Ö48: yaşlı payı emeklilik giderini gelire oranla belirler.
   // Oran = (yaşlı − yaşlı₀) × %1,5, %0–%10; günlük gider = oran × fiyat
   // tabanının günlük geliri × fiyat ölçeği (ölçek ≥ 1 iken brüt gelirin
   // `oran` kadarı). Başlangıçtaki yaşlı payı ekonominin içinde sayılır.
@@ -448,7 +448,7 @@
     return r2(rate * pensionBase() * scaleOf(state));
   }
 
-  // 0.0.0-a48 — öneri kartında öngörü: teşvikin doğurganlık katkısı tam
+  // 0.96.0 — öneri kartında öngörü: teşvikin doğurganlık katkısı tam
   // yerleşince (bugünkü ortanca yaşla) genç payı, kara tavanı ve emeklilik
   // oranı ne kadar değişir. Yerleşme ~1–2 yıl (doğurganlık günde %0,4 kayar).
   function incentiveOutlook(state, id) {
@@ -900,7 +900,7 @@
       unemployment: u.rate,
       welfare: welfare(state),
       pension: pensionLoad(state),
-      // 0.0.0-a48 — Ö48: emeklilik oranı (gelirin %'si) ve kara asker
+      // 0.96.0 — Ö48: emeklilik oranı (gelirin %'si) ve kara asker
       // tavanı katsayısı (gerçek ordu ×; başta 1,3).
       pensionShare: pensionShare(state),
       pool: {

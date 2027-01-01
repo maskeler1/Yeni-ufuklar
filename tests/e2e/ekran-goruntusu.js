@@ -253,7 +253,7 @@ const OUT = path.join(__dirname, "../../screenshots");
   }));
   add(
     "Toplum paneli: nüfus, teşvik önerisi ve yardım isteği",
-    // 0.0.0-a48 — asker tavanı ve emeklilik satırları (Ö48): 6 → 8.
+    // 0.96.0 — asker tavanı ve emeklilik satırları (Ö48): 6 → 8.
     society.stats === 8 &&
       society.cards >= 2 &&
       society.approve &&

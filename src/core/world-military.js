@@ -251,7 +251,7 @@
   }
 
   // 0.84.0 — tavan payı tek yerden; çağıranlar değişmez.
-  // 0.0.0-a48 — Ö48: tavan nüfusun genç payına bağlı
+  // 0.96.0 — Ö48: tavan nüfusun genç payına bağlı
   // (society.recruitFactor: 0,85–1,25; hava ve deniz için etki yarı).
   // 1. günde katsayı 1, tavan gerçek ordunun %130'u. Toplum verisi yoksa 1.
   function capShare(state, branch) {
@@ -438,7 +438,7 @@
       room,
       affordable,
       cap: recruitCap(state, branch),
-      // 0.0.0-a48 — tavan katsayısı (gerçek ordu ×), Ordu sekmesinde yazılır.
+      // 0.96.0 — tavan katsayısı (gerçek ordu ×), Ordu sekmesinde yazılır.
       share: Math.round(capShare(state, branch) * 100) / 100,
       unit,
     };

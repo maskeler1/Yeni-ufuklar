@@ -3619,7 +3619,7 @@ function renderMilitary() {
       }).format(Math.max(0, Math.round(Number(v) || 0)));
     const name = dict.t(`mil.${branch}`);
     const lower = en ? name.toLowerCase() : name.toLocaleLowerCase("tr-TR");
-    // 0.0.0-a48 — tavan katsayısı genç nüfusa bağlı (Ö48), sabit %130 değil.
+    // 0.96.0 — tavan katsayısı genç nüfusa bağlı (Ö48), sabit %130 değil.
     const k = String(Math.round((Number(limit.share) || 1.3) * 100));
     capEl.textContent =
       limit.room > 0
@@ -4720,7 +4720,7 @@ function renderSociety() {
       "soc.ages",
       `${formatPercent(dec(snap.young))} · ${formatPercent(dec(snap.elder))}`,
     ),
-    // 0.0.0-a48 — Ö48: genç payı kara asker tavanını, yaşlı payı emeklilik
+    // 0.96.0 — Ö48: genç payı kara asker tavanını, yaşlı payı emeklilik
     // giderini belirler (başlangıca göre fark parantezde).
     cell(
       "soc.pool",
