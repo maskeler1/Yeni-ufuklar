@@ -6,6 +6,12 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.98.0 — para basma onayı, sıkıştırılmış yuvalar, karnede üç büyük kayıp
+
+- Para basmak artık iki basış istiyor (Ö22). Merkez Bankası'nda "Bas"a ilk basışta düğme "Basımı onayla" olur ve altında önce/sonra tablosu açılır: hazine, yıllık enflasyon, 1 $ kuru ve istikrar şimdi ve basımdan sonra yan yana. Para ancak ikinci basışta basılır; tutarı değiştirirsen onay düşer.
+- A, B ve C yuvaları sıkıştırılmış kayıt kodu tutuyor (Ö35). 10. yılda bir yuva ~470 KB yerine ~70 KB; telefonda kayıt daha hızlı yazılır, depolama dolmaz. Eski yuvalar olduğu gibi açılıyor. Başka cihazda yazılmış bir yuva, kayıt kodu gibi onay sorusuyla açılır.
+- Yıl karnesinde yılın en büyük üç istikrar kaybı yazıyor (Ö44): ör. "En büyük istikrar kayıpları: Afet ve mevsim −26 · Krizler −18,7 · Kabine, nüfus, hedefler −14." Satır yıl sonu penceresinde ve Kayıtlar sekmesindeki karnede görünür; süren yıl için de "şimdiye kadar" toplanır. Eski kayıtta sayaç yüklemeden sonra başlar.
+
 ## 0.97.0 — savaş, diplomasi ve maden içeriği
 
 - Savaşta haftalık duruş seçiliyor (Ö4). Cephe kartında Dengeli, Taarruz, Savunma ve Oyalama düğmeleri var; ilk seçim hemen, sonra haftada bir değişir. Taarruz cephe gücünü +%15 artırır ama kayıplar +%30, harp gideri +%25 olur; Savunma kayıpları %30 azaltıp cepheyi yavaşlatır; Oyalama cepheyi neredeyse durdurur, iki tarafın kaybını %40 azaltır, moral her gün biraz düşer. Dengeli bugünkü savaştır: eşit orduda saldırı şansı yine ~%31.

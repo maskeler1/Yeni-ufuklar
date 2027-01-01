@@ -728,6 +728,8 @@ function ledgerMark(label) {
   const delta = s - ledgerLast;
   ledgerLast = s;
   if (Math.abs(delta) < 1e-6) return;
+  // 0.98.0 — Ö44: yılın kayıpları karnede "en büyük üç kayıp" olur.
+  globalThis.YeniUfuklarData.yearbook?.noteStability?.(state, label, delta);
   if (!Array.isArray(state.stabilityLedger)) state.stabilityLedger = [];
   const list = state.stabilityLedger;
   const day = Number(state.day) || 1;
@@ -4009,6 +4011,51 @@ const LEGACY_SLOTS = ["2", "3", "auto"];
 const USER_SLOTS = ["a", "b", "c"];
 let slotConfirm = null;
 
+// 0.98.0 — Ö35: A/B/C yuvaları sıkıştırılmış kayıt kodunu ("NOVA1:…")
+// küçük bir JSON zarfında tutar: { version: 3, kind: "slot-code", savedAt,
+// state: { countryId, day, ended }, code }. Zarftaki özet yuva listesini
+// kodu açmadan yazar; Electron köprüsü zarfı kayıt gibi kabul eder
+// (version + state). 10. yılda yuva ~470 KB'tan kod boyuna (~70 KB) iner.
+// Eski açık JSON yuvalar aynen okunur; tarayıcı sıkıştırmayı
+// desteklemiyorsa yuvaya eski biçim yazılır.
+const SLOT_CODE_KIND = "slot-code";
+function isSlotEnvelope(parsed) {
+  return (
+    parsed?.kind === SLOT_CODE_KIND &&
+    globalThis.YeniUfuklarData.saveCode?.isCode?.(parsed.code) === true
+  );
+}
+async function buildSlotPayload() {
+  const saveCode = globalThis.YeniUfuklarData.saveCode;
+  const json = saveCode?.supported?.() ? buildCodePayload() : null;
+  const code = json ? await saveCode.encode(json) : null;
+  if (!code) return buildExportPayload(false);
+  return JSON.stringify({
+    version: 3,
+    kind: SLOT_CODE_KIND,
+    savedAt: new Date().toISOString(),
+    state: {
+      countryId: state.countryId,
+      day: state.day,
+      ended: Boolean(state.ended),
+    },
+    code,
+  });
+}
+// Zarftaki kodu açar, imzayı denetler, dünya bloklarını açıp bu cihazın
+// anahtarıyla yeniden imzalar. Bu cihazda yazılmamış (imzası tutmayan) kod
+// null döner; çağıran onu kayıt kodu yolundan (onaylı) açar.
+async function slotEnvelopeToSave(parsed) {
+  const data = globalThis.YeniUfuklarData;
+  const saved = JSON.parse(await data.saveCode.decode(parsed.code));
+  if (data.saveIntegrity.verifyDetail?.(saved) !== "ok") return null;
+  const body = data.saveCode.isPacked?.(saved)
+    ? data.saveCode.unpackWorld(saved)
+    : saved;
+  if (!data.validateSave(body)) throw new Error("şekil");
+  return JSON.stringify(data.saveIntegrity.signPayload(body));
+}
+
 // 0.79.0 — boş yuva null; içinde bir şey olan ama okunamayan yuva
 // { broken: true } (madde 66): "Boş" görünüp sormadan üstüne yazılıyordu.
 function slotMeta(raw) {
@@ -4016,6 +4063,8 @@ function slotMeta(raw) {
   try {
     const parsed = JSON.parse(raw);
     const s = parsed?.state;
+    if (parsed?.kind === SLOT_CODE_KIND && !isSlotEnvelope(parsed))
+      return { broken: true };
     if (!s?.countryId || !countryById(s.countryId)) return { broken: true };
     return {
       countryId: s.countryId,
@@ -4090,7 +4139,8 @@ async function saveToSlot(slot) {
     return renderSlots();
   }
   slotConfirm = null;
-  const payload = buildExportPayload(false);
+  if (!state) return;
+  const payload = await buildSlotPayload();
   if (!payload) return;
   await writeSave(slot, payload);
   showToast(
@@ -4111,12 +4161,28 @@ async function loadFromSlot(slot) {
     return renderSlots();
   }
   slotConfirm = null;
-  const outcome = parseSave(raw);
+  let json = raw;
+  try {
+    const parsed = JSON.parse(raw);
+    if (isSlotEnvelope(parsed)) {
+      json = await slotEnvelopeToSave(parsed);
+      // Başka cihazdan gelmiş kod: kayıt kodu gibi onayla açılır (karar 3).
+      if (json === null) {
+        if (await applySaveText(parsed.code, "slot"))
+          document.getElementById("slots-dialog")?.close();
+        return;
+      }
+    }
+  } catch {
+    showToast(globalThis.YeniUfuklarData.i18n.t("save.codeInvalid"), true);
+    return;
+  }
+  const outcome = parseSave(json);
   if (outcome.error) {
     showToast(globalThis.YeniUfuklarData.i18n.t("save.codeInvalid"), true);
     return;
   }
-  await writeSave(SINGLE_SLOT, raw);
+  await writeSave(SINGLE_SLOT, json);
   document.getElementById("slots-dialog")?.close();
   await loadGame({
     text: tl(
@@ -7342,9 +7408,21 @@ function economyToast(key, replacements = {}, isError = false) {
   showToast(text, isError);
 }
 
-document
-  .getElementById("bank-print-amount")
-  ?.addEventListener("change", () => render());
+// 0.98.0 — Ö22: para basma iki basış ister. İlk basış önce/sonra
+// tablosunu açar ve düğme "Basımı onayla" olur; ikinci basış basar. Tutar
+// değişince ya da başka bir oyun açılınca onay düşer.
+let printConfirm = null;
+function printConfirmFor(amount) {
+  return Boolean(
+    printConfirm &&
+    printConfirm.state === state &&
+    printConfirm.amount === Number(amount),
+  );
+}
+document.getElementById("bank-print-amount")?.addEventListener("change", () => {
+  printConfirm = null;
+  render();
+});
 document.getElementById("bank-print-button")?.addEventListener("click", () => {
   const bank = globalThis.YeniUfuklarData.centralBank;
   if (!bank || !state || state.ended) return;
@@ -7352,6 +7430,13 @@ document.getElementById("bank-print-button")?.addEventListener("click", () => {
   // 0.75.0 — "Hepsi/%50/30 günlük gelir" yalnız rezerv içindir.
   if (!bank.PRINT_STEPS.includes(amount))
     return economyToast("bank.printStepsOnly", {}, true);
+  if (!printConfirmFor(amount)) {
+    printConfirm = { state, amount };
+    playSfx("click");
+    render();
+    return;
+  }
+  printConfirm = null;
   const result = bank.print(state, amount);
   if (!result.ok) return economyToast("bank.printFail", {}, true);
   const i18n = globalThis.YeniUfuklarData.i18n;
@@ -8045,8 +8130,10 @@ function showYearDialog(report) {
       : "";
   document.getElementById("year-summary").textContent =
     eraLine + t(prev ? "yd.summaryCompare" : "yd.summaryFirst");
+  // 0.98.0 — Ö44: yılın en büyük üç istikrar kaybı tablonun altında.
+  const losses = yearLossLine(report);
   document.getElementById("year-body").innerHTML =
-    `<table class="year-table">${head}${body}</table>`;
+    `<table class="year-table">${head}${body}</table>${losses ? `<p class="year-losses">${escapeHtml(losses)}</p>` : ""}`;
   state.paused = true;
   if (!dialog.open) dialog.showModal();
 }

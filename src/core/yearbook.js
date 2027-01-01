@@ -78,7 +78,55 @@
       inflationDays: 0,
       warDays: 0,
       disasters: 0,
+      losses: {},
     };
+  }
+
+  // 0.98.0 — Ö44: yıl içinde istikrar defterinin kaynak başına kayıpları
+  // (yalnız düşüşler toplanır). Defter 30 gün tutar; bu sayaç yılın
+  // tamamını tutar ve karnede en büyük üç kayıp olarak görünür.
+  const LOSS_KEY = /^[a-z]{2,16}$/;
+  const LOSS_TOP = 3;
+  function cleanLosses(raw) {
+    const out = {};
+    if (!isRecord(raw)) return out;
+    for (const [k, v] of Object.entries(raw)) {
+      const n = Number(v);
+      if (!LOSS_KEY.test(k) || !Number.isFinite(n) || n >= 0) continue;
+      out[k] = r2(Math.max(-36500, n));
+    }
+    return out;
+  }
+  function topLosses(losses) {
+    return Object.entries(cleanLosses(losses))
+      .filter(([, v]) => v <= -0.05)
+      .sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1))
+      .slice(0, LOSS_TOP)
+      .map(([key, value]) => ({ key, value: r2(value) }));
+  }
+  function cleanTop(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter(
+        (e) =>
+          isRecord(e) &&
+          LOSS_KEY.test(String(e.key)) &&
+          Number.isFinite(Number(e.value)) &&
+          Number(e.value) < 0,
+      )
+      .slice(0, LOSS_TOP)
+      .map((e) => ({ key: String(e.key), value: r2(Number(e.value)) }));
+  }
+  // İstikrar defteri her işarette çağırır: `delta` < 0 ise süren yılın
+  // kaynak satırına eklenir.
+  function noteStability(state, key, delta) {
+    if (!isRecord(state) || state.ended) return;
+    const d = Number(delta);
+    if (!Number.isFinite(d) || d >= 0 || !LOSS_KEY.test(String(key))) return;
+    const y = ensure(state);
+    if (!isRecord(y.current.losses)) y.current.losses = {};
+    const box = y.current.losses;
+    box[key] = r2(Math.max(-36500, (Number(box[key]) || 0) + d));
   }
 
   function normalizeState(state) {
@@ -97,12 +145,17 @@
               inflationDays: Math.max(0, num(cur.inflationDays)),
               warDays: Math.max(0, num(cur.warDays)),
               disasters: Math.max(0, num(cur.disasters)),
+              // Eski kayıtta yok: sayaç yüklemeden sonra başlar.
+              losses: cleanLosses(cur.losses),
             }
           : freshYear(state),
       reports: Array.isArray(y.reports)
         ? y.reports
             .filter((r) => isRecord(r) && Number.isInteger(r.year))
             .slice(-KEEP)
+            .map((r) =>
+              r.losses === undefined ? r : { ...r, losses: cleanTop(r.losses) },
+            )
         : [],
     };
     return state;
@@ -160,6 +213,7 @@
       warDays: cur.warDays,
       disasters: cur.disasters,
       mines: Math.max(0, end.mines - start.mines),
+      losses: topLosses(cur.losses),
       grades,
       overall,
     };
@@ -210,5 +264,8 @@
     ensure,
     tickDaily,
     snapshot,
+    LOSS_TOP,
+    noteStability,
+    topLosses,
   };
 })(globalThis);
