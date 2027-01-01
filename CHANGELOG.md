@@ -6,6 +6,26 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.99.0 — doğrulama turunun açık kalanları
+
+- Gıda kıtlığında acil ithalat gerçekçi bedelle geliyor (Y1). Teklif artık 900 gıdalık dev bir paket değil, 12 günlük açık (en az 10 gün); kart bedeli "≈N günlük gelir" diye de yazıyor. Hazine tam teklife yetmezse alınabildiği kadarı alınıyor ("hazinenin yettiği kadar"). Kolay'da otomatik ithalat 10 günde bir yapılabiliyor; Normal ve Zor'da ertelenen ya da kapatılan öneri 20 gün sonra yeniden geliyor. Almanya Kolay'daki ölçümde gıdasız gün sayısı 189'dan 9'a indi, ayaklanma kalmadı.
+- Telefonda (412 ve 430 px genişlik) uzun oyunda alt sekme çubuğu taşmıyor; "Kayıtlar" sekmesi ekranda kalıyor (Y2). Diplomasi kartındaki düğmeler dar ekranda sıkışıp yazısı dışarı taşmıyor, gerekirse iki satıra geçiyor.
+- Yatay telefonda (640×360, 800×360) Menü açılınca bütün düğmeleri harita ve kartların önünde duruyor, hepsine dokunulabiliyor (Y3, madde 86). Üst çubuk eskisi gibi sayfayla kayıyor.
+- Savaş ilanına para yetmeyince bildirim gerçek bedeli ve "Savaş ilanı için … gerekli" diyor; eskiden yanlış tutarla "Seferberlik için" yazıyordu (Y5, madde 44).
+- Başka cihazdan gelen (imzası tutmayan) kayıt kodunda hazinenin yanında bilim stoku da makul sınıra (3.650 günlük üretim) kırpılıyor (Y6).
+- Fiyat istikrarı hedefi, enflasyonu zaten düşük olan ülkede (Japonya, Almanya, ABD) ulaşılabilir bir eşik koyuyor: kemer sıkma politikasıyla inilebilecek seviyenin en az 0,65 puan üstü. Hedef kartının önizlemesi hedefe tek başına kemer sıkmayla ulaşılıp ulaşılamayacağını ve gerekirse faizin de yükseltilmesi gerektiğini söylüyor (Y7). Büyüme hedefi seçiliyken refah politikası da dondurulan politikalar arasında (madde 57).
+- Seçimler kaldırıldığından kalan "seçim yenilgisi" metni ve anahtarı temizlendi; seçimle bitmiş eski bir kayıt genel başlıkla açılıyor (Y8).
+- Harita kartı ve Devlet sekmesi daha hafif (Y9): harita kartının satırları kart açılınca kuruluyor, bakanlık kartlarının içeriği yalnız açıkken çiziliyor. Devlet sekmesi Toplum kartı ve öneri açıkken de akıcı.
+- Liman yatırımı daha çok kazandırıyor ve kartı ne zaman kendini ödeyeceğini yazıyor: "3 ortakla ~341 günde öder" (Y10). İlk limanın geri dönüşü 512 günden ~341 güne indi.
+- Art arda kurulan limanların istikrar etkisi zamanla sönüyor; haftada bir liman kurmak istikrarı sürekli pompalamıyor, seyrek kurulan liman tam etki veriyor (madde 27).
+- Sürekli araştırmaların para bedeli seviye başına %4 yerine %3 artıyor; geç oyunda iki seviye arası bekleme 150–360 günden 55–90 güne indi (Y11).
+- Tek bir madenin ömür boyu getirisi keşif bedelinin en çok 4 katı; zengin yatak artık bantın çok üstünde kazandırmıyor (Y13).
+- Yatırımların gelire bağlı en düşük bedeli, para yasalarının getirdiği geliri saymıyor; yasayla geliri şişirmek yatırımı ucuzlatmıyor (madde 30).
+- Bakan önerilerinin kalıcı kazancı en çok %20 (eskiden %30); önerileri hep onaylamak geliri 1,5 kat yerine ~1,36 kat artırıyor (madde 76).
+- Dünya piyasasında ara sıra arz kesintisi oluyor: bir ürün 10–18 gün satılmıyor, rakipler de stokluyor. Haber satırı kesintiyi duyuruyor, ürün kartı "arz kesintisi" diyor (madde 82).
+- Ordu ikmal satırı ve savunma satırı sayı eklerini okunuşa göre yazıyor ("gerçeğin %89'u", "ordunun %130'una kadar"; eskiden "%89'i", "%130'ine"), madde 51. İngilizcede din görevlisi notu unvanı çeviriyor (madde 56).
+- Eski kayıtlar açılıyor: liman etkisinin yükü ve arz kesintisi alanı yoksa sıfırdan başlıyor.
+
 ## 0.98.0 — para basma onayı, sıkıştırılmış yuvalar, karnede üç büyük kayıp
 
 - Para basmak artık iki basış istiyor (Ö22). Merkez Bankası'nda "Bas"a ilk basışta düğme "Basımı onayla" olur ve altında önce/sonra tablosu açılır: hazine, yıllık enflasyon, 1 $ kuru ve istikrar şimdi ve basımdan sonra yan yana. Para ancak ikinci basışta basılır; tutarı değiştirirsen onay düşer.

@@ -201,7 +201,7 @@ function oyunYuzu(sim, gunluk, konsol, denetci) {
         const tost = [];
         const asil = showToast;
         showToast = (m) => tost.push(String(m));
-        // 0.0.0-a26 — oyuncu gibi: "Savaşı Başlat" kapalıysa (ilan bedeli
+        // 0.99.0 — oyuncu gibi: "Savaşı Başlat" kapalıysa (ilan bedeli
         // yetmiyor) basılmaz, pencere kapanır ve notu döner. Eskiden kapalı
         // düğmeye programla basılıyor, 90'ı aşkın "reddedildi" yazılıyordu.
         let kapali = null;

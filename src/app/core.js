@@ -382,7 +382,7 @@ function dailyIncomeForCost(game) {
   return value;
 }
 
-// 0.0.0-a26 — madde 30: yatırım tabanı yasaların getirdiği parayı saymaz
+// 0.99.0 — madde 30: yatırım tabanı yasaların getirdiği parayı saymaz
 // (ekonominin kendi gelirine bakar). Para yasalarıyla net gelir brütün
 // ~1,5 katına çıkan ekonomistte sanayi tabanı o kadar pahalıydı: 90. günde
 // sanayi 54–75 günde ödüyordu (kabul 40–60). Bedeli olan (eksi) yasalar
@@ -429,7 +429,7 @@ function industryReturn(game) {
 // Ticaret anlaşması yoksa liman gelir vermez. Eskiden liman yalnız tek
 // seferlik +90 ve +4 istikrar veriyordu; tüccar 10 yılda 500'ü aşkın liman
 // kuruyordu. Pay gelirle büyüdüğü için geri dönüş her dönemde aynı ölçekte.
-// 0.0.0-a26 — Y10: pay 0,004'ten 0,006'ya (ortak başına en çok %6, beş
+// 0.99.0 — Y10: pay 0,004'ten 0,006'ya (ortak başına en çok %6, beş
 // ortakla %30). Üç ticaret ortağıyla ilk liman 512 günde ödüyordu, tüccarın
 // yatırımı ekonomiyi büyütmüyordu; şimdi ~345 gün.
 const PORT_TRADE_SHARE = 0.006;

@@ -139,7 +139,7 @@ test("limanın istikrarı haftada bir ve liman sayısıyla azalır", () => {
   for (let i = 0; i < 10; i += 1) sim.call("invest", "port");
   assert.equal(json(sim, "state.stability"), 45);
   assert.equal(json(sim, "builtCount(state, 'port')"), 10);
-  // Bir hafta sonra 11. liman: 4 / (1 + 10 / 20) ≈ 2,7; 0.0.0-a26 — madde
+  // Bir hafta sonra 11. liman: 4 / (1 + 10 / 20) ≈ 2,7; 0.99.0 — madde
   // 27: ilk limandan kalan sönmüş yük (e^(−7/60) ≈ 0,89) katkıyı böler:
   // 2,67 / 1,89 ≈ 1,4.
   sim.run("state.day = 57;");
@@ -177,7 +177,7 @@ test("liman ticaret ortağı başına gelir verir; anlaşma yoksa vermez", () =>
   assert.equal(json(sim, "portTradeFactor(state, 0)"), 1);
   assert.equal(json(sim, "portReturn(state)"), 0);
   // Üç ortak (akış 3): 10 liman → 1 + 0,006 × 3 × 10 / 2 = 1,09
-  // (0.0.0-a26 — Y10: pay 0,004'ten 0,006'ya).
+  // (0.99.0 — Y10: pay 0,004'ten 0,006'ya).
   const f = json(sim, "portTradeFactor(state, 3)");
   assert.ok(Math.abs(f - 1.09) < 1e-9, String(f));
   // Azalan getiri: ortak başına en çok %6.

@@ -345,7 +345,7 @@ const fixtureSaveRaw = fs.readFileSync(
     perf.domNodes < 2150,
     `=${perf.domNodes}`,
   );
-  // 0.0.0-a26 — Y9: bütçe Devlet sekmesinde Toplum kartı açıkken (Çalışma
+  // 0.99.0 — Y9: bütçe Devlet sekmesinde Toplum kartı açıkken (Çalışma
   // Bakanlığı önerisiyle) de tutar. Eskiden yalnız Harita'da ölçülüyordu;
   // Toplum kartı açık telefonda sayfa 2.187 düğümdü.
   const domSociety = await page.evaluate(async () => {

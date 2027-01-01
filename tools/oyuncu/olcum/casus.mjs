@@ -50,7 +50,7 @@ const geri = (ek = "") =>
 {
   geri();
   s.iyiOyna(365);
-  // 0.0.0-a26 — bedel oyunun kendi hesabıyla (0.89.0'dan beri hedefin
+  // 0.99.0 — bedel oyunun kendi hesabıyla (0.89.0'dan beri hedefin
   // günlük gelirine oranlı, `sabotageCost`); eski SAB_COST yalnız gelir
   // bilinmezse kullanılan yedek taban.
   const bedel = s.read(`${D}.espionage.sabotageCost(state, "almanya")`);

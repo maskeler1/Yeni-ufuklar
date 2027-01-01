@@ -4486,7 +4486,7 @@
         return `${endsVowel ? "s" : ""}${four}`;
       case "possAcc":
         return `${endsVowel ? "s" : ""}${four}n${four}`;
-      // 0.0.0-a26 — madde 51: iyelik + yönelme ("%130'una", "%2'sine").
+      // 0.99.0 — madde 51: iyelik + yönelme ("%130'una", "%2'sine").
       case "possDat":
         return `${endsVowel ? "s" : ""}${four}n${two}`;
       default:

@@ -30,7 +30,7 @@ test("eski kayıt (yeni alanlar yok) açılır; katkı çarpandan hesaplanır, �
   sim.run(`applyLoadedGame(${JSON.stringify(saved)});`);
   const gain = json(sim, "state.cabinet.proposalGain");
   assert.ok(Math.abs(gain.money - 0.1) < 1e-9, JSON.stringify(gain));
-  // 0.0.0-a26 — madde 76: tavan %20 (eski kayıtta çarpan yine korunur).
+  // 0.99.0 — madde 76: tavan %20 (eski kayıtta çarpan yine korunur).
   assert.equal(gain.science, 0.2);
   assert.equal(Number(sim.read("state.multipliers.money")), 1.1);
   assert.equal(Number(sim.read("state.multipliers.science")), 1.8);

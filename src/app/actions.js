@@ -392,7 +392,7 @@ function softenStabilityLoss(before) {
 }
 
 // Kabine 30 günlük açığı (en az 80 gıda) getirtir; bedel 80 gıda için 150.
-// 0.0.0-a26 — Y1: teklif 12 günlük açık (10–15 gün bandı); hazine tam
+// 0.99.0 — Y1: teklif 12 günlük açık (10–15 gün bandı); hazine tam
 // tutara yetmezse alınabildiği kadar alınır, ama en az 10 günlük açık
 // (`minDays`). Eskiden teklif 30 günlük açığı istiyor, tam tutar yetmeyince
 // hiçbir şey alınmıyordu: Kolay'da 77 bin hazineli oyuncu açlıktan düştü.
@@ -474,7 +474,7 @@ function emergencyFoodImport() {
 // elle onaylar ya da erteler. Ertelenen öneri 20 gün sonra yeniden gelir.
 // Kolay'da kabine bunu kendiliğinden yapar; Zor'da öneri yok.
 // `state.foodOffer`: null | { day, open }.
-// 0.0.0-a26 — ertelenen ya da açılan öneri 20 gün sonra yeniden gelir
+// 0.99.0 — ertelenen ya da açılan öneri 20 gün sonra yeniden gelir
 // (ithalatın kendisi artık 10 günde bir yapılabilir).
 const FOOD_OFFER = { days: 10, retryDays: 20 };
 function foodDaysLeft() {
@@ -1809,7 +1809,7 @@ function advanceEconomyCore() {
   }
   const goodsTick = data.goods?.tickDaily?.(state, Math.random);
   if (goodsTick) {
-    // 0.0.0-a26 — madde 82: dünya piyasasında arz kesintisi haberi.
+    // 0.99.0 — madde 82: dünya piyasasında arz kesintisi haberi.
     for (const d of goodsTick.disrupted ?? []) {
       const good = data.goods.goodById(d.id);
       if (!good) continue;
@@ -2275,7 +2275,7 @@ function researchTreeDone() {
 }
 
 // 0.83.0 — limanın haftalık istikrar katkısı (önceki liman sayısıyla).
-// 0.0.0-a26 — madde 27: son limanlardan kalan "yük" (`load`) katkıyı da
+// 0.99.0 — madde 27: son limanlardan kalan "yük" (`load`) katkıyı da
 // böler: her istikrar veren liman yükü 1 artırır, yük 60 günlük sabitle
 // söner (haftada %11). Haftada bir liman kuran 10 haftada +43 istikrar
 // alıyordu (≈57 günlük gelire); artık ~+21 (+10'u her yatırımın haftalık
@@ -3632,7 +3632,7 @@ function updateEnvoyNote(entries) {
   const anyOk = entries.some((e) => e.gate.ok);
   note.textContent = entry
     ? t("faith.picked")
-        // 0.0.0-a26 — madde 56: unvan İngilizcede çevrilir ("Preacher
+        // 0.99.0 — madde 56: unvan İngilizcede çevrilir ("Preacher
         // Helena").
         .replace("{n}", clericName(entry.envoy.name))
         .replace("{g}", String(entry.fx.gain))
@@ -5139,7 +5139,7 @@ async function copySaveCode() {
 }
 
 // Denetim P1-1: yenilgi metinleri i18n'den okunur (TR/EN).
-// 0.0.0-a26 — Y8: seçim yenilgisi (0.46.0'da kaldırıldı) anahtarı ve
+// 0.99.0 — Y8: seçim yenilgisi (0.46.0'da kaldırıldı) anahtarı ve
 // metni silindi. Seçimle bitmiş eski bir kayıt genel sonuç başlığıyla açılır.
 const DEFEAT_KEYS = {
   collapse: "defeat.collapse",
@@ -6632,7 +6632,7 @@ function setSideTab(tab, options = {}) {
   if (state && typeof renderSummitLine === "function") renderSummitLine();
   // Yıl sonu karnesi Ulusal karnesi panelinde, yalnız Kayıtlar açıkken.
   if (state && typeof renderAchievements === "function") renderAchievements();
-  // 0.0.0-a26 — Y9: açık ülke kartının satırları harita gizlenince boşalır,
+  // 0.99.0 — Y9: açık ülke kartının satırları harita gizlenince boşalır,
   // haritaya dönünce yeniden kurulur.
   globalThis.YeniUfuklarData.worldMap?.refreshSelected?.();
 
@@ -9179,7 +9179,7 @@ function setupPanelCollapse() {
 setupPanelCollapse();
 
 // 0.37.0 — telefonda ülke kartı önce 6 ana bilgiyi gösterir.
-// 0.0.0-a26 — Y9: bilgi satırları kart açılınca kurulur (worldmap.js
+// 0.99.0 — Y9: bilgi satırları kart açılınca kurulur (worldmap.js
 // CARD_ROWS); ana bilgiler orada `key-stat` alır.
 document.getElementById("map-card-more")?.addEventListener("click", (event) => {
   event.stopPropagation();

@@ -262,7 +262,7 @@ async function runView(browser, view, results) {
     }));
     add(
       "Ö53: üst çubuk yapışkan değil, sekmeler solda sütun",
-      // 0.0.0-a26 — Y3: üst çubuk `relative` (kendi katmanı, Menü içeriğin
+      // 0.99.0 — Y3: üst çubuk `relative` (kendi katmanı, Menü içeriğin
       // önünde); yapışkan ya da sabit olmaması yeterli.
       !["sticky", "fixed"].includes(bars.top) &&
         bars.tabs.w <= 96 &&

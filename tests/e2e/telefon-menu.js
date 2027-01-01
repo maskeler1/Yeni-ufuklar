@@ -3,7 +3,7 @@
 // 0.52.0 — telefonda Menü: 360 ve 412 px'te ☰ açılınca menüdeki her düğme
 // ekranda görünmeli ve dokunulabilir olmalı (üstünde başka öğe olmamalı).
 // Eskiden üst çubuk dikeyde kırpıldığı için 15 düğmenin 11'i örtülüydü.
-// 0.0.0-a26 — Y3: yatay telefon (640×360, 800×360) da denetlenir; menü
+// 0.99.0 — Y3: yatay telefon (640×360, 800×360) da denetlenir; menü
 // kartların arkasında kalıyordu. Yatayda menü kendi içinde kayar: her düğme
 // önce menünün içinde görünür alana kaydırılır, sonra dokunulabilirliği ölçülür.
 //

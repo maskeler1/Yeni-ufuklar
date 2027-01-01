@@ -136,7 +136,7 @@
   const SHORTAGE_PREMIUM = 1.5;
   const PERSONALITY_SHARE = { aggressive: 0.6, diplomatic: 1, tech: 0.85 };
   const WORLD = "dunya";
-  // 0.0.0-a26 — madde 82: dünya piyasasında ara sıra arz kesintisi. Ürün
+  // 0.99.0 — madde 82: dünya piyasasında ara sıra arz kesintisi. Ürün
   // başına ~200 günde bir, 10–18 gün sürer; bu sürede dünya piyasası
   // satmaz, rakipler fazlalarının yarısını tutar. Otomatik ithalat kıtlığı
   // eskiden hep önlüyordu (3 ülkede 1.100 günde kıtlık günü 0); depodaki
@@ -210,7 +210,7 @@
       if (!isRecord(rival) || typeof rival.id !== "string") continue;
       rivals[rival.id] = cleanStocks(src.rivals?.[rival.id], rival.id);
     }
-    // 0.0.0-a26 — madde 82: süren arz kesintileri (ürün → bitiş günü).
+    // 0.99.0 — madde 82: süren arz kesintileri (ürün → bitiş günü).
     const disrupt = {};
     const today = Math.max(0, Math.round(num(state.day)));
     if (isRecord(src.disrupt))
@@ -801,7 +801,7 @@
     return Boolean(data.war?.warWith?.(state, countryId));
   }
 
-  // 0.0.0-a26 — madde 82: ürün bugün kesintide mi? Zaman: gün ve ürünün
+  // 0.99.0 — madde 82: ürün bugün kesintide mi? Zaman: gün ve ürünün
   // sabit karıştırması (FNV-1a), oyunun zarını tüketmez.
   function mix01(text) {
     let h = 0x811c9dc5;

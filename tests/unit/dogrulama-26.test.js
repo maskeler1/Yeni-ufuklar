@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a26 — 0.98.0 doğrulama turunun açık bıraktıkları (aşama 26).
+// 0.99.0 — 0.98.0 doğrulama turunun açık bıraktıkları (aşama 26).
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

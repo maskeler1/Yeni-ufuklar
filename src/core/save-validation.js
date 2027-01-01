@@ -270,7 +270,7 @@
       return false;
     if (state.ended !== undefined && typeof state.ended !== "boolean")
       return false;
-    // 0.0.0-a26 — Y8: "election" seçimli sürümlerden kalma (0.46.0'da
+    // 0.99.0 — Y8: "election" seçimli sürümlerden kalma (0.46.0'da
     // kaldırıldı); böyle biten eski kayıt da açılır, genel sonuç metniyle.
     const defeatReasons = ["collapse", "bankruptcy", "uprising", "election"];
     if (
@@ -346,7 +346,7 @@
     "investCalmDay",
     // 0.83.0 — limanın haftalık istikrar katkısının son günü.
     "portCalmDay",
-    // 0.0.0-a26 — madde 27: son limanlardan kalan istikrar yükü.
+    // 0.99.0 — madde 27: son limanlardan kalan istikrar yükü.
     "portCalmLoad",
     "congress",
     "goal",
@@ -1046,7 +1046,7 @@
   const UNTRUSTED_MULT_MIN = 1;
   const UNTRUSTED_MULT_MAX = 3;
   const UNTRUSTED_RESERVE_DAYS = 365;
-  // 0.0.0-a26 — Y6: güvenilmeyen kayıtta hazine ve bilim tavanı (gün).
+  // 0.99.0 — Y6: güvenilmeyen kayıtta hazine ve bilim tavanı (gün).
   const UNTRUSTED_TREASURY_DAYS = 3650;
   const BASE_DAILY_SCIENCE = 10;
 
@@ -1118,7 +1118,7 @@
 
   // Yükleme bittikten sonra (gelir hesabı kurulmuşken) rezervleri V3
   // tavanına indirir. `income` günlük gelirdir (oyun birimi).
-  // 0.0.0-a26 — Y6: hazine ve bilim de kırpılır: hazine en çok
+  // 0.99.0 — Y6: hazine ve bilim de kırpılır: hazine en çok
   // UNTRUSTED_TREASURY_DAYS günlük gelir, bilim aynı sürenin günlük üretimi
   // (`science`). Eskiden imzası tutmayan koda yazılan 1e15 hazine ve 1e12
   // bilim onaydan sonra olduğu gibi açılıyordu.

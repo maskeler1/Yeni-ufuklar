@@ -581,7 +581,7 @@ function incomeProposal(id, pct, key = "incomePct") {
   };
 }
 
-// 0.0.0-a26 — madde 76: tavan %30'dan %20'ye indi.
+// 0.99.0 — madde 76: tavan %30'dan %20'ye indi.
 test("öneri çarpan katkısı azalan ve tavanlı (+%20)", () => {
   const state = proposalState({ money: 1000 });
   state.multipliers.money = 1.5; // araştırmadan gelen pay korunur
@@ -621,7 +621,7 @@ test("eski kayıt: birikmiş katkı mevcut çarpandan hesaplanır, çarpan korun
   delete state.cabinet.proposalGain;
   M.normalizeState(state, seeded(5));
   assert.ok(Math.abs(state.cabinet.proposalGain.money - 0.12) < 1e-9);
-  // 0.0.0-a26 — madde 76: tavan %20.
+  // 0.99.0 — madde 76: tavan %20.
   assert.equal(state.cabinet.proposalGain.science, 0.2, "tavanda kırpılır");
   assert.equal(state.multipliers.money, 1.12);
   assert.equal(state.multipliers.science, 2.5);

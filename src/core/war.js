@@ -1015,7 +1015,7 @@
     if (truce > 0) return { ok: false, error: "ceasefire", days: truce };
 
     const cost = { money: declareCost(state) };
-    // 0.0.0-a26 — Y5: bildirim gerçek ilan bedelini yazsın diye bedel de
+    // 0.99.0 — Y5: bildirim gerçek ilan bedelini yazsın diye bedel de
     // döner (arayüz eskiden yedek 250 birimi gösteriyordu).
     if (!Number.isFinite(state.money) || state.money < cost.money)
       return { ok: false, error: "no-money", cost };

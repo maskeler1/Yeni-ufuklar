@@ -2034,7 +2034,7 @@ function ensureMinistryRows() {
       badge.className = "minister-badge";
       badge.dataset.role = "minister";
 
-      // 0.0.0-a26 — Y9: ok işareti CSS'te (::after), gövde yalnız bakanlık
+      // 0.99.0 — Y9: ok işareti CSS'te (::after), gövde yalnız bakanlık
       // açılınca kurulur; kapalı 12 bakanlık sayfaya 24 düğüm eklemez.
       head.append(name, badge);
 
@@ -3506,7 +3506,7 @@ function render() {
       const days = ret > 0 ? Math.round(projectCost(state, paying) / ret) : 0;
       const i18n = globalThis.YeniUfuklarData.i18n;
       // Liman çoğaldıkça katkı azalır; 10 yılı aşan geri dönüş yazılmaz.
-      // 0.0.0-a26 — Y10: liman kartı ortak sayısını da yazar ("3 ortakla
+      // 0.99.0 — Y10: liman kartı ortak sayısını da yazar ("3 ortakla
       // ~345 günde öder").
       const partners =
         paying === "port"
@@ -3667,7 +3667,7 @@ function renderMilitary() {
       off: "mil.supplyOff",
     }[plan.status];
     const attr = Math.round((api.yearlyAttrition?.() ?? 0.136) * 100);
-    // 0.0.0-a26 — madde 51: sayı ekleri okunuşa göre ("%89'u", "%130'a").
+    // 0.99.0 — madde 51: sayı ekleri okunuşa göre ("%89'u", "%130'a").
     supplyText.textContent = dict.fixSuffixes(
       dict
         .t(key)
@@ -3744,7 +3744,7 @@ function defenseLine(w) {
   const n = Number(o.expedition || 0).toLocaleString(
     D.i18n.getLang?.() === "en" ? "en-US" : "tr-TR",
   );
-  // 0.0.0-a26 — madde 51: "ordusunun %60'ı" (ek okunuşa göre).
+  // 0.99.0 — madde 51: "ordusunun %60'ı" (ek okunuşa göre).
   return D.i18n.fixSuffixes(
     t(o.canPrep ? "war.defenseLine" : "war.defenseLineDone")
       .replace("{n}", n)
@@ -4547,7 +4547,7 @@ function foodOfferCardHtml() {
     left <= 0
       ? tl("Gıda stokları bitti", "Food stocks have run out")
       : tl(`Gıda ${left} gün içinde bitiyor`, `Food runs out in ${left} days`);
-  // 0.0.0-a26 — Y1: tutarın yanında "≈N günlük gelir"; hazine tam teklife
+  // 0.99.0 — Y1: tutarın yanında "≈N günlük gelir"; hazine tam teklife
   // yetmezse alınabilen miktar yazılır.
   const short = !quote.ok;
   const days = incomeDaysText(quote.cost);
@@ -5789,7 +5789,7 @@ function goalPreviewText(p) {
       `Bu ülkede hedefin: enflasyon ${pct(p.target)} altı. Bugün ${pct(p.now)}, ülkenin yapısal tabanı ${pct(p.floor)}.`,
       `Your target in this country: inflation below ${pct(p.target)}. Today ${pct(p.now)}, the country's structural floor ${pct(p.floor)}.`,
     );
-    // 0.0.0-a26 — Y7: kemer sıkmayla ulaşılır mı?
+    // 0.99.0 — Y7: kemer sıkmayla ulaşılır mı?
     if (!Number.isFinite(p.austerity)) return base;
     const fix = globalThis.YeniUfuklarData.i18n.fixSuffixes ?? ((x) => x);
     return `${base} ${fix(

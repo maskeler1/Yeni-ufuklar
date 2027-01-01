@@ -515,7 +515,7 @@
   }
 
   // --- Bilgi paneli --------------------------------------------------------
-  // 0.0.0-a26 — Y9: kartın 25 bilgi satırı (75 düğüm) kart açılınca kurulur,
+  // 0.99.0 — Y9: kartın 25 bilgi satırı (75 düğüm) kart açılınca kurulur,
   // kart kapanınca ya da harita sekmesi gizliyken boşaltılır. Eskiden satırlar
   // index.html'de duruyordu; kapalı kart her sekmede sayfaya 75 düğüm
   // ekliyordu (Devlet'te Toplum kartı açıkken DOM 2.150 bütçesini aşıyordu).

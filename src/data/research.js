@@ -396,7 +396,7 @@
     },
   ];
   const REPEAT_STEP = 1.12;
-  // 0.0.0-a26 — Y11: para bedelinin seviye başına artışı %4'ten %3'e.
+  // 0.99.0 — Y11: para bedelinin seviye başına artışı %4'ten %3'e.
   // Sürekli araştırmanın darboğazı para: ekonomistte iki seviye arası en
   // çok 145–360 gündü (eşik 120), şimdi 55–89.
   const REPEAT_MONEY_STEP = 1.03;

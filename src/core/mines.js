@@ -1034,7 +1034,7 @@
   // getiri bedelin ~2,5–4 katı (eskiden 1. günde 5–9 kat, 1. yıldan sonra
   // binde birler).
   const VALUE_SHARE = 0.41;
-  // 0.0.0-a26 — Y13: tek bir yatağın ömür boyu getirisi, temel ihtimalle
+  // 0.99.0 — Y13: tek bir yatağın ömür boyu getirisi, temel ihtimalle
   // (BASE_CHANCE) keşfin beklenen bedelinin en çok LIFE_RATIO_MAX katı
   // (V15 bandının üstü). Eskiden zengin yataklar (Brezilya lityumu, ABD
   // boru ve altını) 8,7–9,4 katı veriyordu; ekonomistin Brezilya t2 oyununda

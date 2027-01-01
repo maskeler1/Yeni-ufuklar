@@ -50,7 +50,7 @@ fs.mkdirSync(cikti, { recursive: true });
 const GORUNUMLER = String(
   typeof arg.genislik === "string"
     ? arg.genislik
-    : // 0.0.0-a26 — Y2: 430 px (büyük Android/iPhone) da taranır; 412 ve
+    : // 0.99.0 — Y2: 430 px (büyük Android/iPhone) da taranır; 412 ve
       // 430 px'te taşma yalnız 1.100. gün kaydında görünüyordu.
       "360,412,430,1366,800x360,640x360,768x1024",
 )
@@ -449,7 +449,7 @@ for (const g of GORUNUMLER) {
     if (!panel || panel.hidden) return { acik: false, gizli: [] };
     const gizli = [];
     for (const b of panel.querySelectorAll("button, a[href], select")) {
-      // 0.0.0-a26 — yatay telefonda menü kendi içinde kayar: düğme önce
+      // 0.99.0 — yatay telefonda menü kendi içinde kayar: düğme önce
       // menünün görünür alanına kaydırılır (sayfa yerinde kalır).
       const pr = panel.getBoundingClientRect();
       const br = b.getBoundingClientRect();

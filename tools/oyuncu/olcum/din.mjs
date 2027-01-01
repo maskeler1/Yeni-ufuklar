@@ -3,7 +3,7 @@
 //   node tools/oyuncu/olcum/din.mjs [--cikti dosya]
 import { D, argumanlar, yaz, yeniOyun } from "./ortak.mjs";
 
-// 0.0.0-a26 — ölçü oyunun gönderim kapısıyla (`faith.canSend`): topluluğu
+// 0.99.0 — ölçü oyunun gönderim kapısıyla (`faith.canSend`): topluluğu
 // olmayan hedefe gönderim açılıyor mu? Eskiden eski puan eşiği (35)
 // sayılıyordu; kapı 0.89.0'dan beri önce topluluğa bakıyor.
 const out = { uyum0Gecen: [], kapali: 0, acik: 0, havuz: {} };

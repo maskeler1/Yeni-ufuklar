@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a26 — Y2 (madde 37'nin kalanı): 412 ve 430 px telefonda 1.100. gün
+// 0.99.0 — Y2 (madde 37'nin kalanı): 412 ve 430 px telefonda 1.100. gün
 // kaydıyla sayfa yana taşmamalı, alt sekme çubuğunun yedi sekmesi de ekranda
 // kalmalı. Eskiden diplomasi düğmeleri 44 px'e sıkışıyor, taşan yazıları
 // ("☮ Normalizasyon") sayfayı 412 px'te 9, 430 px'te 5 px genişletiyor ve

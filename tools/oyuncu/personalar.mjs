@@ -74,7 +74,7 @@ function arastirHepsini(oyun, limit = 3) {
 }
 
 // En yüksek kazanma şansı gösterilen ülke (istihbarat penceresindeki gibi).
-// 0.0.0-a26 — ateşkesteki ve savaştaki ülke atlanır: savaşçı ateşkesteki
+// 0.99.0 — ateşkesteki ve savaştaki ülke atlanır: savaşçı ateşkesteki
 // ülkeyi 60 günde bir yeniden deniyordu (4 yılda 321 boş deneme).
 function enZayif(oyun, d) {
   let hedef = null;
@@ -362,7 +362,7 @@ const tuccar = {
     // Diplomasi için iki büyükelçi bedeli hazinede kalır.
     const tampon = Math.max(300 * olcek, 2 * Number(oyun.read("price(200)")));
     tuccarOlay(oyun, d, agirlik, olcek, tampon);
-    // 0.0.0-a26 — liman en çok 90 günde bir ve sanayiden sonra. Eskiden her
+    // 0.99.0 — liman en çok 90 günde bir ve sanayiden sonra. Eskiden her
     // gün önce liman ve çiftlik alınıyordu: 4 yılda 222 liman, sanayi 3 → 0,
     // gelir 4 yıl 250–350/gün düz kaldı (Deniz D2).
     const limanGunu =
@@ -801,7 +801,7 @@ const kaotik = {
       );
     ayni("Başka cihazın kodu");
     // İmzasız eski (v1) kayıt: açılmalı (gerekirse onayla).
-    // 0.0.0-a26 — deneme bitince persona asıl kaydına döner. Eskiden oyuna
+    // 0.99.0 — deneme bitince persona asıl kaydına döner. Eskiden oyuna
     // v1 kopyasıyla devam ediyordu: v1 kırpması merkez bankası, ordu, maden
     // ve koalisyon alanlarını sıfırladığı için ikinci yarı sıfırlanmış bir
     // kopyada geçiyor, "koalisyon 540 günden uzun açık" uyarısı yanlış çıkıyordu.

@@ -56,11 +56,11 @@ export const ESIKLER = {
   kartBedelGun: 1,
   // Akıllı oyuncular (ekonomist, tüccar) bu günden önce düşmesin.
   akilliHayatta: 1095,
-  // 0.0.0-a26 — kalibrasyon bulgusu için kat başına en az bu kadar biten
+  // 0.99.0 — kalibrasyon bulgusu için kat başına en az bu kadar biten
   // savaş (10 savaşla ±15 puan gürültü yanlış bulgu yazıyordu).
   kalibrasyonEnAz: 30,
 };
-// 0.0.0-a26 — hayatta kalma tohumları: 3 tohumla medyan ±60 gün oynuyordu
+// 0.99.0 — hayatta kalma tohumları: 3 tohumla medyan ±60 gün oynuyordu
 // (Normal 332 / 397, Zor 176 / 187); V2 eşikleri 7 tohumla ölçülür.
 export const HAYATTA_TOHUMLAR = [1, 2, 3, 4, 5, 6, 7];
 // Kalibrasyonda kat başına savaş sayısı (en az 40).
@@ -220,7 +220,7 @@ const EKONOMI_OLC = (sim) =>
         if (yerler.length) {
           const bedel = M.costOf(state, "kesif");
           const sans = M.chance(state, "kesif");
-          // 0.0.0-a26 — ömür oranı temel ihtimalle (kuru kuyu serisinin
+          // 0.99.0 — ömür oranı temel ihtimalle (kuru kuyu serisinin
           // yükselttiği ihtimal, önceki boş sondajların bedelini saymadan
           // oranı 5–7'ye çıkarıyordu; Y13).
           const taban = Number(M.BASE_CHANCE) || sans;

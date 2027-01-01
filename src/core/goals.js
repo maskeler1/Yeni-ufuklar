@@ -41,7 +41,7 @@
   const FIYAT_MIN = 1.5;
   const BUYUME_MIN_DAY = 180;
   const BUYUME_FACTOR_V2 = 1.5;
-  // 0.0.0-a26 — madde 57: "Sosyal refah" (welfare) da seçilebilir bir
+  // 0.99.0 — madde 57: "Sosyal refah" (welfare) da seçilebilir bir
   // politika (index.html, app/core.js fiscalPolicies); listede yoktu, refah
   // politikasındayken seçilen büyüme hedefi politikayı "dengeli" diye
   // donduruyor, hedef seçildiği gün %11 kendiliğinden ilerliyordu.
@@ -98,7 +98,7 @@
   const r1 = (x) => Math.round(x * 10) / 10;
 
   // Seçilirse konacak hedef (önizleme ve seçim aynı hesabı kullanır).
-  // 0.0.0-a26 — Y7: düşük enflasyonlu ülkede fiyat hedefi kemer sıkmayla
+  // 0.99.0 — Y7: düşük enflasyonlu ülkede fiyat hedefi kemer sıkmayla
   // ulaşılabilir kalır. Hedef, oyuncu hiçbir şey yapmazsa enflasyonun
   // ineceği düzeyin (`level`) %85'i; kemer sıkmanın götüreceği düzey
   // (`austerity`, level − 1) bu hedefin altındaysa (düşük enflasyonlu ülke)
@@ -160,7 +160,7 @@
         target,
         now: r1(inflationNow(state)),
         floor: r1(floorOf(state)),
-        // 0.0.0-a26 — Y7: kemer sıkmanın götüreceği düzey ve hedefin ona
+        // 0.99.0 — Y7: kemer sıkmanın götüreceği düzey ve hedefin ona
         // göre ulaşılabilir olup olmadığı (en az 0,5 puan pay).
         austerity,
         reachable: target - austerity >= 0.5 - 1e-9,

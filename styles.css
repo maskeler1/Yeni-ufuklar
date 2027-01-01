@@ -1261,7 +1261,7 @@ h1 {
 .minister-badge[data-filled="yes"] {
   color: var(--green);
 }
-/* 0.0.0-a26 — Y9: ok işareti ayrı düğüm değil, sözde öğe (ekran okuyucu
+/* 0.99.0 — Y9: ok işareti ayrı düğüm değil, sözde öğe (ekran okuyucu
    okumaz; açık/kapalı aria-expanded ile bildirilir). */
 .ministry-head::after {
   display: inline-block;
@@ -4719,7 +4719,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
    sayfayla kayar; sekmeler solda dar bir sütunda durur. 640×360'ta yapışkan
    üst çubuk (108 px) ve alt sekme çubuğu (61 px) içeriğe 191 px bırakıyordu. */
 @media (orientation: landscape) and (max-height: 500px) {
-  /* 0.0.0-a26 — Y3: üst çubuk sayfayla kayar ama kendi katmanında kalır.
+  /* 0.99.0 — Y3: üst çubuk sayfayla kayar ama kendi katmanında kalır.
      `position: static` ile bulanık arka planın (backdrop-filter) açtığı
      katman z-index'siz kalıyor, Menü kutusu harita ve diplomasi kartlarının
      arkasına düşüyordu (640×360'ta 15, 800×360'ta 11 düğme dokunulamıyordu). */
@@ -4906,7 +4906,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 }
 .yearbook-card .yearbook-losses { display: block; }
 
-/* 0.0.0-a26 — Y2: dar ekranda diplomasi düğmeleri yazıları kadar genişler ve
+/* 0.99.0 — Y2: dar ekranda diplomasi düğmeleri yazıları kadar genişler ve
    satıra sığmayan alta iner. `flex: 1` (taban 0) düğmeleri 44 px'e
    sıkıştırıyor, "☮ Normalizasyon" gibi yazılar düğmeden taşıyordu; 412 ve
    430 px'te taşan yazı sayfayı genişletip alt sekme çubuğunu ("Kayıtlar")

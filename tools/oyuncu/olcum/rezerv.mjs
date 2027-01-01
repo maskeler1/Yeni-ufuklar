@@ -28,7 +28,7 @@ for (const ulke of ["almanya", "turkiye"]) {
       };
     })()`);
   const once = olc();
-  // 0.0.0-a26 — tıklama oyunun bugünkü yolundan: tutar seçicisinin "Hepsi"
+  // 0.99.0 — tıklama oyunun bugünkü yolundan: tutar seçicisinin "Hepsi"
   // seçeneği (Ö46, `reserveTradeUnits`). Eskiden en büyük sayısal adımla
   // (price(500)) yüzlerce tık sayılıyordu; oyuncu 0.75.0'dan beri iki tıkla
   // gidip döner. Kalan kırıntı için en çok 5 tık daha sayılır.
