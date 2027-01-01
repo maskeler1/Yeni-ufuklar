@@ -515,6 +515,61 @@
   }
 
   // --- Bilgi paneli --------------------------------------------------------
+  // 0.0.0-a26 — Y9: kartın 25 bilgi satırı (75 düğüm) kart açılınca kurulur,
+  // kart kapanınca ya da harita sekmesi gizliyken boşaltılır. Eskiden satırlar
+  // index.html'de duruyordu; kapalı kart her sekmede sayfaya 75 düğüm
+  // ekliyordu (Devlet'te Toplum kartı açıkken DOM 2.150 bütçesini aşıyordu).
+  // Satır: [kimlik eki, i18n anahtarı, geniş, telefonda ana bilgi].
+  const CARD_ROWS = [
+    ["pop", "world.pop", false, true],
+    ["area", "world.area", false, false],
+    ["capital", "world.capital", false, true],
+    ["lang", "world.lang", false, false],
+    ["religion", "world.religion", false, false],
+    ["gov", "world.gov", false, false],
+    ["leader", "world.leader", false, true],
+    ["gdp", "world.gdp", false, true],
+    ["pc", "world.pc", false, false],
+    ["inflation", "world.inflation", false, false],
+    ["unemp", "world.unemp", false, false],
+    ["budget", "world.budget", false, false],
+    ["soldiers", "world.soldiers", false, false],
+    ["milpower", "world.milpower", false, true],
+    ["defense", "world.defense", false, false],
+    ["tech", "world.tech", false, false],
+    ["relations", "world.relations", true, true],
+    ["growth", "world.growth", false, false],
+    ["policy", "world.policy", false, false],
+    ["debt", "world.debt", false, false],
+    ["reserves", "world.reserves", false, false],
+    ["exports", "world.exports", false, false],
+    ["imports", "world.imports", false, false],
+    ["tradebal", "world.tradeBal", false, false],
+    ["daily", "world.dailyFlow", true, false],
+  ];
+  function cardGrid() {
+    return els.card?.querySelector?.(".map-card-grid") ?? null;
+  }
+  function ensureCardGrid() {
+    const grid = cardGrid();
+    if (!grid || grid.firstElementChild) return;
+    const t = (key) => data.i18n?.t?.(key) ?? key;
+    const esc = (v) =>
+      String(v).replace(
+        /[&<>"]/g,
+        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+      );
+    grid.innerHTML = CARD_ROWS.map(([id, key, wide, main]) => {
+      const cls = [wide ? "map-stat-wide" : "", main ? "key-stat" : ""]
+        .filter(Boolean)
+        .join(" ");
+      return `<div${cls ? ` class="${cls}"` : ""}><dt data-i18n="${key}">${esc(t(key))}</dt><dd id="map-stat-${id}">\u2014</dd></div>`;
+    }).join("");
+  }
+  function clearCardGrid() {
+    const grid = cardGrid();
+    if (grid?.firstChild) grid.replaceChildren();
+  }
   function setStat(id, value, live) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -546,6 +601,7 @@
 
   function renderDossier(country) {
     if (!els.card || !country) return;
+    ensureCardGrid();
     const m = country.military;
     const live = liveOf(country.id);
     setStat("map-card-flag", country.flag || "\u{1f310}");
@@ -751,6 +807,7 @@
     if (els.card) {
       els.card.hidden = true;
       delete els.card.dataset.iso;
+      clearCardGrid();
     }
     selectedIso = null;
     autoShow = false; // kullanıcı kapattıysa render kendiliğinden yeniden açmasın
@@ -776,8 +833,13 @@
   // rakamlarını gösteriyordu.
   function refreshSelected() {
     if (!selectedIso || !els.card || els.card.hidden) return;
-    if (document.body.dataset.group && document.body.dataset.group !== "harita")
+    if (
+      document.body.dataset.group &&
+      document.body.dataset.group !== "harita"
+    ) {
+      clearCardGrid();
       return;
+    }
     const country = countryByIso(selectedIso);
     if (country) renderDossier(country);
   }

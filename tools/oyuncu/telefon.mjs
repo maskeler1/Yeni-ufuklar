@@ -8,7 +8,7 @@
 // Yeni oyunda ve 1.100. günlük bir kayıtla, koyu ve açık temada ölçer.
 //
 //   node tools/oyuncu/telefon.mjs [--cikti klasör]
-//     [--genislik 360,412,1366,800x360,640x360,768x1024] [--gun 1100]
+//     [--genislik 360,412,430,1366,800x360,640x360,768x1024] [--gun 1100]
 //     [--tema koyu,acik]
 // Tarayıcı: Playwright Chromium; başka bir Chromium için NOVA_CHROMIUM=yol.
 //
@@ -50,7 +50,9 @@ fs.mkdirSync(cikti, { recursive: true });
 const GORUNUMLER = String(
   typeof arg.genislik === "string"
     ? arg.genislik
-    : "360,412,1366,800x360,640x360,768x1024",
+    : // 0.0.0-a26 — Y2: 430 px (büyük Android/iPhone) da taranır; 412 ve
+      // 430 px'te taşma yalnız 1.100. gün kaydında görünüyordu.
+      "360,412,430,1366,800x360,640x360,768x1024",
 )
   .split(",")
   .map((g) => {
@@ -447,6 +449,12 @@ for (const g of GORUNUMLER) {
     if (!panel || panel.hidden) return { acik: false, gizli: [] };
     const gizli = [];
     for (const b of panel.querySelectorAll("button, a[href], select")) {
+      // 0.0.0-a26 — yatay telefonda menü kendi içinde kayar: düğme önce
+      // menünün görünür alanına kaydırılır (sayfa yerinde kalır).
+      const pr = panel.getBoundingClientRect();
+      const br = b.getBoundingClientRect();
+      if (br.bottom > pr.bottom) panel.scrollTop += br.bottom - pr.bottom;
+      if (br.top < pr.top) panel.scrollTop -= pr.top - br.top;
       const r = b.getBoundingClientRect();
       const ust = document.elementFromPoint(
         Math.min(window.innerWidth - 1, Math.max(0, r.left + r.width / 2)),

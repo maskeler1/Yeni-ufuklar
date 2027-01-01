@@ -345,6 +345,40 @@ const fixtureSaveRaw = fs.readFileSync(
     perf.domNodes < 2150,
     `=${perf.domNodes}`,
   );
+  // 0.0.0-a26 — Y9: bütçe Devlet sekmesinde Toplum kartı açıkken (Çalışma
+  // Bakanlığı önerisiyle) de tutar. Eskiden yalnız Harita'da ölçülüyordu;
+  // Toplum kartı açık telefonda sayfa 2.187 düğümdü.
+  const domSociety = await page.evaluate(async () => {
+    document.querySelector('.side-tab[data-tab="devlet"]')?.click();
+    document.getElementById("society-panel")?.classList.remove("is-collapsed");
+    const before = state.society.proposal;
+    state.society.proposal = {
+      id: "cocuk",
+      day: state.day,
+      until: state.day + 20,
+    };
+    const body = document.getElementById("society-body");
+    if (body) delete body.dataset.signature;
+    render();
+    await new Promise((r) => setTimeout(r, 100));
+    const out = {
+      nodes: document.querySelectorAll("*").length,
+      society: document.querySelectorAll("#society-body *").length,
+      proposal: Boolean(
+        document.querySelector('#society-body [data-soc="approve"]'),
+      ),
+    };
+    state.society.proposal = before;
+    if (body) delete body.dataset.signature;
+    document.querySelector('.side-tab[data-tab="harita"]')?.click();
+    render();
+    return out;
+  });
+  add(
+    "DOM Devlet'te Toplum kartı açıkken de makul (<2150 düğüm)",
+    domSociety.nodes < 2150 && domSociety.society > 20 && domSociety.proposal,
+    JSON.stringify(domSociety),
+  );
   add(
     "Sayfa hızlı yükleniyor (<1500ms)",
     perf.loadMs < 1500,

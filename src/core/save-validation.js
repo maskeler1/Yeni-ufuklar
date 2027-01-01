@@ -270,7 +270,9 @@
       return false;
     if (state.ended !== undefined && typeof state.ended !== "boolean")
       return false;
-    const defeatReasons = ["collapse", "bankruptcy", "uprising"];
+    // 0.0.0-a26 — Y8: "election" seçimli sürümlerden kalma (0.46.0'da
+    // kaldırıldı); böyle biten eski kayıt da açılır, genel sonuç metniyle.
+    const defeatReasons = ["collapse", "bankruptcy", "uprising", "election"];
     if (
       state.endReason !== undefined &&
       state.endReason !== null &&
@@ -344,6 +346,8 @@
     "investCalmDay",
     // 0.83.0 — limanın haftalık istikrar katkısının son günü.
     "portCalmDay",
+    // 0.0.0-a26 — madde 27: son limanlardan kalan istikrar yükü.
+    "portCalmLoad",
     "congress",
     "goal",
     "stories",
@@ -1042,6 +1046,9 @@
   const UNTRUSTED_MULT_MIN = 1;
   const UNTRUSTED_MULT_MAX = 3;
   const UNTRUSTED_RESERVE_DAYS = 365;
+  // 0.0.0-a26 — Y6: güvenilmeyen kayıtta hazine ve bilim tavanı (gün).
+  const UNTRUSTED_TREASURY_DAYS = 3650;
+  const BASE_DAILY_SCIENCE = 10;
 
   // Araştırma listesini ağaçla tutarlı yapar: ön koşulu listede olmayan,
   // çağına gelinmemiş ya da seçilmiş dalın karşı dalı olan konu düşer.
@@ -1111,12 +1118,32 @@
 
   // Yükleme bittikten sonra (gelir hesabı kurulmuşken) rezervleri V3
   // tavanına indirir. `income` günlük gelirdir (oyun birimi).
-  function clampUntrustedReserves(state, income) {
+  // 0.0.0-a26 — Y6: hazine ve bilim de kırpılır: hazine en çok
+  // UNTRUSTED_TREASURY_DAYS günlük gelir, bilim aynı sürenin günlük üretimi
+  // (`science`). Eskiden imzası tutmayan koda yazılan 1e15 hazine ve 1e12
+  // bilim onaydan sonra olduğu gibi açılıyordu.
+  function clampUntrustedReserves(state, income, science) {
     const daily = Math.max(
       BASE_DAILY_INCOME,
       Number.isFinite(income) ? income : 0,
     );
-    return clampReserves(state, daily);
+    let changed = clampReserves(state, daily);
+    if (!isRecord(state)) return changed;
+    const moneyCap = daily * UNTRUSTED_TREASURY_DAYS;
+    if (Number.isFinite(state.money) && state.money > moneyCap) {
+      state.money = moneyCap;
+      changed = true;
+    }
+    const sciDaily = Math.max(
+      BASE_DAILY_SCIENCE,
+      Number.isFinite(science) ? science : 0,
+    );
+    const sciCap = sciDaily * UNTRUSTED_TREASURY_DAYS;
+    if (Number.isFinite(state.science) && state.science > sciCap) {
+      state.science = sciCap;
+      changed = true;
+    }
+    return changed;
   }
 
   // Dönüş: kırpılan bir şey varsa true. İmzalı kayda dokunmaz.
@@ -1150,6 +1177,7 @@
     multMin: UNTRUSTED_MULT_MIN,
     multMax: UNTRUSTED_MULT_MAX,
     reserveDays: UNTRUSTED_RESERVE_DAYS,
+    treasuryDays: UNTRUSTED_TREASURY_DAYS,
     loanMaxDays: LOAN_MAX_DAYS,
     loanIncomeDays: LOAN_INCOME_DAYS,
   };

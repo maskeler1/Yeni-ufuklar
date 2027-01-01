@@ -56,7 +56,15 @@ export const ESIKLER = {
   kartBedelGun: 1,
   // Akıllı oyuncular (ekonomist, tüccar) bu günden önce düşmesin.
   akilliHayatta: 1095,
+  // 0.0.0-a26 — kalibrasyon bulgusu için kat başına en az bu kadar biten
+  // savaş (10 savaşla ±15 puan gürültü yanlış bulgu yazıyordu).
+  kalibrasyonEnAz: 30,
 };
+// 0.0.0-a26 — hayatta kalma tohumları: 3 tohumla medyan ±60 gün oynuyordu
+// (Normal 332 / 397, Zor 176 / 187); V2 eşikleri 7 tohumla ölçülür.
+export const HAYATTA_TOHUMLAR = [1, 2, 3, 4, 5, 6, 7];
+// Kalibrasyonda kat başına savaş sayısı (en az 40).
+export const KALIBRASYON_N = 40;
 
 function argumanlar(argv) {
   const out = {};
@@ -212,12 +220,17 @@ const EKONOMI_OLC = (sim) =>
         if (yerler.length) {
           const bedel = M.costOf(state, "kesif");
           const sans = M.chance(state, "kesif");
+          // 0.0.0-a26 — ömür oranı temel ihtimalle (kuru kuyu serisinin
+          // yükselttiği ihtimal, önceki boş sondajların bedelini saymadan
+          // oranı 5–7'ye çıkarıyordu; Y13).
+          const taban = Number(M.BASE_CHANCE) || sans;
           const gunluk = yerler.reduce((t, x) => t + M.dailyValue(state, x), 0) / yerler.length;
           const omur = yerler.reduce((t, x) => t + M.dailyValue(state, x) * (x.life || 0), 0) / yerler.length;
           maden = {
             bedel,
             gun: gunluk > 0 && sans > 0 ? Math.round(bedel / sans / gunluk) : null,
-            omurOran: bedel > 0 ? Math.round(((omur * sans) / bedel) * 100) / 100 : null,
+            omurOran: bedel > 0 ? Math.round(((omur * taban) / bedel) * 100) / 100 : null,
+            omurOranSeriyle: bedel > 0 ? Math.round(((omur * sans) / bedel) * 100) / 100 : null,
           };
         }
       }
@@ -396,7 +409,7 @@ export const KATLAR = [0.5, 0.7, 0.85, 1, 1.2, 1.45, 1.75, 2.1, 2.6];
 export function kalibrasyonOlc({
   oyuncu = "turkiye",
   rakip = "almanya",
-  n = 10,
+  n = KALIBRASYON_N,
   katlar = KATLAR,
 } = {}) {
   const satirlar = [];
@@ -463,7 +476,10 @@ export function kalibrasyonOlc({
   }
   const bulgular = [];
   for (const s of satirlar) {
-    if (s.n >= 5 && Math.abs(s.gercek - s.gosterilen) > ESIKLER.savasSapma)
+    if (
+      s.n >= ESIKLER.kalibrasyonEnAz &&
+      Math.abs(s.gercek - s.gosterilen) > ESIKLER.savasSapma
+    )
       bulgular.push({
         onem: "B",
         kod: `kalibrasyon-${s.kat}`,
@@ -512,7 +528,7 @@ const medyan = (dizi) => {
 // 3) Hayatta kalma: hiçbir şey yapmayan oyuncu her zorlukta kaç gün yaşıyor.
 export function hayattaOlc({
   ulkeler = ULKELER,
-  tohumlar = [1, 2, 3],
+  tohumlar = HAYATTA_TOHUMLAR,
   gun = 1200,
 } = {}) {
   const satirlar = [];
@@ -746,9 +762,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`Kullanım: node tools/oyuncu/denge.mjs [seçenekler]
   --bolum savas,kalibrasyon,ekonomi,hayatta   (varsayılan: hepsi)
   --gun N        ekonomi oyunlarının uzunluğu (varsayılan 1500)
-  --tohum 1,2    ekonomi tohumları (hayatta kalma her zaman 1–3)
+  --tohum 1,2    ekonomi tohumları (hayatta kalma her zaman 1–7)
   --ulke almanya,abd (ekonomi ve hayatta kalma için; varsayılan 6 ülke)
-  --kalibrasyon turkiye:almanya:10   oyuncu:rakip:tohum sayısı
+  --kalibrasyon turkiye:almanya:40   oyuncu:rakip:tohum sayısı (en az 40)
   --hizli        az tohum, kısa oyun (deneme için)
   --cikti klasör (varsayılan ajan-ciktilari/<tarih>)`);
     process.exit(0);
@@ -779,14 +795,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   if (bolum.includes("kalibrasyon")) {
     process.stdout.write("▶ Ordu ölçekli kalibrasyon … ");
-    const [oyuncu = "turkiye", rakip = "almanya", n = arg.hizli ? "3" : "10"] =
+    const [
+      oyuncu = "turkiye",
+      rakip = "almanya",
+      n = arg.hizli ? "3" : String(KALIBRASYON_N),
+    ] =
       String(typeof arg.kalibrasyon === "string" ? arg.kalibrasyon : "").split(
         ":",
       );
     sonuc.kalibrasyon = kalibrasyonOlc({
       oyuncu: oyuncu || "turkiye",
       rakip: rakip || "almanya",
-      n: Number(n) || 10,
+      n: Number(n) || KALIBRASYON_N,
       katlar: arg.hizli ? [0.7, 1, 1.45] : KATLAR,
     });
     console.log(`${sonuc.kalibrasyon.satirlar.length} kat`);
@@ -804,7 +824,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.stdout.write("▶ Hayatta kalma … ");
     sonuc.hayatta = hayattaOlc({
       ulkeler: ulkeler ?? (arg.hizli ? ["turkiye"] : ULKELER),
-      tohumlar: arg.hizli ? [1] : [1, 2, 3],
+      tohumlar: arg.hizli ? [1] : HAYATTA_TOHUMLAR,
       gun: arg.hizli ? 400 : 1200,
     });
     console.log(`${sonuc.hayatta.satirlar.length} oyun`);

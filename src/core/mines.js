@@ -1034,13 +1034,32 @@
   // getiri bedelin ~2,5–4 katı (eskiden 1. günde 5–9 kat, 1. yıldan sonra
   // binde birler).
   const VALUE_SHARE = 0.41;
+  // 0.0.0-a26 — Y13: tek bir yatağın ömür boyu getirisi, temel ihtimalle
+  // (BASE_CHANCE) keşfin beklenen bedelinin en çok LIFE_RATIO_MAX katı
+  // (V15 bandının üstü). Eskiden zengin yataklar (Brezilya lityumu, ABD
+  // boru ve altını) 8,7–9,4 katı veriyordu; ekonomistin Brezilya t2 oyununda
+  // ortalama ömür oranı 5,55'e çıkıyordu. Verim yükseltmesi ayrıca ödendiği
+  // için tavanın üstüne çarpılır.
+  const LIFE_RATIO_MAX = 4;
   // 0.97.0 — Ö47: verimi yükseltilmiş madende ×1,5.
+  // Tavan yatağın zenginliğine (piyasa fiyatı ve rekabet hariç) uygulanır;
+  // fiyat ve rekabet tavanlı yatakta da geliri değiştirir.
   function dailyValue(state, site) {
-    const scale = num(data.config?.costScale?.(state), 1);
+    const mineral = MINERALS[site?.mineral];
+    if (!mineral) return 0;
+    const scale = Math.max(1, num(data.config?.costScale?.(state), 1));
+    const size = 0.75 + clamp(site.share, 0, 1) * 0.65;
+    let rich = mineral.value * size * VALUE_SHARE * scale;
+    const life = num(site?.life, 0);
+    if (life > 0)
+      rich = Math.min(
+        rich,
+        (LIFE_RATIO_MAX * TIERS[0].cost * scale) / BASE_CHANCE / life,
+      );
     return r2(
-      rawValue(state, site) *
-        VALUE_SHARE *
-        Math.max(1, scale) *
+      rich *
+        priceFactor(state, site.mineral) *
+        supplyFactor(state, site.mineral) *
         yieldFactor(state, site?.id),
     );
   }

@@ -2034,19 +2034,11 @@ function ensureMinistryRows() {
       badge.className = "minister-badge";
       badge.dataset.role = "minister";
 
-      const chevron = document.createElement("span");
-      chevron.className = "ministry-chevron";
-      chevron.setAttribute("aria-hidden", "true");
-      chevron.textContent = "\u25be";
+      // 0.0.0-a26 — Y9: ok işareti CSS'te (::after), gövde yalnız bakanlık
+      // açılınca kurulur; kapalı 12 bakanlık sayfaya 24 düğüm eklemez.
+      head.append(name, badge);
 
-      head.append(name, badge, chevron);
-
-      const body = document.createElement("div");
-      body.className = "ministry-body";
-      body.hidden = true;
-      body.dataset.role = "body";
-
-      row.append(head, body);
+      row.append(head);
       return row;
     }),
   );
@@ -2427,16 +2419,18 @@ function syncMinistryPanel() {
     }
     const open = openMinistry === ministryId;
     const head = row.querySelector(".ministry-head");
-    const body = row.querySelector('[data-role="body"]');
+    let body = row.querySelector('[data-role="body"]');
     if (head) head.setAttribute("aria-expanded", open ? "true" : "false");
-    if (body) {
-      body.hidden = !open;
-      if (open) syncMinistryBody(body, ministryId);
-      else {
-        body.replaceChildren();
-        delete body.dataset.signature;
+    if (open) {
+      if (!body) {
+        body = document.createElement("div");
+        body.className = "ministry-body";
+        body.dataset.role = "body";
+        row.append(body);
       }
-    }
+      body.hidden = false;
+      syncMinistryBody(body, ministryId);
+    } else body?.remove();
   }
   syncMinistryHistory();
   syncProposals();
@@ -3512,9 +3506,20 @@ function render() {
       const days = ret > 0 ? Math.round(projectCost(state, paying) / ret) : 0;
       const i18n = globalThis.YeniUfuklarData.i18n;
       // Liman çoğaldıkça katkı azalır; 10 yılı aşan geri dönüş yazılmaz.
+      // 0.0.0-a26 — Y10: liman kartı ortak sayısını da yazar ("3 ortakla
+      // ~345 günde öder").
+      const partners =
+        paying === "port"
+          ? (state.diplomacy ?? []).filter((d) => d?.trade).length
+          : 0;
       const text =
         days && (paying !== "port" || days <= PORT_PAYBACK_SHOW_MAX)
-          ? i18n.t("proj.payback").replace("{n}", String(days))
+          ? paying === "port"
+            ? i18n
+                .t("proj.portPayback")
+                .replace("{p}", String(partners))
+                .replace("{n}", String(days))
+            : i18n.t("proj.payback").replace("{n}", String(days))
           : paying !== "port"
             ? ""
             : routeIncome(state, state.diplomacy ?? []) > 0
@@ -3662,17 +3667,22 @@ function renderMilitary() {
       off: "mil.supplyOff",
     }[plan.status];
     const attr = Math.round((api.yearlyAttrition?.() ?? 0.136) * 100);
-    supplyText.textContent = dict
-      .t(key)
-      .replace("{a}", String(attr))
-      .replace("{n}", int(plan.n))
-      .replace("{w}", int(plan.wear))
-      .replace(
-        "{c}",
-        formatMoney(plan.status === "low-money" ? plan.budget * 20 : plan.cost),
-      )
-      .replace("{t}", String(Math.round(plan.target * 100)))
-      .replace("{s}", String(Math.round(plan.share)));
+    // 0.0.0-a26 — madde 51: sayı ekleri okunuşa göre ("%89'u", "%130'a").
+    supplyText.textContent = dict.fixSuffixes(
+      dict
+        .t(key)
+        .replace("{a}", String(attr))
+        .replace("{n}", int(plan.n))
+        .replace("{w}", int(plan.wear))
+        .replace(
+          "{c}",
+          formatMoney(
+            plan.status === "low-money" ? plan.budget * 20 : plan.cost,
+          ),
+        )
+        .replace("{t}", String(Math.round(plan.target * 100)))
+        .replace("{s}", String(Math.round(plan.share))),
+    );
   }
   if (plan && supplyBtn) {
     const keyBtn = plan.on ? "mil.supplyBtnOn" : "mil.supplyBtnOff";
@@ -3734,11 +3744,14 @@ function defenseLine(w) {
   const n = Number(o.expedition || 0).toLocaleString(
     D.i18n.getLang?.() === "en" ? "en-US" : "tr-TR",
   );
-  return t(o.canPrep ? "war.defenseLine" : "war.defenseLineDone")
-    .replace("{n}", n)
-    .replace("{e}", String(Math.round(o.expeditionShare)))
-    .replace("{c}", String(Math.round(o.chance * 100)))
-    .replace("{p}", String(Math.round(o.prepChance * 100)));
+  // 0.0.0-a26 — madde 51: "ordusunun %60'ı" (ek okunuşa göre).
+  return D.i18n.fixSuffixes(
+    t(o.canPrep ? "war.defenseLine" : "war.defenseLineDone")
+      .replace("{n}", n)
+      .replace("{e}", String(Math.round(o.expeditionShare)))
+      .replace("{c}", String(Math.round(o.chance * 100)))
+      .replace("{p}", String(Math.round(o.prepChance * 100))),
+  );
 }
 
 // 0.86.0 — cephe kartının saati (madde 11): cephe uçtaysa geride kalanın
@@ -4534,8 +4547,17 @@ function foodOfferCardHtml() {
     left <= 0
       ? tl("Gıda stokları bitti", "Food stocks have run out")
       : tl(`Gıda ${left} gün içinde bitiyor`, `Food runs out in ${left} days`);
-  const short = state.money < quote.cost;
-  return `<article class="decision-card food-offer"><strong>🌾 ${escapeHtml(tl("Danışman: acil gıda ithalatı", "Advisor: emergency food import"))}</strong><p>${escapeHtml(`${when}. ${tl(`Kabine ${quote.amount} gıdayı ${formatMoney(quote.cost)} karşılığında getirtebilir; açlık her gün istikrar düşürür.`, `The cabinet can bring in ${quote.amount} food for ${formatMoney(quote.cost)}; hunger costs stability every day.`)}`)}</p><div class="decision-choices"><button type="button" class="small-action" data-food-offer="accept" ${short ? "disabled" : ""}>${escapeHtml(tl(`İthal et (${formatMoney(quote.cost)})`, `Import (${formatMoney(quote.cost)})`))}</button><button type="button" class="ghost-button" data-food-offer="dismiss">${escapeHtml(tl("Şimdilik değil", "Not now"))}</button></div></article>`;
+  // 0.0.0-a26 — Y1: tutarın yanında "≈N günlük gelir"; hazine tam teklife
+  // yetmezse alınabilen miktar yazılır.
+  const short = !quote.ok;
+  const days = incomeDaysText(quote.cost);
+  const partial = quote.partial
+    ? tl(
+        ` Hazine ${quote.full} gıdanın tamamına yetmiyor; yettiği kadar alınır.`,
+        ` The treasury cannot cover all ${quote.full} food; it buys what it can.`,
+      )
+    : "";
+  return `<article class="decision-card food-offer"><strong>🌾 ${escapeHtml(tl("Danışman: acil gıda ithalatı", "Advisor: emergency food import"))}</strong><p>${escapeHtml(`${when}. ${tl(`Kabine ${quote.amount} gıdayı ${formatMoney(quote.cost)}${days} karşılığında getirtebilir; açlık her gün istikrar düşürür.`, `The cabinet can bring in ${quote.amount} food for ${formatMoney(quote.cost)}${days}; hunger costs stability every day.`)}${partial}`)}</p><div class="decision-choices"><button type="button" class="small-action" data-food-offer="accept" ${short ? "disabled" : ""}>${escapeHtml(tl(`İthal et (${formatMoney(quote.cost)})`, `Import (${formatMoney(quote.cost)})`))}</button><button type="button" class="ghost-button" data-food-offer="dismiss">${escapeHtml(tl("Şimdilik değil", "Not now"))}</button></div></article>`;
 }
 
 function renderDecisions() {
@@ -5762,11 +5784,26 @@ function goalPreviewText(p) {
         ? String(x)
         : x.toLocaleString("tr-TR"),
     );
-  if (p.id === "fiyat")
-    return tl(
+  if (p.id === "fiyat") {
+    const base = tl(
       `Bu ülkede hedefin: enflasyon ${pct(p.target)} altı. Bugün ${pct(p.now)}, ülkenin yapısal tabanı ${pct(p.floor)}.`,
       `Your target in this country: inflation below ${pct(p.target)}. Today ${pct(p.now)}, the country's structural floor ${pct(p.floor)}.`,
     );
+    // 0.0.0-a26 — Y7: kemer sıkmayla ulaşılır mı?
+    if (!Number.isFinite(p.austerity)) return base;
+    const fix = globalThis.YeniUfuklarData.i18n.fixSuffixes ?? ((x) => x);
+    return `${base} ${fix(
+      p.reachable
+        ? tl(
+            `Kemer sıkmayla enflasyon ~${pct(p.austerity)}'e iner: hedefe ulaşılır.`,
+            `Austerity brings inflation to ~${pct(p.austerity)}: the target is reachable.`,
+          )
+        : tl(
+            `Kemer sıkma enflasyonu ancak ~${pct(p.austerity)}'e indirir: yalnız onunla ulaşılamaz, faizi de yükselt.`,
+            `Austerity only brings inflation to ~${pct(p.austerity)}: it cannot reach the target alone; raise the interest rate too.`,
+          ),
+    )}`;
+  }
   if (p.id === "akilli") {
     const t = globalThis.YeniUfuklarData.i18n.t;
     return p.lockedDays > 0

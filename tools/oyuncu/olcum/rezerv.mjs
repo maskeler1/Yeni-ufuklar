@@ -28,19 +28,27 @@ for (const ulke of ["almanya", "turkiye"]) {
       };
     })()`);
   const once = olc();
-  // Tutar seçicisindeki en büyük adım price(500).
-  const adim = s.read(`${D}.config.price(state, 500)`);
+  // 0.0.0-a26 — tıklama oyunun bugünkü yolundan: tutar seçicisinin "Hepsi"
+  // seçeneği (Ö46, `reserveTradeUnits`). Eskiden en büyük sayısal adımla
+  // (price(500)) yüzlerce tık sayılıyordu; oyuncu 0.75.0'dan beri iki tıkla
+  // gidip döner. Kalan kırıntı için en çok 5 tık daha sayılır.
+  const tikla = (yon) => {
+    const birim = s.j(
+      `${D}.centralBank.reserveTradeUnits(state, "usd", ${yon}, "all")`,
+    );
+    if (!birim) return false;
+    return s.j(`${D}.centralBank.tradeReserve(state, "usd", ${birim})`).ok;
+  };
   let al = 0;
-  while (s.read("state.money") > adim * 1.01 && al < 100000) {
-    s.j(`${D}.centralBank.tradeReserve(state, "usd", ${adim})`);
-    al += 1;
-  }
+  while (s.read("state.money") > 1 && al < 5 && tikla(1)) al += 1;
   const park = olc();
   let sat = 0;
-  while (s.read("state.centralBank.reserves.usd") > 0.01 && sat < 100000) {
-    if (!s.j(`${D}.centralBank.tradeReserve(state, "usd", -${adim})`).ok) break;
+  while (
+    s.read("state.centralBank.reserves.usd") > 0.01 &&
+    sat < 5 &&
+    tikla(-1)
+  )
     sat += 1;
-  }
   const geri = olc();
   sonuc[ulke] = {
     gun: s.read("state.day"),

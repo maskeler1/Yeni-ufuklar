@@ -697,6 +697,10 @@
       "goods.no.no-surplus": "fazlası yok",
       "goods.no.seller": "satıcı yok",
       "goods.no.good": "ürün yok",
+      "goods.no.disrupted": "arz kesintisi, satmıyor",
+      "goods.disruptTitle": "Dünya piyasasında {g} arzı kesildi",
+      "goods.disruptDetail":
+        "{n} gün boyunca dünya piyasası satmıyor, komşular da fazlalarının yarısını tutuyor. Depodaki stok yetmezse kıtlık olur; iyi ilişki ve ticaret ortakları yardım eder.",
       "goods.noMoney": "{g} almak için hazine yetmiyor.",
       "goods.full": "{g} deposu dolu.",
       "goods.noSeller": "Bu satıcı şu an {g} satmıyor.",
@@ -806,7 +810,7 @@
       "war.mob": "İlan bedeli",
       "war.spoilsFade":
         "Savaşın gelire etkisi azaldı: barışta geçen 180 gün izleri siliyor",
-      "war.noMoney": "Seferberlik için {m} gerekli.",
+      "war.noMoney": "Savaş ilanı için {m} gerekli.",
       "war.already": "Bu ülkeyle zaten savaş halindesin.",
       "war.tooMany": "Aynı anda en fazla iki savaş yürütebilirsin.",
       "war.self": "Kendi ülkenle savaş ilan edemezsin.",
@@ -1337,6 +1341,7 @@
       "sci.needScience": "{n} bilim eksik",
       "sci.saving": "bilim bu araştırma için birikiyor",
       "proj.payback": "Kendini ~{n} günde öder",
+      "proj.portPayback": "{p} ortakla ~{n} günde öder",
       "proj.portNoTrade": "Ticaret anlaşması olmadan gelir vermez",
       "proj.portSaturated": "Liman çok: yenisi gelire çok az katar",
       // 0.91.0 — geç oyun: Yazılım vadisi beklemesi, krizden sonra yeniden
@@ -1984,9 +1989,6 @@
         "Meclis desteği %{s} (yasa ve vergi değişikliği %50 ile geçer)",
       "taxrate.errParliament":
         "Meclis desteği %{s}; vergi değişikliği geçmedi (%50 gerekir).",
-      "defeat.election.title": "Seçimi kaybettin",
-      "defeat.election.summary":
-        "Muhalefette geçen yılın sonunda erken seçimi de kaybettin; ülke yönetimi başkasında.",
       "laws.err.money": "Hazine yetersiz: yasa değişikliği ¤120 tutar.",
       "laws.err.same": "Bu seçenek zaten yürürlükte.",
       "laws.err.ended": "Oyun bitti.",
@@ -2793,6 +2795,10 @@
       "goods.no.no-surplus": "no surplus",
       "goods.no.seller": "no seller",
       "goods.no.good": "no good",
+      "goods.no.disrupted": "supply disruption, won't sell",
+      "goods.disruptTitle": "World {g} supply disrupted",
+      "goods.disruptDetail":
+        "For {n} days the world market won't sell and neighbours keep half of their surplus. If the stock in store runs out there will be a shortage; good relations and trade partners help.",
       "goods.noMoney": "Not enough treasury to buy {g}.",
       "goods.full": "{g} storage is full.",
       "goods.noSeller": "This seller isn't selling {g} right now.",
@@ -2902,7 +2908,7 @@
       "war.mob": "Declaration cost",
       "war.spoilsFade":
         "The war's effect on income has faded: 180 days of peace are healing it",
-      "war.noMoney": "Mobilization needs {m}.",
+      "war.noMoney": "Declaring war needs {m}.",
       "war.already": "You are already at war with this country.",
       "war.tooMany": "You can wage at most two wars at once.",
       "war.self": "You cannot declare war on yourself.",
@@ -3435,6 +3441,7 @@
       "sci.needScience": "{n} science needed",
       "sci.saving": "science is being saved for this research",
       "proj.payback": "Pays for itself in ~{n} days",
+      "proj.portPayback": "With {p} partners pays back in ~{n} days",
       "proj.portNoTrade": "No income without a trade deal",
       "proj.portSaturated": "Many ports: a new one adds very little income",
       "proj.wait":
@@ -4081,9 +4088,6 @@
         "Parliament support {s}% (law and tax changes pass at 50%)",
       "taxrate.errParliament":
         "Parliament support is {s}%; the tax change failed (50% needed).",
-      "defeat.election.title": "You lost the election",
-      "defeat.election.summary":
-        "After a year in opposition you lost the early election too; someone else runs the country now.",
       "laws.err.money": "Not enough treasury: a law change costs ¤120.",
       "laws.err.same": "This option is already in force.",
       "laws.err.ended": "The game is over.",
@@ -4482,6 +4486,9 @@
         return `${endsVowel ? "s" : ""}${four}`;
       case "possAcc":
         return `${endsVowel ? "s" : ""}${four}n${four}`;
+      // 0.0.0-a26 — madde 51: iyelik + yönelme ("%130'una", "%2'sine").
+      case "possDat":
+        return `${endsVowel ? "s" : ""}${four}n${two}`;
       default:
         return `${endsVowel ? "y" : ""}${two}`;
     }
@@ -4494,19 +4501,21 @@
   function fixSuffixes(text) {
     if (lang !== "tr" || typeof text !== "string") return text;
     return text.replace(
-      /(\d[\d.,]*)'(sini|sını|sunu|sünü|ini|ını|unu|ünü|nın|nin|nun|nün|dan|den|tan|ten|sı|si|su|sü|ya|ye|da|de|ta|te|ın|in|un|ün|ı|i|u|ü|a|e)(?![a-zçğıöşü])/g,
+      /(\d[\d.,]*)'(sine|sına|suna|süne|ine|ına|una|üne|sini|sını|sunu|sünü|ini|ını|unu|ünü|nın|nin|nun|nün|dan|den|tan|ten|sı|si|su|sü|ya|ye|da|de|ta|te|ın|in|un|ün|ı|i|u|ü|a|e)(?![a-zçğıöşü])/g,
       (whole, num, ending) => {
-        const kind = /^s?[ıiuü]n[ıiuü]$/.test(ending)
-          ? "possAcc"
-          : /^n?[ıiuü]n$/.test(ending)
-            ? "gen"
-            : /^[dt][ae]n$/.test(ending)
-              ? "abl"
-              : /^[dt][ae]$/.test(ending)
-                ? "loc"
-                : /^s?[ıiuü]$/.test(ending)
-                  ? "poss"
-                  : "dat";
+        const kind = /^s?[ıiuü]n[ae]$/.test(ending)
+          ? "possDat"
+          : /^s?[ıiuü]n[ıiuü]$/.test(ending)
+            ? "possAcc"
+            : /^n?[ıiuü]n$/.test(ending)
+              ? "gen"
+              : /^[dt][ae]n$/.test(ending)
+                ? "abl"
+                : /^[dt][ae]$/.test(ending)
+                  ? "loc"
+                  : /^s?[ıiuü]$/.test(ending)
+                    ? "poss"
+                    : "dat";
         return `${num}'${suffixFor(spokenEnd(num), kind)}`;
       },
     );

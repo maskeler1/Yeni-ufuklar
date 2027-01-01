@@ -382,6 +382,22 @@ function dailyIncomeForCost(game) {
   return value;
 }
 
+// 0.0.0-a26 — madde 30: yatırım tabanı yasaların getirdiği parayı saymaz
+// (ekonominin kendi gelirine bakar). Para yasalarıyla net gelir brütün
+// ~1,5 katına çıkan ekonomistte sanayi tabanı o kadar pahalıydı: 90. günde
+// sanayi 54–75 günde ödüyordu (kabul 40–60). Bedeli olan (eksi) yasalar
+// düşülmez; refah yasası seçen oyuncunun bedeli değişmez.
+function investIncomeForCost(game) {
+  const net = dailyIncomeForCost(game);
+  let law;
+  try {
+    law = Number(globalThis.YeniUfuklarData.laws?.dailyEffects?.(game)?.money);
+  } catch {
+    law = 0;
+  }
+  return Math.max(0, net - (Number.isFinite(law) && law > 0 ? law : 0));
+}
+
 // 0.62.0 — bir sanayi bölgesi daha kurulursa günlük gelir ne kadar artar.
 // Gün başına bir kez hesaplanır (yatırım kartı ve bedel aynı sayıyı kullanır).
 const industryReturnCache = new WeakMap();
@@ -413,7 +429,10 @@ function industryReturn(game) {
 // Ticaret anlaşması yoksa liman gelir vermez. Eskiden liman yalnız tek
 // seferlik +90 ve +4 istikrar veriyordu; tüccar 10 yılda 500'ü aşkın liman
 // kuruyordu. Pay gelirle büyüdüğü için geri dönüş her dönemde aynı ölçekte.
-const PORT_TRADE_SHARE = 0.004;
+// 0.0.0-a26 — Y10: pay 0,004'ten 0,006'ya (ortak başına en çok %6, beş
+// ortakla %30). Üç ticaret ortağıyla ilk liman 512 günde ödüyordu, tüccarın
+// yatırımı ekonomiyi büyütmüyordu; şimdi ~345 gün.
+const PORT_TRADE_SHARE = 0.006;
 const PORT_DIMINISH = 10;
 function portTradeFactor(game, flow) {
   const ports = builtCount(game, "port");
@@ -541,7 +560,7 @@ function projectCost(game, projectId) {
   const ramp = game ? (config.projectIncomeRamp?.(game.day) ?? 0) : 0;
   const floor =
     days > 0 && ramp > 0
-      ? days * ramp * dailyIncomeForCost(game) * factor * regionFactor
+      ? days * ramp * investIncomeForCost(game) * factor * regionFactor
       : 0;
   let cost = Math.max(base, floor);
   // 0.83.0 — madde 60: tavan sonuca uygulanır. Eskiden yalnız gelir

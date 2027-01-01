@@ -136,6 +136,14 @@
   const SHORTAGE_PREMIUM = 1.5;
   const PERSONALITY_SHARE = { aggressive: 0.6, diplomatic: 1, tech: 0.85 };
   const WORLD = "dunya";
+  // 0.0.0-a26 — madde 82: dünya piyasasında ara sıra arz kesintisi. Ürün
+  // başına ~200 günde bir, 10–18 gün sürer; bu sürede dünya piyasası
+  // satmaz, rakipler fazlalarının yarısını tutar. Otomatik ithalat kıtlığı
+  // eskiden hep önlüyordu (3 ülkede 1.100 günde kıtlık günü 0); depodaki
+  // ~10 günlük stok kesintinin çoğunu karşılar, kıtlık kısa ve seyrek kalır.
+  // Zamanlama oyunun zarından değil, gün ve üründen türeyen sabit bir
+  // karıştırmadan gelir (öteki rastgele olayların sırası değişmez).
+  const DISRUPT = { chance: 1 / 200, min: 10, max: 18, rivalShare: 0.5 };
 
   const isRecord = (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value);
@@ -202,12 +210,26 @@
       if (!isRecord(rival) || typeof rival.id !== "string") continue;
       rivals[rival.id] = cleanStocks(src.rivals?.[rival.id], rival.id);
     }
+    // 0.0.0-a26 — madde 82: süren arz kesintileri (ürün → bitiş günü).
+    const disrupt = {};
+    const today = Math.max(0, Math.round(num(state.day)));
+    if (isRecord(src.disrupt))
+      for (const id of IDS) {
+        const until = Number(src.disrupt[id]);
+        if (
+          Number.isInteger(until) &&
+          until > today &&
+          until <= today + DISRUPT.max
+        )
+          disrupt[id] = until;
+      }
     state.goods = {
       stock: cleanStocks(src.stock, playerId),
       auto,
       shortage,
       prices,
       rivals,
+      disrupt,
       // 0.97.0 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi (eski kayıtta
       // yok: sipariş, öneri ve sözleşme yok; ilk günler yeniden hesaplanır).
       ...cleanPartner(src, state),
@@ -779,18 +801,53 @@
     return Boolean(data.war?.warWith?.(state, countryId));
   }
 
+  // 0.0.0-a26 — madde 82: ürün bugün kesintide mi? Zaman: gün ve ürünün
+  // sabit karıştırması (FNV-1a), oyunun zarını tüketmez.
+  function mix01(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i += 1) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h / 0x100000000;
+  }
+  function disruptedNow(state, goodId) {
+    const until = Number(state?.goods?.disrupt?.[goodId]);
+    return Number.isFinite(until) && until > num(state?.day);
+  }
+  function tickDisruptions(state, report) {
+    const g = state.goods;
+    if (!isRecord(g.disrupt)) g.disrupt = {};
+    const day = Math.round(num(state.day));
+    for (const id of IDS) {
+      const until = Number(g.disrupt[id]);
+      if (Number.isFinite(until) && until > day) continue;
+      if (id in g.disrupt) delete g.disrupt[id];
+      const key = `${state.countryId}|${id}|${day}`;
+      if (mix01(key) >= DISRUPT.chance) continue;
+      const span =
+        DISRUPT.min +
+        Math.floor(mix01(`${key}|len`) * (DISRUPT.max - DISRUPT.min + 1));
+      g.disrupt[id] = day + span;
+      report.disrupted.push({ id, days: span });
+    }
+  }
+
   // Satıcı ülkenin kararı: ne kadar, hangi fiyata satar?
   function offerFrom(state, sellerId, goodId) {
     const g = ensure(state);
     const good = goodById(goodId);
     if (!g || !good) return { qty: 0, price: 0, reason: "good" };
     const base = unitPrice(state, goodId);
+    const disrupted = disruptedNow(state, goodId);
     if (sellerId === WORLD)
-      return {
-        qty: Infinity,
-        price: r2(base * (1 + WORLD_PREMIUM)),
-        reason: "world",
-      };
+      return disrupted
+        ? { qty: 0, price: r2(base * (1 + WORLD_PREMIUM)), reason: "disrupted" }
+        : {
+            qty: Infinity,
+            price: r2(base * (1 + WORLD_PREMIUM)),
+            reason: "world",
+          };
     const rival = (state.rivals ?? []).find((r) => r.id === sellerId);
     if (!rival) return { qty: 0, price: 0, reason: "seller" };
     if (atWarWith(state, sellerId)) return { qty: 0, price: 0, reason: "war" };
@@ -806,7 +863,9 @@
     const share =
       (0.5 + relation / 200) * (PERSONALITY_SHARE[rival.personality] ?? 0.85);
     // Zor durumdaki ülke (düşük istikrar) stoğuna sıkı sarılır.
-    const hoard = num(rival.stability, 60) < 35 ? 0.5 : 1;
+    const hoard =
+      (num(rival.stability, 60) < 35 ? 0.5 : 1) *
+      (disrupted ? DISRUPT.rivalShare : 1);
     const qty = Math.floor(spare * share * hoard * 10) / 10;
     const markup =
       0.05 +
@@ -1036,10 +1095,12 @@
       imported: {},
       exported: {},
       shortage: [],
+      disrupted: [],
       stability: 0,
       cost: 0,
       earned: 0,
     };
+    tickDisruptions(state, report);
     for (const good of GOODS) {
       const id = good.id;
       const cons = consumption(state.countryId, id);
@@ -1105,6 +1166,8 @@
     CONSUMPTION,
     SELF_SUFFICIENCY,
     WORLD,
+    DISRUPT,
+    disruptedNow,
     TARGET_DAYS,
     HIGH_DAYS,
     MAX_DAYS,
