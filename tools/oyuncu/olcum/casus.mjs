@@ -50,14 +50,17 @@ const geri = (ek = "") =>
 {
   geri();
   s.iyiOyna(365);
-  const bedel = s.read(
-    `${D}.config.price(state, ${s.read(`${D}.espionage.SAB_COST`)})`,
-  );
+  // 0.99.0 — bedel oyunun kendi hesabıyla (0.89.0'dan beri hedefin
+  // günlük gelirine oranlı, `sabotageCost`); eski SAB_COST yalnız gelir
+  // bilinmezse kullanılan yedek taban.
+  const bedel = s.read(`${D}.espionage.sabotageCost(state, "almanya")`);
   const rakipHazine = s.read(
     'state.rivals.find((r) => r.id === "almanya").money',
   );
   s.run(`state.money = Math.max(state.money, ${bedel * 3});`);
+  const paraOnce = s.read("state.money");
   const r = s.j(`${D}.espionage.startSabotage(state, "almanya")`);
+  const odenen = paraOnce - s.read("state.money");
   s.run("state.day += 4;");
   let o = null;
   for (let i = 0; i < 30 && !o; i += 1)
@@ -66,6 +69,7 @@ const geri = (ek = "") =>
     bedel,
     bedelYazi: s.read(`formatMoney(${bedel})`),
     basladi: r.ok,
+    odenen: Math.round(odenen),
     rakipHazine: Math.round(rakipHazine),
     hasar: o && o.damage,
     metin: o && o.detail,

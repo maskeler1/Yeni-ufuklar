@@ -581,10 +581,11 @@ function incomeProposal(id, pct, key = "incomePct") {
   };
 }
 
-test("öneri çarpan katkısı azalan ve tavanlı (+%30)", () => {
+// 0.99.0 — madde 76: tavan %30'dan %20'ye indi.
+test("öneri çarpan katkısı azalan ve tavanlı (+%20)", () => {
   const state = proposalState({ money: 1000 });
   state.multipliers.money = 1.5; // araştırmadan gelen pay korunur
-  assert.equal(M.PROPOSAL_GAIN_CAP, 0.3);
+  assert.equal(M.PROPOSAL_GAIN_CAP, 0.2);
   assert.deepEqual(plain(M.proposalGain(state)), { money: 0, science: 0 });
 
   state.cabinetProposals = [incomeProposal("a", 2)];
@@ -596,7 +597,7 @@ test("öneri çarpan katkısı azalan ve tavanlı (+%30)", () => {
 
   // Katkı arttıkça aynı öneri daha az ekler.
   const before = M.effectivePct(state, "incomePct", 3);
-  assert.ok(Math.abs(before - 3 * (1 - 0.02 / 0.3)) < 1e-9);
+  assert.ok(Math.abs(before - 3 * (1 - 0.02 / 0.2)) < 1e-9);
   let last = Infinity;
   for (let i = 0; i < 400; i += 1) {
     state.cabinetProposals = [incomeProposal(`b${i}`, 3)];
@@ -606,8 +607,8 @@ test("öneri çarpan katkısı azalan ve tavanlı (+%30)", () => {
     last = out.applied.incomePct;
   }
   const gain = M.proposalGain(state).money;
-  assert.ok(gain <= 0.3 + 1e-12 && gain > 0.29, String(gain));
-  assert.ok(state.multipliers.money / 1.5 <= 1.3 + 1e-9);
+  assert.ok(gain <= 0.2 + 1e-12 && gain > 0.19, String(gain));
+  assert.ok(state.multipliers.money / 1.5 <= 1.2 + 1e-9);
   assert.ok(M.proposalRoom(state).money < 1);
   // Bilim payı ayrı sayılır.
   assert.equal(M.proposalGain(state).science, 0);
@@ -620,7 +621,8 @@ test("eski kayıt: birikmiş katkı mevcut çarpandan hesaplanır, çarpan korun
   delete state.cabinet.proposalGain;
   M.normalizeState(state, seeded(5));
   assert.ok(Math.abs(state.cabinet.proposalGain.money - 0.12) < 1e-9);
-  assert.equal(state.cabinet.proposalGain.science, 0.3, "tavanda kırpılır");
+  // 0.99.0 — madde 76: tavan %20.
+  assert.equal(state.cabinet.proposalGain.science, 0.2, "tavanda kırpılır");
   assert.equal(state.multipliers.money, 1.12);
   assert.equal(state.multipliers.science, 2.5);
   // Tavanı geçmiş bilim çarpanına yeni öneri bir şey eklemez.
@@ -635,7 +637,7 @@ test("eski kayıt: birikmiş katkı mevcut çarpandan hesaplanır, çarpan korun
   M.normalizeState(state, seeded(5));
   assert.deepEqual(plain(state.cabinet.proposalGain), {
     money: 0,
-    science: 0.3,
+    science: 0.2,
   });
   assert.deepEqual(plain(state.cabinet.factionGainDay), {
     tarim: 400,

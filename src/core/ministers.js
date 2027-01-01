@@ -246,7 +246,11 @@
   // en çok +%30; her onay yazılı yüzdeyi (1 − birikmiş / %30) ile çarparak
   // ekler. Birikmiş katkı kayıtta (`cabinet.proposalGain`, kesir). Eskiden
   // her onay çarpanı ×1,02–1,03 büyütüyordu; 3 yılda gelir 4,7–9,2 kat.
-  const PROPOSAL_GAIN_CAP = 0.3;
+  // 0.99.0 — madde 76: tavan %30'dan %20'ye. Her öneriyi onaylayan
+  // Almanya'da 1.100 günde reddedenin 1,51 katı gelir alıyordu (kabul ≤1,4);
+  // şimdi 1,36 katı. Eski kayıtta çarpan olduğu gibi kalır, birikmiş katkı
+  // %20'ye kırpılır (yeni öneri o zaman çarpan eklemez).
+  const PROPOSAL_GAIN_CAP = 0.2;
   const GAIN_KEYS = { incomePct: "money", sciencePct: "science" };
   // Bu istikrarın üstünde +istikrar önerisi gelmez (fayda boşa gider).
   const STABILITY_FULL = 90;

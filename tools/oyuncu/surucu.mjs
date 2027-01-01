@@ -201,13 +201,24 @@ function oyunYuzu(sim, gunluk, konsol, denetci) {
         const tost = [];
         const asil = showToast;
         showToast = (m) => tost.push(String(m));
+        // 0.99.0 — oyuncu gibi: "Savaşı Başlat" kapalıysa (ilan bedeli
+        // yetmiyor) basılmaz, pencere kapanır ve notu döner. Eskiden kapalı
+        // düğmeye programla basılıyor, 90'ı aşkın "reddedildi" yazılıyordu.
+        let kapali = null;
         try {
           openWarIntel(${id});
-          confirmDeclareWar();
-          confirmDeclareWar();
+          const btn = document.getElementById("war-intel-confirm");
+          if (btn && btn.disabled) {
+            kapali = document.getElementById("war-intel-note")?.textContent || "kapali";
+            closeWarIntel();
+          } else {
+            confirmDeclareWar();
+            confirmDeclareWar();
+          }
         } finally {
           showToast = asil;
         }
+        if (kapali !== null) return { ok: false, error: "kapali", not: kapali, arayuz: true };
         const w = (state.wars || []).slice(once).find((x) => x.defender && x.defender.countryId === ${id});
         return w ? { ok: true, warId: w.id, arayuz: true } : { ok: false, error: tost.at(-1) || "arayuz", arayuz: true };
       })()`);

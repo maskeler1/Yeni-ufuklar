@@ -41,7 +41,11 @@
   const FIYAT_MIN = 1.5;
   const BUYUME_MIN_DAY = 180;
   const BUYUME_FACTOR_V2 = 1.5;
-  const POLICIES = ["balanced", "growth", "austerity"];
+  // 0.99.0 — madde 57: "Sosyal refah" (welfare) da seçilebilir bir
+  // politika (index.html, app/core.js fiscalPolicies); listede yoktu, refah
+  // politikasındayken seçilen büyüme hedefi politikayı "dengeli" diye
+  // donduruyor, hedef seçildiği gün %11 kendiliğinden ilerliyordu.
+  const POLICIES = ["balanced", "growth", "austerity", "welfare"];
   // 0.94.0 — Ö27: "Akıllı ülke" yalnız Yapay zekâ çağında seçilir;
   // çağın üç konusu, Akıllı şehirler (1. aşama) ve 10 akıllı fabrika.
   const AKILLI_ERA = "yapayzeka";
@@ -94,24 +98,43 @@
   const r1 = (x) => Math.round(x * 10) / 10;
 
   // Seçilirse konacak hedef (önizleme ve seçim aynı hesabı kullanır).
+  // 0.99.0 — Y7: düşük enflasyonlu ülkede fiyat hedefi kemer sıkmayla
+  // ulaşılabilir kalır. Hedef, oyuncu hiçbir şey yapmazsa enflasyonun
+  // ineceği düzeyin (`level`) %85'i; kemer sıkmanın götüreceği düzey
+  // (`austerity`, level − 1) bu hedefin altındaysa (düşük enflasyonlu ülke)
+  // hedef ondan en az FIYAT_REACH_MARGIN yukarıda durur. Eskiden pay 0,1
+  // puana iniyordu: Japonya t2'de hedef %2,6, kemer sıkmada enflasyon %2,7'de
+  // duruyordu. Pay 0,5'in üstünde (0,65), dünya ekonomisinin yavaş
+  // kaymasını da karşılar; hedef yine hiçbir şey yapmayanın altında kalır.
+  // Yüksek enflasyonlu ülkede (Türkiye) kemer sıkma tek başına yetmez, faiz
+  // de gerekir; hedef eskisi gibi kalır, önizleme bunu söyler.
+  const FIYAT_REACH_MARGIN = 0.65;
+  const AUSTERITY_SHIFT = -1;
+  function fiyatLevels(state) {
+    // Seçilen günün enflasyonu politikasız sayılır: kemer sıkmadayken
+    // seçen oyuncunun hedefi bir puan daha aşağı inmez.
+    const now =
+      inflationNow(state) -
+      num(data.worldEcon?.playerPolicyInflation?.(state), 0);
+    const expected = num(
+      data.worldEcon?.expectedPlayerInflation?.(
+        state,
+        startInflation(state),
+        SPAN,
+      ),
+      floorOf(state),
+    );
+    const level = Math.min(expected, now);
+    return { level, austerity: level + AUSTERITY_SHIFT };
+  }
+
+  // Seçilirse konacak hedef (önizleme ve seçim aynı hesabı kullanır).
   function targetFor(state, id) {
     if (id === "fiyat") {
-      // Seçilen günün enflasyonu politikasız sayılır: kemer sıkmadayken
-      // seçen oyuncunun hedefi bir puan daha aşağı inmez.
-      const now =
-        inflationNow(state) -
-        num(data.worldEcon?.playerPolicyInflation?.(state), 0);
-      const expected = num(
-        data.worldEcon?.expectedPlayerInflation?.(
-          state,
-          startInflation(state),
-          SPAN,
-        ),
-        floorOf(state),
-      );
-      return r1(
-        Math.max(FIYAT_MIN, Math.min(expected, now) * FIYAT_EXPECT_SHARE),
-      );
+      const { level, austerity } = fiyatLevels(state);
+      const share = level * FIYAT_EXPECT_SHARE;
+      const reach = austerity < share ? austerity + FIYAT_REACH_MARGIN : 0;
+      return r1(Math.max(FIYAT_MIN, share, reach));
     }
     if (id === "buyume") {
       const frozen = {
@@ -129,13 +152,20 @@
   function preview(state, id) {
     if (!isRecord(state)) return null;
     const day = Math.round(num(state.day, 1));
-    if (id === "fiyat")
+    if (id === "fiyat") {
+      const target = targetFor(state, id);
+      const austerity = r1(Math.max(0, fiyatLevels(state).austerity));
       return {
         id,
-        target: targetFor(state, id),
+        target,
         now: r1(inflationNow(state)),
         floor: r1(floorOf(state)),
+        // 0.99.0 — Y7: kemer sıkmanın götüreceği düzey ve hedefin ona
+        // göre ulaşılabilir olup olmadığı (en az 0,5 puan pay).
+        austerity,
+        reachable: target - austerity >= 0.5 - 1e-9,
       };
+    }
     if (id === "akilli") {
       const lockedDays = Math.max(0, Math.ceil(eraDay(AKILLI_ERA) - day));
       return {

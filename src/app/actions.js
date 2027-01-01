@@ -127,6 +127,7 @@ function startGame() {
     proposalToasts: [],
     investCalmDay: 0,
     portCalmDay: 0,
+    portCalmLoad: 0,
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries
       .filter((other) => other.id !== country.id)
@@ -391,20 +392,52 @@ function softenStabilityLoss(before) {
 }
 
 // Kabine 30 günlük açığı (en az 80 gıda) getirtir; bedel 80 gıda için 150.
-const AUTO_FOOD = { food: 80, money: 150, days: 30, everyDays: 20 };
+// 0.99.0 — Y1: teklif 12 günlük açık (10–15 gün bandı); hazine tam
+// tutara yetmezse alınabildiği kadar alınır, ama en az 10 günlük açık
+// (`minDays`). Eskiden teklif 30 günlük açığı istiyor, tam tutar yetmeyince
+// hiçbir şey alınmıyordu: Kolay'da 77 bin hazineli oyuncu açlıktan düştü.
+// İthalat 10 günde bir (en az 10 günlük açık gelir, arada açlık olmaz).
+const AUTO_FOOD = {
+  food: 80,
+  money: 150,
+  days: 12,
+  minDays: 10,
+  minFood: 40,
+  everyDays: 10,
+};
 // 0.90.0 — acil ithalatın miktarı ve bedeli (Kolay'ın kendiliğinden
 // ithalatı ve Normal'in elle onaylanan önerisi aynı hesabı kullanır).
+// Dönüş: `amount`/`cost` hazinenin alabildiği miktar ve bedeli, `full`
+// tam teklif, `ok` en az `minDays` günlük açığın alınabildiği.
 function foodImportQuote() {
   const deficit = Math.max(0, -(Number(ratesFor(state).food) || 0));
-  const amount = Math.min(
+  const full = Math.min(
     999,
     Math.max(AUTO_FOOD.food, Math.ceil(deficit * AUTO_FOOD.days)),
   );
-  const base = (AUTO_FOOD.money * amount) / AUTO_FOOD.food;
-  const cost = Math.round(
-    globalThis.YeniUfuklarData.config.price?.(state, base) ?? base,
+  const min = Math.min(
+    full,
+    Math.max(AUTO_FOOD.minFood, Math.ceil(deficit * AUTO_FOOD.minDays)),
   );
-  return { amount, cost, deficit };
+  const unitBase = AUTO_FOOD.money / AUTO_FOOD.food;
+  const unit =
+    (globalThis.YeniUfuklarData.config.price?.(state, AUTO_FOOD.money) ??
+      AUTO_FOOD.money) / AUTO_FOOD.food || unitBase;
+  const fullCost = Math.round(unit * full);
+  const money = Math.max(0, Number(state.money) || 0);
+  const amount =
+    fullCost <= money ? full : Math.min(full, Math.floor(money / unit));
+  const cost = Math.min(money, Math.round(unit * amount));
+  return {
+    amount,
+    cost,
+    deficit,
+    full,
+    fullCost,
+    min,
+    ok: amount >= min && amount > 0,
+    partial: amount < full,
+  };
 }
 function foodImportReady() {
   return !(
@@ -422,14 +455,14 @@ function emergencyFoodImport() {
   if (!foodImportReady()) return false;
   const quote = foodImportQuote();
   const { amount, cost } = quote;
-  if (state.money < cost) return false;
+  if (!quote.ok) return false;
   applyFoodImport(quote);
   addEvent(
     "🌾",
     tl("Acil gıda ithalatı yapıldı", "Emergency food imported"),
     tl(
-      `Stoklar bitti; kabine ${formatMoney(cost)} ödeyip ${amount} gıda getirtti. Çiftlik yatırımı bunu önler.`,
-      `Stocks ran out; the cabinet paid ${formatMoney(cost)} for ${amount} food. Investing in farms prevents this.`,
+      `Stoklar bitti; kabine ${formatMoney(cost)}${incomeDaysText(cost)} ödeyip ${amount} gıda getirtti${quote.partial ? " (hazinenin yettiği kadar)" : ""}. Çiftlik yatırımı bunu önler.`,
+      `Stocks ran out; the cabinet paid ${formatMoney(cost)}${incomeDaysText(cost)} for ${amount} food${quote.partial ? " (as much as the treasury allowed)" : ""}. Investing in farms prevents this.`,
     ),
   );
   return true;
@@ -441,7 +474,9 @@ function emergencyFoodImport() {
 // elle onaylar ya da erteler. Ertelenen öneri 20 gün sonra yeniden gelir.
 // Kolay'da kabine bunu kendiliğinden yapar; Zor'da öneri yok.
 // `state.foodOffer`: null | { day, open }.
-const FOOD_OFFER = { days: 10 };
+// 0.99.0 — ertelenen ya da açılan öneri 20 gün sonra yeniden gelir
+// (ithalatın kendisi artık 10 günde bir yapılabilir).
+const FOOD_OFFER = { days: 10, retryDays: 20 };
 function foodDaysLeft() {
   const food = Number(state?.food) || 0;
   if (food <= 0) return 0;
@@ -468,16 +503,16 @@ function updateFoodOffer() {
     return;
   }
   if (!low || !foodImportReady()) return;
-  if (offer && state.day - offer.day < AUTO_FOOD.everyDays) return;
+  if (offer && state.day - offer.day < FOOD_OFFER.retryDays) return;
   const quote = foodImportQuote();
-  if (state.money < quote.cost) return;
+  if (!quote.ok) return;
   state.foodOffer = { day: state.day, open: true };
   addEvent(
     "🌾",
     tl("Danışman: acil gıda ithalatı", "Advisor: emergency food import"),
     tl(
-      `Hazine yetiyor ama gıda bitiyor. ${quote.amount} gıda ${formatMoney(quote.cost)}; onay Devlet › Bekleyen kararlar'da.`,
-      `The treasury can pay but food is running out. ${quote.amount} food for ${formatMoney(quote.cost)}; approve it under State › Pending decisions.`,
+      `Hazine yetiyor ama gıda bitiyor. ${quote.amount} gıda ${formatMoney(quote.cost)}${incomeDaysText(quote.cost)}; onay Devlet › Bekleyen kararlar'da.`,
+      `The treasury can pay but food is running out. ${quote.amount} food for ${formatMoney(quote.cost)}${incomeDaysText(quote.cost)}; approve it under State › Pending decisions.`,
     ),
     "sistem",
   );
@@ -492,11 +527,12 @@ function updateFoodOffer() {
 function acceptFoodOffer() {
   if (!foodOfferOpen()) return false;
   const quote = foodImportQuote();
-  if (state.money < quote.cost) {
+  if (!quote.ok) {
+    const need = Math.round((quote.fullCost * quote.min) / quote.full);
     showToast(
       tl(
-        `Acil ithalat için ${formatMoney(quote.cost)} gerekli.`,
-        `The emergency import needs ${formatMoney(quote.cost)}.`,
+        `Acil ithalat için en az ${formatMoney(need)} gerekli.`,
+        `The emergency import needs at least ${formatMoney(need)}.`,
       ),
       true,
     );
@@ -508,8 +544,8 @@ function acceptFoodOffer() {
     "🌾",
     tl("Acil gıda ithalatı yapıldı", "Emergency food imported"),
     tl(
-      `Onayınla kabine ${formatMoney(quote.cost)} ödeyip ${quote.amount} gıda getirtti. Çiftlik yatırımı bunu önler.`,
-      `With your approval the cabinet paid ${formatMoney(quote.cost)} for ${quote.amount} food. Investing in farms prevents this.`,
+      `Onayınla kabine ${formatMoney(quote.cost)}${incomeDaysText(quote.cost)} ödeyip ${quote.amount} gıda getirtti. Çiftlik yatırımı bunu önler.`,
+      `With your approval the cabinet paid ${formatMoney(quote.cost)}${incomeDaysText(quote.cost)} for ${quote.amount} food. Investing in farms prevents this.`,
     ),
   );
   return true;
@@ -1773,6 +1809,17 @@ function advanceEconomyCore() {
   }
   const goodsTick = data.goods?.tickDaily?.(state, Math.random);
   if (goodsTick) {
+    // 0.99.0 — madde 82: dünya piyasasında arz kesintisi haberi.
+    for (const d of goodsTick.disrupted ?? []) {
+      const good = data.goods.goodById(d.id);
+      if (!good) continue;
+      addEvent(
+        good.icon,
+        i18n.t("goods.disruptTitle").replace("{g}", i18n.pick(good.name)),
+        i18n.t("goods.disruptDetail").replace("{n}", String(d.days)),
+        "ekonomi",
+      );
+    }
     for (const id of goodsTick.shortage) {
       if (state.goods?.shortage?.[id] !== 1) continue;
       const good = data.goods.goodById(id);
@@ -2228,10 +2275,26 @@ function researchTreeDone() {
 }
 
 // 0.83.0 — limanın haftalık istikrar katkısı (önceki liman sayısıyla).
+// 0.99.0 — madde 27: son limanlardan kalan "yük" (`load`) katkıyı da
+// böler: her istikrar veren liman yükü 1 artırır, yük 60 günlük sabitle
+// söner (haftada %11). Haftada bir liman kuran 10 haftada +43 istikrar
+// alıyordu (≈57 günlük gelire); artık ~+21 (+10'u her yatırımın haftalık
+// +1'i), süren haftalık limanda katkı 0,5'in altına iner. 90 günde bir
+// kurulan liman neredeyse tam etki verir.
 const PORT_CALM_BASE = 4;
-function portCalm(ports) {
+const PORT_CALM_FADE_DAYS = 60;
+function portCalm(ports, load = 0) {
   const n = Math.max(0, Number(ports) || 0);
-  return Math.round((PORT_CALM_BASE / (1 + n / 20)) * 10) / 10;
+  const l = Math.max(0, Number(load) || 0);
+  return Math.round((PORT_CALM_BASE / (1 + n / 20) / (1 + l)) * 10) / 10;
+}
+// Son istikrar veren limandan bu yana sönmüş yük (bozuk değer 0).
+function portCalmLoad(game, day) {
+  const raw = Number(game?.portCalmLoad);
+  const load = Number.isFinite(raw) ? Math.min(50, Math.max(0, raw)) : 0;
+  const last = Number(game?.portCalmDay);
+  const since = Number.isFinite(last) ? Math.max(0, day - last) : Infinity;
+  return since === Infinity ? 0 : load * Math.exp(-since / PORT_CALM_FADE_DAYS);
 }
 
 function invest(projectId) {
@@ -2315,11 +2378,13 @@ function invest(projectId) {
   // 4 / (1 + liman / 20). Eskiden her liman +4 veriyordu; 600. günde 10
   // liman istikrarı 40'tan 80'e çıkarıyordu.
   if (projectId === "port") {
-    const calm = portCalm(Math.max(0, builtCount(state, "port") - 1));
     const last = Number(state.portCalmDay) || -99;
     const since = Number.isFinite(last) ? state.day - last : Infinity;
+    const load = portCalmLoad(state, state.day);
+    const calm = portCalm(Math.max(0, builtCount(state, "port") - 1), load);
     if ((since >= 7 || since < 0) && calm > 0) {
       state.portCalmDay = state.day;
+      state.portCalmLoad = Math.round((load + 1) * 1000) / 1000;
       state.stability = Math.min(100, state.stability + calm);
     }
   }
@@ -3194,7 +3259,10 @@ function confirmDeclareWar() {
     showToast(
       i18n
         .t(msgKey || "war.self")
-        .replace("{m}", formatMoney(result.cost?.money ?? 250))
+        .replace(
+          "{m}",
+          formatMoney(result.cost?.money ?? warApi.declareCost?.(state) ?? 250),
+        )
         .replace("{n}", String(result.days ?? 0)),
       true,
     );
@@ -3564,7 +3632,9 @@ function updateEnvoyNote(entries) {
   const anyOk = entries.some((e) => e.gate.ok);
   note.textContent = entry
     ? t("faith.picked")
-        .replace("{n}", entry.envoy.name)
+        // 0.99.0 — madde 56: unvan İngilizcede çevrilir ("Preacher
+        // Helena").
+        .replace("{n}", clericName(entry.envoy.name))
         .replace("{g}", String(entry.fx.gain))
         .replace("{h}", String(entry.fx.harmonyGain))
         .replace("{c}", formatMoney(entry.fx.cost))
@@ -4520,14 +4590,19 @@ function applyLoadedGame(saved, notice = null, note = null) {
     state.scenario = "none";
   if (notice && (notice.kind === "legacy" || notice.kind === "untrusted")) {
     let income;
+    let science;
     try {
-      income = Number(ratesFor(state).money) || 0;
+      const rates = ratesFor(state);
+      income = Number(rates.money) || 0;
+      science = Number(rates.science) || 0;
     } catch {
       income = 0;
+      science = 0;
     }
     const cut = globalThis.YeniUfuklarData.clampUntrustedReserves?.(
       state,
       income,
+      science,
     );
     if (notice.clamped || cut) lastLoadNotice = notice.kind;
   }
@@ -5064,11 +5139,12 @@ async function copySaveCode() {
 }
 
 // Denetim P1-1: yenilgi metinleri i18n'den okunur (TR/EN).
+// 0.99.0 — Y8: seçim yenilgisi (0.46.0'da kaldırıldı) anahtarı ve
+// metni silindi. Seçimle bitmiş eski bir kayıt genel sonuç başlığıyla açılır.
 const DEFEAT_KEYS = {
   collapse: "defeat.collapse",
   bankruptcy: "defeat.bankruptcy",
   uprising: "defeat.uprising",
-  election: "defeat.election",
 };
 
 function endDefeat(reason) {
@@ -5099,9 +5175,7 @@ function showResultScreen() {
   const i18n = globalThis.YeniUfuklarData.i18n;
   const statRow = (labelKey, value) =>
     `<div><span>${escapeHtml(i18n.t(labelKey))}</span><strong>${value}</strong></div>`;
-  const base = state.endReason
-    ? (DEFEAT_KEYS[state.endReason] ?? state.endReason)
-    : null;
+  const base = state.endReason ? (DEFEAT_KEYS[state.endReason] ?? null) : null;
   elements.resultKicker.textContent = i18n.t("result.kickerRecords");
   elements.resultTitle.textContent = base
     ? i18n.t(`${base}.title`)
@@ -6558,6 +6632,9 @@ function setSideTab(tab, options = {}) {
   if (state && typeof renderSummitLine === "function") renderSummitLine();
   // Yıl sonu karnesi Ulusal karnesi panelinde, yalnız Kayıtlar açıkken.
   if (state && typeof renderAchievements === "function") renderAchievements();
+  // 0.99.0 — Y9: açık ülke kartının satırları harita gizlenince boşalır,
+  // haritaya dönünce yeniden kurulur.
+  globalThis.YeniUfuklarData.worldMap?.refreshSelected?.();
 
   if (persist) writeSavedPanelGroup(next);
 }
@@ -9102,16 +9179,8 @@ function setupPanelCollapse() {
 setupPanelCollapse();
 
 // 0.37.0 — telefonda ülke kartı önce 6 ana bilgiyi gösterir.
-const MAP_KEY_STATS = [
-  "map-stat-pop",
-  "map-stat-capital",
-  "map-stat-leader",
-  "map-stat-gdp",
-  "map-stat-milpower",
-  "map-stat-relations",
-];
-for (const id of MAP_KEY_STATS)
-  document.getElementById(id)?.parentElement?.classList.add("key-stat");
+// 0.99.0 — Y9: bilgi satırları kart açılınca kurulur (worldmap.js
+// CARD_ROWS); ana bilgiler orada `key-stat` alır.
 document.getElementById("map-card-more")?.addEventListener("click", (event) => {
   event.stopPropagation();
   const card = document.getElementById("map-country-card");

@@ -396,7 +396,10 @@
     },
   ];
   const REPEAT_STEP = 1.12;
-  const REPEAT_MONEY_STEP = 1.04;
+  // 0.99.0 — Y11: para bedelinin seviye başına artışı %4'ten %3'e.
+  // Sürekli araştırmanın darboğazı para: ekonomistte iki seviye arası en
+  // çok 145–360 gündü (eşik 120), şimdi 55–89.
+  const REPEAT_MONEY_STEP = 1.03;
   const REPEAT_MONEY_SHARE = 0.6;
   // Bilim bedeli 190'da kalır (fazla bilim her gün teknolojiye çevrilir,
   // stok bunun üstüne çıkamaz); para bedeli seviyeyle büyümeye devam eder.

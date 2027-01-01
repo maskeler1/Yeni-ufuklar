@@ -139,10 +139,12 @@ test("limanın istikrarı haftada bir ve liman sayısıyla azalır", () => {
   for (let i = 0; i < 10; i += 1) sim.call("invest", "port");
   assert.equal(json(sim, "state.stability"), 45);
   assert.equal(json(sim, "builtCount(state, 'port')"), 10);
-  // Bir hafta sonra 11. liman: 4 / (1 + 10 / 20) ≈ 2,7.
+  // Bir hafta sonra 11. liman: 4 / (1 + 10 / 20) ≈ 2,7; 0.99.0 — madde
+  // 27: ilk limandan kalan sönmüş yük (e^(−7/60) ≈ 0,89) katkıyı böler:
+  // 2,67 / 1,89 ≈ 1,4.
   sim.run("state.day = 57;");
   sim.call("invest", "port");
-  assert.equal(json(sim, "state.stability"), 45 + 2.7 + 1);
+  assert.equal(json(sim, "state.stability"), 45 + 1.4 + 1);
   assert.equal(json(sim, "portCalm(0)"), 4);
   assert.equal(json(sim, "portCalm(20)"), 2);
   assert.equal(json(sim, "portCalm(60)"), 1);
@@ -174,12 +176,13 @@ test("liman ticaret ortağı başına gelir verir; anlaşma yoksa vermez", () =>
   );
   assert.equal(json(sim, "portTradeFactor(state, 0)"), 1);
   assert.equal(json(sim, "portReturn(state)"), 0);
-  // Üç ortak (akış 3): 10 liman → 1 + 0,004 × 3 × 10 / 2 = 1,06.
+  // Üç ortak (akış 3): 10 liman → 1 + 0,006 × 3 × 10 / 2 = 1,09
+  // (0.99.0 — Y10: pay 0,004'ten 0,006'ya).
   const f = json(sim, "portTradeFactor(state, 3)");
-  assert.ok(Math.abs(f - 1.06) < 1e-9, String(f));
-  // Azalan getiri: ortak başına en çok %4.
+  assert.ok(Math.abs(f - 1.09) < 1e-9, String(f));
+  // Azalan getiri: ortak başına en çok %6.
   sim.run("state.regions[0].buildings.port = 100000;");
-  assert.ok(json(sim, "portTradeFactor(state, 1)") < 1.04);
+  assert.ok(json(sim, "portTradeFactor(state, 1)") < 1.06);
   sim.run("state.regions[0].buildings.port = 10;");
   sim.run(
     "state.diplomacy.slice(0, 3).forEach((d) => { d.trade = true; globalThis.YeniUfuklarData.routes.ensure(state, d.countryId); });",

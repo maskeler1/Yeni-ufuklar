@@ -1015,8 +1015,10 @@
     if (truce > 0) return { ok: false, error: "ceasefire", days: truce };
 
     const cost = { money: declareCost(state) };
+    // 0.99.0 — Y5: bildirim gerçek ilan bedelini yazsın diye bedel de
+    // döner (arayüz eskiden yedek 250 birimi gösteriyordu).
     if (!Number.isFinite(state.money) || state.money < cost.money)
-      return { ok: false, error: "no-money" };
+      return { ok: false, error: "no-money", cost };
 
     const attackerIso = isoFor(state.countryId);
     const defenderIso = isoFor(countryId);

@@ -74,10 +74,16 @@ function arastirHepsini(oyun, limit = 3) {
 }
 
 // En yüksek kazanma şansı gösterilen ülke (istihbarat penceresindeki gibi).
+// 0.99.0 — ateşkesteki ve savaştaki ülke atlanır: savaşçı ateşkesteki
+// ülkeyi 60 günde bir yeniden deniyordu (4 yılda 321 boş deneme).
 function enZayif(oyun, d) {
   let hedef = null;
   for (const rel of d.relations) {
     if (rel.alliance || rel.pact) continue;
+    const engel = oyun.json(
+      `({ a: ${D}.war.ceasefireRemaining(state, ${JSON.stringify(rel.id)}) > 0, s: Boolean(${D}.war.warWith(state, ${JSON.stringify(rel.id)})) })`,
+    );
+    if (engel.a || engel.s) continue;
     const sans = oyun.kazanmaSansi(rel.id);
     if (!hedef || sans > hedef.sans) hedef = { id: rel.id, sans };
   }
@@ -210,7 +216,9 @@ const savasci = {
           "savas",
           sonuc.ok
             ? `ilan: ${hedef.id} %${Math.round(hedef.sans * 100)}`
-            : `ilan reddedildi: ${sonuc.error}`,
+            : sonuc.error === "kapali"
+              ? `ilan düğmesi kapalı: ${sonuc.not}`
+              : `ilan reddedildi: ${sonuc.error}`,
         );
       }
     }
@@ -354,7 +362,19 @@ const tuccar = {
     // Diplomasi için iki büyükelçi bedeli hazinede kalır.
     const tampon = Math.max(300 * olcek, 2 * Number(oyun.read("price(200)")));
     tuccarOlay(oyun, d, agirlik, olcek, tampon);
-    yatir(oyun, ["port", "farm", "industry", "lab"], tampon, 2);
+    // 0.99.0 — liman en çok 90 günde bir ve sanayiden sonra. Eskiden her
+    // gün önce liman ve çiftlik alınıyordu: 4 yılda 222 liman, sanayi 3 → 0,
+    // gelir 4 yıl 250–350/gün düz kaldı (Deniz D2).
+    const limanGunu =
+      d.day - (Number(oyun.json("globalThis.__tuccarLiman ?? -999")) || -999) >=
+      90;
+    const sira = limanGunu
+      ? ["industry", "port", "farm", "lab"]
+      : ["industry", "farm", "lab"];
+    const limanOnce = oyun.read("builtCount(state, 'port')");
+    yatir(oyun, sira, tampon, 2);
+    if (oyun.read("builtCount(state, 'port')") > limanOnce)
+      oyun.run(`globalThis.__tuccarLiman = ${d.day};`);
     if (d.day % 5 === 0) arastirHepsini(oyun, 2);
     const kapi = (id, eylem) =>
       oyun.json(
@@ -781,7 +801,12 @@ const kaotik = {
       );
     ayni("Başka cihazın kodu");
     // İmzasız eski (v1) kayıt: açılmalı (gerekirse onayla).
-    const v1 = JSON.parse(oyun.dosyaKaydi());
+    // 0.99.0 — deneme bitince persona asıl kaydına döner. Eskiden oyuna
+    // v1 kopyasıyla devam ediyordu: v1 kırpması merkez bankası, ordu, maden
+    // ve koalisyon alanlarını sıfırladığı için ikinci yarı sıfırlanmış bir
+    // kopyada geçiyor, "koalisyon 540 günden uzun açık" uyarısı yanlış çıkıyordu.
+    const asil = oyun.dosyaKaydi();
+    const v1 = JSON.parse(asil);
     delete v1.checksum;
     delete v1.portable;
     v1.version = 1;
@@ -792,6 +817,16 @@ const kaotik = {
     if (!v1Acik)
       oyun.bulgu("kaotik-v1", "B", "İmzasız eski (v1) kayıt açılmadı", gun);
     ayni("Eski (v1) kayıt");
+    const geri =
+      (await oyun.metinAc(asil, "file")) || (await oyun.metinAc(asil, "file"));
+    if (!geri)
+      oyun.bulgu(
+        "kaotik-asil",
+        "A",
+        "v1 denemesinden sonra asıl kayıt açılmadı",
+        gun,
+      );
+    ayni("Asıl kayıt");
     // Bozuk kodlar: ilk turda 24 türün hepsi, sonra her turda rastgele üçü.
     const turler = Object.entries(
       bozukKodlar(await oyun.kayitKodu(), oyun.read("buildCodePayload()")),
