@@ -743,7 +743,7 @@ function trSuffix(word, kind = "dat") {
   return fn ? fn(word, kind) : `${word}'${kind === "acc" ? "ı" : "a"}`;
 }
 
-// 0.0.0-a24 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi: Diplomasi'nin
+// 0.97.0 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi: Diplomasi'nin
 // başında, yalnız sipariş, öneri ya da süren sözleşme varken.
 function partnerTradeHtml() {
   const D = globalThis.YeniUfuklarData;
@@ -3751,7 +3751,7 @@ function warOfferHtml(w) {
   const D = globalThis.YeniUfuklarData;
   const t = D.i18n.t;
   // Kabul bugünkü işgali devreder; kart da bugünkü bölgeleri yazar.
-  // 0.0.0-a24 — Ö8: kazanan oyuncunun hedefi bölge sayısını sınırlar.
+  // 0.97.0 — Ö8: kazanan oyuncunun hedefi bölge sayısını sınırlar.
   const taken = w.occupied.slice(0, D.war.landCap?.(state, w, o.winner));
   const lands = taken.length
     ? taken.map((x) => D.war.territoryName(state, x)).join(", ")
@@ -3765,7 +3765,7 @@ function warOfferHtml(w) {
   return `<div class="war-offer"><p class="war-note">🕊 ${escapeHtml(text)}</p><div class="war-actions">${btn("accept", "war.offerAccept")}${o.haggled ? "" : btn("haggle", o.playerWinning ? "war.offerHaggleUp" : "war.offerHaggleDown")}${btn("reject", "war.offerReject")}</div></div>`;
 }
 
-// 0.0.0-a24 — Ö4: haftalık duruş (dört düğme) ve Ö8: savaşın hedefi tek
+// 0.97.0 — Ö4: haftalık duruş (dört düğme) ve Ö8: savaşın hedefi tek
 // satırda. Yalnız savaş sürerken çizilir.
 function warStanceHtml(w) {
   const D = globalThis.YeniUfuklarData;
@@ -5495,7 +5495,7 @@ function renderMines() {
           reserve !== "—"
             ? ` title="${escapeHtml(t("mines.reserveTitle").replace("{r}", reserve))}"`
             : "";
-        // 0.0.0-a24 — Ö47: işletmedeki madende verim, Uzay çağında biten
+        // 0.97.0 — Ö47: işletmedeki madende verim, Uzay çağında biten
         // yatakta derin yatak düğmesi (yalnız gerektiğinde: oyun başında yok).
         const act =
           s.canUpgrade && !state.ended

@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a24 — aşama 24: savaş hedefi seçici (Ö8), haftalık duruş (Ö4),
+// 0.97.0 — aşama 24: savaş hedefi seçici (Ö8), haftalık duruş (Ö4),
 // koalisyon satırı (Ö5), özel sipariş (Ö17) ve ürün sözleşmesi (Ö49)
 // kartları, madende verim ve derin yatak düğmeleri (Ö47). Gerçek tarayıcıda,
 // 1440 px ve 360 px, TR ve EN.

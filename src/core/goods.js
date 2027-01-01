@@ -208,14 +208,14 @@
       shortage,
       prices,
       rivals,
-      // 0.0.0-a24 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi (eski kayıtta
+      // 0.97.0 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi (eski kayıtta
       // yok: sipariş, öneri ve sözleşme yok; ilk günler yeniden hesaplanır).
       ...cleanPartner(src, state),
     };
     return state.goods;
   }
 
-  // ---- 0.0.0-a24 — ortakla ürün işleri (Ö17, Ö49) -------------------------
+  // ---- 0.97.0 — ortakla ürün işleri (Ö17, Ö49) -------------------------
   // Özel sipariş: 3. yıldan sonra müttefik ya da ticaret ortağı 60 günde N
   // parti ürün ister. Sözleşme: 2. yıldan sonra ticaret ortağı 180 günlük,
   // 30 günde bir sabit miktar ve imza günü sabitlenen fiyatla satış ya da
@@ -794,7 +794,7 @@
     const rival = (state.rivals ?? []).find((r) => r.id === sellerId);
     if (!rival) return { qty: 0, price: 0, reason: "seller" };
     if (atWarWith(state, sellerId)) return { qty: 0, price: 0, reason: "war" };
-    // 0.0.0-a24 — Ö5: oyuncu saldırırken koalisyon üyesi satmaz.
+    // 0.97.0 — Ö5: oyuncu saldırırken koalisyon üyesi satmaz.
     if (data.war?.coalitionEmbargo?.(state, sellerId))
       return { qty: 0, price: 0, reason: "coalition" };
     const rel = relationOf(state, sellerId);
@@ -903,7 +903,7 @@
         (rival) =>
           !atWarWith(state, rival.id) &&
           !data.army?.sanctionedBy?.(state, rival.id) &&
-          // 0.0.0-a24 — Ö5: koalisyon ambargosu (oyuncu saldırırken).
+          // 0.97.0 — Ö5: koalisyon ambargosu (oyuncu saldırırken).
           !data.war?.coalitionEmbargo?.(state, rival.id),
       )
       .map((rival) => {
@@ -1130,7 +1130,7 @@
     shock,
     tickDaily,
     snapshot,
-    // 0.0.0-a24 — Ö17 özel sipariş, Ö49 ürün sözleşmesi.
+    // 0.97.0 — Ö17 özel sipariş, Ö49 ürün sözleşmesi.
     ORDER,
     CONTRACT,
     orderOf,

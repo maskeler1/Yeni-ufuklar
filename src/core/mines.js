@@ -679,7 +679,7 @@
           tier: tier.id,
           startDay: Math.max(0, Math.floor(num(m.drill.startDay))),
           endDay: Math.max(0, Math.floor(num(m.drill.endDay))),
-          // 0.0.0-a24 — Ö47: biten yatakta derin sondaj.
+          // 0.97.0 — Ö47: biten yatakta derin sondaj.
           ...(m.drill.deep === true ? { deep: true } : {}),
         };
     }
@@ -696,7 +696,7 @@
           total: Math.max(1, Math.floor(num(s.total, num(s.left, 1)))),
           stopped: Math.max(0, Math.floor(num(s.stopped))),
           openedDay: Math.max(0, Math.floor(num(s.openedDay))),
-          // 0.0.0-a24 — Ö47: verim yükseltme ve derin yatak (eski kayıtta
+          // 0.97.0 — Ö47: verim yükseltme ve derin yatak (eski kayıtta
           // yok: false).
           upgraded: s.upgraded === true,
           deep: s.deep === true,
@@ -835,7 +835,7 @@
     const drill = m.drill;
     if (!drill) return null;
     const site = siteById(state.countryId, drill.siteId);
-    // 0.0.0-a24 — Ö47: derin sondaj bilinen yatakta kesin bulur; ömür ilk
+    // 0.97.0 — Ö47: derin sondaj bilinen yatakta kesin bulur; ömür ilk
     // ömrün %60'ı, verim yükseltmesi yeniden alınabilir.
     if (drill.deep) {
       const s = siteState(state, drill.siteId);
@@ -875,7 +875,7 @@
   }
 
   // ------------------------------------------------------------ Ö47
-  // 0.0.0-a24 — verim yükseltme: işletmedeki madene bir kez +%50 üretim;
+  // 0.97.0 — verim yükseltme: işletmedeki madene bir kez +%50 üretim;
   // bedel madenin bugünkü günlük gelirinin 50 katı (en az price(100)):
   // geri dönüş ~100 gün, kalan ömür kısaysa kendini ödemez. Derin yatak:
   // Uzay çağından sonra biten yatak bir kez yeniden açılır (12 gün, kesin,
@@ -1034,7 +1034,7 @@
   // getiri bedelin ~2,5–4 katı (eskiden 1. günde 5–9 kat, 1. yıldan sonra
   // binde birler).
   const VALUE_SHARE = 0.41;
-  // 0.0.0-a24 — Ö47: verimi yükseltilmiş madende ×1,5.
+  // 0.97.0 — Ö47: verimi yükseltilmiş madende ×1,5.
   function dailyValue(state, site) {
     const scale = num(data.config?.costScale?.(state), 1);
     return r2(
@@ -1332,7 +1332,7 @@
           s.status === "open" ? Math.max(0, Math.floor(num(s.left))) : 0,
         daily: s.status === "open" && !s.stopped ? dailyValue(state, site) : 0,
         drilling: m.drill?.siteId === site.id,
-        // 0.0.0-a24 — Ö47: verim yükseltme ve derin yatak.
+        // 0.97.0 — Ö47: verim yükseltme ve derin yatak.
         upgraded: s.upgraded === true,
         deep: s.deep === true,
         canUpgrade: s.status === "open" && s.upgraded !== true,
@@ -1401,7 +1401,7 @@
     project,
     dotsPath,
     snapshot,
-    // 0.0.0-a24 — Ö47
+    // 0.97.0 — Ö47
     UPGRADE,
     upgradeCost,
     canUpgrade,

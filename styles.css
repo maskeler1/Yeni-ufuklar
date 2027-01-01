@@ -2491,7 +2491,7 @@ h1 {
   .war-actions { flex-direction: column; }
 }
 
-/* 0.0.0-a24 — Ö4 duruş düğmeleri, Ö8 hedef seçici, Ö47 maden düğmesi,
+/* 0.97.0 — Ö4 duruş düğmeleri, Ö8 hedef seçici, Ö47 maden düğmesi,
    Ö17/Ö49 ortak kartları. Hepsi en az 44 px. */
 .war-stance button { min-height: 44px; }
 .war-stance button[aria-pressed="true"] { border-color: rgba(255, 217, 160, .8); color: #ffd9a0; font-weight: 800; }

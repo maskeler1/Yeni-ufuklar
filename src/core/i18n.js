@@ -107,7 +107,7 @@
       "relLedger.refusal": "Ret",
       "relLedger.neutral": "Tarafsızlık",
       "relLedger.raid": "Akın",
-      // 0.0.0-a24 — Ö17, Ö49
+      // 0.97.0 — Ö17, Ö49
       "relLedger.trade": "Ürün siparişi ve sözleşme",
       "save.shared":
         "Kayıt paylaşıldı. Açan kişi İçe aktar ya da Koddan yükle ile devam eder.",
@@ -274,7 +274,7 @@
       "mines.life.expected": "~{d} gün",
       "mines.reserveTitle": "USGS rezervi: {r}",
       "mines.rivals": "Diğer ülkelerin açık madenleri: {r}.",
-      // 0.0.0-a24 — Ö47: verim yükseltme ve derin yatak.
+      // 0.97.0 — Ö47: verim yükseltme ve derin yatak.
       "mines.st.upgraded": " · verim +%50",
       "mines.st.deep": " · derin yatak",
       "mines.upgradeBtn": "Verimi artır ({m})",
@@ -836,7 +836,7 @@
       "war.noMoneyAction": "Bunun için yeterli hazine yok.",
       "war.noReserve": "Çağrılacak yedek asker kalmadı.",
       "war.allies": "Yardıma gelen müttefikler: {n}",
-      // 0.0.0-a24 — Ö4 duruş, Ö8 savaş hedefi, Ö5 koalisyon.
+      // 0.97.0 — Ö4 duruş, Ö8 savaş hedefi, Ö5 koalisyon.
       "war.stance": "Duruş",
       "war.stance.balanced": "Dengeli",
       "war.stance.offense": "Taarruz",
@@ -2189,7 +2189,7 @@
       "relLedger.refusal": "Refusal",
       "relLedger.neutral": "Neutrality",
       "relLedger.raid": "Raid",
-      // 0.0.0-a24 — Ö17, Ö49
+      // 0.97.0 — Ö17, Ö49
       "relLedger.trade": "Goods orders and contracts",
       "save.shared":
         "Save shared. The other person continues with Import or Load from code.",
@@ -2354,7 +2354,7 @@
       "mines.life.expected": "~{d} days",
       "mines.reserveTitle": "USGS reserve: {r}",
       "mines.rivals": "Open mines abroad: {r}.",
-      // 0.0.0-a24 — Ö47: output boost and deep deposit.
+      // 0.97.0 — Ö47: output boost and deep deposit.
       "mines.st.upgraded": " · output +50%",
       "mines.st.deep": " · deep deposit",
       "mines.upgradeBtn": "Boost output ({m})",
@@ -2924,7 +2924,7 @@
       "war.noMoneyAction": "Not enough treasury for this.",
       "war.noReserve": "No reservists left to call up.",
       "war.allies": "Allies who came to help: {n}",
-      // 0.0.0-a24 — Ö4 stance, Ö8 war goal, Ö5 coalition.
+      // 0.97.0 — Ö4 stance, Ö8 war goal, Ö5 coalition.
       "war.stance": "Stance",
       "war.stance.balanced": "Balanced",
       "war.stance.offense": "Offensive",

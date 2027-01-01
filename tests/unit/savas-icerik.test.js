@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.0.0-a24 — aşama 24: savaş, diplomasi ve maden içeriği. Haftalık duruş
+// 0.97.0 — aşama 24: savaş, diplomasi ve maden içeriği. Haftalık duruş
 // (Ö4), koalisyonun savaşta karşılığı (Ö5), savaş hedefi (Ö8), ortaktan
 // özel sipariş (Ö17), madende verim yükseltme ve derin yatak (Ö47), ortakla
 // uzun vadeli ürün sözleşmesi (Ö49) ve eski kayıtların açılması.

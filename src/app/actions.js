@@ -1090,7 +1090,7 @@ function advanceDay() {
   // müttefik yardım ister (Mehmet'in 4. kararı).
   allyNews();
   relationTag("alliance");
-  // 0.0.0-a24 — Ö17 özel sipariş, Ö49 ürün sözleşmesi.
+  // 0.97.0 — Ö17 özel sipariş, Ö49 ürün sözleşmesi.
   partnerTradeNews();
   relationTag("trade");
   // 0.35.0 — güç dengesi (koalisyon) ve rakipler arası savaşlar.
@@ -3066,7 +3066,7 @@ function openWarIntel(countryId) {
               : i18n.t("war.chanceEven"),
           ),
       ],
-      // 0.0.0-a24 — Ö5: ilandan önce kurulmuş koalisyon savunanın yanında
+      // 0.97.0 — Ö5: ilandan önce kurulmuş koalisyon savunanın yanında
       // (şans bunu zaten sayar).
       ...(report.coalition?.length
         ? [
@@ -3088,7 +3088,7 @@ function openWarIntel(countryId) {
       ["war.source", i18n.t(report.hasSpyIntel ? "war.srcSpy" : "war.srcOpen")],
       ["war.mob", formatMoney(report.cost.money)],
     ];
-    // 0.0.0-a24 — Ö8: savaş hedefi seçici (pencere açılınca kurulur).
+    // 0.97.0 — Ö8: savaş hedefi seçici (pencere açılınca kurulur).
     const goals = globalThis.YeniUfuklarData.war.GOAL_IDS ?? [];
     const goalRow = goals.length
       ? `<div class="war-goal-row"><dt><label for="war-goal">${escapeHtml(i18n.t("war.goal"))}</label></dt><dd><select id="war-goal">${goals
@@ -3132,7 +3132,7 @@ function closeWarIntel() {
 // düğmeyi "Emin misin?" yapar, 8 saniye içinde ikinci basış ilan eder.
 // Başparmak "Savaşı Başlat"ın üstündeyken yanlışlıkla savaş açılıyordu.
 let pendingWarConfirm = null;
-// 0.0.0-a24 — Ö8: son seçilen savaş hedefi (pencere yeniden açılınca).
+// 0.97.0 — Ö8: son seçilen savaş hedefi (pencere yeniden açılınca).
 let lastWarGoal = "reparations";
 function chosenWarGoal() {
   const goals = globalThis.YeniUfuklarData.war?.GOAL_IDS ?? [];
@@ -3288,7 +3288,7 @@ function openPeace(warId) {
       : opts.territoryChoice
         ? opts.occupied
             .map(
-              // 0.0.0-a24 — Ö8: hedefin sınırı kadar kutu işaretli gelir.
+              // 0.97.0 — Ö8: hedefin sınırı kadar kutu işaretli gelir.
               (t, i) =>
                 `<label class="peace-check"><input type="checkbox" class="peace-terr" value="${escapeHtml(t)}" ${i < (opts.landCap ?? Infinity) ? "checked" : ""} /> <span>${name(t)}</span></label>`,
             )
@@ -5928,7 +5928,7 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-ally-answer]");
   if (button) answerAllyButton(button.dataset.allyAnswer);
 });
-// 0.0.0-a24 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi düğmeleri.
+// 0.97.0 — Ö17 özel sipariş ve Ö49 ürün sözleşmesi düğmeleri.
 document.addEventListener("click", (event) => {
   const order = event.target.closest?.("[data-order-answer]");
   if (order) {
@@ -7000,7 +7000,7 @@ document.getElementById("war-list")?.addEventListener("click", (event) => {
     persistGame(false);
     return;
   }
-  // 0.0.0-a24 — Ö4: haftalık duruş.
+  // 0.97.0 — Ö4: haftalık duruş.
   if (btn.dataset.warAction?.startsWith("stance-")) {
     const warApi = globalThis.YeniUfuklarData.war;
     const i18n = globalThis.YeniUfuklarData.i18n;
@@ -7528,7 +7528,7 @@ function advanceMines() {
   if (res.drill) {
     const { site } = res.drill;
     if (res.drill.kind === "deep") {
-      // 0.0.0-a24 — Ö47: derin yatak açıldı.
+      // 0.97.0 — Ö47: derin yatak açıldı.
       const title = i18n
         .t("mines.deepTitle")
         .replace("{m}", nameOf(site))
@@ -7609,7 +7609,7 @@ document.getElementById("mines-body")?.addEventListener("click", (event) => {
   renderMines();
 });
 
-// 0.0.0-a24 — Ö47: verim yükseltme ve derin yatak.
+// 0.97.0 — Ö47: verim yükseltme ve derin yatak.
 function mineAction(btn) {
   const data = globalThis.YeniUfuklarData;
   const mines = data.mines;
