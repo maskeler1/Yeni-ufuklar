@@ -4084,6 +4084,31 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   gap: 6px;
   margin-top: 8px;
 }
+/* 0.95.0 — madde 52: rakipler arası savaş düğmeleri diplomasi kartındaki
+   düğmelerle aynı biçimde; kapalı olan açıkça soluk. */
+.world-conflict-actions button {
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.world-conflict-actions button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.world-conflict-actions button:disabled {
+  border-color: var(--line);
+  color: var(--faint);
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .world-conflict-actions button { min-height: 44px; }
+}
 
 /* ——— 0.37.0 · Telefon ve dar masaüstü ——— */
 /* Dar masaüstü (1024 px): değişim göstergesi değerin altına iner, böylece
@@ -4760,3 +4785,71 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
    Kenarlık saydamdır, arka plan altına uzanır; boşluk yoksa 0 px. Kutu
    içerik boyuna göre ölçülür ki sabit yükseklikli çubukta düğmeler sığsın. */
 .topbar { box-sizing: content-box; border-top: env(safe-area-inset-top, 0px) solid transparent; }
+
+/* ——— 0.95.0 — Aşama 23: metin ve biçim ——— */
+/* Madde 69: açılır kutu işareti (display:flex ▸ işaretini siliyordu). */
+.setup-code summary,
+.stability-ledger > summary { list-style: none; gap: 6px; }
+.setup-code summary::-webkit-details-marker,
+.stability-ledger > summary::-webkit-details-marker { display: none; }
+.setup-code summary::before,
+.stability-ledger > summary::before { content: "▸"; display: inline-block; width: 1em; color: var(--muted); }
+.setup-code[open] summary::before,
+.stability-ledger[open] > summary::before { content: "▾"; }
+/* Madde 70: uyarılar listesinde ol girintisi yok; telefonda iç içe kaydırma
+   yok (sayfa kayar, liste en çok 50 satır). */
+.alerts-list { padding-left: 0; margin-left: 0; }
+@media (max-width: 700px) {
+  .alerts-list { max-height: none; overflow: visible; }
+}
+/* Madde 74: telefonda ürün ticareti formu iki sütun; her etiket kutusunun
+   yanında. */
+@media (max-width: 600px) {
+  .goods-trade {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+  }
+  .goods-trade select { width: 100%; min-height: 44px; }
+  .goods-trade #goods-seller { flex: none; }
+  .goods-trade button { grid-column: 1 / -1; min-height: 44px; }
+}
+/* Madde 54: 1281–1440 px'te kayıt saati gizlenir (1280'in altında zaten
+   gizli), kartlar arası boşluk daralır; bilim kartında teknoloji satırı ve
+   enflasyon başlığı kesilmez. */
+@media (min-width: 1181px) and (max-width: 1440px) {
+  .top-resources { gap: 6px; }
+  .topbar { gap: 10px; }
+  .save-indicator { display: none; }
+  .top-resource { column-gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .top-resource .eyebrow { letter-spacing: .04em; }
+  /* Hazinede not satırı yok: değişim değerin altına iner, kart daralır. */
+  .top-resource.money-card { flex-grow: 1.3; grid-template-columns: auto minmax(0, 1fr); }
+  .top-resource.money-card .resource-trend { grid-column: 2; }
+}
+/* Dikey tablet (701–1180 px): dört gösterge ikinci satırda tam genişlikte;
+   değerler ("5.", "2.") kesilmez. */
+@media (min-width: 701px) and (max-width: 1180px) {
+  .topbar { height: auto; flex-wrap: wrap; row-gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+  .top-resources { order: 10; flex: 1 1 100%; justify-content: stretch; }
+  .top-resource,
+  .top-resource.money-card { flex: 1 1 0; max-width: none; min-width: 0; }
+  .top-resource .eyebrow { display: block; }
+  .topbar .tools-menu { margin-left: auto; }
+}
+/* Madde 72 / Ö39: hedef seçimi kart listesi (360 px'te okunur). */
+.goal-options { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.goal-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.goal-option { color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.goal-option strong { grid-column: 1; color: var(--text); font-size: 13px; }
+.goal-option button { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; min-width: 64px; }

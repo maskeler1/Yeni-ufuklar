@@ -211,15 +211,42 @@ function tl(tr, en) {
 // 0.27.0: akın iki tıkla onaylanır; ilk tık burada bekler (6 saniye).
 let pendingRaid = null;
 
+// 0.95.0 — madde 55–56: sayı dilin biçimiyle yazılır (EN "185,705",
+// TR "185.705"); yüzdede eksi işareti başa gelir ("−%23", EN "−23%"),
+// ondalık sayı dilin ayırıcısıyla ("%1,8", EN "1.8%").
+function numberLocale() {
+  return globalThis.YeniUfuklarData?.i18n?.getLang?.() === "en"
+    ? "en-US"
+    : "tr-TR";
+}
+
 function formatPercent(value) {
   const lang = globalThis.YeniUfuklarData?.i18n?.getLang?.() ?? "tr";
-  return lang === "en" ? `${value}%` : `%${value}`;
+  let text;
+  let negative = false;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return "—";
+    text = Math.abs(value).toLocaleString(numberLocale(), {
+      maximumFractionDigits: 1,
+    });
+    negative = value < 0 && /[1-9]/.test(text);
+  } else {
+    text = String(value ?? "");
+    if (text === "—" || text === "") return text || "—";
+    const sign = /^\s*[-−]\s*/.exec(text);
+    if (sign) {
+      text = text.slice(sign[0].length);
+      negative = /[1-9]/.test(text);
+    }
+  }
+  const minus = negative ? "−" : "";
+  return lang === "en" ? `${minus}${text}%` : `${minus}%${text}`;
 }
 
 function formatNumber(value) {
-  return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(
-    Math.floor(value),
-  );
+  return new Intl.NumberFormat(numberLocale(), {
+    maximumFractionDigits: 0,
+  }).format(Math.floor(value));
 }
 
 // Hazine tutarlarını oyuncunun ülkesinin parasıyla (piyasa kuruyla) yazar:

@@ -181,7 +181,7 @@
           kind: "start",
           war,
           title: tl(
-            `${nameOf(state, a.id)}, ${nameOf(state, b.id)}'ya savaş açtı`,
+            `${nameOf(state, a.id)}, ${data.i18n?.suffix ? data.i18n.suffix(nameOf(state, b.id), "dat") : `${nameOf(state, b.id)}'a`} savaş açtı`,
             `${nameOf(state, a.id)} declared war on ${nameOf(state, b.id)}`,
           ),
           detail: tl(

@@ -20,10 +20,14 @@
   const TURNING_LIMIT = 10;
   const RECENT_LIMIT = 5;
 
-  function factionName(id) {
-    const t = data.i18n?.t;
+  // 0.95.0 — ad her iki dil için ayrı okunur; eskiden TR ve EN metne
+  // oyunun o anki dilindeki ad giriyordu ("Intellectuals (%24)").
+  function factionName(id, lang) {
     const key = `fac.${id}`;
-    const text = t ? t(key) : key;
+    const dict = data.i18n?.DICT;
+    const text = dict
+      ? (dict[lang]?.[key] ?? dict.tr?.[key])
+      : data.i18n?.t?.(key);
     return text && text !== key ? text : id;
   }
 
@@ -59,15 +63,20 @@
       .filter(([, v]) => Number.isFinite(Number(v)) && Number(v) < FACTION_LOW)
       .sort((a, b) => a[1] - b[1]);
     if (low.length) {
-      const names = low
-        .map(([id, v]) => `${factionName(id)} (%${Math.round(v)})`)
-        .join(", ");
+      const names = (lang) =>
+        low
+          .map(([id, v]) =>
+            lang === "en"
+              ? `${factionName(id, "en")} (${Math.round(v)}%)`
+              : `${factionName(id, "tr")} (%${Math.round(v)})`,
+          )
+          .join(", ");
       out.push({
         kind: "factions",
         weight: 40 - num(low[0][1]),
         text: L(
-          `Küskün hizipler: ${names}. Memnuniyeti 35'in altındaki hizip her gün istikrarı düşürür.`,
-          `Unhappy factions: ${names}. A faction below 35 lowers stability every day.`,
+          `Küskün hizipler: ${names("tr")}. Memnuniyeti 35'in altındaki hizip her gün istikrarı düşürür.`,
+          `Unhappy factions: ${names("en")}. A faction below 35 lowers stability every day.`,
         ),
       });
     }

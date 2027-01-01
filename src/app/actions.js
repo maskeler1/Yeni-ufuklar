@@ -3005,7 +3005,7 @@ function openWarIntel(countryId) {
     title.textContent = `${cardCountry?.flag || report.flag} ${cardCountry?.shortName || report.name}`;
 
   const pct = (v) => formatPercent(Math.round(v * 100));
-  const fmt = (n) => Number(n || 0).toLocaleString("tr-TR");
+  const fmt = (n) => Number(n || 0).toLocaleString(numberLocale());
   const riskKey = {
     low: "war.riskLow",
     medium: "war.riskMedium",
@@ -3447,7 +3447,7 @@ function openEnvoy(countryId) {
   // 0.89.0 — bedel, beklenen ilişki ve tekrar notu gönderimden önce.
   if (targetBox) {
     const top = entries[0];
-    targetBox.innerHTML = `${escapeHtml(t("faith.targetDominant"))}: <strong>${escapeHtml(faithWord(top?.s.targetDominant || "—"))}</strong> · ${escapeHtml(t("faith.minSuit"))}: <strong>${faith.MIN_SUITABILITY}</strong> · ${escapeHtml(t("faith.cost"))}: <strong>${escapeHtml(formatMoney(cost))}</strong>${
+    targetBox.innerHTML = `${escapeHtml(t("faith.targetDominant"))}: <strong>${escapeHtml(top?.s.targetDominant ? faithWord(top.s.targetDominant) : "—")}</strong> · ${escapeHtml(t("faith.minSuit"))}: <strong>${faith.MIN_SUITABILITY}</strong> · ${escapeHtml(t("faith.cost"))}: <strong>${escapeHtml(formatMoney(cost))}</strong>${
       repeat
         ? ` · ${escapeHtml(
             i18n.fixSuffixes(
@@ -3470,7 +3470,7 @@ function openEnvoy(countryId) {
         return `<label class="envoy-option${ok ? "" : " bad"}">
           <input type="radio" name="envoy-pick" value="${escapeHtml(envoy.id)}" ${ok ? "" : "disabled"} ${ok && entries.find((e) => e.gate.ok)?.envoy.id === envoy.id ? "checked" : ""} />
           <span class="envoy-main">
-            <strong>${escapeHtml(envoy.name)}</strong>
+            <strong>${escapeHtml(clericName(envoy.name))}</strong>
             <small>${escapeHtml(faithWord(envoy.religion))} · ${escapeHtml(t("faith.inTarget").replace("{p}", formatPercent(s.targetShare ?? 0)))} · ${escapeHtml(t("faith.skill"))} ${envoy.skill}</small>
           </span>
           <span class="envoy-score${ok ? "" : " low"}">${escapeHtml(formatPercent(s.score))}</span>
@@ -3563,12 +3563,14 @@ function confirmEnvoy() {
   closeEnvoy();
   addEvent(
     "🕊",
-    `${res.envoy.name} → ${res.targetName}`,
+    `${clericName(res.envoy.name)} → ${res.targetName}`,
     `${i18n.t("faith.envoyEvent").replace("{s}", String(res.score)).replace("{g}", String(res.gain))}`,
     "kultur",
   );
   playSfx("success");
-  showToast(res.toast);
+  showToast(
+    String(res.toast ?? "").replace(res.envoy.name, clericName(res.envoy.name)),
+  );
   syncAchievements();
   render();
   persistGame(false);
@@ -4043,7 +4045,7 @@ async function saveToSlot(slot) {
   await writeSave(slot, payload);
   showToast(
     tl(
-      `Oyun Yuva ${slot.toUpperCase()}'ya kaydedildi.`,
+      `Oyun ${trSuffix(`Yuva ${slot.toUpperCase()}`, "dat")} kaydedildi.`,
       `Game saved to slot ${slot.toUpperCase()}.`,
     ),
   );
@@ -7084,8 +7086,11 @@ document.getElementById("bank-print-button")?.addEventListener("click", () => {
     i18n.t("bank.printedTitle").replace("{m}", formatMoney(result.units)),
     i18n
       .t("bank.printedDetail")
-      .replace("{i}", `%${result.inflationRise.toFixed(1)}`)
-      .replace("{d}", `%${(result.depreciation * 100).toFixed(1)}`),
+      .replace("{i}", formatPercent(Math.round(result.inflationRise * 10) / 10))
+      .replace(
+        "{d}",
+        formatPercent(Math.round(result.depreciation * 1000) / 10),
+      ),
     "ekonomi",
   );
   economyToast("bank.printedToast", { m: formatMoney(result.units) });
@@ -7200,8 +7205,13 @@ function tradeGoods(kind) {
     addEvent(
       good.icon,
       data.i18n.t("goods.boughtTitle").replace("{g}", name),
+      // 0.95.0 — madde 94: dünya piyasası "ülkesinden" yazılmaz.
       data.i18n
-        .t("goods.boughtDetail")
+        .t(
+          seller === goods.WORLD
+            ? "goods.boughtWorldDetail"
+            : "goods.boughtDetail",
+        )
         .replace("{q}", String(result.qty))
         .replace("{c}", country)
         .replace("{m}", formatMoney(result.cost)),
@@ -7490,7 +7500,7 @@ document.getElementById("arms-buy")?.addEventListener("click", () => {
       return economyToast(
         "army.blocked.cap",
         {
-          cap: new Intl.NumberFormat("tr-TR").format(result.cap),
+          cap: new Intl.NumberFormat(numberLocale()).format(result.cap),
           n: String(result.room),
         },
         true,
@@ -7509,7 +7519,7 @@ document.getElementById("arms-buy")?.addEventListener("click", () => {
       .replace("{c}", formatMoney(result.cost))
       .replace(
         "{p}",
-        new Intl.NumberFormat("tr-TR").format(Math.round(result.power)),
+        new Intl.NumberFormat(numberLocale()).format(Math.round(result.power)),
       )
       .replace("{u}", formatMoney(upkeep)),
     "savas",
@@ -7536,7 +7546,8 @@ document.getElementById("merc-hire")?.addEventListener("click", () => {
     return;
   }
   const t = data.i18n.t;
-  const fmt = (n) => new Intl.NumberFormat("tr-TR").format(Math.round(n));
+  const fmt = (n) =>
+    new Intl.NumberFormat(numberLocale()).format(Math.round(n));
   addEvent(
     "🪖",
     t("army.hiredTitle").replace("{n}", fmt(result.pack.size)),
@@ -7565,7 +7576,10 @@ document.getElementById("merc-dismiss")?.addEventListener("click", () => {
     data.i18n.t("army.dismissedTitle"),
     data.i18n
       .t("army.dismissedDetail")
-      .replace("{n}", new Intl.NumberFormat("tr-TR").format(result.count)),
+      .replace(
+        "{n}",
+        new Intl.NumberFormat(numberLocale()).format(result.count),
+      ),
     "savas",
   );
   render();
@@ -7689,9 +7703,12 @@ function showYearDialog(report) {
     "{y}",
     String(report.year),
   );
+  // 0.95.0 — madde 71: metin zaten noktayla bitiyorsa ikinci nokta
+  // eklenmez ("… açıldı..").
+  const eraText = String(lastEraNews?.text ?? "").trim();
   const eraLine =
     lastEraNews && Math.abs(lastEraNews.day - state.day) <= 1
-      ? `${lastEraNews.text}. `
+      ? `${eraText}${/[.!?…]$/.test(eraText) ? "" : "."} `
       : "";
   document.getElementById("year-summary").textContent =
     eraLine + t(prev ? "yd.summaryCompare" : "yd.summaryFirst");
@@ -7998,9 +8015,9 @@ function announceSocietyEvent(ev) {
       "✊",
       title,
       societyText("soc.ev.strikeDetail", {
-        r: new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(
-          ev.rate,
-        ),
+        r: new Intl.NumberFormat(numberLocale(), {
+          maximumFractionDigits: 1,
+        }).format(ev.rate),
         m: formatMoney(ev.loss),
       }),
       "isyan",
@@ -8413,8 +8430,7 @@ document.getElementById("goal-body")?.addEventListener("click", (event) => {
   if (!G || !state) return;
   const chooseBtn = event.target.closest("[data-goal-choose]");
   if (chooseBtn) {
-    const select = document.getElementById("goal-select");
-    const res = G.choose(state, select?.value);
+    const res = G.choose(state, chooseBtn.dataset.goalChoose);
     if (res.ok) {
       addEvent(
         res.goal.icon,
@@ -8449,10 +8465,6 @@ document.getElementById("goal-body")?.addEventListener("click", (event) => {
     G.drop(state);
     render();
   }
-});
-// 0.76.0 — Ö28: seçici değişince önizleme satırı yenilenir.
-document.getElementById("goal-body")?.addEventListener("change", (event) => {
-  if (event.target?.id === "goal-select") renderGoalPreview();
 });
 
 // 0.40.0 — hikâye zinciri adımı: seçimli pencere ya da son sonucu.
@@ -8646,10 +8658,10 @@ function setupPanelCollapse() {
       const closed = panel.classList.contains("is-collapsed");
       button.textContent = closed ? "▸" : "▾";
       button.setAttribute("aria-expanded", String(!closed));
-      button.setAttribute(
-        "aria-label",
-        i18n.t(closed ? "panel.expand" : "panel.collapse"),
-      );
+      // 0.95.0 — dil değişince i18n.apply() etiketi yeniler (madde 56).
+      const labelKey = closed ? "panel.expand" : "panel.collapse";
+      button.dataset.i18nAttr = `aria-label:${labelKey}`;
+      button.setAttribute("aria-label", i18n.t(labelKey));
     };
     button.addEventListener("click", (event) => {
       event.stopPropagation();

@@ -669,6 +669,7 @@
       "goods.noSeller": "Bu satıcı şu an {g} satmıyor.",
       "goods.boughtTitle": "{g} ithal edildi",
       "goods.boughtDetail": "{c} ülkesinden {q} parti alındı: {m}.",
+      "goods.boughtWorldDetail": "Dünya piyasasından {q} parti alındı: {m}.",
       "goods.boughtToast": "{q} parti {g} alındı: {m}.",
       "goods.noStock": "Satılacak {g} stoğu yok.",
       "goods.soldToast": "{q} parti {g} satıldı: {m}.",
@@ -1021,6 +1022,9 @@
       "exp.title": "İhracat payı",
       "exp.food": "Gıda fazlası",
       "exp.all": "%100 · hepsini sat",
+      "exp.p75": "%75",
+      "exp.p50": "%50",
+      "exp.p25": "%25",
       "exp.none": "%0 · stokta tut",
       "exp.note":
         "600 stok tamponunun üstündeki fazla seçtiğin oranda her gün satılır; satılmayan kısım stokta birikir (en çok 999).",
@@ -2700,6 +2704,7 @@
       "goods.noSeller": "This seller isn't selling {g} right now.",
       "goods.boughtTitle": "{g} imported",
       "goods.boughtDetail": "Bought {q} lots from {c}: {m}.",
+      "goods.boughtWorldDetail": "Bought {q} lots on the world market: {m}.",
       "goods.boughtToast": "Bought {q} lots of {g}: {m}.",
       "goods.noStock": "No {g} stock to sell.",
       "goods.soldToast": "Sold {q} lots of {g}: {m}.",
@@ -3054,6 +3059,9 @@
       "exp.title": "Export share",
       "exp.food": "Food surplus",
       "exp.all": "100% · sell all",
+      "exp.p75": "75%",
+      "exp.p50": "50%",
+      "exp.p25": "25%",
       "exp.none": "0% · keep in stock",
       "exp.note":
         "Surplus above the 600 stock reserve is sold daily at the share you pick; the unsold part stays in stock (up to 999).",
@@ -4201,6 +4209,9 @@
     if (typeof renderCountryPicker === "function") {
       const setup = document.getElementById("setup-dialog");
       if (setup && setup.open) renderCountryPicker();
+      // 0.95.0 — "Devam et" satırı da yeni dile geçer (madde 56).
+      if (setup && setup.open && typeof renderContinueCard === "function")
+        void renderContinueCard();
     }
     if (typeof render === "function" && typeof state !== "undefined" && state)
       render();
@@ -4264,39 +4275,122 @@
     if (n % 1e9) return "milyon";
     return "milyar";
   }
+  // 0.95.0 — madde 51: adların ve kısaltmaların ekleri de okunuşa göre.
+  // Kısaltma (en çok üç büyük harf) harf harf okunur: "ABD" → "de" → "ABD'ye",
+  // "Yuva B" → "be" → "B'ye"; ad son ünlüsüne göre: "Hindistan'a",
+  // "Almanya'ya", "Irak'ta". Son sözcüğü ön ünlülü okunan birkaç ad istisna.
+  const LETTER_NAMES = {
+    A: "a",
+    B: "be",
+    C: "ce",
+    Ç: "çe",
+    D: "de",
+    E: "e",
+    F: "fe",
+    G: "ge",
+    Ğ: "ge",
+    H: "he",
+    I: "ı",
+    İ: "i",
+    J: "je",
+    K: "ke",
+    L: "le",
+    M: "me",
+    N: "ne",
+    O: "o",
+    Ö: "ö",
+    P: "pe",
+    Q: "kü",
+    R: "re",
+    S: "se",
+    Ş: "şe",
+    T: "te",
+    U: "u",
+    Ü: "ü",
+    V: "ve",
+    W: "ve",
+    X: "iks",
+    Y: "ye",
+    Z: "ze",
+  };
+  const FRONT_NAMES = new Set(["nepal", "senegal"]);
+  function spokenWord(word) {
+    const text = String(word ?? "").trim();
+    if (/\d$/.test(text)) return spokenEnd(text.match(/[\d.,]+$/)[0]);
+    const last = (text.split(/\s+/).pop() || "").replace(
+      /[^A-Za-zÇĞİÖŞÜçğıöşüâîû]/g,
+      "",
+    );
+    if (/^[A-ZÇĞİÖŞÜQWX]{1,3}$/.test(last))
+      return LETTER_NAMES[last[last.length - 1]] ?? "e";
+    const lower = last.toLocaleLowerCase("tr-TR");
+    return FRONT_NAMES.has(lower) ? "el" : lower || "e";
+  }
+  // Ekin kendisi (kesme işaretsiz). kind: "acc" belirtme (-ı), "dat"
+  // yönelme (-a), "loc" bulunma (-da), "abl" ayrılma (-dan), "gen" ilgi
+  // (-ın), "poss" iyelik (-sı), "possAcc" iyeliğin belirtmesi (-sını).
+  function suffixFor(spoken, kind) {
+    const vowels = spoken.match(/[aeıioöuü]/g) || ["e"];
+    const v = vowels[vowels.length - 1];
+    const endsVowel = /[aeıioöuü]$/.test(spoken);
+    const hard = /[fsştkçhp]$/.test(spoken);
+    const four = {
+      a: "ı",
+      ı: "ı",
+      e: "i",
+      i: "i",
+      o: "u",
+      u: "u",
+      ö: "ü",
+      ü: "ü",
+    }[v];
+    const two = "aıou".includes(v) ? "a" : "e";
+    switch (kind) {
+      case "acc":
+        return `${endsVowel ? "y" : ""}${four}`;
+      case "loc":
+        return `${hard ? "t" : "d"}${two}`;
+      case "abl":
+        return `${hard ? "t" : "d"}${two}n`;
+      case "gen":
+        return `${endsVowel ? "n" : ""}${four}n`;
+      case "poss":
+        return `${endsVowel ? "s" : ""}${four}`;
+      case "possAcc":
+        return `${endsVowel ? "s" : ""}${four}n${four}`;
+      default:
+        return `${endsVowel ? "y" : ""}${two}`;
+    }
+  }
+  // "ABD" + "dat" → "ABD'ye". Yalnız Türkçe metinde kullanılır.
+  function suffix(word, kind = "dat") {
+    return `${word}'${suffixFor(spokenWord(word), kind)}`;
+  }
+
   function fixSuffixes(text) {
     if (lang !== "tr" || typeof text !== "string") return text;
     return text.replace(
-      /(\d[\d.,]*)'(sini|sını|sunu|sünü|ini|ını|unu|ünü|sı|si|su|sü|ya|ye|ı|i|u|ü|a|e)(?![a-zçğıöşü])/g,
-      (whole, num, suffix) => {
-        const word = spokenEnd(num);
-        const vowels = word.match(/[aeıioöuü]/g) || ["e"];
-        const v = vowels[vowels.length - 1];
-        const endsVowel = /[aeıioöuü]$/.test(word);
-        const four = {
-          a: "ı",
-          ı: "ı",
-          e: "i",
-          i: "i",
-          o: "u",
-          u: "u",
-          ö: "ü",
-          ü: "ü",
-        }[v];
-        const two = "aıou".includes(v) ? "a" : "e";
-        let out;
-        if (/^(s?[ıiuü]n[ıiuü])$/.test(suffix))
-          out = `${endsVowel ? "s" : ""}${four}n${four}`;
-        else if (/^(s?[ıiuü])$/.test(suffix))
-          out = `${endsVowel ? "s" : ""}${four}`;
-        else out = `${endsVowel ? "y" : ""}${two}`;
-        return `${num}'${out}`;
+      /(\d[\d.,]*)'(sini|sını|sunu|sünü|ini|ını|unu|ünü|nın|nin|nun|nün|dan|den|tan|ten|sı|si|su|sü|ya|ye|da|de|ta|te|ın|in|un|ün|ı|i|u|ü|a|e)(?![a-zçğıöşü])/g,
+      (whole, num, ending) => {
+        const kind = /^s?[ıiuü]n[ıiuü]$/.test(ending)
+          ? "possAcc"
+          : /^n?[ıiuü]n$/.test(ending)
+            ? "gen"
+            : /^[dt][ae]n$/.test(ending)
+              ? "abl"
+              : /^[dt][ae]$/.test(ending)
+                ? "loc"
+                : /^s?[ıiuü]$/.test(ending)
+                  ? "poss"
+                  : "dat";
+        return `${num}'${suffixFor(spokenEnd(num), kind)}`;
       },
     );
   }
 
   data.i18n = {
     fixSuffixes,
+    suffix,
     t,
     setMoneyFormatter,
     setPriceScale,
