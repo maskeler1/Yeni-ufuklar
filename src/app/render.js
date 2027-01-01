@@ -2683,7 +2683,7 @@ function syncAchievements() {
   renderAchievements();
 }
 
-// 0.0.0-a25 — Ö44: karnede "en büyük üç istikrar kaybı" satırı. Eski
+// 0.98.0 — Ö44: karnede "en büyük üç istikrar kaybı" satırı. Eski
 // kayıttan gelen karnede (losses yok) satır yazılmaz.
 function yearLossLine(report) {
   if (!report || !Array.isArray(report.losses)) return "";
@@ -4942,7 +4942,7 @@ function clearEconomyNode(node) {
   delete node.dataset.html;
 }
 
-// 0.0.0-a25 — Ö22: basım onayındaki önce/sonra tablosu. Yalnız onay
+// 0.98.0 — Ö22: basım onayındaki önce/sonra tablosu. Yalnız onay
 // beklerken kurulur; öteki zamanlarda sayfaya düğüm eklemez.
 function renderPrintOutlook(row, outlook, t) {
   if (!row) return;
@@ -5087,7 +5087,7 @@ function renderCentralBank() {
       if (option.textContent !== label) option.textContent = label;
     }
     const step = bank.PRINT_STEPS.includes(Number(select.value));
-    // 0.0.0-a25 — Ö22: ilk basıştan sonra onay bekleniyor.
+    // 0.98.0 — Ö22: ilk basıştan sonra onay bekleniyor.
     const confirming =
       step &&
       !state.ended &&

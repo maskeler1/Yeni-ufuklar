@@ -174,7 +174,7 @@
       "bank.reserveValue": "Rezerv değeri",
       "bank.oz": "ons",
       "bank.printPreview": "Etkisi: enflasyon +{i}, para {d} değer kaybeder.",
-      // 0.0.0-a25 — Ö22: basım onayı ve önce/sonra tablosu.
+      // 0.98.0 — Ö22: basım onayı ve önce/sonra tablosu.
       "bank.printConfirm": "Basımı onayla",
       "bank.printAsk": "Tabloya bak; basmak için bir kez daha bas.",
       "bank.pt.caption": "Basımdan önce ve sonra",
@@ -317,7 +317,7 @@
       "yb.grade.1": "geçmez",
       "yb.extra": "Savaşta geçen gün {w} · yerel afet {a} · açılan maden {m}.",
       "yb.nowLine": "{y}. yıl şimdiye kadar ({d} gün): genel not {g}.",
-      // 0.0.0-a25 — Ö44
+      // 0.98.0 — Ö44
       "yb.losses": "En büyük istikrar kayıpları: {l}.",
       "yb.lossesNone": "Bu yıl istikrar kaybı olmadı.",
       "amb.eyebrow": "BU YILIN HEDEFLERİ",

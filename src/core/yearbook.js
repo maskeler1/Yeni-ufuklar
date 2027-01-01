@@ -82,7 +82,7 @@
     };
   }
 
-  // 0.0.0-a25 — Ö44: yıl içinde istikrar defterinin kaynak başına kayıpları
+  // 0.98.0 — Ö44: yıl içinde istikrar defterinin kaynak başına kayıpları
   // (yalnız düşüşler toplanır). Defter 30 gün tutar; bu sayaç yılın
   // tamamını tutar ve karnede en büyük üç kayıp olarak görünür.
   const LOSS_KEY = /^[a-z]{2,16}$/;

@@ -453,7 +453,7 @@
     return { ok: true, ...effect, units };
   }
 
-  // 0.0.0-a25 — Ö22: basım onayı için önce/sonra tablosu. Basım gerçek
+  // 0.98.0 — Ö22: basım onayı için önce/sonra tablosu. Basım gerçek
   // durumun sığ bir kopyasında (hazine, merkez bankası defteri, kur kaydı,
   // istikrar) aynı `print` ile denenir; sonuç oyuncunun göreceği değerlerdir
   // (sıcak para ve kur kaybı dâhil). Gerçek durum değişmez.

@@ -1287,7 +1287,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify({ shock: rezerv.shock, mega: rezerv.mega }),
   );
 
-  // 0.0.0-a25 — Ö22: para basma iki basış ister, ilk basış önce/sonra
+  // 0.98.0 — Ö22: para basma iki basış ister, ilk basış önce/sonra
   // tablosunu açar. Ö35: A yuvası sıkıştırılmış kod tutar ve geri açılır.
   // Ö44: yıl karnesinde en büyük istikrar kayıpları satırı.
   const kolaylik = await page.evaluate(async () => {
@@ -1335,7 +1335,7 @@ const { openGame, report } = require("./harness");
     return out;
   });
   add(
-    "0.0.0-a25 Ö22 Para basma iki basış ister; önce/sonra tablosu",
+    "0.98.0 Ö22 Para basma iki basış ister; önce/sonra tablosu",
     kolaylik.firstPrinted === false &&
       kolaylik.confirmLabel === "Basımı onayla" &&
       kolaylik.rows === 5 &&
@@ -1347,7 +1347,7 @@ const { openGame, report } = require("./harness");
     JSON.stringify(kolaylik).slice(0, 500),
   );
   add(
-    "0.0.0-a25 Ö35 Yuva sıkıştırılmış kod tutar ve geri açılır",
+    "0.98.0 Ö35 Yuva sıkıştırılmış kod tutar ve geri açılır",
     kolaylik.slotKind === "slot-code" &&
       kolaylik.slotKB * 3 < kolaylik.exportKB &&
       kolaylik.slotDay === true,
@@ -1359,7 +1359,7 @@ const { openGame, report } = require("./harness");
     }),
   );
   add(
-    "0.0.0-a25 Ö44 Yıl karnesinde en büyük istikrar kayıpları",
+    "0.98.0 Ö44 Yıl karnesinde en büyük istikrar kayıpları",
     /En büyük istikrar kayıpları: Vergi ve politika −9 · Savaş −2/.test(
       kolaylik.yearLine,
     ),

@@ -728,7 +728,7 @@ function ledgerMark(label) {
   const delta = s - ledgerLast;
   ledgerLast = s;
   if (Math.abs(delta) < 1e-6) return;
-  // 0.0.0-a25 — Ö44: yılın kayıpları karnede "en büyük üç kayıp" olur.
+  // 0.98.0 — Ö44: yılın kayıpları karnede "en büyük üç kayıp" olur.
   globalThis.YeniUfuklarData.yearbook?.noteStability?.(state, label, delta);
   if (!Array.isArray(state.stabilityLedger)) state.stabilityLedger = [];
   const list = state.stabilityLedger;
@@ -4011,7 +4011,7 @@ const LEGACY_SLOTS = ["2", "3", "auto"];
 const USER_SLOTS = ["a", "b", "c"];
 let slotConfirm = null;
 
-// 0.0.0-a25 — Ö35: A/B/C yuvaları sıkıştırılmış kayıt kodunu ("NOVA1:…")
+// 0.98.0 — Ö35: A/B/C yuvaları sıkıştırılmış kayıt kodunu ("NOVA1:…")
 // küçük bir JSON zarfında tutar: { version: 3, kind: "slot-code", savedAt,
 // state: { countryId, day, ended }, code }. Zarftaki özet yuva listesini
 // kodu açmadan yazar; Electron köprüsü zarfı kayıt gibi kabul eder
@@ -7408,7 +7408,7 @@ function economyToast(key, replacements = {}, isError = false) {
   showToast(text, isError);
 }
 
-// 0.0.0-a25 — Ö22: para basma iki basış ister. İlk basış önce/sonra
+// 0.98.0 — Ö22: para basma iki basış ister. İlk basış önce/sonra
 // tablosunu açar ve düğme "Basımı onayla" olur; ikinci basış basar. Tutar
 // değişince ya da başka bir oyun açılınca onay düşer.
 let printConfirm = null;
@@ -8130,7 +8130,7 @@ function showYearDialog(report) {
       : "";
   document.getElementById("year-summary").textContent =
     eraLine + t(prev ? "yd.summaryCompare" : "yd.summaryFirst");
-  // 0.0.0-a25 — Ö44: yılın en büyük üç istikrar kaybı tablonun altında.
+  // 0.98.0 — Ö44: yılın en büyük üç istikrar kaybı tablonun altında.
   const losses = yearLossLine(report);
   document.getElementById("year-body").innerHTML =
     `<table class="year-table">${head}${body}</table>${losses ? `<p class="year-losses">${escapeHtml(losses)}</p>` : ""}`;

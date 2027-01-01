@@ -4870,7 +4870,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
 .goal-option strong { grid-column: 1; color: var(--text); font-size: 13px; }
 .goal-option button { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; min-width: 64px; }
 
-/* 0.0.0-a25 — Ö22: para basma onayındaki önce/sonra tablosu. */
+/* 0.98.0 — Ö22: para basma onayındaki önce/sonra tablosu. */
 .bank-print-table {
   flex-basis: 100%;
   width: 100%;
@@ -4890,7 +4890,7 @@ body[data-group]:not([data-group="harita"]) .news-column { display: none; }
   font-variant-numeric: tabular-nums;
 }
 
-/* 0.0.0-a25 — Ö44: yıl karnesinde en büyük üç istikrar kaybı. */
+/* 0.98.0 — Ö44: yıl karnesinde en büyük üç istikrar kaybı. */
 .year-losses {
   margin: 8px 0 0;
   font-size: 0.9rem;
