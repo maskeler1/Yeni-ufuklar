@@ -4011,8 +4011,9 @@ function renderDanger() {
     .join("\n");
   if (badge.textContent !== text) badge.textContent = text;
   if (badge.title !== title) badge.title = title;
-  if (badge.getAttribute("aria-label") !== title)
-    badge.setAttribute("aria-label", title);
+  // Görünen metin erişilebilir adın kendisi, ayrıntı title'da
+  // (axe: label-content-name-mismatch).
+  if (badge.hasAttribute("aria-label")) badge.removeAttribute("aria-label");
   badge.dataset.kind = top.kind;
   badge.classList.toggle("urgent", top.days !== null && top.days <= 2);
   badge.hidden = false;
