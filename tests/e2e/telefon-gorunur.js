@@ -154,7 +154,23 @@ const GOLD = "rgb(242, 182, 64)";
       `.diplomacy-card button[data-diplomacy="${target}"][data-action="alliance"]`,
       { force: true },
     );
-    await page.waitForTimeout(100);
+    // Yüklü makinede dokunmanın işlenmesi 100 ms'yi geçebiliyor: satır
+    // düğmenin ipucuna dönene kadar bekle (en çok 3 sn).
+    await page
+      .waitForFunction(
+        (id) => {
+          const btn = document.querySelector(
+            `.diplomacy-card button[data-diplomacy="${id}"][data-action="alliance"]`,
+          );
+          const line = btn
+            ?.closest(".diplomacy-card")
+            ?.querySelector(".dip-info");
+          return line && line.textContent.trim() === btn.title;
+        },
+        target,
+        { timeout: 3000 },
+      )
+      .catch(() => {});
     // Yeniden çizimden sonra da seçili düğmenin satırı kalır.
     await page.evaluate(() => render());
     dipTap = await page.evaluate((id) => {

@@ -6,6 +6,16 @@
 
 _Yeni değişiklikler bu başlık altında birikir._
 
+## 0.97.0 — savaş, diplomasi ve maden içeriği
+
+- Savaşta haftalık duruş seçiliyor (Ö4). Cephe kartında Dengeli, Taarruz, Savunma ve Oyalama düğmeleri var; ilk seçim hemen, sonra haftada bir değişir. Taarruz cephe gücünü +%15 artırır ama kayıplar +%30, harp gideri +%25 olur; Savunma kayıpları %30 azaltıp cepheyi yavaşlatır; Oyalama cepheyi neredeyse durdurur, iki tarafın kaybını %40 azaltır, moral her gün biraz düşer. Dengeli bugünkü savaştır: eşit orduda saldırı şansı yine ~%31.
+- Savaş ilan ederken hedef seçiliyor (Ö8): Tazminat (azami para, en çok 1 bölge), Toprak (bütün işgal edilen bölgeler gelir olarak, tazminatın yarısı, dünyanın tepkisi +%30, en az iki bölgede +1 bölge geliri) ya da Teslimiyet (rakip teslim olursa tazminat ×1,6 ve istikrar +4, barışa razı olursan daha az; tepki +%50). Hedef kazanma şansını değiştirmez; harita değişmez, bölge yalnız gelirdir. Barış penceresi hedefin bölge sınırını yazar.
+- Koalisyonun savaşta karşılığı var (Ö5). Koalisyon kurulmuşken yeniden savaş açarsan üyeler savunanın cephesine asker yollar (savunanın kuvvetinin en çok yarısı kadar) ve savaş sürerken seninle ürün ticaretini keser. Savaş penceresindeki şans bu desteği sayar ve "Koalisyon desteği" satırında yazar. Koalisyonu kuran ilk savaş etkilenmez.
+- 3. yıldan sonra müttefikler ve ticaret ortakları arada bir özel sipariş veriyor (Ö17): "60 gün içinde 120 parti buğday" gibi. Diplomasi'nin başındaki karttan Teslim et ya da Reddet; teslim stoktan düşer, piyasa fiyatının %25 üstünde ödeme ve ilişki +6 getirir (müttefikte güven +5). Reddetmek ilişkiyi −4, cevapsız bırakmak −6 düşürür (Kolay'da daha az, Zor'da daha çok).
+- 2. yıldan sonra ticaret ortakları 180 günlük ürün sözleşmesi öneriyor (Ö49): fazlası olan üründe 30 günde bir sabit miktar satış (piyasanın %10 üstünde), fazlan yoksa açığı olan üründe alım (piyasanın %8 altında, kıtlıkta da gelir). Fiyat imza gününde sabitlenir. Eksik teslim ilişkiyi −3 düşürür, kıtlıktaki üründe istikrar −1; ikinci eksikte ya da "Boz"a basınca sözleşme bozulur, ilişki −8. Öneriyi geçmek bedelsiz.
+- Madenler geç oyunda da karar (Ö47). İşletmedeki bir madenin verimi bir kez +%50 artırılabilir; bedeli madenin 50 günlük üretimi, kendini ~100 günde öder, ömrü azalmış madende zarar eder. Uzay çağında biten bir yatak bir kez "Derin yatak" olarak yeniden açılır: 12 günlük kesin sondaj, ömrü ilk ömrün %60'ı; verimi yeniden artırılabilir.
+- Eski kayıtlar açılıyor: süren savaş dengeli duruşla ve eski barış kurallarıyla sürer, madenlerde yükseltme yok sayılır, ilk sipariş ve sözleşme günü yeniden hesaplanır.
+
 ## 0.96.0 — nüfus orduya ve emekliliğe bağlanıyor
 
 - Nüfus artık oyuna etki ediyor (Ö48, madde 81). Genç nüfus payı asker havuzunu belirliyor: kara kuvvetinin asker alım tavanı oyunun başında yine gerçek ordunun %130'u, genç payı başlangıca göre arttıkça en çok %163'e çıkıyor, azaldıkça ~%110'a kadar iniyor. Hava ve deniz kuvveti insan gücüne daha az bağlı, etkinin yarısını görüyor. Ordu sekmesindeki "en çok N asker" satırı bugünkü tavan payını yazıyor ("tavan payı %137, genç nüfusa bağlı").

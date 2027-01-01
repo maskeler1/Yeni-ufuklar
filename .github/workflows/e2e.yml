@@ -114,3 +114,4 @@ jobs:
           node tests/e2e/faz-c11.js
           node tests/e2e/faz-c12.js
           node tests/e2e/pencere-sirasi.js
+          node tests/e2e/savas-icerik.js
