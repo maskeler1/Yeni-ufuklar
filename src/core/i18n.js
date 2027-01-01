@@ -466,10 +466,14 @@
       "soc.fertility": "Doğurganlık",
       "soc.life": "Yaşam süresi",
       "soc.ages": "Genç · yaşlı",
+      "soc.pool": "Asker tavanı",
+      "soc.pension": "Emeklilik payı",
+      "soc.outlook":
+        "Zamanla: genç payı +{y} puan, kara asker tavanı +{c} puan, emeklilik gideri −{r} puan (gelire oran).",
       "soc.unemployment": "İşsizlik",
       "soc.welfare": "Refah",
       "soc.status":
-        "Nüfusun kendini yenilemesi için kadın başına 2,1 çocuk gerekir; altında nüfus yaşlanır. Sosyal güvenlik yükü {p}/gün, teşvikler {i}/gün. Ticaret ortaklarının istikrarı ihracat gelirini {f} yapıyor.",
+        "Nüfusun kendini yenilemesi için kadın başına 2,1 çocuk gerekir; altında nüfus yaşlanır. Genç nüfus asker havuzunu (kara tavanı, gerçek ordunun yüzdesi), yaşlılar emeklilik giderini (gelire oranla) belirler: emeklilik {p}/gün, teşvikler {i}/gün. Ticaret ortaklarının istikrarı ihracat gelirini {f} yapıyor.",
       "soc.proposalTitle": "Çalışma Bakanlığı önerisi: {n}",
       "soc.proposalDetail":
         "Peşin {c}, günlük {d}; doğurganlığa +{b}, sürdükçe ayda +{s} istikrar. {l} gün içinde karar ver.",
@@ -744,9 +748,9 @@
       "mil.recruited": "{n} asker alındı · toplam {total} · −{cost}",
       "mil.badCount": "100 ile 100.000 arasında bir sayı gir.",
       "mil.capLine":
-        "En çok {n} {branch} askeri daha alabilirsin · tavan {cap} (gerçek ordunun %130'u)",
+        "En çok {n} {branch} askeri daha alabilirsin · tavan {cap} (tavan payı %{k}, genç nüfusa bağlı)",
       "mil.capFull":
-        "{branch} kuvveti tavanda: {cap} (gerçek ordunun %130'u). Bu kola asker alınamaz.",
+        "{branch} kuvveti tavanda: {cap} (tavan payı %{k}, genç nüfusa bağlı). Bu kola asker alınamaz.",
       "mil.capReached":
         "Tavan aşılıyor: bu kola en çok {n} asker daha alabilirsin (tavan {cap}).",
       "war.declare": "Savaş",
@@ -2496,10 +2500,14 @@
       "soc.fertility": "Fertility",
       "soc.life": "Life expectancy",
       "soc.ages": "Young · old",
+      "soc.pool": "Recruit cap",
+      "soc.pension": "Pension share",
+      "soc.outlook":
+        "Over time: young share +{y} pts, ground recruit cap +{c} pts, pensions −{r} pts of income.",
       "soc.unemployment": "Unemployment",
       "soc.welfare": "Welfare",
       "soc.status":
-        "A population replaces itself at 2.1 children per woman; below that it ages. Social security load {p}/day, incentives {i}/day. Trade partners' stability puts export income at {f}.",
+        "A population replaces itself at 2.1 children per woman; below that it ages. The young set the recruit pool (ground cap, % of the real army) and the old set pension costs (as a share of income): pensions {p}/day, incentives {i}/day. Trade partners' stability puts export income at {f}.",
       "soc.proposalTitle": "Labour ministry proposal: {n}",
       "soc.proposalDetail":
         "Upfront {c}, daily {d}; fertility +{b}, and +{s} stability a month while it runs. Decide within {l} days.",
@@ -2779,9 +2787,9 @@
       "mil.recruited": "{n} soldiers recruited · total {total} · −{cost}",
       "mil.badCount": "Enter a number between 100 and 100,000.",
       "mil.capLine":
-        "You can recruit at most {n} more {branch} soldiers · cap {cap} (130% of the real army)",
+        "You can recruit at most {n} more {branch} soldiers · cap {cap} (cap share {k}% of the real army, set by the young population)",
       "mil.capFull":
-        "{branch} forces are at the cap: {cap} (130% of the real army). No more can be recruited in this branch.",
+        "{branch} forces are at the cap: {cap} (cap share {k}% of the real army, set by the young population). No more can be recruited in this branch.",
       "mil.capReached":
         "Over the cap: you can recruit at most {n} more soldiers in this branch (cap {cap}).",
       "war.declare": "War",

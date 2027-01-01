@@ -3619,6 +3619,8 @@ function renderMilitary() {
       }).format(Math.max(0, Math.round(Number(v) || 0)));
     const name = dict.t(`mil.${branch}`);
     const lower = en ? name.toLowerCase() : name.toLocaleLowerCase("tr-TR");
+    // 0.96.0 — tavan katsayısı genç nüfusa bağlı (Ö48), sabit %130 değil.
+    const k = String(Math.round((Number(limit.share) || 1.3) * 100));
     capEl.textContent =
       limit.room > 0
         ? dict
@@ -3626,10 +3628,12 @@ function renderMilitary() {
             .replace("{n}", num(limit.max))
             .replace("{branch}", lower)
             .replace("{cap}", num(limit.cap))
+            .replace("{k}", k)
         : dict
             .t("mil.capFull")
             .replace("{branch}", name)
-            .replace("{cap}", num(limit.cap));
+            .replace("{cap}", num(limit.cap))
+            .replace("{k}", k);
   }
 }
 
@@ -4716,6 +4720,14 @@ function renderSociety() {
       "soc.ages",
       `${formatPercent(dec(snap.young))} · ${formatPercent(dec(snap.elder))}`,
     ),
+    // 0.96.0 — Ö48: genç payı kara asker tavanını, yaşlı payı emeklilik
+    // giderini belirler (başlangıca göre fark parantezde).
+    cell(
+      "soc.pool",
+      formatPercent(Math.round(snap.pool.ground * 100)) +
+        delta(snap.pool.ground * 100, snap.pool.base * 100, 0),
+    ),
+    cell("soc.pension", formatPercent(dec(snap.pensionShare))),
     cell(
       "soc.unemployment",
       snap.unemployment === null ? "—" : formatPercent(dec(snap.unemployment)),
@@ -4740,7 +4752,17 @@ function renderSociety() {
         s: dec(snap.incentiveGain ?? 0.5, 1),
         l: p.left,
       }),
-    )}</small><small>${escapeHtml(t("soc.refExample").replace("{r}", p.ref))}</small></p><div class="bank-row"><button type="button" class="small-action" data-soc="approve">${escapeHtml(
+    )}</small>${
+      p.outlook
+        ? `<small>${escapeHtml(
+            fill("soc.outlook", {
+              y: dec(p.outlook.young),
+              c: dec(p.outlook.cap, 0),
+              r: dec(p.outlook.pension),
+            }),
+          )}</small>`
+        : ""
+    }<small>${escapeHtml(t("soc.refExample").replace("{r}", p.ref))}</small></p><div class="bank-row"><button type="button" class="small-action" data-soc="approve">${escapeHtml(
       t("soc.approve"),
     )}</button><button type="button" class="small-action" data-soc="reject">${escapeHtml(
       t("soc.reject"),

@@ -250,12 +250,18 @@
     };
   }
 
-  // 0.84.0 — tavan payı tek yerden: ileride nüfusun genç payına
-  // bağlanabilir (Ö48), çağıranlar değişmez.
+  // 0.84.0 — tavan payı tek yerden; çağıranlar değişmez.
+  // 0.96.0 — Ö48: tavan nüfusun genç payına bağlı
+  // (society.recruitFactor: 0,85–1,25; hava ve deniz için etki yarı).
+  // 1. günde katsayı 1, tavan gerçek ordunun %130'u. Toplum verisi yoksa 1.
   function capShare(state, branch) {
-    void state;
-    void branch;
-    return RECRUIT_CAP_SHARE;
+    const f = Number(data.society?.recruitFactor?.(state, branch));
+    return RECRUIT_CAP_SHARE * (Number.isFinite(f) && f > 0 ? f : 1);
+  }
+  // İkmal hedefi tavanı geçmez (yaşlanan ülkede tavan %115'in altına
+  // inebilir).
+  function supplyTarget(state, branch) {
+    return Math.min(SUPPLY_TARGET, capShare(state, branch));
   }
 
   function recruitCap(state, branch) {
@@ -289,7 +295,7 @@
     const want = {};
     let wantCost = 0;
     for (const b of BRANCHES) {
-      const target = (real[b] || 0) * SUPPLY_TARGET;
+      const target = (real[b] || 0) * supplyTarget(state, b);
       const gap = Math.max(0, target - (Number(mil[b]) || 0));
       want[b] = Math.min(gap, (real[b] || 0) * rate);
       wantCost += want[b] * unitCost(state, b) * SUPPLY_COST_SHARE;
@@ -300,7 +306,7 @@
     for (const b of BRANCHES) wear += (Number(mil[b]) || 0) * ATTRITION;
     const base = {
       on: mil.supply !== false,
-      target: SUPPLY_TARGET,
+      target: supplyTarget(state, "ground"),
       budget: r1(budget),
       wear: r0(wear),
       // Kara kuvvetinin gerçek orduya oranı (%): başlangıç payıyla aynı
@@ -318,7 +324,9 @@
     // Hedefe %0,5'ten yakın: ordu dolu, ikmal yalnız günlük yıpranmayı
     // karşılar.
     const nearFull = BRANCHES.every(
-      (b) => (Number(mil[b]) || 0) >= (real[b] || 0) * SUPPLY_TARGET * 0.995,
+      (b) =>
+        (Number(mil[b]) || 0) >=
+        (real[b] || 0) * supplyTarget(state, b) * 0.995,
     );
     const money = Number.isFinite(state.money) ? state.money : 0;
     if (!(budget > 0) || money < budget * SUPPLY_FLOOR_DAYS)
@@ -430,6 +438,8 @@
       room,
       affordable,
       cap: recruitCap(state, branch),
+      // 0.96.0 — tavan katsayısı (gerçek ordu ×), Ordu sekmesinde yazılır.
+      share: Math.round(capShare(state, branch) * 100) / 100,
       unit,
     };
   }

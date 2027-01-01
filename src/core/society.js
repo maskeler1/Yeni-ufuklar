@@ -334,8 +334,9 @@
   // ölçeğiyle büyür. Eskiden ham birimdeydi: Japonya'da 1.100 günde bütün
   // teşviklerin gideri yarım günlük geliri bulmuyor, onaylayan ile reddeden
   // aynı yerde bitiyordu. Süren her teşvik 30 günde bir +0,5 istikrar verir.
-  // (Ö48: nüfusun iş gücü ve asker havuzuna bağlanması sonraki aşamada;
-  // teşvik etkisi buradaki tek yerden büyütülebilir.)
+  // (0.96.0 — Ö48: teşvikin doğurganlık katkısı genç payı üzerinden
+  // asker havuzunu büyütür, yaşlı payını ve emeklilik giderini küçültür;
+  // aşağıda `POOL` ve `PENSION`.)
   const INCENTIVE_STABILITY = { every: 30, gain: 0.5 };
   function scaleOf(state) {
     return Math.max(1, num(data.config?.costScale?.(state), 1));
@@ -369,24 +370,102 @@
   }
 
   // Yaş yapısı: ortanca yaş ve doğurganlığın başlangıçtan farkından.
-  function shares(state) {
-    const s = ensure(state);
+  // 0.96.0 — Ö48: yaşlı payı doğurganlığa da bağlı (bileşim). Daha çok
+  // doğum toplam nüfusu büyütür, yaşlıların payı `(100 − genç) / (100 −
+  // genç₀)` oranında küçülür. Eskiden teşviki onaylayan ile reddeden 3 yılda
+  // aynı yaşlı payında bitiyordu. Başta çarpan 1. `fertDelta`: öngörü için
+  // doğurganlığa eklenecek varsayımsal katkı (state değişmez).
+  function sharesOf(state, s, fertDelta = 0) {
     const b = baseOf(state.countryId);
-    const elder = clamp(b.elder + (s.median - b.median) * 0.9, 2, 45);
     const young = clamp(
-      b.young + (s.fertility - b.fertility) * 6 - (s.median - b.median) * 0.4,
+      b.young +
+        (s.fertility + fertDelta - b.fertility) * 6 -
+        (s.median - b.median) * 0.4,
       5,
       45,
     );
-    return { young: r2(young), elder: r2(elder) };
+    const elder = clamp(
+      (b.elder + (s.median - b.median) * 0.9) *
+        ((100 - young) / (100 - b.young)),
+      2,
+      45,
+    );
+    return { young, elder };
+  }
+  function shares(state) {
+    const sh = sharesOf(state, ensure(state));
+    return { young: r2(sh.young), elder: r2(sh.elder) };
   }
 
-  // Yaşlanmanın sosyal güvenlik yükü (günlük, oyun birimi).
-  function pensionLoad(state) {
+  // 0.96.0 — Ö48 (madde 81, V9): genç payı asker havuzunu belirler.
+  // `havuz = 1 + 2 × (genç − genç₀) / genç₀`, 0,85–1,25 arası; kara tavanı
+  // gerçek ordu × 1,3 × havuz (worldMil.capShare). Hava ve deniz insan
+  // gücüne daha az bağlı: etki yarı. 1. günde havuz 1 (tavan eskisi gibi
+  // %130). Genç payı 3 yılda ±1 puan oynuyor; 2 kat eğimle teşvikli ve
+  // teşviksiz oyunun kara tavanı 3 yılda ~0,15–0,20 ayrışıyor.
+  const POOL = {
+    gain: 2,
+    min: 0.85,
+    max: 1.25,
+    weight: { ground: 1, air: 0.5, navy: 0.5 },
+  };
+  function poolOf(state, young, branch) {
     const b = baseOf(state.countryId);
-    return r2(
-      Math.max(0, (shares(state).elder - b.elder) * 0.6) * scaleOf(state),
+    const raw = clamp(
+      1 + (POOL.gain * (young - b.young)) / b.young,
+      POOL.min,
+      POOL.max,
     );
+    const w = POOL.weight[branch] ?? POOL.weight.ground;
+    return 1 + (raw - 1) * w;
+  }
+  // Kayıtta toplum yoksa (eski ya da yarım state) 1: state'e yazmaz.
+  function recruitFactor(state, branch = "ground") {
+    if (!isRecord(state) || !isRecord(state.society)) return 1;
+    const v = poolOf(state, sharesOf(state, state.society).young, branch);
+    return Number.isFinite(v) ? v : 1;
+  }
+
+  // 0.96.0 — Ö48: yaşlı payı emeklilik giderini gelire oranla belirler.
+  // Oran = (yaşlı − yaşlı₀) × %1,5, %0–%10; günlük gider = oran × fiyat
+  // tabanının günlük geliri × fiyat ölçeği (ölçek ≥ 1 iken brüt gelirin
+  // `oran` kadarı). Başlangıçtaki yaşlı payı ekonominin içinde sayılır.
+  // Eskiden eğim puan başına ~%1'di (0,6 × ölçek ham birim).
+  const PENSION = { perPoint: 0.015, max: 0.1 };
+  function pensionRate(state, elder) {
+    const b = baseOf(state.countryId);
+    return clamp((elder - b.elder) * PENSION.perPoint, 0, PENSION.max);
+  }
+  function pensionShare(state) {
+    return r3(pensionRate(state, sharesOf(state, ensure(state)).elder) * 100);
+  }
+  function pensionBase() {
+    return num(data.config?.PRICE_BASE_INCOME, 60);
+  }
+  // Yaşlanmanın emeklilik gideri (günlük, oyun birimi).
+  function pensionLoad(state) {
+    const rate = pensionRate(state, sharesOf(state, ensure(state)).elder);
+    return r2(rate * pensionBase() * scaleOf(state));
+  }
+
+  // 0.96.0 — öneri kartında öngörü: teşvikin doğurganlık katkısı tam
+  // yerleşince (bugünkü ortanca yaşla) genç payı, kara tavanı ve emeklilik
+  // oranı ne kadar değişir. Yerleşme ~1–2 yıl (doğurganlık günde %0,4 kayar).
+  function incentiveOutlook(state, id) {
+    const inc = incentiveById(id);
+    const s = ensure(state);
+    if (!inc || !s) return null;
+    const now = sharesOf(state, s);
+    const then = sharesOf(state, s, num(inc.boost));
+    const base = num(data.worldMil?.RECRUIT_CAP_SHARE, 1.3);
+    const cap = (y) => base * poolOf(state, y, "ground") * 100;
+    return {
+      young: r2(then.young - now.young),
+      cap: r2(cap(then.young) - cap(now.young)),
+      pension: r2(
+        (pensionRate(state, now.elder) - pensionRate(state, then.elder)) * 100,
+      ),
+    };
   }
 
   // Ticaret ortaklarının istikrarı ihracata yansır: ortalama 50 → 1.
@@ -821,6 +900,16 @@
       unemployment: u.rate,
       welfare: welfare(state),
       pension: pensionLoad(state),
+      // 0.96.0 — Ö48: emeklilik oranı (gelirin %'si) ve kara asker
+      // tavanı katsayısı (gerçek ordu ×; başta 1,3).
+      pensionShare: pensionShare(state),
+      pool: {
+        ground: r3(
+          num(data.worldMil?.RECRUIT_CAP_SHARE, 1.3) *
+            recruitFactor(state, "ground"),
+        ),
+        base: num(data.worldMil?.RECRUIT_CAP_SHARE, 1.3),
+      },
       incentiveDaily: incentiveDaily(state),
       incentiveStability: incentiveStability(state),
       incentiveGain: INCENTIVE_STABILITY.gain,
@@ -829,6 +918,7 @@
         ? {
             ...incView(incentiveById(s.proposal.id)),
             left: Math.max(0, s.proposal.until - day),
+            outlook: incentiveOutlook(state, s.proposal.id),
           }
         : null,
       incentives: s.incentives.map((id) => incView(incentiveById(id))),
@@ -908,6 +998,11 @@
     welfare,
     shares,
     pensionLoad,
+    pensionShare,
+    PENSION,
+    POOL,
+    recruitFactor,
+    incentiveOutlook,
     partnerFactor,
     unemployment,
     incentiveById,
